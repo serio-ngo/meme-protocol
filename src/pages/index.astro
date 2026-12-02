@@ -1,0 +1,17 @@
+---
+import Base from "../layouts/Base.astro";
+import { EXAMPLES, PATHS } from "../lib/config.ts";
+---
+
+<Base title="Meme Protocol — powiedz to memem">
+    <h1>Powiedz to memem</h1>
+    <p>Wpisz, co chcesz przekazać. Wybierz mem i sprawdź, który wybrała AI.</p>
+    <div class="stack">
+        <a class="button primary" href={PATHS.intent}>Intencja → mem</a>
+        <a class="button primary" href={PATHS.reply}>Odpowiedz memem</a>
+    </div>
+    <h2>Albo zacznij od przykładu</h2>
+    <div class="stack">
+        {EXAMPLES.map((e) => <a class="button" href={`${PATHS[e.mode]}?przyklad=${e.id}`}>{e.label}</a>)}
+    </div>
+</Base>

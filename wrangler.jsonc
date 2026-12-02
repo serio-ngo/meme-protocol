@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "meme-protocol",
+  "account_id": "8011c8ad26f19291388f592410d2d9fd",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "meme.serio.org.pl", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": true,
+  "dev": { "port": 8790 },
+  "assets": { "html_handling": "drop-trailing-slash" },
+  "secrets": { "required": ["ANTHROPIC_API_KEY"] },
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "d1_databases": [{ "binding": "MEME_DB", "database_name": "meme-db", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "MEME_IMAGES", "bucket_name": "meme-images" }],
+  "ratelimits": [{ "name": "RL_ROUNDS", "namespace_id": "2096", "simple": { "limit": 30, "period": 60 } }],
+  "previews": {
+    "d1_databases": [{ "binding": "MEME_DB", "database_name": "meme-db-preview", "migrations_dir": "migrations" }],
+    "r2_buckets": [{ "binding": "MEME_IMAGES", "bucket_name": "meme-images-preview" }],
+    "ratelimits": [{ "name": "RL_ROUNDS", "namespace_id": "3096", "simple": { "limit": 30, "period": 60 } }]
+  }
+}

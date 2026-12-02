@@ -1,0 +1,28 @@
+{
+  "name": "meme-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "postinstall": "npm run build && npm run seed:local",
+    "build": "astro build",
+    "seed:local": "node scripts/import.mjs fixtures/catalogue.json --local",
+    "dev": "npm run build && wrangler dev",
+    "test": "node --test \"tests/*.test.ts\"",
+    "check": "wrangler types && astro check && npm test && npm run build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.0.0",
+    "@astrojs/cloudflare": "14.3.4",
+    "astro": "7.3.8"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3",
+    "wrangler": "4.168.0"
+  }
+}
