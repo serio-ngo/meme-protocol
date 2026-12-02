@@ -1,0 +1,49 @@
+---
+import Base from "../layouts/Base.astro";
+import { TERMS_LINKS } from "../lib/config.ts";
+import { COPY, preferredLanguage } from "../lib/translations.ts";
+
+const { terms } = COPY[preferredLanguage(Astro.request.headers)];
+const contact = `mailto:${TERMS_LINKS.contact}`;
+---
+
+<Base title={`${terms.title} · Meme Protocol`} description={terms.description}>
+    <article>
+        <h1>{terms.title}</h1>
+        <p>{terms.effective}</p>
+
+        <h2>{terms.publisherTitle}</h2>
+        <p>{terms.publisher} <a href={contact}>{TERMS_LINKS.contact}</a>.</p>
+
+        <h2>{terms.serviceTitle}</h2>
+        <p>{terms.service}</p>
+
+        <h2 id="images">{terms.imagesTitle}</h2>
+        <p>{terms.images} <a href={contact}>{TERMS_LINKS.contact}</a>. {terms.takedown}</p>
+
+        <h2>{terms.textTitle}</h2>
+        <p>{terms.textBeforeLink} <a href={TERMS_LINKS.dataRetention}>{terms.retention}</a>. {terms.textAfterLink}</p>
+
+        <h2 id="research">{terms.researchTitle}</h2>
+        <p>{terms.research}</p>
+
+        <h2>{terms.recipientsTitle}</h2>
+        <ul>
+            <li>{terms.cloudflare}</li>
+            <li>{terms.anthropic}</li>
+        </ul>
+        <p>{terms.transfers}</p>
+
+        <h2>{terms.cookiesTitle}</h2>
+        <p>{terms.cookies}</p>
+
+        <h2>{terms.availabilityTitle}</h2>
+        <p>{terms.availability}</p>
+
+        <h2>{terms.licencesTitle}</h2>
+        <p>{terms.licences}</p>
+
+        <h2>{terms.changesTitle}</h2>
+        <p>{terms.changes}</p>
+    </article>
+</Base>

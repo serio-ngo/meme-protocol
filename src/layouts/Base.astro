@@ -1,15 +1,20 @@
 ---
 import { ROUTES } from "../lib/config.ts";
+import { COPY, preferredLanguage } from "../lib/translations.ts";
 
 interface Props {
     title: string;
     description?: string;
 }
-const { title, description = "Wpisz, co chcesz przekazać. Wybierz mem i sprawdź, który wybrała AI." } = Astro.props;
+const language = preferredLanguage(Astro.request.headers);
+const copy = COPY[language];
+const { title, description = copy.description } = Astro.props;
+Astro.response.headers.append("Vary", "Accept-Language");
+Astro.response.headers.set("Content-Language", language);
 ---
 
 <!doctype html>
-<html lang="pl">
+<html lang={language}>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19,11 +24,11 @@ const { title, description = "Wpisz, co chcesz przekazać. Wybierz mem i sprawd�
         <meta name="theme-color" content="#d81b60" />
     </head>
     <body>
-        <a class="skip" href="#main">Przejdź do treści</a>
+        <a class="skip" href="#main">{copy.skip}</a>
         <header><a href="/" class="brand">Meme Protocol</a></header>
         <main id="main" tabindex="-1"><slot /></main>
         <footer>
-            <a href={ROUTES.terms}>Regulamin</a> · <a href="https://serio.org.pl">Fundacja SERIO</a> · <a href="https://github.com/serio-ngo/meme-protocol">Kod źródłowy</a>
+            <a href={ROUTES.terms}>{copy.terms.title}</a> · <a href="https://serio.org.pl">{copy.foundation}</a> · <a href="https://github.com/serio-ngo/meme-protocol">{copy.source}</a>
         </footer>
     </body>
 </html>

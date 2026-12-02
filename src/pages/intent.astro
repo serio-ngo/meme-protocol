@@ -1,0 +1,13 @@
+---
+import Base from "../layouts/Base.astro";
+import Flow from "../components/Flow.astro";
+import { COPY, preferredLanguage } from "../lib/translations.ts";
+
+const language = preferredLanguage(Astro.request.headers);
+const title = COPY[language].intent;
+---
+
+<Base title={`${title} · Meme Protocol`}>
+    <h1>{title}</h1>
+    <Flow mode="intent" {language} />
+</Base>

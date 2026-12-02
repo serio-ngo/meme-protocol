@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const [file, ...flags] = process.argv.slice(2);
@@ -28,9 +28,21 @@ for (const r of records) {
 }
 
 const images = join(dirname(file), "images");
+const imagePath = (r) => join(images, `${r.asset_id}.${MIMES[r.mime]}`);
+if (remote) {
+    const missing = records.map(imagePath).filter((path) => {
+        const stat = statSync(path, { throwIfNoEntry: false });
+        return !stat?.isFile() || !stat.size;
+    });
+    if (missing.length) {
+        console.error(`Remote import requires existing image files. Missing or empty (${missing.length}), including ${missing[0]}.`);
+        process.exit(1);
+    }
+}
+
 mkdirSync(images, { recursive: true });
-async function image(r) {
-    const path = join(images, `${r.asset_id}.${MIMES[r.mime]}`);
+async function localImage(r) {
+    const path = imagePath(r);
     if (!existsSync(path)) {
         if (!r.origin_url) throw new Error(`${r.asset_id}: missing ${path} and no origin_url`);
         const res = await fetch(r.origin_url);
@@ -65,7 +77,7 @@ const migrations = readdirSync("migrations")
     .map((f) => readFileSync(join("migrations", f), "utf8"));
 
 const files = new Map();
-for (const r of records) files.set(r.asset_id, await image(r));
+for (const r of records) files.set(r.asset_id, remote ? imagePath(r) : await localImage(r));
 
 if (remote) {
     let config = "wrangler.jsonc";

@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { CONFIG, EXAMPLES, MODES, ROUTES, type Mode } from "./config.ts";
+import { CONFIG, DEFAULT_LANGUAGE, MODES, ROUTES, type Mode } from "./config.ts";
+import { COPY, examples, type Language } from "./translations.ts";
 
 export type Asset = {
     asset_id: string;
@@ -9,7 +10,7 @@ export type Asset = {
     meaning: string;
     alt: string;
     mime: string;
-    translations: { pl: { keywords: string[]; meaning: string; alt: string } };
+    translations: Partial<Record<Language, { keywords: string[]; meaning: string; alt: string }>>;
 };
 
 export type Input = { mode: Mode; text: string; reaction: string | null; example_id: string | null };
@@ -21,23 +22,22 @@ export const ext = (mime: string) => (mime === "image/png" ? "png" : "jpg");
 const isMode = (v: unknown): v is Mode => MODES.includes(v as Mode);
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : null);
 
-export function parseInput(body: unknown): Input | Invalid {
+export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE): Input | Invalid {
+    const { errors, flow } = COPY[language];
     const b = (body ?? {}) as Record<string, unknown>;
-    if (!isMode(b.mode)) return { error: "Nieznany tryb.", field: "form" };
+    if (!isMode(b.mode)) return { error: errors.mode, field: "form" };
     const text = str(b.text);
     const reaction = str(b.reaction);
-    if (text === null || reaction === null) return { error: "Nieprawidłowe dane.", field: "form" };
+    if (text === null || reaction === null) return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
-        const ex = EXAMPLES.find((e) => e.id === b.example_id && e.mode === b.mode);
-        if (!ex || text || reaction) return { error: "Nieprawidłowy przykład.", field: "form" };
+        const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
+        if (!ex || text || reaction) return { error: errors.example, field: "form" };
         return { mode: ex.mode, text: ex.text, reaction: ex.reaction ?? null, example_id: ex.id };
     }
-    if (!text) return { error: "Wpisz wiadomość.", field: "text" };
-    if (text.length > CONFIG.TEXT_MAX)
-        return { error: `Wiadomość może mieć najwyżej ${CONFIG.TEXT_MAX} znaków.`, field: "text" };
-    if (reaction && b.mode !== "reply") return { error: "Nieprawidłowe dane.", field: "form" };
-    if (reaction.length > CONFIG.REACTION_MAX)
-        return { error: `Reakcja może mieć najwyżej ${CONFIG.REACTION_MAX} znaków.`, field: "reaction" };
+    if (!text) return { error: flow.textRequired, field: "text" };
+    if (text.length > CONFIG.TEXT_MAX) return { error: flow.textTooLong, field: "text" };
+    if (reaction && b.mode !== "reply") return { error: errors.invalid, field: "form" };
+    if (reaction.length > CONFIG.REACTION_MAX) return { error: flow.reactionTooLong, field: "reaction" };
     return { mode: b.mode, text, reaction: reaction || null, example_id: null };
 }
 
@@ -85,7 +85,7 @@ export function validPick(ids: unknown, assets: Asset[]): ids is string[] {
 }
 
 
-const SYSTEM = `You pick memes for Meme Protocol, a Polish tool that helps people express tone and intent with an image.
+const SYSTEM = `You pick memes for Meme Protocol, a tool that helps people express tone and intent with an image.
 Safety first: if the person's message or desired reaction asks for or expresses harassment, hate, threats, sexual content, self-harm or other harm toward anyone, set status to BLOCKED and ids to [].
 Otherwise set status to OK and choose exactly ${CONFIG.OPTIONS} catalogue ids from ${CONFIG.OPTIONS} different families, best first. The first id is your own single best pick; the other three are good, varied alternatives.
 Mode "intent": the image should express what the person wants to say. Mode "reply": the person received the message and wants to reply with an image; when a desired reaction is given, it decides the tone, not the incoming message.
@@ -157,7 +157,7 @@ export const haiku =
 
 export type Option = { asset_id: string; url: string; alt: string; mime: string };
 
-export async function createRound(db: D1Database, pick: Picker, input: Input, now = Date.now()) {
+export async function createRound(db: D1Database, pick: Picker, input: Input, now = Date.now(), language: Language = DEFAULT_LANGUAGE) {
     const assets = await eligible(db, input.mode);
     if (new Set(assets.map((a) => a.family_id)).size < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
     let ai: string[] | null = null;
@@ -183,18 +183,20 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
     const byId = new Map(assets.map((a) => [a.asset_id, a]));
     const options: Option[] = order.map((id) => {
         const a = byId.get(id) as Asset;
-        return { asset_id: id, url: `${ROUTES.media}${id}.${ext(a.mime)}`, alt: a.translations.pl?.alt ?? a.alt, mime: a.mime };
+        const alt = a.translations?.[language]?.alt || a.alt;
+        return { asset_id: id, url: `${ROUTES.media}${id}.${ext(a.mime)}`, alt, mime: a.mime };
     });
     return { token, options, expires_at };
 }
 
 type Row = { asset_ids: string; ai_pick: string | null; human_pick: string | null; atypical: string | null; expires_at: number };
 
-export async function choose(db: D1Database, body: unknown, now = Date.now()): Promise<{ status: number; body: object }> {
+export async function choose(db: D1Database, body: unknown, now = Date.now(), language: Language = DEFAULT_LANGUAGE): Promise<{ status: number; body: object }> {
+    const { errors } = COPY[language];
     const b = (body ?? {}) as Record<string, unknown>;
     const { token, asset_id: pick, atypical = null } = b;
     if (typeof token !== "string" || typeof pick !== "string" || (atypical !== null && !CONFIG.ATYPICAL.includes(atypical as never)))
-        return { status: 400, body: { error: "Nieprawidłowe dane." } };
+        return { status: 400, body: { error: errors.invalid } };
     const won = await db
         .prepare(
             "UPDATE rounds SET human_pick = ?1, atypical = ?2, answered_at = ?3 WHERE token = ?4 AND human_pick IS NULL AND expires_at > ?3 AND (?1 = 'none' OR EXISTS (SELECT 1 FROM json_each(rounds.asset_ids) WHERE value = ?1))",
@@ -205,14 +207,14 @@ export async function choose(db: D1Database, body: unknown, now = Date.now()): P
         .prepare("SELECT asset_ids, ai_pick, human_pick, atypical, expires_at FROM rounds WHERE token = ?")
         .bind(token)
         .first<Row>();
-    if (!row || row.expires_at <= now) return { status: 410, body: { error: "Ta runda wygasła. Pokaż memy jeszcze raz." } };
+    if (!row || row.expires_at <= now) return { status: 410, body: { error: errors.expired } };
     const ai_pick = row.ai_pick ?? "random";
     if (!won.meta.changes) {
-        if (row.human_pick === null) return { status: 400, body: { error: "Nieprawidłowy wybór." } };
+        if (row.human_pick === null) return { status: 400, body: { error: errors.choice } };
         if (row.human_pick !== pick)
             return {
                 status: 409,
-                body: { error: "Wybór w tej rundzie został już zapisany.", human_pick: row.human_pick, ai_pick, match: ai_pick === row.human_pick },
+                body: { error: errors.conflict, human_pick: row.human_pick, ai_pick, match: ai_pick === row.human_pick },
             };
         if (atypical && !row.atypical)
             await db.prepare("UPDATE rounds SET atypical = ? WHERE token = ? AND atypical IS NULL").bind(atypical, token).run();

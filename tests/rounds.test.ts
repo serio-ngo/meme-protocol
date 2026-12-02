@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { api } from "../src/lib/api.ts";
 import { CONFIG } from "../src/lib/config.ts";
 import { choose, createRound, eligible, haiku, parseInput, type Input, type Picker } from "../src/lib/rounds.ts";
 
@@ -22,7 +23,7 @@ function d1() {
     return { prepare: (sql: string) => stmt(sql, []), raw: db } as unknown as D1Database & { raw: DatabaseSync };
 }
 
-const input: Input = { mode: "intent", text: "Nie dam rady dziś przyjść.", reaction: null, example_id: null };
+const input: Input = { mode: "intent", text: "I can't make it today.", reaction: null, example_id: null };
 const ids = (catalogue as { asset_id: string }[]).map((r) => r.asset_id);
 const first4: Picker = async (_i, assets) => ["fixture-smile-yellow", "fixture-frown-blue", "fixture-wink-green", "fixture-cross-pink"].filter((id) => assets.some((a) => a.asset_id === id));
 
@@ -139,4 +140,20 @@ test("input validation", () => {
     assert.ok("error" in parseInput({ mode: "intent", example_id: "done-early", text: "a" }));
     assert.ok("error" in parseInput({ mode: "reply", example_id: "done-early" }));
     assert.equal((parseInput({ mode: "intent", example_id: "done-early" }) as Input).example_id, "done-early");
+});
+
+test("malformed round requests use the preferred language and default to English", async () => {
+    const errors = await Promise.all([null, "pl-PL", "en-US,pl;q=0.8"].map(async (language) => {
+        const request = new Request("https://example.test/api/rounds", {
+            method: "POST",
+            body: "{",
+            headers: language ? { "accept-language": language } : undefined,
+        });
+        const response = await api(request, {} as Env);
+        assert.equal(response.status, 400);
+        return (await response.json() as { error: string }).error;
+    }));
+    assert.equal(errors[0], "Invalid request.");
+    assert.notEqual(errors[1], errors[0]);
+    assert.equal(errors[2], errors[0]);
 });

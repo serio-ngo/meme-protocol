@@ -1,9 +1,7 @@
 # Meme Protocol
 
-**Say it with a meme.** Type what you want to say, or the message you are answering. Pick one of four
-memes, it lands in your clipboard, then see which one the AI picked. Built by
-[Fundacja Serio](https://serio.org.pl) for cognitive accessibility: one linear flow, no account.
-Hosted at [meme.serio.org.pl](https://meme.serio.org.pl).
+**Say it with a meme.** Type a message or reply, copy one of four memes, and see which one AI picked.
+Built by [Fundacja Serio](https://serio.org.pl) for cognitive accessibility. The deployment target is `meme.serio.org.pl`.
 
 ## Run locally
 
@@ -12,39 +10,40 @@ npm install
 npx wrangler dev
 ```
 
-`npm install` builds the app and seeds the local D1 database and R2 bucket with 24 synthetic
-fixtures (`fixtures/`). No credentials are needed: without `ANTHROPIC_API_KEY` every round shows
-four random memes. To try real selection, copy `.dev.vars.example` to `.dev.vars` and add a key.
-After code changes run `npm run dev` (build, then serve). `npm run check` runs types, tests and build.
+`npm install` builds the app and seeds local D1 and R2 with 24 synthetic fixtures. A session without
+credentials uses random picks. To try real selection, copy `.dev.vars.example` to `.dev.vars` and add an Anthropic key.
+After code changes run `npm run dev`. `npm run check` runs types, tests and build.
+Use `/intent` to express a message, `/reply` to answer one, and `/terms` for terms and rights.
+English is the default. The app uses Polish when it is your preferred supported browser language.
 
 ## How it works
 
-- `POST /api/rounds` sends the whole eligible catalogue for the mode (a prompt-cached block) and
-  the text to Claude Haiku in one call. It returns four ids from four families, or `BLOCKED` for harmful input. Blocked,
-  timed-out or invalid answers fall back to four random memes, so a person always gets memes.
-- `POST /api/choices` stores the first answer atomically (replay on identical retry, 409 on
-  conflict, 410 when the 30-minute round expired) and reveals the AI pick.
+- `POST /api/rounds` sends the text and all eligible records to Claude Haiku using prompt caching.
+  It picks four memes from different families. Blocked, timed-out or invalid responses fall back to random picks.
+- `POST /api/choices` saves the first answer and reveals the AI pick. Identical retries replay the choice.
 - `GET /media/{asset_id}.{ext}` serves the original image from R2.
-- The text is never stored; a round keeps mode, ids, order, both picks and the optional
-  neurodivergence answer.
+- A round stores mode, IDs, order, picks and the optional neurodivergence answer. Message text stays out of storage.
 
 ## Catalogue
 
-`catalogue/catalogue.json` holds the production seed: 1,085 uncaptioned templates found on Imgflip's
-public template lists (`node scripts/discover.mjs <pages> [sort=…|q=…]`), screened for captions, violence,
-politics and stereotypes, with image duplicates removed and English metadata plus Polish in `translations.pl`.
-Images are not in this repository; the import script downloads them from `origin_url`.
-`node scripts/eval.ts` runs the [eval protocol](https://github.com/serio-ngo/ops/blob/main/meme-protocol/eval-d1-vs-d1-haiku.md)
-(48 prompts in `eval/`, needs `ANTHROPIC_API_KEY` for the Haiku arm) and writes `eval/results/`.
+`catalogue/catalogue.json` holds 571 uncaptioned Imgflip templates across 551 families, with 512 available
+in `intent` and 481 in `reply`. The templates have unverified licences and metadata in English and `translations.pl`.
+Remote import requires local files in `catalogue/images/` after verification of rights and provider terms.
+Local import can fetch missing files from `origin_url`. Use `npm run seed:local` for synthetic fixtures.
 
 ```sh
 node scripts/import.mjs catalogue/catalogue.json --local
 node scripts/import.mjs catalogue/catalogue.json --remote [--preview]
 ```
 
-The import is idempotent and syncs: removing a record and importing again takes a meme down. Run `--remote`
-after the first deploy, which creates `meme-db` and `meme-images` (`-preview` suffix for preview versions).
+Import removes assets dropped from the seed. Remote import preflights local files before touching Cloudflare.
+
+## Eval
+
+`node scripts/eval.ts` checks production prompt construction and scores 48 English prompts locally.
+Results and a review sheet go in `.wrangler/eval-results/`. With Wrangler authenticated to the project's
+Workers Free account, add `--workers-ai-free` for three calls with synthetic prompts and fixture metadata.
 
 ## Licence
 
-Code: MIT. Images belong to their authors; see `/regulamin`.
+Code is MIT licensed. See `/terms` for image rights.
