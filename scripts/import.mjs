@@ -109,7 +109,7 @@ if (remote) {
         await env.MEME_IMAGES.put(`${r.asset_id}.${MIMES[r.mime]}`, readFileSync(files.get(r.asset_id)), { httpMetadata: { contentType: r.mime } });
     await env.MEME_DB.batch([
         ...records.map((r) => env.MEME_DB.prepare(UPSERT).bind(...values(r))),
-        env.MEME_DB.prepare(`DELETE FROM assets WHERE asset_id NOT IN (${records.map(() => "?").join(", ")})`).bind(...ids),
+        env.MEME_DB.prepare("DELETE FROM assets WHERE asset_id NOT IN (SELECT value FROM json_each(?))").bind(JSON.stringify([...ids])),
     ]);
     if (removed.length) await env.MEME_IMAGES.delete(removed);
     const { n } = await env.MEME_DB.prepare("SELECT COUNT(*) AS n FROM assets").first();

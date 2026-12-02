@@ -30,13 +30,15 @@ const reply = (status: string, out: string[]) => ({ stop_reason: "end_turn", con
 
 test("Haiku receives every eligible id, exactly once", async () => {
     const db = d1();
-    type Sent = { messages: { content: string }[]; output_config: { format: { schema: { properties: { ids: { items: { enum: string[] } } } } } } };
+    type Sent = { system: { text: string; cache_control?: object }[]; messages: { content: string }[]; output_config: { format: { schema: { properties: { ids: { items: { enum: string[] } } } } } } };
     let sent = null as Sent | null;
     const client = { messages: { create: async (p: unknown) => ((sent = p as typeof sent), reply("OK", ["fixture-smile-yellow", "fixture-frown-blue", "fixture-wink-green", "fixture-cross-pink"])) } };
     const round = await createRound(db, haiku(client), input);
-    const serialized = (sent?.messages[0]?.content ?? "").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l).id);
+    const serialized = (sent?.system[1]?.text ?? "").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l).id);
     assert.deepEqual(new Set(serialized), new Set(ids));
     assert.equal(serialized.length, ids.length);
+    assert.deepEqual(sent?.system[1]?.cache_control, { type: "ephemeral" });
+    assert.ok(!sent?.messages[0]?.content.includes("{"));
     assert.deepEqual(new Set(sent?.output_config.format.schema.properties.ids.items.enum), new Set(ids));
     assert.equal(round.options.length, 4);
     const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, model, prompt_version FROM rounds").get() as Record<string, string>;

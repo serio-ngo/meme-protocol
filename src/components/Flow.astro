@@ -1,5 +1,5 @@
 ---
-import { CONFIG, EXAMPLES, type Mode } from "../lib/config.ts";
+import { CONFIG, EXAMPLES, ROUTES, type Mode } from "../lib/config.ts";
 
 interface Props {
     mode: Mode;
@@ -61,7 +61,7 @@ const reply = mode === "reply";
                 <button type="button" data-atypical="no">Nie</button>
                 <button type="button" data-atypical="unknown">Nie wiem</button>
             </div>
-            <p class="hint">Odpowiedź jest dobrowolna i anonimowa. <a href="/regulamin#badania">Do czego jej używamy</a></p>
+            <p class="hint">Odpowiedź jest dobrowolna i anonimowa. <a href={ROUTES.research}>Do czego jej używamy</a></p>
         </fieldset>
         <p id="atypical-thanks" role="status"></p>
     </div>
@@ -113,6 +113,8 @@ const reply = mode === "reply";
 </style>
 
 <script>
+    import { ROUTES } from "../lib/config.ts";
+
     type Option = { asset_id: string; url: string; alt: string; mime: string };
     type Example = { id: string; text: string; reaction?: string };
 
@@ -192,7 +194,7 @@ const reply = mode === "reply";
         button.disabled = true;
         button.textContent = "Szukam memów…";
         try {
-            const { status, data } = await post("/api/rounds", unchanged ? { mode, example_id: example.id } : { mode, text: t, reaction: r });
+            const { status, data } = await post(ROUTES.rounds, unchanged ? { mode, example_id: example.id } : { mode, text: t, reaction: r });
             if (status !== 200) {
                 const field = data.field === "text" || data.field === "reaction" ? data.field : "form";
                 setError(field, data.error ?? "Coś poszło nie tak. Spróbuj ponownie.");
@@ -266,7 +268,7 @@ const reply = mode === "reply";
         pending = id;
         setError("choice", "");
         try {
-            const { status, data } = await post("/api/choices", { token, asset_id: id });
+            const { status, data } = await post(ROUTES.choices, { token, asset_id: id });
             if (status === 410) {
                 setError("choice", "Ta runda wygasła. Twój tekst jest zachowany.");
                 $("choice-actions").hidden = false;
@@ -341,7 +343,7 @@ const reply = mode === "reply";
     });
     for (const b of document.querySelectorAll<HTMLButtonElement>("[data-atypical]"))
         b.addEventListener("click", async () => {
-            const { status } = await post("/api/choices", { token, asset_id: picked?.asset_id ?? "none", atypical: b.dataset.atypical }).catch(() => ({ status: 0 }));
+            const { status } = await post(ROUTES.choices, { token, asset_id: picked?.asset_id ?? "none", atypical: b.dataset.atypical }).catch(() => ({ status: 0 }));
             if (status === 200) {
                 $("atypical").hidden = true;
                 $("atypical-thanks").textContent = "Dziękujemy za odpowiedź.";

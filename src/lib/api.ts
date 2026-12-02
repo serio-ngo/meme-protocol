@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { CONFIG } from "./config.ts";
+import { CONFIG, ROUTES } from "./config.ts";
 import { choose, createRound, haiku, parseInput } from "./rounds.ts";
 
 const json = (status: number, body: object, headers: HeadersInit = {}) =>
@@ -15,9 +15,9 @@ async function media(env: Env, key: string) {
 
 export async function api(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
-    const file = pathname.match(/^\/media\/([a-z0-9-]+\.(?:png|jpg))$/);
-    if (file && req.method === "GET") return media(env, file[1] as string);
-    const route = pathname === "/api/rounds" ? "rounds" : pathname === "/api/choices" ? "choices" : null;
+    const key = pathname.startsWith(ROUTES.media) ? pathname.slice(ROUTES.media.length) : "";
+    if (/^[a-z0-9-]+\.(?:png|jpg)$/.test(key) && req.method === "GET") return media(env, key);
+    const route = pathname === ROUTES.rounds ? "rounds" : pathname === ROUTES.choices ? "choices" : null;
     if (!route) return json(404, { error: "Nie znaleziono." });
     if (req.method !== "POST") return json(405, { error: "Niedozwolona metoda." }, { allow: "POST" });
     if (Number(req.headers.get("content-length")) > CONFIG.BODY_MAX) return json(413, { error: "Za dużo tekstu." });

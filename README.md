@@ -19,8 +19,8 @@ After code changes run `npm run dev` (build, then serve). `npm run check` runs t
 
 ## How it works
 
-- `POST /api/rounds` sends the whole eligible catalogue for the mode and the text to Claude Haiku
-  in one call. It returns four ids from four families, or `BLOCKED` for harmful input. Blocked,
+- `POST /api/rounds` sends the whole eligible catalogue for the mode (a prompt-cached block) and
+  the text to Claude Haiku in one call. It returns four ids from four families, or `BLOCKED` for harmful input. Blocked,
   timed-out or invalid answers fall back to four random memes, so a person always gets memes.
 - `POST /api/choices` stores the first answer atomically (replay on identical retry, 409 on
   conflict, 410 when the 30-minute round expired) and reveals the AI pick.
@@ -30,18 +30,20 @@ After code changes run `npm run dev` (build, then serve). `npm run check` runs t
 
 ## Catalogue
 
-`catalogue/catalogue.json` holds the production seed: popular templates found through the
-[Imgflip API](https://imgflip.com/api), with English metadata and Polish in `translations.pl`.
+`catalogue/catalogue.json` holds the production seed: 1,101 uncaptioned templates found on Imgflip's
+public template lists (`node scripts/discover.mjs <pages> [sort=…|q=…]`), screened for captions, violence,
+politics and stereotypes, with image duplicates removed and English metadata plus Polish in `translations.pl`.
 Images are not in this repository; the import script downloads them from `origin_url`.
+`node scripts/eval.ts` runs the [eval protocol](https://github.com/serio-ngo/ops/blob/main/meme-protocol/eval-d1-vs-d1-haiku.md)
+(48 prompts in `eval/`, needs `ANTHROPIC_API_KEY` for the Haiku arm) and writes `eval/results/`.
 
 ```sh
 node scripts/import.mjs catalogue/catalogue.json --local
 node scripts/import.mjs catalogue/catalogue.json --remote [--preview]
 ```
 
-The import is idempotent and syncs: records and images missing from the file are deleted, so
-removing a record and importing again takes a meme down. Run `--remote` after the first deploy, which creates `meme-db` and
-`meme-images` (`meme-db-preview` and `meme-images-preview` for preview versions).
+The import is idempotent and syncs: removing a record and importing again takes a meme down. Run `--remote`
+after the first deploy, which creates `meme-db` and `meme-images` (`-preview` suffix for preview versions).
 
 ## Licence
 

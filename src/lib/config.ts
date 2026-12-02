@@ -3,7 +3,7 @@ export type Mode = (typeof MODES)[number];
 
 export const CONFIG = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-02-mvp",
+    PROMPT_VERSION: "2026-12-02-cached-catalogue",
     ATYPICAL: ["yes", "no", "unknown"],
     EFFORT: "low",
     MAX_TOKENS: 2048,
@@ -14,9 +14,12 @@ export const CONFIG = {
     BODY_MAX: 4_096,
     OPTIONS: 4,
     MEDIA_MAX_AGE: 300,
+    PRICE_USD_PER_MTOK: { input: 0.1, output: 0.5, longInput: 0.5, longOutput: 2.5, longAbove: 100_000, cacheWrite: 1.25, cacheRead: 0.1 },
 } as const;
 
 export const PATHS: Record<Mode, string> = { intent: "/intencja", reply: "/odpowiedz" };
+
+export const ROUTES = { terms: "/regulamin", research: "/regulamin#badania", api: "/api/", rounds: "/api/rounds", choices: "/api/choices", media: "/media/" } as const;
 
 export type Example = { id: string; mode: Mode; label: string; text: string; reaction?: string };
 

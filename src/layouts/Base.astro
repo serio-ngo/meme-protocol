@@ -1,4 +1,6 @@
 ---
+import { ROUTES } from "../lib/config.ts";
+
 interface Props {
     title: string;
     description?: string;
@@ -21,8 +23,7 @@ const { title, description = "Wpisz, co chcesz przekazać. Wybierz mem i sprawd�
         <header><a href="/" class="brand">Meme Protocol</a></header>
         <main id="main" tabindex="-1"><slot /></main>
         <footer>
-            <a href="/regulamin">Regulamin</a> · <a href="https://serio.org.pl">Fundacja SERIO</a> ·
-            <a href="https://github.com/serio-ngo/meme-protocol">Kod źródłowy</a>
+            <a href={ROUTES.terms}>Regulamin</a> · <a href="https://serio.org.pl">Fundacja SERIO</a> · <a href="https://github.com/serio-ngo/meme-protocol">Kod źródłowy</a>
         </footer>
     </body>
 </html>
