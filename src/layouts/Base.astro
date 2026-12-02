@@ -1,0 +1,173 @@
+---
+interface Props {
+    title: string;
+    description?: string;
+}
+const { title, description = "Wpisz, co chcesz przekazać. Wybierz mem i sprawdź, który wybrała AI." } = Astro.props;
+---
+
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <meta name="theme-color" content="#d81b60" />
+    </head>
+    <body>
+        <a class="skip" href="#main">Przejdź do treści</a>
+        <header><a href="/" class="brand">Meme Protocol</a></header>
+        <main id="main" tabindex="-1"><slot /></main>
+        <footer>
+            <a href="/regulamin">Regulamin</a> · <a href="https://serio.org.pl">Fundacja SERIO</a> ·
+            <a href="https://github.com/serio-ngo/meme-protocol">Kod źródłowy</a>
+        </footer>
+    </body>
+</html>
+
+<style is:global>
+    :root {
+        --bg: #fcfafb;
+        --surface: #f3eef0;
+        --ink: #111111;
+        --ink-2: #4a423a;
+        --accent: #d81b60;
+        --accent-hover: #b3154f;
+        --accent-text: #8f103f;
+        --border: #c6b9a8;
+        --danger: #8e3b3b;
+        color-scheme: light;
+    }
+    * {
+        box-sizing: border-box;
+    }
+    [hidden] {
+        display: none !important;
+    }
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 1.125rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    header,
+    main,
+    footer {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 1rem;
+    }
+    main:focus {
+        outline: none;
+    }
+    footer {
+        color: var(--ink-2);
+        font-size: 1rem;
+        padding-block: 2rem;
+    }
+    a {
+        color: var(--accent-text);
+    }
+    .brand {
+        font-weight: 800;
+        color: var(--ink);
+        text-decoration: none;
+        display: inline-block;
+        min-height: 44px;
+        padding-block: 0.5rem;
+    }
+    footer a,
+    .skip {
+        display: inline-block;
+        min-height: 44px;
+        padding-block: 0.6rem;
+    }
+    .skip {
+        position: absolute;
+        left: -999px;
+    }
+    .skip:focus {
+        left: 1rem;
+        top: 1rem;
+        background: var(--bg);
+        padding: 0.5rem;
+    }
+    h1 {
+        font-size: 1.75rem;
+        line-height: 1.2;
+        margin: 0.5rem 0 1rem;
+    }
+    h2 {
+        font-size: 1.25rem;
+    }
+    :focus-visible {
+        outline: 3px solid var(--accent-text);
+        outline-offset: 3px;
+    }
+    .button,
+    button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0.6rem 1.1rem;
+        border: 2px solid var(--accent);
+        border-radius: 0.5rem;
+        background: var(--bg);
+        color: var(--accent-text);
+        font: inherit;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    .primary {
+        background: var(--accent);
+        color: #fff;
+    }
+    .primary:hover {
+        background: var(--accent-hover);
+    }
+    .stack {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+    .stack > * {
+        flex: 1 1 14rem;
+    }
+    label {
+        display: block;
+        font-weight: 600;
+        margin: 1rem 0 0.25rem;
+    }
+    textarea,
+    input[type="text"] {
+        width: 100%;
+        font: inherit;
+        padding: 0.75rem;
+        border: 2px solid var(--border);
+        border-radius: 0.5rem;
+        background: #fff;
+        color: var(--ink);
+    }
+    textarea {
+        min-height: 8rem;
+        resize: vertical;
+    }
+    .hint {
+        color: var(--ink-2);
+        font-size: 1rem;
+        margin: 0.25rem 0 0;
+    }
+    .error {
+        color: var(--danger);
+        font-weight: 600;
+        margin: 0.25rem 0 0;
+    }
+    .error:empty {
+        display: none;
+    }
+</style>

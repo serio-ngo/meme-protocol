@@ -1,0 +1,65 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Regulamin · Meme Protocol" description="Zasady korzystania z Meme Protocol, pochodzenie memów i dane.">
+    <article>
+        <h1>Regulamin</h1>
+        <p>Obowiązuje od 2 grudnia 2026 r.</p>
+
+        <h2>Wydawca i kontakt</h2>
+        <p>
+            Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON
+            545486785. Kontakt: <a href="mailto:kontakt@serio.org.pl">kontakt@serio.org.pl</a>.
+        </p>
+
+        <h2>Co robi serwis</h2>
+        <p>
+            Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje cztery memy. Wybrany
+            mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta.
+        </p>
+
+        <h2>Skąd są memy</h2>
+        <p>
+            Obrazy pochodzą z publicznie znanej kultury internetowej. Udostępniamy je do osobistej komunikacji. Przy każdym
+            obrazie zapisujemy jego źródło. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na
+            <a href="mailto:kontakt@serio.org.pl">kontakt@serio.org.pl</a>. Usuniemy go.
+        </p>
+
+        <h2>Twój tekst</h2>
+        <p>
+            Żeby dobrać memy, serwer wysyła Twój tekst do firmy Anthropic, która dobiera cztery obrazy z naszego katalogu.
+            Anthropic przechowuje dane na zasadach ze swojej
+            <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">polityki przechowywania danych</a>.
+            My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.
+        </p>
+
+        <h2 id="badania">Co zapisujemy</h2>
+        <p>
+            Przy każdej rundzie zapisujemy: tryb, pokazane memy i ich kolejność, wybór AI, Twój wybór i czas. Nie zapisujemy
+            adresu IP ani identyfikatora osoby. Na końcu możesz odpowiedzieć, czy jesteś osobą neuroatypową. Odpowiedź jest
+            dobrowolna: kliknięcie przycisku oznacza zgodę na zapisanie jej razem z rundą. Używamy tych danych do zbiorczych
+            statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później
+            wskazać ani usunąć na prośbę.
+        </p>
+
+        <h2>Odbiorcy danych</h2>
+        <ul>
+            <li>Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.</li>
+            <li>Anthropic przetwarza tekst rundy, żeby dobrać memy.</li>
+        </ul>
+        <p>Obie firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.</p>
+
+        <h2>Ciasteczka</h2>
+        <p>Serwis nie używa ciasteczek, analityki ani reklam. Szkic tekstu zostaje tylko w Twojej przeglądarce, do zamknięcia karty.</p>
+
+        <h2>Dostępność serwisu</h2>
+        <p>Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny, pokazujemy cztery losowe memy i mówimy o tym.</p>
+
+        <h2>Licencje</h2>
+        <p>Kod jest na licencji MIT. Prawa do obrazów należą do ich autorów.</p>
+
+        <h2>Zmiany regulaminu</h2>
+        <p>Zmiany ogłaszamy na tej stronie z nową datą.</p>
+    </article>
+</Base>

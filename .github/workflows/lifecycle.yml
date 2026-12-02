@@ -1,0 +1,20 @@
+name: lifecycle gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: read
+  issues: read
+  pull-requests: write
+
+jobs:
+  gate:
+    uses: serio-ngo/serio-focus/.github/workflows/lifecycle-gate.yml@main
+    secrets: inherit
+    with:
+      gates: npx wrangler types && npx astro check && npm run build
+      unit: node --test --test-reporter=junit --test-reporter-destination=junit/unit.xml "tests/*.test.ts"

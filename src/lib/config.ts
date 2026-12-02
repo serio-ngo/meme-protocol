@@ -1,0 +1,48 @@
+export const MODES = ["intent", "reply"] as const;
+export type Mode = (typeof MODES)[number];
+
+export const CONFIG = {
+    MODEL: "claude-haiku-5-5",
+    EFFORT: "low",
+    MAX_TOKENS: 2048,
+    TIMEOUT_MS: 8_000,
+    ROUND_TTL_MS: 30 * 60_000,
+    TEXT_MAX: 1_000,
+    REACTION_MAX: 250,
+    BODY_MAX: 4_096,
+    OPTIONS: 4,
+    MEDIA_MAX_AGE: 300,
+} as const;
+
+export const PATHS: Record<Mode, string> = { intent: "/intencja", reply: "/odpowiedz" };
+
+export type Example = { id: string; mode: Mode; label: string; text: string; reaction?: string };
+
+export const EXAMPLES: readonly Example[] = [
+    {
+        id: "decline-warmly",
+        mode: "intent",
+        label: "Odmów ciepło",
+        text: "Dzięki za zaproszenie, ale dziś nie dam rady. Następnym razem chętnie!",
+    },
+    {
+        id: "done-early",
+        mode: "intent",
+        label: "Pochwal się",
+        text: "Projekt oddany przed terminem!",
+    },
+    {
+        id: "meeting-email",
+        mode: "reply",
+        label: "Spotkanie zamiast maila",
+        text: "Czy to spotkanie nie mogło być mailem?",
+        reaction: "Chcę się zgodzić z przymrużeniem oka.",
+    },
+    {
+        id: "monday-again",
+        mode: "reply",
+        label: "Znowu poniedziałek",
+        text: "Jutro znowu poniedziałek…",
+        reaction: "Chcę pocieszyć z humorem.",
+    },
+];
