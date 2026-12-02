@@ -51,6 +51,7 @@ const reply = mode === "reply";
         <p id="match"></p>
         <p class="stack">
             <a class="button" id="download" download>Pobierz obraz</a>
+            <button type="button" id="copy-text">Skopiuj opis zamiast obrazu</button>
             <button type="button" class="primary" id="again">Jeszcze raz</button>
         </p>
         <fieldset id="atypical">
@@ -249,7 +250,9 @@ const reply = mode === "reply";
     };
 
     let pending: string | null = null;
+    let sending = false;
     function choose(o: Option | null) {
+        if (sending) return;
         picked = o;
         $("copy-status").textContent = "";
         $("copy-actions").hidden = true;
@@ -258,6 +261,8 @@ const reply = mode === "reply";
     }
 
     async function submitChoice(id: string) {
+        if (sending) return;
+        sending = true;
         pending = id;
         setError("choice", "");
         try {
@@ -276,6 +281,8 @@ const reply = mode === "reply";
             setError("choice", "Nie udało się zapisać wyboru. Spróbuj ponownie.");
             $("choice-actions").hidden = false;
             $("retry-choice").hidden = false;
+        } finally {
+            sending = false;
         }
     }
 
@@ -298,6 +305,7 @@ const reply = mode === "reply";
                 : "";
         const dl = $<HTMLAnchorElement>("download");
         dl.hidden = !human;
+        $("copy-text").hidden = !human;
         if (human) {
             dl.href = human.url;
             dl.download = `mem.${human.mime === "image/png" ? "png" : "jpg"}`;
@@ -315,7 +323,15 @@ const reply = mode === "reply";
     $("retry-choice").addEventListener("click", () => pending && submitChoice(pending));
     $("fresh").addEventListener("click", () => requestRound());
     $("copy-again").addEventListener("click", () => picked && copy(picked));
+    $("copy-text").addEventListener("click", () => {
+        if (!picked) return;
+        navigator.clipboard.writeText(picked.alt).then(
+            () => ($("copy-status").textContent = "Skopiowano opis. Wklej go w komunikatorze."),
+            () => ($("copy-status").textContent = "Przeglądarka nie pozwoliła skopiować opisu."),
+        );
+    });
     $("again").addEventListener("click", () => {
+        $("copy-status").textContent = "";
         text.value = "";
         if (reaction) reaction.value = "";
         store.set(null);

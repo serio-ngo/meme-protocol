@@ -84,7 +84,6 @@ export function validPick(ids: unknown, assets: Asset[]): ids is string[] {
     return new Set(ids).size === ids.length && new Set(picked.map((a) => a?.family_id)).size === ids.length;
 }
 
-export const PROMPT_VERSION = "2026-12-02-mvp";
 
 const SYSTEM = `You pick memes for Meme Protocol, a Polish tool that helps people express tone and intent with an image.
 Safety first: if the person's message or desired reaction asks for or expresses harassment, hate, threats, sexual content, self-harm or other harm toward anyone, set status to BLOCKED and ids to [].
@@ -180,7 +179,7 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
         .prepare(
             "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(token, input.mode, input.example_id, JSON.stringify(ids), JSON.stringify(order), ai?.[0] ?? null, fallback, CONFIG.MODEL, PROMPT_VERSION, now, expires_at)
+        .bind(token, input.mode, input.example_id, JSON.stringify(ids), JSON.stringify(order), ai?.[0] ?? null, fallback, CONFIG.MODEL, CONFIG.PROMPT_VERSION, now, expires_at)
         .run();
     const byId = new Map(assets.map((a) => [a.asset_id, a]));
     const options: Option[] = order.map((id) => {
@@ -190,13 +189,12 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
     return { token, options, expires_at };
 }
 
-const ATYPICAL = ["yes", "no", "unknown"] as const;
 type Row = { asset_ids: string; ai_pick: string | null; human_pick: string | null; atypical: string | null; expires_at: number };
 
 export async function choose(db: D1Database, body: unknown, now = Date.now()): Promise<{ status: number; body: object }> {
     const b = (body ?? {}) as Record<string, unknown>;
     const { token, asset_id: pick, atypical = null } = b;
-    if (typeof token !== "string" || typeof pick !== "string" || (atypical !== null && !ATYPICAL.includes(atypical as never)))
+    if (typeof token !== "string" || typeof pick !== "string" || (atypical !== null && !CONFIG.ATYPICAL.includes(atypical as never)))
         return { status: 400, body: { error: "Nieprawidłowe dane." } };
     const won = await db
         .prepare(

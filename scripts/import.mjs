@@ -18,6 +18,7 @@ for (const r of records) {
     const bad = FIELDS.filter((f) => r[f] === undefined || r[f] === "");
     if (!/^[a-z0-9-]+$/.test(r.asset_id ?? "")) bad.push("asset_id format");
     if (ids.has(r.asset_id)) bad.push("duplicate asset_id");
+    if (r.asset_id === "none" || r.asset_id === "random") bad.push("reserved asset_id");
     if (!MIMES[r.mime]) bad.push("mime");
     if (!r.modes?.length || r.modes.some((m) => m !== "intent" && m !== "reply")) bad.push("modes");
     const pl = r.translations?.pl;
@@ -68,21 +69,23 @@ for (const r of records) files.set(r.asset_id, await image(r));
 
 if (remote) {
     let config = "wrangler.jsonc";
+    const base = JSON.parse(readFileSync(config, "utf8"));
+    const target = preview ? base.previews : base;
     if (preview) {
-        const base = JSON.parse(readFileSync(config, "utf8"));
         const d1 = base.previews.d1_databases.map((d) => ({ ...d, migrations_dir: "../migrations" }));
         mkdirSync(".wrangler", { recursive: true });
         config = ".wrangler/preview.json";
         writeFileSync(config, JSON.stringify({ ...base, $schema: undefined, d1_databases: d1, r2_buckets: base.previews.r2_buckets }));
     }
-    const db = preview ? "meme-db-preview" : "meme-db";
-    const bucket = preview ? "meme-images-preview" : "meme-images";
+    const db = target.d1_databases[0].database_name;
+    const bucket = target.r2_buckets[0].bucket_name;
     const win = process.platform === "win32";
-    const run = (args, options) => execFileSync("npx", ["wrangler", ...args, "-c", config], { shell: win, ...options });
+    const quote = (s) => (win ? `"${s}"` : s);
+    const run = (args, options) => execFileSync("npx", ["wrangler", ...args.map(quote), "-c", config], { shell: win, ...options });
     const wrangler = (...args) => run(args, { stdio: "inherit" });
     wrangler("d1", "migrations", "apply", db, "--remote");
     const select = "SELECT asset_id, mime FROM assets";
-    const listed = run(["d1", "execute", db, "--remote", "--json", "--command", win ? `"${select}"` : select], { encoding: "utf8" });
+    const listed = run(["d1", "execute", db, "--remote", "--json", "--command", select], { encoding: "utf8" });
     const removed = stale(JSON.parse(listed)[0].results);
     const lit = (v) => (v === null ? "NULL" : `'${String(v).replaceAll("'", "''")}'`);
     const sql = records.map((r) => {

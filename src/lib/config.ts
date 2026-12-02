@@ -3,6 +3,8 @@ export type Mode = (typeof MODES)[number];
 
 export const CONFIG = {
     MODEL: "claude-haiku-5-5",
+    PROMPT_VERSION: "2026-12-02-mvp",
+    ATYPICAL: ["yes", "no", "unknown"],
     EFFORT: "low",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: 8_000,

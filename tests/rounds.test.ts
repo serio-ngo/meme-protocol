@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { CONFIG } from "../src/lib/config.ts";
-import { choose, createRound, eligible, haiku, parseInput, PROMPT_VERSION, type Input, type Picker } from "../src/lib/rounds.ts";
+import { choose, createRound, eligible, haiku, parseInput, type Input, type Picker } from "../src/lib/rounds.ts";
 
 const catalogue = JSON.parse(readFileSync("fixtures/catalogue.json", "utf8"));
 
@@ -42,7 +42,7 @@ test("Haiku receives every eligible id, exactly once", async () => {
     const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, model, prompt_version FROM rounds").get() as Record<string, string>;
     assert.equal(row.ai_pick, "fixture-smile-yellow");
     assert.equal(row.model, CONFIG.MODEL);
-    assert.equal(row.prompt_version, PROMPT_VERSION);
+    assert.equal(row.prompt_version, CONFIG.PROMPT_VERSION);
     assert.equal(row.fallback, null);
     assert.deepEqual(new Set(round.options.map((o) => o.asset_id)), new Set(JSON.parse(row.asset_ids as string)));
 });
