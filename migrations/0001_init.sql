@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS rounds (
   display_order TEXT NOT NULL,
   ai_pick TEXT,
   fallback TEXT,
+  model TEXT NOT NULL,
+  prompt_version TEXT NOT NULL,
   human_pick TEXT,
   atypical TEXT,
   created_at INTEGER NOT NULL,

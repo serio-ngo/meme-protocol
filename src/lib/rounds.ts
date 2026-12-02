@@ -161,6 +161,7 @@ export type Option = { asset_id: string; url: string; alt: string; mime: string 
 
 export async function createRound(db: D1Database, pick: Picker, input: Input, now = Date.now()) {
     const assets = await eligible(db, input.mode);
+    if (new Set(assets.map((a) => a.family_id)).size < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
     let ai: string[] | null = null;
     let fallback: string | null = null;
     try {
@@ -177,9 +178,9 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
     const expires_at = now + CONFIG.ROUND_TTL_MS;
     await db
         .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(token, input.mode, input.example_id, JSON.stringify(ids), JSON.stringify(order), ai?.[0] ?? null, fallback, now, expires_at)
+        .bind(token, input.mode, input.example_id, JSON.stringify(ids), JSON.stringify(order), ai?.[0] ?? null, fallback, CONFIG.MODEL, PROMPT_VERSION, now, expires_at)
         .run();
     const byId = new Map(assets.map((a) => [a.asset_id, a]));
     const options: Option[] = order.map((id) => {
@@ -208,12 +209,16 @@ export async function choose(db: D1Database, body: unknown, now = Date.now()): P
         .bind(token)
         .first<Row>();
     if (!row || row.expires_at <= now) return { status: 410, body: { error: "Ta runda wygasła. Pokaż memy jeszcze raz." } };
+    const ai_pick = row.ai_pick ?? "random";
     if (!won.meta.changes) {
         if (row.human_pick === null) return { status: 400, body: { error: "Nieprawidłowy wybór." } };
-        if (row.human_pick !== pick) return { status: 409, body: { error: "Wybór w tej rundzie został już zapisany." } };
+        if (row.human_pick !== pick)
+            return {
+                status: 409,
+                body: { error: "Wybór w tej rundzie został już zapisany.", human_pick: row.human_pick, ai_pick, match: ai_pick === row.human_pick },
+            };
         if (atypical && !row.atypical)
             await db.prepare("UPDATE rounds SET atypical = ? WHERE token = ? AND atypical IS NULL").bind(atypical, token).run();
     }
-    const ai_pick = row.ai_pick ?? "random";
     return { status: 200, body: { human_pick: pick, ai_pick, match: ai_pick === pick } };
 }

@@ -57,22 +57,32 @@ const values = (r) => [
     r.mime,
     JSON.stringify(r.translations),
 ];
-const stale = (rows) => rows.filter((row) => !ids.has(row.asset_id)).map((row) => `${row.asset_id}.${MIMES[row.mime] ?? "jpg"}`);
+const seedMime = new Map(records.map((r) => [r.asset_id, r.mime]));
+const stale = (rows) => rows.filter((row) => seedMime.get(row.asset_id) !== row.mime).map((row) => `${row.asset_id}.${MIMES[row.mime] ?? "jpg"}`);
 const migrations = readdirSync("migrations")
     .sort()
     .map((f) => readFileSync(join("migrations", f), "utf8"));
 
+const files = new Map();
+for (const r of records) files.set(r.asset_id, await image(r));
+
 if (remote) {
+    let config = "wrangler.jsonc";
+    if (preview) {
+        const base = JSON.parse(readFileSync(config, "utf8"));
+        const d1 = base.previews.d1_databases.map((d) => ({ ...d, migrations_dir: "../migrations" }));
+        mkdirSync(".wrangler", { recursive: true });
+        config = ".wrangler/preview.json";
+        writeFileSync(config, JSON.stringify({ ...base, $schema: undefined, d1_databases: d1, r2_buckets: base.previews.r2_buckets }));
+    }
     const db = preview ? "meme-db-preview" : "meme-db";
     const bucket = preview ? "meme-images-preview" : "meme-images";
-    const wrangler = (...args) => execFileSync("npx", ["wrangler", ...args], { stdio: "inherit", shell: process.platform === "win32" });
+    const win = process.platform === "win32";
+    const run = (args, options) => execFileSync("npx", ["wrangler", ...args, "-c", config], { shell: win, ...options });
+    const wrangler = (...args) => run(args, { stdio: "inherit" });
     wrangler("d1", "migrations", "apply", db, "--remote");
     const select = "SELECT asset_id, mime FROM assets";
-    const win = process.platform === "win32";
-    const listed = execFileSync("npx", ["wrangler", "d1", "execute", db, "--remote", "--json", "--command", win ? `"${select}"` : select], {
-        encoding: "utf8",
-        shell: win,
-    });
+    const listed = run(["d1", "execute", db, "--remote", "--json", "--command", win ? `"${select}"` : select], { encoding: "utf8" });
     const removed = stale(JSON.parse(listed)[0].results);
     const lit = (v) => (v === null ? "NULL" : `'${String(v).replaceAll("'", "''")}'`);
     const sql = records.map((r) => {
@@ -82,9 +92,9 @@ if (remote) {
     sql.push(`DELETE FROM assets WHERE asset_id NOT IN (${[...ids].map(lit).join(", ")});`);
     mkdirSync(".wrangler", { recursive: true });
     writeFileSync(".wrangler/import.sql", sql.join("\n"));
-    wrangler("d1", "execute", db, "--remote", "--file", ".wrangler/import.sql");
     for (const r of records)
-        wrangler("r2", "object", "put", `${bucket}/${r.asset_id}.${MIMES[r.mime]}`, "--remote", "--file", await image(r), "--content-type", r.mime);
+        wrangler("r2", "object", "put", `${bucket}/${r.asset_id}.${MIMES[r.mime]}`, "--remote", "--file", files.get(r.asset_id), "--content-type", r.mime);
+    wrangler("d1", "execute", db, "--remote", "--file", ".wrangler/import.sql");
     for (const key of removed) wrangler("r2", "object", "delete", `${bucket}/${key}`, "--remote");
     console.log(`Imported ${records.length} records, removed ${removed.length}.`);
 } else {
@@ -92,13 +102,13 @@ if (remote) {
     const { env, dispose } = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: ".wrangler/state/v3" } });
     for (const s of migrations.join("\n").split(";").map((s) => s.trim()).filter(Boolean)) await env.MEME_DB.prepare(s).run();
     const removed = stale((await env.MEME_DB.prepare("SELECT asset_id, mime FROM assets").all()).results);
+    for (const r of records)
+        await env.MEME_IMAGES.put(`${r.asset_id}.${MIMES[r.mime]}`, readFileSync(files.get(r.asset_id)), { httpMetadata: { contentType: r.mime } });
     await env.MEME_DB.batch([
         ...records.map((r) => env.MEME_DB.prepare(UPSERT).bind(...values(r))),
         env.MEME_DB.prepare(`DELETE FROM assets WHERE asset_id NOT IN (${records.map(() => "?").join(", ")})`).bind(...ids),
     ]);
     if (removed.length) await env.MEME_IMAGES.delete(removed);
-    for (const r of records)
-        await env.MEME_IMAGES.put(`${r.asset_id}.${MIMES[r.mime]}`, readFileSync(await image(r)), { httpMetadata: { contentType: r.mime } });
     const { n } = await env.MEME_DB.prepare("SELECT COUNT(*) AS n FROM assets").first();
     await dispose();
     console.log(`Imported ${records.length} records locally, removed ${removed.length}; ${n} assets in the local catalogue.`);

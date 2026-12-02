@@ -20,6 +20,7 @@ export async function api(req: Request, env: Env): Promise<Response> {
     const route = pathname === "/api/rounds" ? "rounds" : pathname === "/api/choices" ? "choices" : null;
     if (!route) return json(404, { error: "Nie znaleziono." });
     if (req.method !== "POST") return json(405, { error: "Niedozwolona metoda." }, { allow: "POST" });
+    if (Number(req.headers.get("content-length")) > CONFIG.BODY_MAX) return json(413, { error: "Za dużo tekstu." });
     const raw = await req.text();
     if (raw.length > CONFIG.BODY_MAX) return json(413, { error: "Za dużo tekstu." });
     let body: unknown;
@@ -37,5 +38,10 @@ export async function api(req: Request, env: Env): Promise<Response> {
     const input = parseInput(body);
     if ("error" in input) return json(400, input);
     const client = env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 }) : null;
-    return json(200, await createRound(env.MEME_DB, haiku(client), input));
+    try {
+        return json(200, await createRound(env.MEME_DB, haiku(client), input));
+    } catch (e) {
+        console.log(JSON.stringify({ event: "round_failed", reason: e instanceof Error ? e.message : "error" }));
+        return json(503, { error: "Memy są chwilowo niedostępne. Spróbuj za chwilę." });
+    }
 }

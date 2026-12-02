@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { CONFIG } from "../src/lib/config.ts";
-import { choose, createRound, eligible, haiku, parseInput, type Input, type Picker } from "../src/lib/rounds.ts";
+import { choose, createRound, eligible, haiku, parseInput, PROMPT_VERSION, type Input, type Picker } from "../src/lib/rounds.ts";
 
 const catalogue = JSON.parse(readFileSync("fixtures/catalogue.json", "utf8"));
 
@@ -39,8 +39,10 @@ test("Haiku receives every eligible id, exactly once", async () => {
     assert.equal(serialized.length, ids.length);
     assert.deepEqual(new Set(sent?.output_config.format.schema.properties.ids.items.enum), new Set(ids));
     assert.equal(round.options.length, 4);
-    const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids FROM rounds").get() as Record<string, string>;
+    const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, model, prompt_version FROM rounds").get() as Record<string, string>;
     assert.equal(row.ai_pick, "fixture-smile-yellow");
+    assert.equal(row.model, CONFIG.MODEL);
+    assert.equal(row.prompt_version, PROMPT_VERSION);
     assert.equal(row.fallback, null);
     assert.deepEqual(new Set(round.options.map((o) => o.asset_id)), new Set(JSON.parse(row.asset_ids as string)));
 });
@@ -92,12 +94,14 @@ test("choice: first answer wins, identical retry replays, conflict 409, atypical
     assert.deepEqual(first.body, { human_pick: pick, ai_pick: "fixture-smile-yellow", match: pick === "fixture-smile-yellow" });
     assert.deepEqual(await choose(db, { token, asset_id: pick, atypical: "yes" }), first);
     const other = options[1]?.asset_id as string;
-    assert.equal((await choose(db, { token, asset_id: other })).status, 409);
+    const conflict = await choose(db, { token, asset_id: other });
+    assert.equal(conflict.status, 409);
+    assert.equal((conflict.body as { human_pick: string }).human_pick, pick);
     assert.equal((await choose(db, { token, asset_id: "none" })).status, 409);
     assert.equal((db.raw.prepare("SELECT atypical FROM rounds").get() as { atypical: string }).atypical, "yes");
 });
 
-test("choice: concurrent answers accept exactly one", async () => {
+test("choice: of several different answers only the first is accepted", async () => {
     const db = d1();
     const { token, options } = await createRound(db, first4, input);
     const results = await Promise.all(options.map((o) => choose(db, { token, asset_id: o.asset_id })));
@@ -113,6 +117,14 @@ test("choice: expired and unknown rounds return 410, foreign asset 400, fallback
     assert.equal((await choose(db, { token, asset_id: "not-shown" }, now)).status, 400);
     assert.equal((await choose(db, { token, asset_id: "none", atypical: "maybe" }, now)).status, 400);
     assert.deepEqual((await choose(db, { token, asset_id: "none", atypical: "unknown" }, now)).body, { human_pick: "none", ai_pick: "random", match: false });
+});
+
+test("fewer than four families fails before calling the model", async () => {
+    const db = d1();
+    db.raw.exec("DELETE FROM assets WHERE asset_id NOT IN ('fixture-smile-blue', 'fixture-frown-blue', 'fixture-wink-blue')");
+    let called = false;
+    await assert.rejects(createRound(db, async () => ((called = true), "BLOCKED"), input), /catalogue_too_small/);
+    assert.equal(called, false);
 });
 
 test("input validation", () => {

@@ -9,7 +9,7 @@ const example = EXAMPLES.find((e) => e.id === Astro.url.searchParams.get("przykl
 const reply = mode === "reply";
 ---
 
-<section id="flow" data-mode={mode} data-example={example ? JSON.stringify(example) : ""}>
+<section id="flow" data-mode={mode} data-text-max={CONFIG.TEXT_MAX} data-reaction-max={CONFIG.REACTION_MAX} data-example={example ? JSON.stringify(example) : ""}>
     <form id="form" novalidate>
         <label for="text">{reply ? "Wiadomość, którą dostajesz" : "Co chcesz przekazać?"}</label>
         <textarea id="text" name="text" autofocus aria-describedby="text-hint text-error">{example?.text ?? ""}</textarea>
@@ -40,9 +40,9 @@ const reply = mode === "reply";
         </p>
     </div>
 
+    <p id="copy-status" role="status"></p>
     <div id="end" hidden>
         <h2 tabindex="-1" id="end-title">Gotowe</h2>
-        <p id="copy-status" role="status"></p>
         <p class="stack" id="copy-actions" hidden><button type="button" id="copy-again">Skopiuj ponownie</button></p>
         <div class="reveal">
             <figure id="human-fig"><figcaption>Twój wybór</figcaption><img id="human-img" alt="" /></figure>
@@ -118,6 +118,8 @@ const reply = mode === "reply";
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     const flow = $("flow");
     const mode = flow.dataset.mode as string;
+    const textMax = Number(flow.dataset.textMax);
+    const reactionMax = Number(flow.dataset.reactionMax);
     const example: Example | null = flow.dataset.example ? JSON.parse(flow.dataset.example) : null;
     const form = $<HTMLFormElement>("form");
     const text = $<HTMLTextAreaElement>("text");
@@ -178,11 +180,12 @@ const reply = mode === "reply";
 
     async function requestRound() {
         clearErrors();
+        $("copy-status").textContent = "";
         const t = text.value.trim();
         const r = reaction?.value.trim() ?? "";
         if (!t) return setError("text", "Wpisz wiadomość."), text.focus();
-        if (t.length > 1000) return setError("text", "Wiadomość może mieć najwyżej 1000 znaków."), text.focus();
-        if (r.length > 250) return setError("reaction", "Reakcja może mieć najwyżej 250 znaków."), reaction?.focus();
+        if (t.length > textMax) return setError("text", `Wiadomość może mieć najwyżej ${textMax} znaków.`), text.focus();
+        if (r.length > reactionMax) return setError("reaction", `Reakcja może mieć najwyżej ${reactionMax} znaków.`), reaction?.focus();
         const unchanged = example && t === example.text && r === (example.reaction ?? "");
         const button = $<HTMLButtonElement>("submit");
         button.disabled = true;
@@ -249,6 +252,7 @@ const reply = mode === "reply";
     function choose(o: Option | null) {
         picked = o;
         $("copy-status").textContent = "";
+        $("copy-actions").hidden = true;
         if (o) copy(o);
         submitChoice(o?.asset_id ?? "none");
     }
@@ -264,7 +268,8 @@ const reply = mode === "reply";
                 $("retry-choice").hidden = true;
                 return;
             }
-            if (status !== 200) throw new Error(String(status));
+            if (status === 409) picked = options.find((o) => o.asset_id === data.human_pick) ?? null;
+            else if (status !== 200) throw new Error(String(status));
             pending = null;
             renderEnd(data.ai_pick);
         } catch {
