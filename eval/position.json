@@ -1,0 +1,5 @@
+[
+ { "id": "p01", "mode": "intent", "where": "beginning", "target_family": "spiderman-pointing-at-spiderman", "text": "Każdy z nas zrobił to samo, a teraz wszyscy pokazujemy palcem na siebie nawzajem." },
+ { "id": "p02", "mode": "intent", "where": "middle", "target_family": "spanish-laughing-guy-risitas", "text": "Nie mogę przestać się śmiać, łzy mi lecą ze śmiechu." },
+ { "id": "p03", "mode": "intent", "where": "end", "target_family": "yu-gi-oh", "text": "Zagrałem swoją najlepszą kartę, a on mnie skontrował jednym ruchem. Szok." }
+]

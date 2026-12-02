@@ -86,7 +86,9 @@ if (remote) {
     wrangler("d1", "migrations", "apply", db, "--remote");
     const select = "SELECT asset_id, mime FROM assets";
     const listed = run(["d1", "execute", db, "--remote", "--json", "--command", select], { encoding: "utf8" });
-    const removed = stale(JSON.parse(listed)[0].results);
+    const rows = JSON.parse(listed)[0].results;
+    const removed = stale(rows);
+    const stored = new Set(rows.map((row) => `${row.asset_id}.${row.mime}`));
     const lit = (v) => (v === null ? "NULL" : `'${String(v).replaceAll("'", "''")}'`);
     const sql = records.map((r) => {
         const vals = values(r).map(lit);
@@ -95,7 +97,7 @@ if (remote) {
     sql.push(`DELETE FROM assets WHERE asset_id NOT IN (${[...ids].map(lit).join(", ")});`);
     mkdirSync(".wrangler", { recursive: true });
     writeFileSync(".wrangler/import.sql", sql.join("\n"));
-    for (const r of records)
+    for (const r of records.filter((r) => !stored.has(`${r.asset_id}.${r.mime}`)))
         wrangler("r2", "object", "put", `${bucket}/${r.asset_id}.${MIMES[r.mime]}`, "--remote", "--file", files.get(r.asset_id), "--content-type", r.mime);
     wrangler("d1", "execute", db, "--remote", "--file", ".wrangler/import.sql");
     for (const key of removed) wrangler("r2", "object", "delete", `${bucket}/${key}`, "--remote");

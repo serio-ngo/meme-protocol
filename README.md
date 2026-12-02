@@ -30,7 +30,7 @@ After code changes run `npm run dev` (build, then serve). `npm run check` runs t
 
 ## Catalogue
 
-`catalogue/catalogue.json` holds the production seed: 1,101 uncaptioned templates found on Imgflip's
+`catalogue/catalogue.json` holds the production seed: 1,085 uncaptioned templates found on Imgflip's
 public template lists (`node scripts/discover.mjs <pages> [sort=…|q=…]`), screened for captions, violence,
 politics and stereotypes, with image duplicates removed and English metadata plus Polish in `translations.pl`.
 Images are not in this repository; the import script downloads them from `origin_url`.

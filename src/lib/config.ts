@@ -14,6 +14,7 @@ export const CONFIG = {
     BODY_MAX: 4_096,
     OPTIONS: 4,
     MEDIA_MAX_AGE: 300,
+    EVAL: { TIMEOUT_MS: 32_000, REVERSED_EVERY: 8 },
     PRICE_USD_PER_MTOK: { input: 0.1, output: 0.5, longInput: 0.5, longOutput: 2.5, longAbove: 100_000, cacheWrite: 1.25, cacheRead: 0.1 },
 } as const;
 

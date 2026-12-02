@@ -1601,6 +1601,39 @@
   }
  },
  {
+  "asset_id": "angry-wet-cat",
+  "family_id": "angry-wet-cat",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "outburst",
+  "keywords": [
+   "angry",
+   "grumpy",
+   "wet",
+   "annoyed"
+  ],
+  "meaning": "I am very annoyed and you should leave me alone.",
+  "alt": "A small wet ginger cat sits in a metal sink and glares angrily.",
+  "source_url": "https://imgflip.com/meme/Kill-You-Cat",
+  "origin_url": "https://i.imgflip.com/6aua.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "zły",
+     "zrzędliwy",
+     "mokry",
+     "zirytowany"
+    ],
+    "meaning": "Jestem bardzo zirytowany i zostaw mnie w spokoju.",
+    "alt": "Mały mokry rudy kot siedzi w metalowym zlewie i gniewnie patrzy."
+   }
+  }
+ },
+ {
   "asset_id": "angry-xena",
   "family_id": "angry-xena",
   "modes": [
@@ -2517,7 +2550,7 @@
  },
  {
   "asset_id": "back-in-my-day-33jrni",
-  "family_id": "back-in-my-day-33jrni",
+  "family_id": "abe-simpson-telling-stories",
   "modes": [
    "intent"
   ],
@@ -3491,268 +3524,6 @@
   }
  },
  {
-  "asset_id": "bitch-please",
-  "family_id": "bitch-please",
-  "modes": [
-   "reply"
-  ],
-  "category": "mockery",
-  "keywords": [
-   "laughing",
-   "dismissive",
-   "mocking",
-   "yeah-right"
-  ],
-  "meaning": "I am laughing at that because I do not believe it.",
-  "alt": "A black and white rage comic face laughs with a wide-open mouth and squinting eyes.",
-  "source_url": "https://imgflip.com/meme/Bitch-Please",
-  "origin_url": "https://i.imgflip.com/3tf11.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "śmiech",
-     "lekceważenie",
-     "kpina",
-     "jasne"
-    ],
-    "meaning": "Śmieję się z tego, bo w to nie wierzę.",
-    "alt": "Czarno-biała twarz z komiksu rage śmieje się z szeroko otwartymi ustami i zmrużonymi oczami."
-   }
-  }
- },
- {
-  "asset_id": "black-guy-confused",
-  "family_id": "black-guy-confused",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "confusion",
-  "keywords": [
-   "confused",
-   "lost",
-   "what",
-   "puzzled"
-  ],
-  "meaning": "I am smiling, but I have no idea what is going on.",
-  "alt": "A smiling young man in a white T-shirt looks to the side with question marks floating around his head.",
-  "source_url": "https://imgflip.com/meme/40595741/Black-guy-confused",
-  "origin_url": "https://i.imgflip.com/o63vh.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "zdezorientowany",
-     "pogubiony",
-     "co",
-     "skonfundowany"
-    ],
-    "meaning": "Uśmiecham się, ale kompletnie nie wiem, co się dzieje.",
-    "alt": "Uśmiechnięty młody mężczyzna w białej koszulce patrzy w bok, a wokół jego głowy unoszą się znaki zapytania."
-   }
-  }
- },
- {
-  "asset_id": "black-guy-disappearing",
-  "family_id": "black-guy-disappearing",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "avoidance",
-  "keywords": [
-   "disappear",
-   "escape",
-   "avoid",
-   "vanish"
-  ],
-  "meaning": "I want to vanish from this situation right now.",
-  "alt": "Three frames of a young man in a black shirt standing in a car park, then fading out until only the empty car park remains.",
-  "source_url": "https://imgflip.com/meme/60416056/Black-guy-disappearing",
-  "origin_url": "https://i.imgflip.com/zyxbs.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "znikam",
-     "ucieczka",
-     "unikanie",
-     "wyparowanie"
-    ],
-    "meaning": "Chcę natychmiast zniknąć z tej sytuacji.",
-    "alt": "Trzy kadry: młody mężczyzna w czarnej koszulce stoi na parkingu, potem blednie, aż zostaje sam pusty parking."
-   }
-  }
- },
- {
-  "asset_id": "black-guy-hiding-behind-tree",
-  "family_id": "black-guy-hiding-behind-tree",
-  "modes": [
-   "intent"
-  ],
-  "category": "mischief",
-  "keywords": [
-   "sneaking",
-   "plotting",
-   "hiding",
-   "about to join"
-  ],
-  "meaning": "I am hiding and rubbing my hands, waiting for the right moment to get involved.",
-  "alt": "A man in a yellow jacket peeks out from behind a tree trunk while rubbing his hands together.",
-  "source_url": "https://imgflip.com/meme/195710097/Black-guy-hiding-behind-tree",
-  "origin_url": "https://i.imgflip.com/38iqvl.png",
-  "licence": "unverified",
-  "mime": "image/png",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "skradanie",
-     "knucie",
-     "ukrywanie",
-     "za chwilę dołączę"
-    ],
-    "meaning": "Chowam się i zacieram ręce, czekając na odpowiedni moment, żeby się włączyć.",
-    "alt": "Mężczyzna w żółtej marynarce wygląda zza pnia drzewa i zaciera ręce."
-   }
-  }
- },
- {
-  "asset_id": "black-guy-pointing-at-head",
-  "family_id": "black-guy-pointing-at-head",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "wisdom",
-  "keywords": [
-   "clever",
-   "smart-thinking",
-   "tricky-idea",
-   "outsmart"
-  ],
-  "meaning": "I have a clever trick: if you think about it, it makes perfect sense.",
-  "alt": "A smiling man taps his temple with one finger in a knowing, smart gesture.",
-  "source_url": "https://imgflip.com/meme/92741429/black-guy-pointing-at-head",
-  "origin_url": "https://i.imgflip.com/1j7rqt.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "sprytnie",
-     "mądre myślenie",
-     "sprytny pomysł",
-     "przechytrzenie"
-    ],
-    "meaning": "Mam sprytny pomysł: jak się nad tym zastanowić, wszystko się zgadza.",
-    "alt": "Uśmiechnięty mężczyzna stuka palcem w skroń w geście oznaczającym spryt i wiedzę."
-   }
-  }
- },
- {
-  "asset_id": "black-guy-stopping",
-  "family_id": "black-guy-stopping",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "boundary",
-  "keywords": [
-   "stop",
-   "hold-back",
-   "intervene",
-   "self-control"
-  ],
-  "meaning": "I am stopping you right now before you do something you will regret.",
-  "alt": "Two stacked photos: a man turns to look at a passing woman, then another man puts a hand on his chest and holds him back.",
-  "source_url": "https://imgflip.com/meme/169798464/black-guy-stopping",
-  "origin_url": "https://i.imgflip.com/2t3dc0.png",
-  "licence": "unverified",
-  "mime": "image/png",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "stop",
-     "powstrzymanie",
-     "interwencja",
-     "opamiętanie"
-    ],
-    "meaning": "Zatrzymuję cię teraz, zanim zrobisz coś, czego pożałujesz.",
-    "alt": "Dwa zdjęcia jedno pod drugim: mężczyzna odwraca się za mijającą kobietą, a potem drugi mężczyzna kładzie mu dłoń na piersi i go powstrzymuje."
-   }
-  }
- },
- {
-  "asset_id": "black-man-shocked-and-happy",
-  "family_id": "shocked-then-happy",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "surprise",
-  "keywords": [
-   "shocked",
-   "relief",
-   "happy",
-   "reaction"
-  ],
-  "meaning": "I was taken aback at first, then I became happy about it.",
-  "alt": "Two stacked panels of a man: first looking shocked and worried, then smiling broadly with relief.",
-  "source_url": "https://imgflip.com/meme/324912121/Black-Man-Shocked-and-Happy",
-  "origin_url": "https://i.imgflip.com/5dfzsp.png",
-  "licence": "unverified",
-  "mime": "image/png",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "szok",
-     "ulga",
-     "radość",
-     "reakcja"
-    ],
-    "meaning": "Najpierw mnie zatkało, a potem się z tego ucieszyłem.",
-    "alt": "Dwa kadry jeden pod drugim: mężczyzna najpierw wygląda na zszokowanego i zaniepokojonego, potem szeroko uśmiecha się z ulgą."
-   }
-  }
- },
- {
-  "asset_id": "black-white-arms",
-  "family_id": "epic-handshake",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "agreement",
-  "keywords": [
-   "agreement",
-   "solidarity",
-   "teamwork",
-   "deal"
-  ],
-  "meaning": "We completely agree and are on the same side.",
-  "alt": "A painting of two strong arms, one dark and one light, clasped in a firm handshake against a stormy sky.",
-  "source_url": "https://imgflip.com/meme/149409046/Black-White-Arms",
-  "origin_url": "https://i.imgflip.com/2gycra.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "zgoda",
-     "solidarność",
-     "współpraca",
-     "umowa"
-    ],
-    "meaning": "W pełni się zgadzamy i jesteśmy po tej samej stronie.",
-    "alt": "Obraz dwóch silnych ramion, ciemnego i jasnego, zaciśniętych w mocnym uścisku dłoni na tle burzowego nieba."
-   }
-  }
- },
- {
   "asset_id": "blank-nut-button",
   "family_id": "blank-nut-button",
   "modes": [
@@ -4368,38 +4139,6 @@
   }
  },
  {
-  "asset_id": "buff-doge-vs-crying-cheems",
-  "family_id": "buff-doge-vs-crying-cheems",
-  "modes": [
-   "intent"
-  ],
-  "category": "comparison",
-  "keywords": [
-   "then-vs-now",
-   "strong-vs-weak",
-   "nostalgia",
-   "decline"
-  ],
-  "meaning": "I used to be strong and capable, and now I feel small and worn down.",
-  "alt": "On a white background, a hugely muscular Shiba Inu on the left and a small sad Shiba Inu on the right.",
-  "source_url": "https://imgflip.com/meme/246241486/Buff-Doge-vs-Crying-Cheems",
-  "origin_url": "https://i.imgflip.com/42lt5a.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "kiedyś-i-dziś",
-     "silny-i-słaby",
-     "nostalgia",
-     "spadek-formy"
-    ],
-    "meaning": "Kiedyś byłem silny i dawałem radę, a teraz czuję się mały i wyczerpany.",
-    "alt": "Na białym tle ogromnie umięśniony pies rasy shiba po lewej i mały, smutny shiba po prawej."
-   }
-  }
- },
- {
   "asset_id": "bugs-bunny-king",
   "family_id": "bugs-bunny-king",
   "modes": [
@@ -4659,39 +4398,6 @@
     ],
     "meaning": "Myślałem, że jestem wyjątkowy, a takich samych kopii jest mnóstwo.",
     "alt": "Zabawka-astronauta w pudełku na górze nad półkami wypełnionymi rzędami identycznych zapakowanych zabawek."
-   }
-  }
- },
- {
-  "asset_id": "bycicle",
-  "family_id": "bycicle",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "self-sabotage",
-  "keywords": [
-   "own-fault",
-   "sabotage",
-   "blame",
-   "backfire"
-  ],
-  "meaning": "I messed things up myself and then blamed everyone else for it.",
-  "alt": "Three comic panels: a cyclist rides along a path, pokes a stick into his own front wheel, then lies on the ground beside the fallen bike.",
-  "source_url": "https://imgflip.com/meme/68235722/Bycicle",
-  "origin_url": "https://i.imgflip.com/14mj0q.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "własna-wina",
-     "sabotaż",
-     "obwinianie",
-     "odbija-się-czkawką"
-    ],
-    "meaning": "Sam wszystko zepsułem, a potem obwiniłem o to wszystkich dookoła.",
-    "alt": "Trzy kadry komiksu: rowerzysta jedzie ścieżką, wsadza sobie kij w przednie koło, a potem leży na ziemi obok przewróconego roweru."
    }
   }
  },
@@ -5019,6 +4725,38 @@
     ],
     "meaning": "W końcu mi się udało i jestem zachwycony!",
     "alt": "Brodaty, opalony mężczyzna na tropikalnej plaży krzyczy z radości, trzymając płonący kij."
+   }
+  }
+ },
+ {
+  "asset_id": "cat-in-overalls",
+  "family_id": "cat-in-overalls",
+  "modes": [
+   "intent"
+  ],
+  "category": "fatigue",
+  "keywords": [
+   "lazy",
+   "lounging",
+   "relaxed",
+   "comfy"
+  ],
+  "meaning": "I am lying around and not moving today.",
+  "alt": "A cat in denim overalls lies on its back on a bed with its legs spread.",
+  "source_url": "https://imgflip.com/meme/Fat-Cat",
+  "origin_url": "https://i.imgflip.com/7qiw.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "leniwy",
+     "wylegiwanie",
+     "zrelaksowany",
+     "wygodnie"
+    ],
+    "meaning": "Dziś leżę i nie ruszam się z miejsca.",
+    "alt": "Kot w jeansowym ogrodniczku leży na plecach na łóżku z rozłożonymi łapami."
    }
   }
  },
@@ -5409,38 +5147,6 @@
     ],
     "meaning": "Gorączkowo łączę wszystkie kropki.",
     "alt": "Mężczyzna z wytrzeszczonymi oczami wskazuje ścianę pełną kartek i czerwonych nitek."
-   }
-  }
- },
- {
-  "asset_id": "charlie-day",
-  "family_id": "charlie-day",
-  "modes": [
-   "intent"
-  ],
-  "category": "overthinking",
-  "keywords": [
-   "conspiracy",
-   "connecting-dots",
-   "frantic",
-   "explaining"
-  ],
-  "meaning": "I am frantically connecting everything, and it all makes sense to me.",
-  "alt": "A man in a tie gestures wildly at a wall covered with papers joined by red string.",
-  "source_url": "https://imgflip.com/meme/92459171/Charlie-Day",
-  "origin_url": "https://i.imgflip.com/1j1pyb.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "spiskowa-teoria",
-     "łączenie-faktów",
-     "gorączkowo",
-     "tłumaczę"
-    ],
-    "meaning": "Gorączkowo łączę wszystkie fakty i dla mnie wszystko się zgadza.",
-    "alt": "Mężczyzna w krawacie gestykuluje żywo przed ścianą pokrytą kartkami połączonymi czerwonymi sznurkami."
    }
   }
  },
@@ -6260,7 +5966,7 @@
  },
  {
   "asset_id": "confused-cat-at-dinner",
-  "family_id": "woman-yelling-at-cat",
+  "family_id": "angry-lady-cat",
   "modes": [
    "reply"
   ],
@@ -6292,7 +5998,7 @@
  },
  {
   "asset_id": "confused-cat-screaming-lady",
-  "family_id": "woman-yelling-at-cat",
+  "family_id": "angry-lady-cat",
   "modes": [
    "reply"
   ],
@@ -6352,39 +6058,6 @@
     ],
     "meaning": "Czuję się niepewnie i nie wiem, co o tym myśleć.",
     "alt": "Żółty kreskówkowy królik z nosem w kształcie serca zerka w bok z zatroskaną, niepewną miną."
-   }
-  }
- },
- {
-  "asset_id": "confused-dafuq-jack-sparrow-what",
-  "family_id": "confused-jack-sparrow",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "confusion",
-  "keywords": [
-   "confused",
-   "what",
-   "squinting",
-   "baffled"
-  ],
-  "meaning": "I do not get what you mean and it is bothering me.",
-  "alt": "A pirate with dreadlocks and a tricorn hat squints and grimaces in confusion.",
-  "source_url": "https://imgflip.com/meme/24163830/confused-dafuq-jack-sparrow-what",
-  "origin_url": "https://i.imgflip.com/edwxi.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "zdezorientowanie",
-     "co",
-     "mrużenie oczu",
-     "zdumienie"
-    ],
-    "meaning": "Nie rozumiem, o co ci chodzi, i mnie to męczy.",
-    "alt": "Pirat z dredami w trójrożnym kapeluszu mruży oczy i krzywi się w niezrozumieniu."
    }
   }
  },
@@ -6554,6 +6227,39 @@
   }
  },
  {
+  "asset_id": "confused-jack-sparrow-squint",
+  "family_id": "confused-jack-sparrow",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "confusion",
+  "keywords": [
+   "confused",
+   "what",
+   "squinting",
+   "baffled"
+  ],
+  "meaning": "I do not get what you mean and it is bothering me.",
+  "alt": "A pirate with dreadlocks and a tricorn hat squints and grimaces in confusion.",
+  "source_url": "https://imgflip.com/meme/24163830/confused-dafuq-jack-sparrow-what",
+  "origin_url": "https://i.imgflip.com/edwxi.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "zdezorientowanie",
+     "co",
+     "mrużenie oczu",
+     "zdumienie"
+    ],
+    "meaning": "Nie rozumiem, o co ci chodzi, i mnie to męczy.",
+    "alt": "Pirat z dredami w trójrożnym kapeluszu mruży oczy i krzywi się w niezrozumieniu."
+   }
+  }
+ },
+ {
   "asset_id": "confused-john-travolta",
   "family_id": "confused-john-travolta",
   "modes": [
@@ -6616,6 +6322,39 @@
     ],
     "meaning": "Jestem zdezorientowany i nie nadążam za tym, co się dzieje.",
     "alt": "Długowłosy brodaty mężczyzna w dzianinowym swetrze opiera się o ladę i mówi ze zdziwioną miną."
+   }
+  }
+ },
+ {
+  "asset_id": "confused-man-question-marks",
+  "family_id": "confused-man-question-marks",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "confusion",
+  "keywords": [
+   "confused",
+   "lost",
+   "what",
+   "puzzled"
+  ],
+  "meaning": "I am smiling, but I have no idea what is going on.",
+  "alt": "A smiling young man in a white T-shirt looks to the side with question marks floating around his head.",
+  "source_url": "https://imgflip.com/meme/40595741/Black-guy-confused",
+  "origin_url": "https://i.imgflip.com/o63vh.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "zdezorientowany",
+     "pogubiony",
+     "co",
+     "skonfundowany"
+    ],
+    "meaning": "Uśmiecham się, ale kompletnie nie wiem, co się dzieje.",
+    "alt": "Uśmiechnięty młody mężczyzna w białej koszulce patrzy w bok, a wokół jego głowy unoszą się znaki zapytania."
    }
   }
  },
@@ -6714,6 +6453,39 @@
     ],
     "meaning": "Nie wiem, co powiedzieć, i stoję tu zdezorientowany.",
     "alt": "Kreskówkowy pingwin z szeroko otwartymi oczami i lekko uchylonym dziobem stoi bez ruchu w przyciemnionym pomieszczeniu."
+   }
+  }
+ },
+ {
+  "asset_id": "confused-picard-grimace",
+  "family_id": "confused-picard",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "disbelief",
+  "keywords": [
+   "grimace",
+   "what",
+   "disbelief",
+   "wince"
+  ],
+  "meaning": "I wince at what I just heard and cannot believe it.",
+  "alt": "An older bald man in a red Starfleet uniform squints and grimaces in disbelief.",
+  "source_url": "https://imgflip.com/meme/12487802/Dafuq-Picard",
+  "origin_url": "https://i.imgflip.com/7fnne.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "grymas",
+     "co",
+     "niedowierzanie",
+     "skrzywienie"
+    ],
+    "meaning": "Krzywię się na to, co usłyszałem, i nie mogę w to uwierzyć.",
+    "alt": "Starszy łysy mężczyzna w czerwonym mundurze Gwiezdnej Floty mruży oczy i krzywi się z niedowierzaniem."
    }
   }
  },
@@ -6950,7 +6722,7 @@
  },
  {
   "asset_id": "could-you-not-for-5-minutes",
-  "family_id": "could-you-not-for-5-minutes",
+  "family_id": "shrek-five-minutes",
   "modes": [
    "intent",
    "reply"
@@ -7310,7 +7082,7 @@
  },
  {
   "asset_id": "crying-cat",
-  "family_id": "crying-cat",
+  "family_id": "crying-cat-s71u5",
   "modes": [
    "intent",
    "reply"
@@ -7442,7 +7214,7 @@
  },
  {
   "asset_id": "crying-girls-and-cat",
-  "family_id": "woman-yelling-at-cat",
+  "family_id": "angry-lady-cat",
   "modes": [
    "reply"
   ],
@@ -7861,71 +7633,6 @@
     ],
     "meaning": "Na zewnątrz udaję wesołego, ale w środku cierpię.",
     "alt": "Dwa rysunkowe kadry: osoba w niebieskiej koszulce wesoło robi dab, a potem ta sama osoba zwinięta w kłębek płacze."
-   }
-  }
- },
- {
-  "asset_id": "dafuq-did-i-just-read",
-  "family_id": "dafuq-did-i-just-read",
-  "modes": [
-   "reply"
-  ],
-  "category": "disbelief",
-  "keywords": [
-   "what-did-i-read",
-   "disgust",
-   "baffled",
-   "reading"
-  ],
-  "meaning": "I just read that and I cannot believe how bad or strange it was.",
-  "alt": "Two painted portraits of an old man in a powdered wig: first reading a paper with interest, then recoiling with a disgusted frown.",
-  "source_url": "https://imgflip.com/meme/24642243/Dafuq-did-I-just-read",
-  "origin_url": "https://i.imgflip.com/eo62r.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "co-ja-czytam",
-     "obrzydzenie",
-     "oniemiały",
-     "czytanie"
-    ],
-    "meaning": "Właśnie to przeczytałem i nie mogę uwierzyć, jakie to było złe albo dziwne.",
-    "alt": "Dwa namalowane portrety starego mężczyzny w pudrowanej peruce: najpierw czyta gazetę z zainteresowaniem, potem cofa się z obrzydzonym grymasem."
-   }
-  }
- },
- {
-  "asset_id": "dafuq-picard",
-  "family_id": "confused-picard",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "disbelief",
-  "keywords": [
-   "grimace",
-   "what",
-   "disbelief",
-   "wince"
-  ],
-  "meaning": "I wince at what I just heard and cannot believe it.",
-  "alt": "An older bald man in a red Starfleet uniform squints and grimaces in disbelief.",
-  "source_url": "https://imgflip.com/meme/12487802/Dafuq-Picard",
-  "origin_url": "https://i.imgflip.com/7fnne.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "grymas",
-     "co",
-     "niedowierzanie",
-     "skrzywienie"
-    ],
-    "meaning": "Krzywię się na to, co usłyszałem, i nie mogę w to uwierzyć.",
-    "alt": "Starszy łysy mężczyzna w czerwonym mundurze Gwiezdnej Floty mruży oczy i krzywi się z niedowierzaniem."
    }
   }
  },
@@ -8486,8 +8193,8 @@
   }
  },
  {
-  "asset_id": "disappointed-black-guy",
-  "family_id": "disappointed-black-guy",
+  "asset_id": "disappointed-man",
+  "family_id": "shocked-then-happy",
   "modes": [
    "intent",
    "reply"
@@ -8519,8 +8226,8 @@
   }
  },
  {
-  "asset_id": "disappointed-black-guy-16h97a",
-  "family_id": "disappointed-black-guy",
+  "asset_id": "disappointed-man-2",
+  "family_id": "shocked-then-happy",
   "modes": [
    "reply"
   ],
@@ -8551,8 +8258,8 @@
   }
  },
  {
-  "asset_id": "disappointed-black-guy-2aj8tz",
-  "family_id": "disappointed-black-guy",
+  "asset_id": "disappointed-man-3",
+  "family_id": "shocked-then-happy",
   "modes": [
    "intent",
    "reply"
@@ -8681,8 +8388,40 @@
   }
  },
  {
+  "asset_id": "dismayed-then-smiling-man",
+  "family_id": "shocked-then-happy",
+  "modes": [
+   "reply"
+  ],
+  "category": "relief",
+  "keywords": [
+   "relief",
+   "recovery",
+   "bad-then-good",
+   "cheering-up"
+  ],
+  "meaning": "I was upset, and now I feel much better.",
+  "alt": "Two panels of the same man: first dismayed and open-mouthed, then smiling widely.",
+  "source_url": "https://imgflip.com/meme/170518840/Reversed-Disappointed-Black-Man",
+  "origin_url": "https://i.imgflip.com/2tit6g.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "ulga",
+     "poprawa",
+     "najpierw-źle-potem-dobrze",
+     "pocieszenie"
+    ],
+    "meaning": "Byłem zmartwiony, a teraz czuję się znacznie lepiej.",
+    "alt": "Dwa kadry z tym samym mężczyzną: najpierw przygnębiony z otwartymi ustami, potem szeroko uśmiechnięty."
+   }
+  }
+ },
+ {
   "asset_id": "distracted-boyfriend",
-  "family_id": "distracted-boyfriend",
+  "family_id": "disloyal-boyfriend",
   "modes": [
    "intent",
    "reply"
@@ -9657,7 +9396,7 @@
  },
  {
   "asset_id": "eddie-murphy-thinking",
-  "family_id": "roll-safe-think-about-it",
+  "family_id": "roll-safe",
   "modes": [
    "intent",
    "reply"
@@ -9979,6 +9718,39 @@
     ],
     "meaning": "Zgadzamy się w tej sprawie, mamy wspólny grunt.",
     "alt": "Obraz dwóch umięśnionych ramion złączonych w mocnym uścisku dłoni."
+   }
+  }
+ },
+ {
+  "asset_id": "epic-handshake-arms",
+  "family_id": "epic-handshake",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "agreement",
+  "keywords": [
+   "agreement",
+   "solidarity",
+   "teamwork",
+   "deal"
+  ],
+  "meaning": "We completely agree and are on the same side.",
+  "alt": "A painting of two strong arms, one dark and one light, clasped in a firm handshake against a stormy sky.",
+  "source_url": "https://imgflip.com/meme/149409046/Black-White-Arms",
+  "origin_url": "https://i.imgflip.com/2gycra.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "zgoda",
+     "solidarność",
+     "współpraca",
+     "umowa"
+    ],
+    "meaning": "W pełni się zgadzamy i jesteśmy po tej samej stronie.",
+    "alt": "Obraz dwóch silnych ramion, ciemnego i jasnego, zaciśniętych w mocnym uścisku dłoni na tle burzowego nieba."
    }
   }
  },
@@ -10633,38 +10405,6 @@
   }
  },
  {
-  "asset_id": "fancy-winnie-the-pooh-meme",
-  "family_id": "fancy-winnie-the-pooh-meme",
-  "modes": [
-   "intent"
-  ],
-  "category": "comparison",
-  "keywords": [
-   "plain-vs-fancy",
-   "upgrade",
-   "refined",
-   "better-version"
-  ],
-  "meaning": "The plain version is fine, but the refined version is much better.",
-  "alt": "Two panels of a cartoon bear: first in a plain orange shirt looking bored, then in a black tuxedo with a bow tie looking pleased and elegant.",
-  "source_url": "https://imgflip.com/meme/176870811/Fancy-Winnie-The-Pooh-Meme",
-  "origin_url": "https://i.imgflip.com/2xaye3.png",
-  "licence": "unverified",
-  "mime": "image/png",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "zwykłe-vs-eleganckie",
-     "ulepszenie",
-     "wytworne",
-     "lepsza-wersja"
-    ],
-    "meaning": "Zwykła wersja jest w porządku, ale wytworna jest o wiele lepsza.",
-    "alt": "Dwa kadry z misiem z kreskówki: najpierw w zwykłej pomarańczowej koszulce i znudzony, potem w czarnym smokingu z muchą, zadowolony i elegancki."
-   }
-  }
- },
- {
   "asset_id": "farquaad",
   "family_id": "farquaad",
   "modes": [
@@ -10726,38 +10466,6 @@
     ],
     "meaning": "Pewnie mówię ci dokładnie, co masz zrobić albo dokąd iść.",
     "alt": "Uśmiechnięty animowany szlachcic z czarną fryzurą na pazia i w tunice ze złotymi wykończeniami wskazuje ręką w bok w jasnej kamiennej sali."
-   }
-  }
- },
- {
-  "asset_id": "fat-cat",
-  "family_id": "fat-cat",
-  "modes": [
-   "intent"
-  ],
-  "category": "fatigue",
-  "keywords": [
-   "lazy",
-   "lounging",
-   "relaxed",
-   "comfy"
-  ],
-  "meaning": "I am lying around and not moving today.",
-  "alt": "A cat in denim overalls lies on its back on a bed with its legs spread.",
-  "source_url": "https://imgflip.com/meme/Fat-Cat",
-  "origin_url": "https://i.imgflip.com/7qiw.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "leniwy",
-     "wylegiwanie",
-     "zrelaksowany",
-     "wygodnie"
-    ],
-    "meaning": "Dziś leżę i nie ruszam się z miejsca.",
-    "alt": "Kot w jeansowym ogrodniczku leży na plecach na łóżku z rozłożonymi łapami."
    }
   }
  },
@@ -10856,39 +10564,6 @@
     ],
     "meaning": "Wyglądam zupełnie inaczej na luzie w domu i wystrojony na wyjście.",
     "alt": "Dwa zdjęcia obok siebie: uśmiechnięty młody mężczyzna w bluzie i spodniach od piżamy oraz ten sam mężczyzna w czarnym garniturze i krawacie."
-   }
-  }
- },
- {
-  "asset_id": "fffffffuuuuuuuuuuuu",
-  "family_id": "rage-guy",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "outburst",
-  "keywords": [
-   "rage",
-   "frustrated",
-   "furious",
-   "annoyed"
-  ],
-  "meaning": "I am furious and frustrated.",
-  "alt": "A crude black and white face screaming in rage next to a column of red letters.",
-  "source_url": "https://imgflip.com/meme/FFFFFFFUUUUUUUUUUUU",
-  "origin_url": "https://i.imgflip.com/a6gu.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "wściekłość",
-     "sfrustrowany",
-     "zły",
-     "zirytowany"
-    ],
-    "meaning": "Jestem wściekły i sfrustrowany.",
-    "alt": "Prosta czarno-biała twarz krzycząca z wściekłości obok kolumny czerwonych liter."
    }
   }
  },
@@ -11218,7 +10893,7 @@
  },
  {
   "asset_id": "for-the-better-right-blank",
-  "family_id": "for-the-better-right",
+  "family_id": "anakin-padme",
   "modes": [
    "intent",
    "reply"
@@ -11408,6 +11083,39 @@
     ],
     "meaning": "Jest mi tak zimno, że czuję się cały zamarznięty.",
     "alt": "Mężczyzna pokryty szronem i śniegiem patrzy pustym wzrokiem, z lodem na twarzy i brwiach."
+   }
+  }
+ },
+ {
+  "asset_id": "friend-stops-the-glance",
+  "family_id": "friend-stops-the-glance",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "boundary",
+  "keywords": [
+   "stop",
+   "hold-back",
+   "intervene",
+   "self-control"
+  ],
+  "meaning": "I am stopping you right now before you do something you will regret.",
+  "alt": "Two stacked photos: a man turns to look at a passing woman, then another man puts a hand on his chest and holds him back.",
+  "source_url": "https://imgflip.com/meme/169798464/black-guy-stopping",
+  "origin_url": "https://i.imgflip.com/2t3dc0.png",
+  "licence": "unverified",
+  "mime": "image/png",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "stop",
+     "powstrzymanie",
+     "interwencja",
+     "opamiętanie"
+    ],
+    "meaning": "Zatrzymuję cię teraz, zanim zrobisz coś, czego pożałujesz.",
+    "alt": "Dwa zdjęcia jedno pod drugim: mężczyzna odwraca się za mijającą kobietą, a potem drugi mężczyzna kładzie mu dłoń na piersi i go powstrzymuje."
    }
   }
  },
@@ -11900,7 +11608,7 @@
  },
  {
   "asset_id": "gentlemen-it-is-with-great-pleasure-to-inform-you-that",
-  "family_id": "gentlemen-it-is-with-great-pleasure",
+  "family_id": "gentleman-frog",
   "modes": [
    "intent"
   ],
@@ -12325,39 +12033,6 @@
   }
  },
  {
-  "asset_id": "goose-chase-7ozw3u",
-  "family_id": "goose-chase-7ozw3u",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "chaos",
-  "keywords": [
-   "chased",
-   "running-away",
-   "pursuit",
-   "panic"
-  ],
-  "meaning": "I am running away from something that is chasing me.",
-  "alt": "Two comic panels: a goose with its beak open and neck stretched forward, then a person in a puffy jacket running while the goose chases.",
-  "source_url": "https://imgflip.com/meme/465248586/Goose-Chase",
-  "origin_url": "https://i.imgflip.com/7ozw3u.png",
-  "licence": "unverified",
-  "mime": "image/png",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "ścigany",
-     "uciekam",
-     "pościg",
-     "panika"
-    ],
-    "meaning": "Uciekam przed czymś, co mnie goni.",
-    "alt": "Dwa kadry komiksu: gęś z otwartym dziobem i wyciągniętą szyją, a potem osoba w puchowej kurtce, która ucieka przed gonią ją gęsią."
-   }
-  }
- },
- {
   "asset_id": "got-room-for-one-more",
   "family_id": "got-room-for-one-more",
   "modes": [
@@ -12420,39 +12095,6 @@
     ],
     "meaning": "Właśnie coś do mnie dotarło i muszę natychmiast uciekać.",
     "alt": "Biało-szary kot stoi na tylnych łapach w retro pokoju z szeroko otwartymi, przestraszonymi oczami."
-   }
-  }
- },
- {
-  "asset_id": "grabbing-ball",
-  "family_id": "grabbing-ball",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "self-sabotage",
-  "keywords": [
-   "held-back",
-   "blocked",
-   "almost-there",
-   "sabotage"
-  ],
-  "meaning": "I was just about to reach what I wanted when someone or something held me back.",
-  "alt": "Two comic panels: a happy figure reaches for a large yellow ball, then a pink figure wraps arms around them and pulls them back as they sweat.",
-  "source_url": "https://imgflip.com/meme/124543998/grabbing-ball",
-  "origin_url": "https://i.imgflip.com/225eri.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "powstrzymany",
-     "zablokowany",
-     "prawie",
-     "sabotaż"
-    ],
-    "meaning": "Już prawie sięgałem po to, czego chcę, gdy ktoś albo coś mnie powstrzymało.",
-    "alt": "Dwa kadry komiksu: wesoła postać sięga po dużą żółtą piłkę, potem różowa postać obejmuje ją i odciąga, a ona się poci."
    }
   }
  },
@@ -12946,7 +12588,7 @@
  },
  {
   "asset_id": "gus-fring",
-  "family_id": "gus-fring",
+  "family_id": "giancarlo-esposito",
   "modes": [
    "reply"
   ],
@@ -13009,7 +12651,7 @@
  },
  {
   "asset_id": "gus-laughing-then-serious",
-  "family_id": "gus-laughing-then-serious",
+  "family_id": "giancarlo-esposito",
   "modes": [
    "reply"
   ],
@@ -13793,41 +13435,8 @@
   }
  },
  {
-  "asset_id": "happy-picard",
-  "family_id": "happy-picard",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "celebration",
-  "keywords": [
-   "yes",
-   "triumph",
-   "happy",
-   "delighted"
-  ],
-  "meaning": "I am thrilled, this is exactly what I wanted.",
-  "alt": "Captain Picard in a red uniform clenches both fists with eyes closed and a huge smile.",
-  "source_url": "https://imgflip.com/meme/6375538/Happy-Picard",
-  "origin_url": "https://i.imgflip.com/3snea.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "tak",
-     "triumf",
-     "szczęście",
-     "zachwyt"
-    ],
-    "meaning": "Jestem zachwycony, dokładnie tego chciałem.",
-    "alt": "Kapitan Picard w czerwonym mundurze zaciska obie pięści, zamyka oczy i szeroko się uśmiecha."
-   }
-  }
- },
- {
   "asset_id": "happy-shock",
-  "family_id": "happy-shock",
+  "family_id": "shocked-then-happy",
   "modes": [
    "intent",
    "reply"
@@ -13893,7 +13502,7 @@
  },
  {
   "asset_id": "happy-then-sad",
-  "family_id": "happy-then-sad",
+  "family_id": "shocked-then-happy",
   "modes": [
    "intent",
    "reply"
@@ -13925,8 +13534,8 @@
   }
  },
  {
-  "asset_id": "happy-then-sad-black-man",
-  "family_id": "disappointed-black-guy",
+  "asset_id": "happy-then-sad-man",
+  "family_id": "shocked-then-happy",
   "modes": [
    "intent",
    "reply"
@@ -16365,8 +15974,8 @@
   }
  },
  {
-  "asset_id": "jackie-chan-wtf",
-  "family_id": "jackie-chan-wtf",
+  "asset_id": "jackie-chan-head-grab",
+  "family_id": "jackie-chan-head-grab",
   "modes": [
    "intent",
    "reply"
@@ -16528,8 +16137,8 @@
   }
  },
  {
-  "asset_id": "jesse-wtf-are-you-talking-about",
-  "family_id": "jesse-wtf-are-you-talking-about",
+  "asset_id": "jesse-what-are-you-talking-about",
+  "family_id": "jesse-what-are-you-talking-about",
   "modes": [
    "reply"
   ],
@@ -17015,39 +16624,6 @@
   }
  },
  {
-  "asset_id": "kill-you-cat",
-  "family_id": "kill-you-cat",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "outburst",
-  "keywords": [
-   "angry",
-   "grumpy",
-   "wet",
-   "annoyed"
-  ],
-  "meaning": "I am very annoyed and you should leave me alone.",
-  "alt": "A small wet ginger cat sits in a metal sink and glares angrily.",
-  "source_url": "https://imgflip.com/meme/Kill-You-Cat",
-  "origin_url": "https://i.imgflip.com/6aua.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "zły",
-     "zrzędliwy",
-     "mokry",
-     "zirytowany"
-    ],
-    "meaning": "Jestem bardzo zirytowany i zostaw mnie w spokoju.",
-    "alt": "Mały mokry rudy kot siedzi w metalowym zlewie i gniewnie patrzy."
-   }
-  }
- },
- {
   "asset_id": "kim-kardashian",
   "family_id": "kim-kardashian",
   "modes": [
@@ -17343,7 +16919,7 @@
  },
  {
   "asset_id": "lady-screams-at-cat",
-  "family_id": "woman-yelling-at-cat",
+  "family_id": "angry-lady-cat",
   "modes": [
    "reply"
   ],
@@ -17798,39 +17374,6 @@
   }
  },
  {
-  "asset_id": "laughing-mexican",
-  "family_id": "spanish-laughing-guy-risitas",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "amusement",
-  "keywords": [
-   "laughing",
-   "giggling",
-   "hilarious",
-   "joy"
-  ],
-  "meaning": "I am laughing so hard I cannot stop.",
-  "alt": "Close-up of a mustached man in a grey sweater laughing heartily with his mouth open against a pink background.",
-  "source_url": "https://imgflip.com/meme/83288070/Laughing-Mexican",
-  "origin_url": "https://i.imgflip.com/1dl5hi.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "śmiech",
-     "chichot",
-     "hit",
-     "radość"
-    ],
-    "meaning": "Śmieję się tak mocno, że nie mogę przestać.",
-    "alt": "Zbliżenie na wąsatego mężczyznę w szarym swetrze, który serdecznie się śmieje z otwartymi ustami na różowym tle."
-   }
-  }
- },
- {
   "asset_id": "laughing-monkey",
   "family_id": "laughing-monkey",
   "modes": [
@@ -17893,6 +17436,39 @@
     ],
     "meaning": "To jest tak śmieszne, że wszyscy wyjemy ze śmiechu przy biurkach.",
     "alt": "Współpracownicy przy biurowym stole śmieją się do rozpuku, jeden odchyla się na krześle, a inny zwija się nad biurkiem."
+   }
+  }
+ },
+ {
+  "asset_id": "laughing-risitas",
+  "family_id": "spanish-laughing-guy-risitas",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "amusement",
+  "keywords": [
+   "laughing",
+   "giggling",
+   "hilarious",
+   "joy"
+  ],
+  "meaning": "I am laughing so hard I cannot stop.",
+  "alt": "Close-up of a mustached man in a grey sweater laughing heartily with his mouth open against a pink background.",
+  "source_url": "https://imgflip.com/meme/83288070/Laughing-Mexican",
+  "origin_url": "https://i.imgflip.com/1dl5hi.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "śmiech",
+     "chichot",
+     "hit",
+     "radość"
+    ],
+    "meaning": "Śmieję się tak mocno, że nie mogę przestać.",
+    "alt": "Zbliżenie na wąsatego mężczyznę w szarym swetrze, który serdecznie się śmieje z otwartymi ustami na różowym tle."
    }
   }
  },
@@ -18747,6 +18323,71 @@
   }
  },
  {
+  "asset_id": "man-fading-away",
+  "family_id": "man-fading-away",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "avoidance",
+  "keywords": [
+   "disappear",
+   "escape",
+   "avoid",
+   "vanish"
+  ],
+  "meaning": "I want to vanish from this situation right now.",
+  "alt": "Three frames of a young man in a black shirt standing in a car park, then fading out until only the empty car park remains.",
+  "source_url": "https://imgflip.com/meme/60416056/Black-guy-disappearing",
+  "origin_url": "https://i.imgflip.com/zyxbs.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "znikam",
+     "ucieczka",
+     "unikanie",
+     "wyparowanie"
+    ],
+    "meaning": "Chcę natychmiast zniknąć z tej sytuacji.",
+    "alt": "Trzy kadry: młody mężczyzna w czarnej koszulce stoi na parkingu, potem blednie, aż zostaje sam pusty parking."
+   }
+  }
+ },
+ {
+  "asset_id": "man-hiding-behind-tree",
+  "family_id": "man-hiding-behind-tree",
+  "modes": [
+   "intent"
+  ],
+  "category": "mischief",
+  "keywords": [
+   "sneaking",
+   "plotting",
+   "hiding",
+   "about to join"
+  ],
+  "meaning": "I am hiding and rubbing my hands, waiting for the right moment to get involved.",
+  "alt": "A man in a yellow jacket peeks out from behind a tree trunk while rubbing his hands together.",
+  "source_url": "https://imgflip.com/meme/195710097/Black-guy-hiding-behind-tree",
+  "origin_url": "https://i.imgflip.com/38iqvl.png",
+  "licence": "unverified",
+  "mime": "image/png",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "skradanie",
+     "knucie",
+     "ukrywanie",
+     "za chwilę dołączę"
+    ],
+    "meaning": "Chowam się i zacieram ręce, czekając na odpowiedni moment, żeby się włączyć.",
+    "alt": "Mężczyzna w żółtej marynarce wygląda zza pnia drzewa i zaciera ręce."
+   }
+  }
+ },
+ {
   "asset_id": "man-shocked-at-banana-original",
   "family_id": "man-shocked-at-banana",
   "modes": [
@@ -18808,6 +18449,39 @@
     ],
     "meaning": "Wstaję, by powiedzieć, co naprawdę myślę, nawet jeśli jestem sam.",
     "alt": "Obraz przedstawiający mężczyznę w roboczej kurtce stojącego wśród siedzących słuchaczy i patrzącego w górę ze spokojną, zdecydowaną miną."
+   }
+  }
+ },
+ {
+  "asset_id": "man-tapping-temple",
+  "family_id": "roll-safe",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "wisdom",
+  "keywords": [
+   "clever",
+   "smart-thinking",
+   "tricky-idea",
+   "outsmart"
+  ],
+  "meaning": "I have a clever trick: if you think about it, it makes perfect sense.",
+  "alt": "A smiling man taps his temple with one finger in a knowing, smart gesture.",
+  "source_url": "https://imgflip.com/meme/92741429/black-guy-pointing-at-head",
+  "origin_url": "https://i.imgflip.com/1j7rqt.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "sprytnie",
+     "mądre myślenie",
+     "sprytny pomysł",
+     "przechytrzenie"
+    ],
+    "meaning": "Mam sprytny pomysł: jak się nad tym zastanowić, wszystko się zgadza.",
+    "alt": "Uśmiechnięty mężczyzna stuka palcem w skroń w geście oznaczającym spryt i wiedzę."
    }
   }
  },
@@ -19203,41 +18877,39 @@
   }
  },
  {
-  "asset_id": "megamind-no-b",
-  "family_id": "megamind-no-b",
+  "asset_id": "megamind-peeking",
+  "family_id": "megamind-sad-stare",
   "modes": [
    "intent",
    "reply"
   ],
-  "category": "disappointment",
+  "category": "disbelief",
   "keywords": [
-   "sad",
-   "let-down",
-   "gloom",
-   "heavy"
+   "none?",
+   "really",
+   "stare"
   ],
-  "meaning": "I feel let down and a bit crushed by this.",
-  "alt": "Close-up of a blue animated character with a large head looking down with sad, drooping eyebrows.",
-  "source_url": "https://imgflip.com/meme/376123478/megamind-no-b",
-  "origin_url": "https://i.imgflip.com/67xmqe.png",
+  "meaning": "I stare at you in disbelief: you really have none of it?",
+  "alt": "Close-up of Megamind leaning into the frame and looking down with raised eyebrows and a pout.",
+  "source_url": "https://imgflip.com/meme/370867422",
+  "origin_url": "https://i.imgflip.com/64sz4u.png",
   "licence": "unverified",
   "mime": "image/png",
   "translations": {
    "pl": {
     "keywords": [
-     "smutek",
-     "zawód",
-     "przygnębienie",
-     "ciężko"
+     "nie masz?",
+     "serio",
+     "spojrzenie"
     ],
-    "meaning": "Czuję się zawiedziony i trochę przybity.",
-    "alt": "Zbliżenie na niebieską animowaną postać z dużą głową, która patrzy w dół ze smutnymi, opadniętymi brwiami."
+    "meaning": "Patrzę z niedowierzaniem: naprawdę nic nie masz?",
+    "alt": "Zbliżenie Megamocnego, który pochyla się w kadrze i patrzy w dół z uniesionymi brwiami i nadąsaną miną."
    }
   }
  },
  {
-  "asset_id": "megamind-no-bitches",
-  "family_id": "megamind-no-bitches",
+  "asset_id": "megamind-sad-close-up",
+  "family_id": "megamind-sad-stare",
   "modes": [
    "intent",
    "reply"
@@ -19269,33 +18941,68 @@
   }
  },
  {
-  "asset_id": "megamind-peeking",
-  "family_id": "megamind-peeking",
+  "asset_id": "megamind-sad-look",
+  "family_id": "megamind-sad",
   "modes": [
    "intent",
    "reply"
   ],
-  "category": "disbelief",
+  "category": "loneliness",
   "keywords": [
-   "none?",
-   "really",
-   "stare"
+   "sad",
+   "lonely",
+   "dejected",
+   "rejected"
   ],
-  "meaning": "I stare at you in disbelief: you really have none of it?",
-  "alt": "Close-up of Megamind leaning into the frame and looking down with raised eyebrows and a pout.",
-  "source_url": "https://imgflip.com/meme/370867422",
-  "origin_url": "https://i.imgflip.com/64sz4u.png",
+  "meaning": "I feel sad and lonely, as if nobody is there for me.",
+  "alt": "A blue cartoon character with a huge head looks down at the camera with big green eyes and a sad, dejected face.",
+  "source_url": "https://imgflip.com/meme/369150085/No-bitches",
+  "origin_url": "https://i.imgflip.com/63s611.png",
   "licence": "unverified",
   "mime": "image/png",
   "translations": {
    "pl": {
     "keywords": [
-     "nie masz?",
-     "serio",
-     "spojrzenie"
+     "smutek",
+     "samotność",
+     "przygnębienie",
+     "odrzucenie"
     ],
-    "meaning": "Patrzę z niedowierzaniem: naprawdę nic nie masz?",
-    "alt": "Zbliżenie Megamocnego, który pochyla się w kadrze i patrzy w dół z uniesionymi brwiami i nadąsaną miną."
+    "meaning": "Czuję się smutny i samotny, jakby nikogo nie było dla mnie.",
+    "alt": "Niebieska postać z kreskówki z ogromną głową patrzy w dół w kamerę dużymi zielonymi oczami i ma smutną, przygnębioną minę."
+   }
+  }
+ },
+ {
+  "asset_id": "megamind-sad-stare",
+  "family_id": "megamind-sad-stare",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "disappointment",
+  "keywords": [
+   "sad",
+   "let-down",
+   "gloom",
+   "heavy"
+  ],
+  "meaning": "I feel let down and a bit crushed by this.",
+  "alt": "Close-up of a blue animated character with a large head looking down with sad, drooping eyebrows.",
+  "source_url": "https://imgflip.com/meme/376123478/megamind-no-b",
+  "origin_url": "https://i.imgflip.com/67xmqe.png",
+  "licence": "unverified",
+  "mime": "image/png",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "smutek",
+     "zawód",
+     "przygnębienie",
+     "ciężko"
+    ],
+    "meaning": "Czuję się zawiedziony i trochę przybity.",
+    "alt": "Zbliżenie na niebieską animowaną postać z dużą głową, która patrzy w dół ze smutnymi, opadniętymi brwiami."
    }
   }
  },
@@ -20703,7 +20410,7 @@
  },
  {
   "asset_id": "natalie-portman",
-  "family_id": "anakin-and-padme",
+  "family_id": "i-m-going-to-change-the-world-for-the-better-right-star-wars",
   "modes": [
    "reply"
   ],
@@ -20995,39 +20702,6 @@
   }
  },
  {
-  "asset_id": "no-bitches",
-  "family_id": "megamind-sad",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "loneliness",
-  "keywords": [
-   "sad",
-   "lonely",
-   "dejected",
-   "rejected"
-  ],
-  "meaning": "I feel sad and lonely, as if nobody is there for me.",
-  "alt": "A blue cartoon character with a huge head looks down at the camera with big green eyes and a sad, dejected face.",
-  "source_url": "https://imgflip.com/meme/369150085/No-bitches",
-  "origin_url": "https://i.imgflip.com/63s611.png",
-  "licence": "unverified",
-  "mime": "image/png",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "smutek",
-     "samotność",
-     "przygnębienie",
-     "odrzucenie"
-    ],
-    "meaning": "Czuję się smutny i samotny, jakby nikogo nie było dla mnie.",
-    "alt": "Niebieska postać z kreskówki z ogromną głową patrzy w dół w kamerę dużymi zielonymi oczami i ma smutną, przygnębioną minę."
-   }
-  }
- },
- {
   "asset_id": "no-i-don-t-think-i-will-31xpo2",
   "family_id": "no-i-dont-think-i-will",
   "modes": [
@@ -21258,7 +20932,7 @@
  },
  {
   "asset_id": "noble",
-  "family_id": "noble",
+  "family_id": "judgmental-volturi",
   "modes": [
    "reply"
   ],
@@ -22466,39 +22140,6 @@
   }
  },
  {
-  "asset_id": "party-loner",
-  "family_id": "party-loner",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "loneliness",
-  "keywords": [
-   "left-out",
-   "party",
-   "alone",
-   "excluded"
-  ],
-  "meaning": "I feel left out while everyone else is having fun together.",
-  "alt": "A line drawing of a person in a party hat standing alone against a wall holding a cup, while other people dance and talk together nearby.",
-  "source_url": "https://imgflip.com/meme/283405603/party-loner",
-  "origin_url": "https://i.imgflip.com/4oqd5v.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "wykluczenie",
-     "impreza",
-     "samotność",
-     "na uboczu"
-    ],
-    "meaning": "Czuję się pominięty, kiedy wszyscy inni dobrze się razem bawią.",
-    "alt": "Rysunek postaci w imprezowej czapeczce, która stoi sama pod ścianą z kubkiem w ręku, podczas gdy obok inni tańczą i rozmawiają."
-   }
-  }
- },
- {
   "asset_id": "pathetic-spidey",
   "family_id": "pathetic-spidey",
   "modes": [
@@ -23311,6 +22952,38 @@
   }
  },
  {
+  "asset_id": "picard-exasperated",
+  "family_id": "picard-exasperated",
+  "modes": [
+   "reply"
+  ],
+  "category": "disbelief",
+  "keywords": [
+   "why",
+   "disbelief",
+   "exasperated",
+   "what"
+  ],
+  "meaning": "I cannot believe what you just said or did, why?",
+  "alt": "A bald man in a red Starfleet uniform spreads his hand in an exasperated gesture while a Klingon stands behind him.",
+  "source_url": "https://imgflip.com/meme/Picard-Wtf",
+  "origin_url": "https://i.imgflip.com/59qi.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "dlaczego",
+     "niedowierzanie",
+     "zniecierpliwienie",
+     "co"
+    ],
+    "meaning": "Nie wierzę w to, co powiedziałeś lub zrobiłeś, dlaczego?",
+    "alt": "Łysy mężczyzna w czerwonym mundurze Gwiezdnej Floty rozkłada dłoń w geście irytacji, a za nim stoi Klingon."
+   }
+  }
+ },
+ {
   "asset_id": "picard-four-lights",
   "family_id": "picard-four-lights",
   "modes": [
@@ -23438,38 +23111,6 @@
     ],
     "meaning": "Poważnie to rozważam, zanim odpowiem.",
     "alt": "Łysy mężczyzna w czerwonym mundurze opiera brodę na dłoni i patrzy w tablet."
-   }
-  }
- },
- {
-  "asset_id": "picard-wtf",
-  "family_id": "picard-wtf",
-  "modes": [
-   "reply"
-  ],
-  "category": "disbelief",
-  "keywords": [
-   "why",
-   "disbelief",
-   "exasperated",
-   "what"
-  ],
-  "meaning": "I cannot believe what you just said or did, why?",
-  "alt": "A bald man in a red Starfleet uniform spreads his hand in an exasperated gesture while a Klingon stands behind him.",
-  "source_url": "https://imgflip.com/meme/Picard-Wtf",
-  "origin_url": "https://i.imgflip.com/59qi.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "dlaczego",
-     "niedowierzanie",
-     "zniecierpliwienie",
-     "co"
-    ],
-    "meaning": "Nie wierzę w to, co powiedziałeś lub zrobiłeś, dlaczego?",
-    "alt": "Łysy mężczyzna w czerwonym mundurze Gwiezdnej Floty rozkłada dłoń w geście irytacji, a za nim stoi Klingon."
    }
   }
  },
@@ -24586,38 +24227,6 @@
   }
  },
  {
-  "asset_id": "reversed-disappointed-black-man",
-  "family_id": "disappointed-black-guy",
-  "modes": [
-   "reply"
-  ],
-  "category": "relief",
-  "keywords": [
-   "relief",
-   "recovery",
-   "bad-then-good",
-   "cheering-up"
-  ],
-  "meaning": "I was upset, and now I feel much better.",
-  "alt": "Two panels of the same man: first dismayed and open-mouthed, then smiling widely.",
-  "source_url": "https://imgflip.com/meme/170518840/Reversed-Disappointed-Black-Man",
-  "origin_url": "https://i.imgflip.com/2tit6g.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "ulga",
-     "poprawa",
-     "najpierw-źle-potem-dobrze",
-     "pocieszenie"
-    ],
-    "meaning": "Byłem zmartwiony, a teraz czuję się znacznie lepiej.",
-    "alt": "Dwa kadry z tym samym mężczyzną: najpierw przygnębiony z otwartymi ustami, potem szeroko uśmiechnięty."
-   }
-  }
- },
- {
   "asset_id": "rich-homer-simpson-laughing",
   "family_id": "rich-homer-simpson-laughing",
   "modes": [
@@ -25166,7 +24775,7 @@
  },
  {
   "asset_id": "sad-cat-qv8cu",
-  "family_id": "crying-cat",
+  "family_id": "crying-cat-s71u5",
   "modes": [
    "intent"
   ],
@@ -25193,38 +24802,6 @@
     ],
     "meaning": "Jest mi smutno i jestem bliski płaczu.",
     "alt": "Biały kot ze łzami w oczach i wymuszonym, drżącym uśmiechem."
-   }
-  }
- },
- {
-  "asset_id": "sad-cat-thumbs-up",
-  "family_id": "crying-cat",
-  "modes": [
-   "intent"
-  ],
-  "category": "masking",
-  "keywords": [
-   "pretend-fine",
-   "tears",
-   "brave-face",
-   "hurt"
-  ],
-  "meaning": "I say I am okay, but I am really hurting.",
-  "alt": "A tearful cat giving a thumbs up with one paw.",
-  "source_url": "https://imgflip.com/meme/259039965/Sad-cat-thumbs-up",
-  "origin_url": "https://i.imgflip.com/4a84il.png",
-  "licence": "unverified",
-  "mime": "image/png",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "udawanie",
-     "łzy",
-     "dzielna-mina",
-     "ból"
-    ],
-    "meaning": "Mówię, że jest okej, ale naprawdę cierpię.",
-    "alt": "Zapłakany kot unosi łapkę w geście kciuka w górę."
    }
   }
  },
@@ -25392,7 +24969,7 @@
  },
  {
   "asset_id": "sad-megamind",
-  "family_id": "sad-megamind",
+  "family_id": "megamind-sad-stare",
   "modes": [
    "intent",
    "reply"
@@ -25616,39 +25193,6 @@
   }
  },
  {
-  "asset_id": "sad-thumbs-up-cat",
-  "family_id": "sad-thumbs-up-cat",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "masking",
-  "keywords": [
-   "pretending-ok",
-   "sad",
-   "thumbs-up",
-   "holding-back"
-  ],
-  "meaning": "I say it is fine, but I am actually sad.",
-  "alt": "A cat with teary eyes gives a thumbs up.",
-  "source_url": "https://imgflip.com/meme/231792809/sad-thumbs-up-cat",
-  "origin_url": "https://i.imgflip.com/3u04h5.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "udaję-że-ok",
-     "smutek",
-     "kciuk-w-górę",
-     "tłumię"
-    ],
-    "meaning": "Mówię, że jest w porządku, ale tak naprawdę jest mi smutno.",
-    "alt": "Kot ze łzami w oczach pokazuje kciuk w górę."
-   }
-  }
- },
- {
   "asset_id": "sad-wojak-cycle",
   "family_id": "sad-wojak-cycle",
   "modes": [
@@ -25746,7 +25290,7 @@
  },
  {
   "asset_id": "salad-cat",
-  "family_id": "woman-yelling-at-cat",
+  "family_id": "angry-lady-cat",
   "modes": [
    "reply"
   ],
@@ -26390,39 +25934,6 @@
     ],
     "meaning": "Jestem w rozpaczy i chce mi się krzyczeć albo prosić o pomoc.",
     "alt": "Zbliżenie na szaro-białego kota z wilgotnymi oczami i otwartym pyskiem, wyglądającego na zdesperowanego."
-   }
-  }
- },
- {
-  "asset_id": "screaming-seagull",
-  "family_id": "screaming-seagull",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "outburst",
-  "keywords": [
-   "scream",
-   "frustration",
-   "rage",
-   "let-it-out"
-  ],
-  "meaning": "I am so frustrated that I just want to scream.",
-  "alt": "Two stacked images of a white seagull: first squawking with its beak wide open, then screaming even louder against a glowing red background.",
-  "source_url": "https://imgflip.com/meme/142945023/screaming-seagull",
-  "origin_url": "https://i.imgflip.com/2d3t33.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "krzyk",
-     "frustracja",
-     "wściekłość",
-     "wyrzucić z siebie"
-    ],
-    "meaning": "Jestem tak sfrustrowany, że chcę tylko krzyczeć.",
-    "alt": "Dwa obrazy jeden pod drugim: biała mewa najpierw skrzeczy z szeroko otwartym dziobem, a potem krzyczy jeszcze głośniej na świecącym czerwonym tle."
    }
   }
  },
@@ -27216,6 +26727,39 @@
   }
  },
  {
+  "asset_id": "shocked-then-happy-man",
+  "family_id": "shocked-then-happy",
+  "modes": [
+   "intent",
+   "reply"
+  ],
+  "category": "surprise",
+  "keywords": [
+   "shocked",
+   "relief",
+   "happy",
+   "reaction"
+  ],
+  "meaning": "I was taken aback at first, then I became happy about it.",
+  "alt": "Two stacked panels of a man: first looking shocked and worried, then smiling broadly with relief.",
+  "source_url": "https://imgflip.com/meme/324912121/Black-Man-Shocked-and-Happy",
+  "origin_url": "https://i.imgflip.com/5dfzsp.png",
+  "licence": "unverified",
+  "mime": "image/png",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "szok",
+     "ulga",
+     "radość",
+     "reakcja"
+    ],
+    "meaning": "Najpierw mnie zatkało, a potem się z tego ucieszyłem.",
+    "alt": "Dwa kadry jeden pod drugim: mężczyzna najpierw wygląda na zszokowanego i zaniepokojonego, potem szeroko uśmiecha się z ulgą."
+   }
+  }
+ },
+ {
   "asset_id": "shocked-tom",
   "family_id": "shocked-tom",
   "modes": [
@@ -27447,7 +26991,7 @@
  },
  {
   "asset_id": "shrek-for-five-minutes",
-  "family_id": "shrek-for-five-minutes",
+  "family_id": "shrek-five-minutes",
   "modes": [
    "intent",
    "reply"
@@ -27870,39 +27414,6 @@
   }
  },
  {
-  "asset_id": "slap-that-button",
-  "family_id": "slap-that-button",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "impulse",
-  "keywords": [
-   "press",
-   "button",
-   "decision",
-   "impulse"
-  ],
-  "meaning": "I cannot resist, I am doing it right now.",
-  "alt": "A hand swings down to slap a big blue button.",
-  "source_url": "https://imgflip.com/meme/218929153/slap-that-button",
-  "origin_url": "https://i.imgflip.com/3mcetd.png",
-  "licence": "unverified",
-  "mime": "image/png",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "wciśnij",
-     "przycisk",
-     "decyzja",
-     "impuls"
-    ],
-    "meaning": "Nie mogę się oprzeć, robię to natychmiast.",
-    "alt": "Dłoń zamaszyście uderza w duży niebieski przycisk."
-   }
-  }
- },
- {
   "asset_id": "sleeping-baby-laughing",
   "family_id": "sleeping-baby-laughing",
   "modes": [
@@ -28198,7 +27709,7 @@
  },
  {
   "asset_id": "smudge-the-cat",
-  "family_id": "woman-yelling-at-cat",
+  "family_id": "angry-lady-cat",
   "modes": [
    "reply"
   ],
@@ -28721,7 +28232,7 @@
  },
  {
   "asset_id": "spider-man-triple",
-  "family_id": "spider-man-triple",
+  "family_id": "spiderman-pointing-at-spiderman",
   "modes": [
    "intent",
    "reply"
@@ -28851,7 +28362,7 @@
  },
  {
   "asset_id": "spiderman-glasses",
-  "family_id": "spiderman-glasses",
+  "family_id": "drake-hotline-bling",
   "modes": [
    "intent",
    "reply"
@@ -29435,8 +28946,8 @@
   }
  },
  {
-  "asset_id": "spongebob-stupid",
-  "family_id": "spongebob-stupid",
+  "asset_id": "spongebob-slack-jaw",
+  "family_id": "spongebob-slack-jaw",
   "modes": [
    "intent",
    "reply"
@@ -29534,7 +29045,7 @@
  },
  {
   "asset_id": "spongebob-yeet",
-  "family_id": "spongebob-yeet",
+  "family_id": "spongebob-burning-paper",
   "modes": [
    "intent",
    "reply"
@@ -29830,7 +29341,7 @@
  },
  {
   "asset_id": "squidward-sleeping",
-  "family_id": "squidward-sleeping",
+  "family_id": "sleeping-squidward",
   "modes": [
    "intent",
    "reply"
@@ -30154,7 +29665,7 @@
  },
  {
   "asset_id": "success-kid-original",
-  "family_id": "success-kid-original",
+  "family_id": "success-kid",
   "modes": [
    "intent",
    "reply"
@@ -30284,39 +29795,6 @@
   }
  },
  {
-  "asset_id": "superior-royalty",
-  "family_id": "superior-royalty",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "superiority",
-  "keywords": [
-   "superior",
-   "aloof",
-   "above-it-all",
-   "haughty"
-  ],
-  "meaning": "I feel above this whole situation and look down on it calmly.",
-  "alt": "Three pale men in elegant period clothes stand at a stone balcony, the one in the middle looking down with a calm, haughty expression.",
-  "source_url": "https://imgflip.com/meme/275380114/Superior-Royalty",
-  "origin_url": "https://i.imgflip.com/4jycnm.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "wyższość",
-     "z góry",
-     "wyniosłość",
-     "spokój"
-    ],
-    "meaning": "Czuję się ponad tą całą sytuacją i patrzę na nią z góry, spokojnie.",
-    "alt": "Trzech bladych mężczyzn w eleganckich dawnych strojach stoi przy kamiennej balustradzie, a środkowy patrzy w dół spokojnie i wyniośle."
-   }
-  }
- },
- {
   "asset_id": "superman-starman-meme",
   "family_id": "superman-starman-meme",
   "modes": [
@@ -30378,70 +29856,6 @@
     ],
     "meaning": "Jestem zaskoczony i nie spodziewałem się tego.",
     "alt": "Młody mężczyzna z kręconymi brązowymi włosami patrzy w obiektyw z bardzo szeroko otwartymi niebieskimi oczami i lekko rozchylonymi ustami."
-   }
-  }
- },
- {
-  "asset_id": "surprised-black-girl",
-  "family_id": "surprised-black-girl",
-  "modes": [
-   "reply"
-  ],
-  "category": "shock",
-  "keywords": [
-   "gasp",
-   "shocked",
-   "no-way",
-   "surprise"
-  ],
-  "meaning": "I cannot believe what I just heard or saw.",
-  "alt": "A woman with long dark hair in dim red light, eyes wide and mouth open in a gasp of shock.",
-  "source_url": "https://imgflip.com/meme/335672549/surprised-black-girl",
-  "origin_url": "https://i.imgflip.com/5jumlh.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "westchnienie",
-     "szok",
-     "niemożliwe",
-     "zaskoczenie"
-    ],
-    "meaning": "Nie mogę uwierzyć w to, co właśnie usłyszałam albo zobaczyłam.",
-    "alt": "Kobieta z długimi ciemnymi włosami w przyćmionym czerwonym świetle, z szeroko otwartymi oczami i ustami w geście szoku."
-   }
-  }
- },
- {
-  "asset_id": "surprised-black-guy",
-  "family_id": "surprised-black-guy",
-  "modes": [
-   "reply"
-  ],
-  "category": "shock",
-  "keywords": [
-   "shocked",
-   "cannot-believe",
-   "wow",
-   "stunned"
-  ],
-  "meaning": "I am stunned by what I just saw or heard.",
-  "alt": "A man clutches his head with both hands, eyes wide and mouth open in shock.",
-  "source_url": "https://imgflip.com/meme/439749241/Surprised-Black-Guy",
-  "origin_url": "https://i.imgflip.com/79tcop.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "szok",
-     "nie-wierzę",
-     "wow",
-     "osłupienie"
-    ],
-    "meaning": "Jestem w szoku po tym, co właśnie zobaczyłem lub usłyszałem.",
-    "alt": "Mężczyzna łapie się za głowę oburącz, z szeroko otwartymi oczami i ustami w szoku."
    }
   }
  },
@@ -30508,6 +29922,38 @@
     ],
     "meaning": "Jestem zaskoczony i przyłapano mnie w trakcie czegoś.",
     "alt": "Szary koala przytulony do drzewa wpatruje się w obiektyw z szeroko otwartymi oczami i zielonym liściem w pysku."
+   }
+  }
+ },
+ {
+  "asset_id": "surprised-man-grabbing-head",
+  "family_id": "surprised-man-grabbing-head",
+  "modes": [
+   "reply"
+  ],
+  "category": "shock",
+  "keywords": [
+   "shocked",
+   "cannot-believe",
+   "wow",
+   "stunned"
+  ],
+  "meaning": "I am stunned by what I just saw or heard.",
+  "alt": "A man clutches his head with both hands, eyes wide and mouth open in shock.",
+  "source_url": "https://imgflip.com/meme/439749241/Surprised-Black-Guy",
+  "origin_url": "https://i.imgflip.com/79tcop.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "szok",
+     "nie-wierzę",
+     "wow",
+     "osłupienie"
+    ],
+    "meaning": "Jestem w szoku po tym, co właśnie zobaczyłem lub usłyszałem.",
+    "alt": "Mężczyzna łapie się za głowę oburącz, z szeroko otwartymi oczami i ustami w szoku."
    }
   }
  },
@@ -30604,6 +30050,38 @@
     ],
     "meaning": "Jestem naprawdę zaskoczony, że tak się stało, chociaż mogłem się tego spodziewać.",
     "alt": "Zbliżenie Pikachu z szeroko otwartymi oczami i otwartym pyszczkiem, wyglądającego na zdumionego."
+   }
+  }
+ },
+ {
+  "asset_id": "surprised-woman-red-light",
+  "family_id": "surprised-woman-red-light",
+  "modes": [
+   "reply"
+  ],
+  "category": "shock",
+  "keywords": [
+   "gasp",
+   "shocked",
+   "no-way",
+   "surprise"
+  ],
+  "meaning": "I cannot believe what I just heard or saw.",
+  "alt": "A woman with long dark hair in dim red light, eyes wide and mouth open in a gasp of shock.",
+  "source_url": "https://imgflip.com/meme/335672549/surprised-black-girl",
+  "origin_url": "https://i.imgflip.com/5jumlh.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "westchnienie",
+     "szok",
+     "niemożliwe",
+     "zaskoczenie"
+    ],
+    "meaning": "Nie mogę uwierzyć w to, co właśnie usłyszałam albo zobaczyłam.",
+    "alt": "Kobieta z długimi ciemnymi włosami w przyćmionym czerwonym świetle, z szeroko otwartymi oczami i ustami w geście szoku."
    }
   }
  },
@@ -30739,7 +30217,7 @@
  },
  {
   "asset_id": "swaggy-p-confused",
-  "family_id": "confused-nick-young",
+  "family_id": "nick-young",
   "modes": [
    "intent",
    "reply"
@@ -31425,7 +30903,7 @@
  },
  {
   "asset_id": "the-future-world-if",
-  "family_id": "the-future-world-if",
+  "family_id": "futuristic-utopia",
   "modes": [
    "intent",
    "reply"
@@ -31912,39 +31390,6 @@
   }
  },
  {
-  "asset_id": "thinking-black-man",
-  "family_id": "roll-safe-think-about-it",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "quick-fix",
-  "keywords": [
-   "clever",
-   "smart",
-   "loophole",
-   "tapping-head"
-  ],
-  "meaning": "I have found a clever trick that avoids the problem.",
-  "alt": "A smiling man taps his temple with his finger in a knowing way.",
-  "source_url": "https://imgflip.com/meme/94894060/Thinking-Black-Man",
-  "origin_url": "https://i.imgflip.com/1khwq4.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "sprytnie",
-     "mądrze",
-     "kruczek",
-     "stukanie-w-głowę"
-    ],
-    "meaning": "Znalazłem sprytny sposób na ominięcie problemu.",
-    "alt": "Uśmiechnięty mężczyzna ze znaczącą miną stuka palcem w skroń."
-   }
-  }
- },
- {
   "asset_id": "thinking-lady",
   "family_id": "confused-math-lady",
   "modes": [
@@ -32302,7 +31747,7 @@
  },
  {
   "asset_id": "three-headed-dragon",
-  "family_id": "three-headed-dragon",
+  "family_id": "hydra",
   "modes": [
    "intent",
    "reply"
@@ -32398,7 +31843,7 @@
  },
  {
   "asset_id": "timmys-turner-dad",
-  "family_id": "timmys-turner-dad",
+  "family_id": "fairly-odd-parents",
   "modes": [
    "intent",
    "reply"
@@ -32984,7 +32429,7 @@
  },
  {
   "asset_id": "trophy-if-i-had-one",
-  "family_id": "trophy-if-i-had-one",
+  "family_id": "fairly-odd-parents",
   "modes": [
    "intent",
    "reply"
@@ -33113,7 +32558,7 @@
  },
  {
   "asset_id": "tuxedo-winnie-pooh",
-  "family_id": "tuxedo-winnie-pooh",
+  "family_id": "tuxedo-winnie-the-pooh",
   "modes": [
    "intent",
    "reply"
@@ -34243,6 +33688,38 @@
   }
  },
  {
+  "asset_id": "what-did-i-just-read",
+  "family_id": "what-did-i-just-read",
+  "modes": [
+   "reply"
+  ],
+  "category": "disbelief",
+  "keywords": [
+   "what-did-i-read",
+   "disgust",
+   "baffled",
+   "reading"
+  ],
+  "meaning": "I just read that and I cannot believe how bad or strange it was.",
+  "alt": "Two painted portraits of an old man in a powdered wig: first reading a paper with interest, then recoiling with a disgusted frown.",
+  "source_url": "https://imgflip.com/meme/24642243/Dafuq-did-I-just-read",
+  "origin_url": "https://i.imgflip.com/eo62r.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "co-ja-czytam",
+     "obrzydzenie",
+     "oniemiały",
+     "czytanie"
+    ],
+    "meaning": "Właśnie to przeczytałem i nie mogę uwierzyć, jakie to było złe albo dziwne.",
+    "alt": "Dwa namalowane portrety starego mężczyzny w pudrowanej peruce: najpierw czyta gazetę z zainteresowaniem, potem cofa się z obrzydzonym grymasem."
+   }
+  }
+ },
+ {
   "asset_id": "what-did-it-cost",
   "family_id": "what-did-it-cost",
   "modes": [
@@ -34794,39 +34271,6 @@
   }
  },
  {
-  "asset_id": "wojak-mask",
-  "family_id": "wojak-mask",
-  "modes": [
-   "intent",
-   "reply"
-  ],
-  "category": "masking",
-  "keywords": [
-   "hidden-sadness",
-   "fake-smile",
-   "hiding-pain",
-   "tears"
-  ],
-  "meaning": "I am smiling, but I am hiding how much I am hurting.",
-  "alt": "A hand-drawn bald face with a forced smile and a mask edge, while tears run down from beneath it.",
-  "source_url": "https://imgflip.com/meme/127748916/Wojak-mask",
-  "origin_url": "https://i.imgflip.com/2423p0.jpg",
-  "licence": "unverified",
-  "mime": "image/jpeg",
-  "translations": {
-   "pl": {
-    "keywords": [
-     "ukryty smutek",
-     "sztuczny uśmiech",
-     "ukrywanie bólu",
-     "łzy"
-    ],
-    "meaning": "Uśmiecham się, ale ukrywam, jak bardzo mnie to boli.",
-    "alt": "Narysowana ręcznie łysa twarz z wymuszonym uśmiechem i brzegiem maski, spod której płyną łzy."
-   }
-  }
- },
- {
   "asset_id": "wolverine-remember",
   "family_id": "wolverine-remember",
   "modes": [
@@ -34861,7 +34305,7 @@
  },
  {
   "asset_id": "woman-yelling-at-cat",
-  "family_id": "woman-yelling-at-cat",
+  "family_id": "angry-lady-cat",
   "modes": [
    "intent",
    "reply"
@@ -34892,7 +34336,7 @@
  },
  {
   "asset_id": "woman-yelling-at-cat-33egr8",
-  "family_id": "woman-yelling-at-cat",
+  "family_id": "angry-lady-cat",
   "modes": [
    "intent",
    "reply"
@@ -34925,7 +34369,7 @@
  },
  {
   "asset_id": "won-t-somebody-think-of-the-children",
-  "family_id": "helen-lovejoy-think-of-the-children",
+  "family_id": "helen-lovejoy-children",
   "modes": [
    "intent",
    "reply"
@@ -34958,7 +34402,7 @@
  },
  {
   "asset_id": "woody-and-buzz-lightyear-everywhere-widescreen",
-  "family_id": "woody-and-buzz-lightyear-everywhere",
+  "family_id": "toystory-everywhere",
   "modes": [
    "intent",
    "reply"
@@ -35282,6 +34726,38 @@
   }
  },
  {
+  "asset_id": "yao-ming-laughing",
+  "family_id": "yao-ming-laughing",
+  "modes": [
+   "reply"
+  ],
+  "category": "mockery",
+  "keywords": [
+   "laughing",
+   "dismissive",
+   "mocking",
+   "yeah-right"
+  ],
+  "meaning": "I am laughing at that because I do not believe it.",
+  "alt": "A black and white rage comic face laughs with a wide-open mouth and squinting eyes.",
+  "source_url": "https://imgflip.com/meme/Bitch-Please",
+  "origin_url": "https://i.imgflip.com/3tf11.jpg",
+  "licence": "unverified",
+  "mime": "image/jpeg",
+  "translations": {
+   "pl": {
+    "keywords": [
+     "śmiech",
+     "lekceważenie",
+     "kpina",
+     "jasne"
+    ],
+    "meaning": "Śmieję się z tego, bo w to nie wierzę.",
+    "alt": "Czarno-biała twarz z komiksu rage śmieje się z szeroko otwartymi ustami i zmrużonymi oczami."
+   }
+  }
+ },
+ {
   "asset_id": "yoda",
   "family_id": "yoda",
   "modes": [
@@ -35415,7 +34891,7 @@
  },
  {
   "asset_id": "you-don-t-have-to-worry",
-  "family_id": "roll-safe-think-about-it",
+  "family_id": "roll-safe",
   "modes": [
    "intent",
    "reply"
