@@ -39,7 +39,8 @@ node scripts/import.mjs catalogue/catalogue.json --local
 node scripts/import.mjs catalogue/catalogue.json --remote [--preview]
 ```
 
-The import is idempotent. Run `--remote` after the first deploy, which creates `meme-db` and
+The import is idempotent and syncs: records and images missing from the file are deleted, so
+removing a record and importing again takes a meme down. Run `--remote` after the first deploy, which creates `meme-db` and
 `meme-images` (`meme-db-preview` and `meme-images-preview` for preview versions).
 
 ## Licence

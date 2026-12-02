@@ -57,6 +57,7 @@ const values = (r) => [
     r.mime,
     JSON.stringify(r.translations),
 ];
+const stale = (rows) => rows.filter((row) => !ids.has(row.asset_id)).map((row) => `${row.asset_id}.${MIMES[row.mime] ?? "jpg"}`);
 const migrations = readdirSync("migrations")
     .sort()
     .map((f) => readFileSync(join("migrations", f), "utf8"));
@@ -65,25 +66,40 @@ if (remote) {
     const db = preview ? "meme-db-preview" : "meme-db";
     const bucket = preview ? "meme-images-preview" : "meme-images";
     const wrangler = (...args) => execFileSync("npx", ["wrangler", ...args], { stdio: "inherit", shell: process.platform === "win32" });
+    wrangler("d1", "migrations", "apply", db, "--remote");
+    const select = "SELECT asset_id, mime FROM assets";
+    const win = process.platform === "win32";
+    const listed = execFileSync("npx", ["wrangler", "d1", "execute", db, "--remote", "--json", "--command", win ? `"${select}"` : select], {
+        encoding: "utf8",
+        shell: win,
+    });
+    const removed = stale(JSON.parse(listed)[0].results);
     const lit = (v) => (v === null ? "NULL" : `'${String(v).replaceAll("'", "''")}'`);
     const sql = records.map((r) => {
         const vals = values(r).map(lit);
         return UPSERT.replace(/\?/g, () => vals.shift()) + ";";
     });
+    sql.push(`DELETE FROM assets WHERE asset_id NOT IN (${[...ids].map(lit).join(", ")});`);
     mkdirSync(".wrangler", { recursive: true });
     writeFileSync(".wrangler/import.sql", sql.join("\n"));
-    wrangler("d1", "migrations", "apply", db, "--remote");
     wrangler("d1", "execute", db, "--remote", "--file", ".wrangler/import.sql");
     for (const r of records)
         wrangler("r2", "object", "put", `${bucket}/${r.asset_id}.${MIMES[r.mime]}`, "--remote", "--file", await image(r), "--content-type", r.mime);
+    for (const key of removed) wrangler("r2", "object", "delete", `${bucket}/${key}`, "--remote");
+    console.log(`Imported ${records.length} records, removed ${removed.length}.`);
 } else {
     const { getPlatformProxy } = await import("wrangler");
     const { env, dispose } = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: ".wrangler/state/v3" } });
     for (const s of migrations.join("\n").split(";").map((s) => s.trim()).filter(Boolean)) await env.MEME_DB.prepare(s).run();
-    await env.MEME_DB.batch(records.map((r) => env.MEME_DB.prepare(UPSERT).bind(...values(r))));
+    const removed = stale((await env.MEME_DB.prepare("SELECT asset_id, mime FROM assets").all()).results);
+    await env.MEME_DB.batch([
+        ...records.map((r) => env.MEME_DB.prepare(UPSERT).bind(...values(r))),
+        env.MEME_DB.prepare(`DELETE FROM assets WHERE asset_id NOT IN (${records.map(() => "?").join(", ")})`).bind(...ids),
+    ]);
+    if (removed.length) await env.MEME_IMAGES.delete(removed);
     for (const r of records)
         await env.MEME_IMAGES.put(`${r.asset_id}.${MIMES[r.mime]}`, readFileSync(await image(r)), { httpMetadata: { contentType: r.mime } });
     const { n } = await env.MEME_DB.prepare("SELECT COUNT(*) AS n FROM assets").first();
     await dispose();
-    console.log(`Imported ${records.length} records locally; ${n} assets in the local catalogue.`);
+    console.log(`Imported ${records.length} records locally, removed ${removed.length}; ${n} assets in the local catalogue.`);
 }
