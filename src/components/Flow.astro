@@ -35,7 +35,6 @@ const reply = mode === "reply";
     </form>
 
     <div id="choices" hidden>
-        <h2 tabindex="-1">{copy.choose}</h2>
         <div class="grid" id="options"></div>
         <p class="stack"><button type="button" id="none">{copy.none}</button></p>
         <p><a href={ROUTES.imageRights}>{copy.imageRights}</a></p>
@@ -59,7 +58,6 @@ const reply = mode === "reply";
         </div>
         <p id="match"></p>
         <p class="stack">
-            <button type="button" id="copy-text">{copy.copyDescription}</button>
             <button type="button" class="primary" id="again">{copy.again}</button>
         </p>
         <fieldset id="atypical">
@@ -173,7 +171,7 @@ const reply = mode === "reply";
         form.hidden = id === "end";
         if (id !== "form") {
             $(id === "end" ? "match" : "choice-error").insertAdjacentElement("afterend", $("copy-actions"));
-            ($(id).querySelector("h2") as HTMLElement).focus();
+            (id === "end" ? $("end-title") : $("options").querySelector("button"))?.focus();
         }
     };
     const setError = (field: string, msg: string) => {
@@ -361,7 +359,6 @@ const reply = mode === "reply";
               : human
                 ? labels.mismatch
                 : "";
-        $("copy-text").hidden = !human;
         $("atypical").hidden = false;
         $("atypical-thanks").textContent = "";
         show("end");
@@ -375,16 +372,6 @@ const reply = mode === "reply";
     $("retry-choice").addEventListener("click", () => pending && submitChoice(pending));
     $("fresh").addEventListener("click", () => requestRound());
     $("copy-again").addEventListener("click", () => picked && copyImage(picked));
-    $("copy-text").addEventListener("click", async () => {
-        if (!picked) return;
-        const attempt = ++copyAttempt;
-        try {
-            await navigator.clipboard.writeText(picked.alt);
-            if (attempt === copyAttempt) $("copy-status").textContent = labels.descriptionCopied;
-        } catch {
-            if (attempt === copyAttempt) $("copy-status").textContent = labels.descriptionCopyFailed;
-        }
-    });
     $("again").addEventListener("click", () => {
         setPicked(null);
         text.value = "";

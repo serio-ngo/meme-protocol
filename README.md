@@ -30,7 +30,7 @@ English is the default. The app uses Polish when it is your preferred supported 
 `keywords`, `meaning`, `alt`, `source_url`, and `mime`. Catalogue text is in English.
 `node scripts/discover.mjs` stages candidate images in `catalogue/images/` and writes candidate IDs,
 source URLs and MIME types in `.wrangler/catalogue/`. Add the English text fields before import.
-Both local and remote imports require staged images. Verify image rights and provider terms before remote import.
+Stage the existing seed from an approved offline image set in `catalogue/images/` as `<asset_id>.png` or `<asset_id>.jpg`. Verify rights before remote import.
 
 ```sh
 node scripts/import.mjs catalogue/catalogue.json --local
