@@ -1,16 +1,10 @@
 CREATE TABLE IF NOT EXISTS assets (
   asset_id TEXT PRIMARY KEY,
-  family_id TEXT NOT NULL,
-  modes TEXT NOT NULL,
-  category TEXT NOT NULL,
   keywords TEXT NOT NULL,
   meaning TEXT NOT NULL,
   alt TEXT NOT NULL,
   source_url TEXT NOT NULL,
-  origin_url TEXT,
-  licence TEXT NOT NULL,
-  mime TEXT NOT NULL,
-  translations TEXT NOT NULL
+  mime TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS rounds (

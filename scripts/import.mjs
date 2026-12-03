@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const [file, ...flags] = process.argv.slice(2);
 const remote = flags.includes("--remote");
@@ -47,8 +48,11 @@ ON CONFLICT(asset_id) DO UPDATE SET keywords = excluded.keywords, meaning = excl
 const values = (r) => [r.asset_id, JSON.stringify(r.keywords), r.meaning, r.alt, r.source_url, r.mime];
 const seedMime = new Map(records.map((r) => [r.asset_id, r.mime]));
 const stale = (rows) => rows.filter((row) => seedMime.get(row.asset_id) !== row.mime).map((row) => `${row.asset_id}.${MIMES[row.mime] ?? "jpg"}`);
+const wranglerBin = fileURLToPath(new URL("./bin/wrangler.js", import.meta.resolve("wrangler/package.json")));
+let config = "wrangler.jsonc";
+const run = (args, options) => execFileSync(process.execPath, [wranglerBin, ...args, "-c", config], options);
+const wrangler = (...args) => run(args, { stdio: "inherit" });
 if (remote) {
-    let config = "wrangler.jsonc";
     const base = JSON.parse(readFileSync(config, "utf8"));
     const target = preview ? base.previews : base;
     if (preview) {
@@ -59,10 +63,6 @@ if (remote) {
     }
     const db = target.d1_databases[0].database_name;
     const bucket = target.r2_buckets[0].bucket_name;
-    const win = process.platform === "win32";
-    const quote = (s) => (win ? `"${s}"` : s);
-    const run = (args, options) => execFileSync("npx", ["wrangler", ...args.map(quote), "-c", config], { shell: win, ...options });
-    const wrangler = (...args) => run(args, { stdio: "inherit" });
     wrangler("d1", "migrations", "apply", db, "--remote");
     const select = "SELECT asset_id, mime FROM assets";
     const listed = run(["d1", "execute", db, "--remote", "--json", "--command", select], { encoding: "utf8" });
@@ -83,16 +83,10 @@ if (remote) {
     for (const key of removed) wrangler("r2", "object", "delete", `${bucket}/${key}`, "--remote");
     console.log(`Imported ${records.length} records, removed ${removed.length}.`);
 } else {
+    wrangler("d1", "migrations", "apply", "MEME_DB", "--local", "--force");
     const { getPlatformProxy } = await import("wrangler");
-    const { env, dispose } = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: ".wrangler/state/v3" } });
+    const { env, dispose } = await getPlatformProxy({ configPath: config, persist: { path: ".wrangler/state/v3" } });
     try {
-        const migrations = readdirSync("migrations")
-            .filter((name) => name.endsWith(".sql"))
-            .sort()
-            .flatMap((name) => readFileSync(join("migrations", name), "utf8").split(";"))
-            .map((statement) => statement.trim())
-            .filter(Boolean);
-        await env.MEME_DB.batch(migrations.map((statement) => env.MEME_DB.prepare(statement)));
         const removed = stale((await env.MEME_DB.prepare("SELECT asset_id, mime FROM assets").all()).results);
         for (const r of records)
             await env.MEME_IMAGES.put(`${r.asset_id}.${MIMES[r.mime]}`, readFileSync(imagePath(r)), { httpMetadata: { contentType: r.mime } });

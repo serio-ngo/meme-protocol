@@ -58,12 +58,6 @@ const shuffle = <T>(xs: T[]): T[] => {
     return a;
 };
 
-export function randomSet(assets: Asset[]): string[] {
-    const ids = [...new Set(assets.map((a) => a.asset_id))];
-    if (ids.length < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
-    return shuffle(ids).slice(0, CONFIG.OPTIONS);
-}
-
 export function validPick(ids: unknown, assets: Asset[]): ids is string[] {
     if (!Array.isArray(ids) || ids.length !== CONFIG.OPTIONS) return false;
     const available = new Set(assets.map((a) => a.asset_id));
@@ -155,7 +149,7 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
         fallback = e instanceof Fallback ? e.message : "error";
     }
     if (fallback) console.log(JSON.stringify({ event: "fallback", reason: fallback, mode: input.mode }));
-    const ids = ai ?? randomSet(assets);
+    const ids = ai ?? shuffle(assets.map((a) => a.asset_id)).slice(0, CONFIG.OPTIONS);
     const order = shuffle(ids);
     const token = crypto.randomUUID();
     const expires_at = now + CONFIG.ROUND_TTL_MS;
@@ -173,7 +167,7 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
     return { token, options, expires_at };
 }
 
-type Row = { asset_ids: string; ai_pick: string | null; human_pick: string | null; atypical: string | null; expires_at: number };
+type Row = { ai_pick: string | null; human_pick: string | null; atypical: string | null; expires_at: number };
 
 export async function choose(db: D1Database, body: unknown, now = Date.now(), language: Language = DEFAULT_LANGUAGE): Promise<{ status: number; body: object }> {
     const { errors } = COPY[language];
@@ -188,7 +182,7 @@ export async function choose(db: D1Database, body: unknown, now = Date.now(), la
         .bind(pick, atypical, now, token)
         .run();
     const row = await db
-        .prepare("SELECT asset_ids, ai_pick, human_pick, atypical, expires_at FROM rounds WHERE token = ?")
+        .prepare("SELECT ai_pick, human_pick, atypical, expires_at FROM rounds WHERE token = ?")
         .bind(token)
         .first<Row>();
     if (!row || row.expires_at <= now) return { status: 410, body: { error: errors.expired } };
