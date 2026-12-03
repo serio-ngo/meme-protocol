@@ -1,0 +1,11 @@
+.brand/
+.wrangler/
+.astro/
+dist/
+worker-configuration.d.ts
+package-lock.json
+catalogue/catalogue.json
+fixtures/catalogue.json
+eval/*.json
+tests/rounds.test.ts
+test-results/

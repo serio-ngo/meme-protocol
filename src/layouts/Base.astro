@@ -14,16 +14,19 @@ Astro.response.headers.set("Content-Language", language);
 ---
 
 <!doctype html>
-<html lang={language} style={{
-    "--bg": BRAND.background,
-    "--surface": BRAND.surface,
-    "--ink": BRAND.text,
-    "--accent": BRAND.accent,
-    "--accent-hover": BRAND.accentHover,
-    "--accent-text": BRAND.accentText,
-    "--on-accent": BRAND.onAccent,
-    "--line": BRAND.border,
-}}>
+<html
+    lang={language}
+    style={{
+        "--bg": BRAND.background,
+        "--surface": BRAND.surface,
+        "--ink": BRAND.text,
+        "--accent": BRAND.accent,
+        "--accent-hover": BRAND.accentHover,
+        "--accent-text": BRAND.accentText,
+        "--on-accent": BRAND.onAccent,
+        "--line": BRAND.border,
+    }}
+>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -33,14 +36,22 @@ Astro.response.headers.set("Content-Language", language);
         <meta name="theme-color" content={BRAND.accent} />
     </head>
     <body>
-        <a class="skip" href="#main">{copy.skip}</a>
+        <a class="skip" href="#main">
+            {copy.skip}
+        </a>
         <header>
             <div class="shell header">
-                <a href="/" class="brand">Meme Protocol</a>
-                <a href={BRAND.foundation} class="foundation"><img src={BRAND.logo} alt={copy.foundation} width="76" height="26" /></a>
+                <a href="/" class="brand">
+                    Meme Protocol
+                </a>
+                <a href={BRAND.foundation} class="foundation">
+                    <img src={BRAND.logo} alt={copy.foundation} width="76" height="26" />
+                </a>
             </div>
         </header>
-        <main class="shell" id="main" tabindex="-1"><slot /></main>
+        <main class="shell" id="main" tabindex="-1">
+            <slot />
+        </main>
         <footer class="shell">
             <a href={ROUTES.terms}>{copy.terms.title}</a> · <a href={BRAND.source}>{copy.source}</a>
         </footer>
@@ -64,7 +75,12 @@ Astro.response.headers.set("Content-Language", language);
         margin: 0;
         background: var(--bg);
         color: var(--ink);
-        font: 1.125rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font:
+            1.125rem/1.5 system-ui,
+            -apple-system,
+            "Segoe UI",
+            Roboto,
+            sans-serif;
     }
     .shell {
         width: min(58rem, calc(100% - 2rem));

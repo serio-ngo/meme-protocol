@@ -45,9 +45,15 @@ export const DEFAULT_LANGUAGE = LANGUAGES[0];
 export const MEDIA_KEY = /^[a-z0-9-]+\.(?:png|jpg)$/;
 export const TERMS_LINKS = {
     contact: "kontakt@serio.org.pl",
-    dataRetention: "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
+    dataRetention:
+        "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 } as const;
 export const ROUTES = {
-    terms: "/terms", imageRights: "/terms#images", research: "/terms#research",
-    api: "/api/", rounds: "/api/rounds", choices: "/api/choices", media: "/media/",
+    terms: "/terms",
+    imageRights: "/terms#images",
+    research: "/terms#research",
+    api: "/api/",
+    rounds: "/api/rounds",
+    choices: "/api/choices",
+    media: "/media/",
 } as const;

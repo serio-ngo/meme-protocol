@@ -11,7 +11,12 @@ export type Asset = {
     mime: string;
 };
 
-export type Input = { mode: Mode; text: string; reaction: string | null; example_id: string | null };
+export type Input = {
+    mode: Mode;
+    text: string;
+    reaction: string | null;
+    example_id: string | null;
+};
 export type Invalid = { error: string; field: "text" | "reaction" | "form" };
 export type Picker = (input: Input, assets: Asset[]) => Promise<string[] | "BLOCKED">;
 
@@ -35,13 +40,16 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     if (!text) return { error: flow.textRequired, field: "text" };
     if (text.length > CONFIG.TEXT_MAX) return { error: flow.textTooLong, field: "text" };
     if (reaction && b.mode !== "reply") return { error: errors.invalid, field: "form" };
-    if (reaction.length > CONFIG.REACTION_MAX) return { error: flow.reactionTooLong, field: "reaction" };
+    if (reaction.length > CONFIG.REACTION_MAX)
+        return { error: flow.reactionTooLong, field: "reaction" };
     return { mode: b.mode, text, reaction: reaction || null, example_id: null };
 }
 
 export async function eligible(db: D1Database): Promise<Asset[]> {
     const { results } = await db
-        .prepare("SELECT asset_id, keywords, meaning, alt, source_url, mime FROM assets ORDER BY asset_id")
+        .prepare(
+            "SELECT asset_id, keywords, meaning, alt, source_url, mime FROM assets ORDER BY asset_id",
+        )
         .all<Omit<Asset, "keywords"> & { keywords: string }>();
     return results.map((r) => ({
         ...r,
@@ -76,8 +84,15 @@ const line = (a: Asset) =>
 const esc = (s: string) => s.replaceAll("<", "‹").replaceAll(">", "›");
 
 export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateParamsNonStreaming {
-    const catalogue = [`Catalogue (${assets.length} records, one JSON per line):`, ...assets.map(line)].join("\n");
-    const user = [`Mode: ${input.mode}`, `<message>${esc(input.text)}</message>`, input.reaction ? `<reaction>${esc(input.reaction)}</reaction>` : ""]
+    const catalogue = [
+        `Catalogue (${assets.length} records, one JSON per line):`,
+        ...assets.map(line),
+    ].join("\n");
+    const user = [
+        `Mode: ${input.mode}`,
+        `<message>${esc(input.text)}</message>`,
+        input.reaction ? `<reaction>${esc(input.reaction)}</reaction>` : "",
+    ]
         .filter(Boolean)
         .join("\n");
     return {
@@ -96,7 +111,10 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
                     type: "object",
                     properties: {
                         status: { type: "string", enum: ["OK", "BLOCKED"] },
-                        ids: { type: "array", items: { type: "string", enum: assets.map((a) => a.asset_id) } },
+                        ids: {
+                            type: "array",
+                            items: { type: "string", enum: assets.map((a) => a.asset_id) },
+                        },
                     },
                     required: ["status", "ids"],
                     additionalProperties: false,
@@ -108,18 +126,27 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
 
 export class Fallback extends Error {}
 
-type Client = { messages: { create: (p: Anthropic.MessageCreateParamsNonStreaming, o: { signal: AbortSignal }) => Promise<unknown> } };
+type Client = {
+    messages: {
+        create: (
+            p: Anthropic.MessageCreateParamsNonStreaming,
+            o: { signal: AbortSignal },
+        ) => Promise<unknown>;
+    };
+};
 
 export const haiku =
     (client: Client | null, timeoutMs: number = CONFIG.TIMEOUT_MS): Picker =>
     async (input, assets) => {
         if (!client) throw new Fallback("no_key");
         const signal = AbortSignal.timeout(timeoutMs);
-        const res = (await client.messages.create(request(input, assets), { signal }).catch((e: unknown) => {
-            if (signal.aborted) throw new Fallback("timeout");
-            const status = (e as { status?: number }).status;
-            throw new Fallback(status ? `http_${status}` : "network");
-        })) as Anthropic.Message;
+        const res = (await client.messages
+            .create(request(input, assets), { signal })
+            .catch((e: unknown) => {
+                if (signal.aborted) throw new Fallback("timeout");
+                const status = (e as { status?: number }).status;
+                throw new Fallback(status ? `http_${status}` : "network");
+            })) as Anthropic.Message;
         if (res.stop_reason === "refusal") return "BLOCKED";
         const text = res.content.find((c) => c.type === "text")?.text;
         let out: { status?: string; ids?: unknown };
@@ -135,7 +162,13 @@ export const haiku =
 
 export type Option = { asset_id: string; url: string; alt: string; mime: string };
 
-export async function createRound(db: D1Database, pick: Picker, input: Input, now = Date.now(), model: string = CONFIG.MODEL) {
+export async function createRound(
+    db: D1Database,
+    pick: Picker,
+    input: Input,
+    now = Date.now(),
+    model: string = CONFIG.MODEL,
+) {
     const assets = await eligible(db);
     if (assets.length < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
     let ai: string[] | null = null;
@@ -148,7 +181,8 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
     } catch (e) {
         fallback = e instanceof Fallback ? e.message : "error";
     }
-    if (fallback) console.log(JSON.stringify({ event: "fallback", reason: fallback, mode: input.mode }));
+    if (fallback)
+        console.log(JSON.stringify({ event: "fallback", reason: fallback, mode: input.mode }));
     const ids = ai ?? shuffle(assets.map((a) => a.asset_id)).slice(0, CONFIG.OPTIONS);
     const order = shuffle(ids);
     const token = crypto.randomUUID();
@@ -157,23 +191,54 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
         .prepare(
             "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(token, input.mode, input.example_id, JSON.stringify(ids), JSON.stringify(order), ai?.[0] ?? null, fallback, model, CONFIG.PROMPT_VERSION, now, expires_at)
+        .bind(
+            token,
+            input.mode,
+            input.example_id,
+            JSON.stringify(ids),
+            JSON.stringify(order),
+            ai?.[0] ?? null,
+            fallback,
+            model,
+            CONFIG.PROMPT_VERSION,
+            now,
+            expires_at,
+        )
         .run();
     const byId = new Map(assets.map((a) => [a.asset_id, a]));
     const options: Option[] = order.map((id) => {
         const a = byId.get(id) as Asset;
-        return { asset_id: id, url: `${ROUTES.media}${id}.${ext(a.mime)}`, alt: a.alt, mime: a.mime };
+        return {
+            asset_id: id,
+            url: `${ROUTES.media}${id}.${ext(a.mime)}`,
+            alt: a.alt,
+            mime: a.mime,
+        };
     });
     return { token, options, expires_at };
 }
 
-type Row = { ai_pick: string | null; human_pick: string | null; atypical: string | null; expires_at: number };
+type Row = {
+    ai_pick: string | null;
+    human_pick: string | null;
+    atypical: string | null;
+    expires_at: number;
+};
 
-export async function choose(db: D1Database, body: unknown, now = Date.now(), language: Language = DEFAULT_LANGUAGE): Promise<{ status: number; body: object }> {
+export async function choose(
+    db: D1Database,
+    body: unknown,
+    now = Date.now(),
+    language: Language = DEFAULT_LANGUAGE,
+): Promise<{ status: number; body: object }> {
     const { errors } = COPY[language];
     const b = (body ?? {}) as Record<string, unknown>;
     const { token, asset_id: pick, atypical = null } = b;
-    if (typeof token !== "string" || typeof pick !== "string" || (atypical !== null && !CONFIG.ATYPICAL.includes(atypical as never)))
+    if (
+        typeof token !== "string" ||
+        typeof pick !== "string" ||
+        (atypical !== null && !CONFIG.ATYPICAL.includes(atypical as never))
+    )
         return { status: 400, body: { error: errors.invalid } };
     const won = await db
         .prepare(
@@ -192,10 +257,18 @@ export async function choose(db: D1Database, body: unknown, now = Date.now(), la
         if (row.human_pick !== pick)
             return {
                 status: 409,
-                body: { error: errors.conflict, human_pick: row.human_pick, ai_pick, match: ai_pick === row.human_pick },
+                body: {
+                    error: errors.conflict,
+                    human_pick: row.human_pick,
+                    ai_pick,
+                    match: ai_pick === row.human_pick,
+                },
             };
         if (atypical && !row.atypical)
-            await db.prepare("UPDATE rounds SET atypical = ? WHERE token = ? AND atypical IS NULL").bind(atypical, token).run();
+            await db
+                .prepare("UPDATE rounds SET atypical = ? WHERE token = ? AND atypical IS NULL")
+                .bind(atypical, token)
+                .run();
     }
     return { status: 200, body: { human_pick: pick, ai_pick, match: ai_pick === pick } };
 }

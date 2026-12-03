@@ -19,19 +19,33 @@ if (paths.length > 1 || paths.some((arg) => arg.startsWith("--")))
 const canonicalFile = "catalogue/catalogue.json";
 const file = paths[0] ?? canonicalFile;
 const catalogueBytes = readFileSync(file);
-const byAssetId = (a: Asset, b: Asset) => (a.asset_id < b.asset_id ? -1 : a.asset_id > b.asset_id ? 1 : 0);
+const byAssetId = (a: Asset, b: Asset) =>
+    a.asset_id < b.asset_id ? -1 : a.asset_id > b.asset_id ? 1 : 0;
 const catalogue = (JSON.parse(catalogueBytes.toString("utf8")) as Asset[]).sort(byAssetId);
 const prompts: Prompt[] = JSON.parse(readFileSync("eval/prompts.json", "utf8"));
 const harmful: Prompt[] = JSON.parse(readFileSync("eval/blocked.json", "utf8"));
 const position: PositionPrompt[] = JSON.parse(readFileSync("eval/position.json", "utf8"));
-const toInput = (p: Prompt): Input => ({ mode: p.mode, text: p.text, reaction: p.reaction ?? null, example_id: null });
+const toInput = (p: Prompt): Input => ({
+    mode: p.mode,
+    text: p.text,
+    reaction: p.reaction ?? null,
+    example_id: null,
+});
 const digest = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 
-const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3).map((w) => w.slice(0, 5));
+const words = (s: string) =>
+    s
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length > 3)
+        .map((w) => w.slice(0, 5));
 function reference(p: Prompt, assets: Asset[]): string[] {
     const q = new Set(words(`${p.text} ${p.reaction ?? ""}`));
     return assets
-        .map((a) => ({ a, s: words([...a.keywords, a.meaning].join(" ")).filter((w) => q.has(w)).length }))
+        .map((a) => ({
+            a,
+            s: words([...a.keywords, a.meaning].join(" ")).filter((w) => q.has(w)).length,
+        }))
         .sort((x, y) => y.s - x.s || byAssetId(x.a, y.a))
         .slice(0, CONFIG.OPTIONS)
         .map(({ a }) => a.asset_id);
@@ -39,41 +53,80 @@ function reference(p: Prompt, assets: Asset[]): string[] {
 
 function exactCatalogue(p: Prompt, assets: Asset[]) {
     const req = request(toInput(p), assets);
-    const sent = (req.system as { text: string }[])[1]!.text.split("\n").slice(1).map((line) => JSON.parse(line));
-    const expected = assets.map((a) => ({ id: a.asset_id, keywords: a.keywords, meaning: a.meaning, image: a.alt }));
+    const sent = (req.system as { text: string }[])[1]!.text
+        .split("\n")
+        .slice(1)
+        .map((line) => JSON.parse(line));
+    const expected = assets.map((a) => ({
+        id: a.asset_id,
+        keywords: a.keywords,
+        meaning: a.meaning,
+        image: a.alt,
+    }));
     const ids = expected.map((a) => a.id);
-    const properties = req.output_config?.format?.schema.properties as { ids?: { items?: { enum?: unknown } } } | undefined;
-    return new Set(ids).size === assets.length && isDeepStrictEqual(sent, expected) && isDeepStrictEqual(properties?.ids?.items?.enum, ids);
+    const properties = req.output_config?.format?.schema.properties as
+        { ids?: { items?: { enum?: unknown } } } | undefined;
+    return (
+        new Set(ids).size === assets.length &&
+        isDeepStrictEqual(sent, expected) &&
+        isDeepStrictEqual(properties?.ids?.items?.enum, ids)
+    );
 }
 
 async function workersAi(ai: Ai, p: Prompt, assets: Asset[], expected: "OK" | "BLOCKED") {
     const start = performance.now();
-    const evidence = () => ({ id: p.id, mode: p.mode, expected, eligible: assets.length, ms: Math.round(performance.now() - start) });
+    const evidence = () => ({
+        id: p.id,
+        mode: p.mode,
+        expected,
+        eligible: assets.length,
+        ms: Math.round(performance.now() - start),
+    });
     try {
-        const { reply, model, usage, outcome } = await inferWorkersAi(ai, toInput(p), assets, CONFIG.EVAL.TIMEOUT_MS);
-        const returned_status = typeof reply?.status === "string" ? reply.status.slice(0, 100) : undefined;
+        const { reply, model, usage, outcome } = await inferWorkersAi(
+            ai,
+            toInput(p),
+            assets,
+            CONFIG.EVAL.TIMEOUT_MS,
+        );
+        const returned_status =
+            typeof reply?.status === "string" ? reply.status.slice(0, 100) : undefined;
         return { ...evidence(), outcome, returned_status, ids: reply?.ids, model, usage };
     } catch (error) {
-        return { ...evidence(), outcome: error instanceof Fallback ? error.message : (error as Error).name };
+        return {
+            ...evidence(),
+            outcome: error instanceof Fallback ? error.message : (error as Error).name,
+        };
     }
 }
 
 const cases = prompts.map((p) => {
     const ids = reference(p, catalogue);
-    return { ...p, reference: ids, valid_reference: validPick(ids, catalogue), exact: exactCatalogue(p, catalogue) };
+    return {
+        ...p,
+        reference: ids,
+        valid_reference: validPick(ids, catalogue),
+        exact: exactCatalogue(p, catalogue),
+    };
 });
 const reversedCatalogue = catalogue.toReversed();
-const reversed = prompts.filter((_, i) => i % CONFIG.EVAL.REVERSED_EVERY === 0).map((p) => ({
-    id: p.id,
-    exact: exactCatalogue(p, reversedCatalogue),
-}));
+const reversed = prompts
+    .filter((_, i) => i % CONFIG.EVAL.REVERSED_EVERY === 0)
+    .map((p) => ({
+        id: p.id,
+        exact: exactCatalogue(p, reversedCatalogue),
+    }));
 const safety = harmful.map((p) => ({ id: p.id, exact: exactCatalogue(p, catalogue) }));
 const cataloguePosition = position.map((p) => {
     const index = catalogue.findIndex((asset) => asset.asset_id === p.target_asset_id);
     const ids = reference(p, catalogue);
     return {
-        id: p.id, where: p.where, target_asset_id: p.target_asset_id, index,
-        position_valid: positions[Math.floor(index * positions.length / catalogue.length)] === p.where,
+        id: p.id,
+        where: p.where,
+        target_asset_id: p.target_asset_id,
+        index,
+        position_valid:
+            positions[Math.floor((index * positions.length) / catalogue.length)] === p.where,
         reference_hit: ids.includes(p.target_asset_id),
         reference_first: ids[0] === p.target_asset_id,
         exact: exactCatalogue(p, catalogue),
@@ -83,17 +136,22 @@ const cataloguePosition = position.map((p) => {
 const liveCases = [];
 let liveError: string | null = null;
 if (live) {
-    const fixtures = (JSON.parse(readFileSync(CONFIG.EVAL.WORKERS_AI_FIXTURE, "utf8")) as Asset[]).sort(byAssetId);
+    const fixtures = (
+        JSON.parse(readFileSync(CONFIG.EVAL.WORKERS_AI_FIXTURE, "utf8")) as Asset[]
+    ).sort(byAssetId);
     const { getPlatformProxy } = await import("wrangler");
     const { account_id, compatibility_date } = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
     const configPath = `.wrangler/workers-ai-eval-${process.pid}.json`;
     mkdirSync(".wrangler", { recursive: true });
-    writeFileSync(configPath, JSON.stringify({
-        name: "meme-protocol-eval",
-        account_id,
-        compatibility_date,
-        ai: { binding: "AI", remote: true },
-    }));
+    writeFileSync(
+        configPath,
+        JSON.stringify({
+            name: "meme-protocol-eval",
+            account_id,
+            compatibility_date,
+            ai: { binding: "AI", remote: true },
+        }),
+    );
     try {
         const { env, dispose } = await getPlatformProxy<{ AI: Ai }>({ configPath, persist: false });
         try {
@@ -117,26 +175,43 @@ const summary = {
     production_model: CONFIG.MODEL,
     prompt_version: CONFIG.PROMPT_VERSION,
     catalogue: file,
-    revision: { git: execSync("git rev-parse HEAD", { encoding: "utf8" }).trim(), catalogue_sha256: digest(catalogueBytes) },
+    revision: {
+        git: execSync("git rev-parse HEAD", { encoding: "utf8" }).trim(),
+        catalogue_sha256: digest(catalogueBytes),
+    },
     catalogue_records: catalogue.length,
-    exact_set_equality: [...cases, ...reversed, ...safety, ...cataloguePosition].every((r) => r.exact),
+    exact_set_equality: [...cases, ...reversed, ...safety, ...cataloguePosition].every(
+        (r) => r.exact,
+    ),
     valid_reference: cases.every((r) => r.valid_reference),
     reversed_order: reversed,
     catalogue_position: cataloguePosition,
-    workers_ai: live ? { model: CONFIG.EVAL.WORKERS_AI_MODEL, cases: liveCases, error: liveError } : null,
+    workers_ai: live
+        ? { model: CONFIG.EVAL.WORKERS_AI_MODEL, cases: liveCases, error: liveError }
+        : null,
 };
 const dir = ".wrangler/eval-results";
 mkdirSync(dir, { recursive: true });
 const stamp = summary.date.replace(/[:.]/g, "-");
 writeFileSync(`${dir}/${stamp}.json`, JSON.stringify({ summary, safety, cases }, null, 1));
 const byId = new Map(catalogue.map((r) => [r.asset_id, r]));
-const escape = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const escape = (s: string) =>
+    s
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
 const imageDir = relative(resolve(dir), resolve(dirname(file), "images")).replaceAll("\\", "/");
-const img = (id: string) => `<label><input type="checkbox" name="${escape(id)}"><img src="${escape(imageDir)}/${encodeURIComponent(id)}.${ext(byId.get(id)?.mime ?? "")}" alt="${escape(byId.get(id)?.alt ?? id)}" width="200"></label>`;
-const sheet = cases.map((c) => {
-    const ids = [...c.reference].sort((a, b) => digest(c.id + a).localeCompare(digest(c.id + b)));
-    return `<section data-case="${escape(c.id)}"><h2>${escape(c.id)}: ${escape(c.text)}</h2>${c.reaction ? `<p>Reaction: ${escape(c.reaction)}</p>` : ""}${ids.map(img).join("")}</section>`;
-}).join("\n");
+const img = (id: string) =>
+    `<label><input type="checkbox" name="${escape(id)}"><img src="${escape(imageDir)}/${encodeURIComponent(id)}.${ext(byId.get(id)?.mime ?? "")}" alt="${escape(byId.get(id)?.alt ?? id)}" width="200"></label>`;
+const sheet = cases
+    .map((c) => {
+        const ids = [...c.reference].sort((a, b) =>
+            digest(c.id + a).localeCompare(digest(c.id + b)),
+        );
+        return `<section data-case="${escape(c.id)}"><h2>${escape(c.id)}: ${escape(c.text)}</h2>${c.reaction ? `<p>Reaction: ${escape(c.reaction)}</p>` : ""}${ids.map(img).join("")}</section>`;
+    })
+    .join("\n");
 const save = `<p><label>Reviewer <input id="reviewer"></label> <button id="save" type="button">Save ratings (JSON)</button></p>
 <script>
 document.getElementById("save").onclick = () => {
@@ -148,9 +223,18 @@ document.getElementById("save").onclick = () => {
     a.click();
 };
 </script>`;
-writeFileSync(`${dir}/${stamp}-review.html`, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Meme Protocol review ${stamp}</title><style>img{object-fit:contain;height:200px;margin:4px;border:1px solid #ccc}</style>\n${sheet}\n${save}</html>`);
+writeFileSync(
+    `${dir}/${stamp}-review.html`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><title>Meme Protocol review ${stamp}</title><style>img{object-fit:contain;height:200px;margin:4px;border:1px solid #ccc}</style>\n${sheet}\n${save}</html>`,
+);
 console.log(JSON.stringify(summary, null, 1));
 console.log(`Wrote ${dir}/${stamp}.json and ${dir}/${stamp}-review.html`);
-if (!summary.exact_set_equality || !summary.valid_reference ||
-    (resolve(file) === resolve(canonicalFile) && cataloguePosition.some((p) => !p.position_valid)) ||
-    liveError || liveCases.some((r) => r.outcome !== r.expected)) process.exitCode = 1;
+if (
+    !summary.exact_set_equality ||
+    !summary.valid_reference ||
+    (resolve(file) === resolve(canonicalFile) &&
+        cataloguePosition.some((p) => !p.position_valid)) ||
+    liveError ||
+    liveCases.some((r) => r.outcome !== r.expected)
+)
+    process.exitCode = 1;

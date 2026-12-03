@@ -20,10 +20,14 @@ if (!Array.isArray(records)) throw new Error("Expected an array of catalogue rec
 
 const ids = new Set();
 for (const r of records) {
-    if (!r || typeof r !== "object" || Array.isArray(r)) throw new Error("Invalid catalogue record.");
-    const bad = FIELDS.filter((f) => f === "keywords"
-        ? !Array.isArray(r.keywords) || r.keywords.some((k) => typeof k !== "string" || !k.trim())
-        : typeof r[f] !== "string" || !r[f].trim());
+    if (!r || typeof r !== "object" || Array.isArray(r))
+        throw new Error("Invalid catalogue record.");
+    const bad = FIELDS.filter((f) =>
+        f === "keywords"
+            ? !Array.isArray(r.keywords) ||
+              r.keywords.some((k) => typeof k !== "string" || !k.trim())
+            : typeof r[f] !== "string" || !r[f].trim(),
+    );
     for (const field of Object.keys(r)) if (!FIELDS.includes(field)) bad.push(field);
     if (!/^[a-z0-9-]+$/.test(r.asset_id ?? "")) bad.push("asset_id format");
     if (ids.has(r.asset_id)) bad.push("duplicate asset_id");
@@ -41,16 +45,27 @@ const missing = records.map(imagePath).filter((path) => {
     return !stat?.isFile() || !stat.size;
 });
 if (missing.length) {
-    console.error(`Import requires existing image files. Missing or empty (${missing.length}), including ${missing[0]}.`);
+    console.error(
+        `Import requires existing image files. Missing or empty (${missing.length}), including ${missing[0]}.`,
+    );
     process.exit(1);
 }
 
 const UPSERT = `INSERT INTO assets (asset_id, keywords, meaning, alt, source_url, mime)
 VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT(asset_id) DO UPDATE SET keywords = excluded.keywords, meaning = excluded.meaning, alt = excluded.alt, source_url = excluded.source_url, mime = excluded.mime`;
-const values = (r) => [r.asset_id, JSON.stringify(r.keywords), r.meaning, r.alt, r.source_url, r.mime];
+const values = (r) => [
+    r.asset_id,
+    JSON.stringify(r.keywords),
+    r.meaning,
+    r.alt,
+    r.source_url,
+    r.mime,
+];
 const wanted = new Set(records.map(imageKey));
-const wranglerBin = fileURLToPath(new URL("./bin/wrangler.js", import.meta.resolve("wrangler/package.json")));
+const wranglerBin = fileURLToPath(
+    new URL("./bin/wrangler.js", import.meta.resolve("wrangler/package.json")),
+);
 let config = "wrangler.jsonc";
 if (remote) {
     const base = JSON.parse(readFileSync(config, "utf8"));
@@ -60,17 +75,29 @@ if (remote) {
     if (!d1 || !r2) throw new Error("Missing catalogue bindings.");
     mkdirSync(".wrangler", { recursive: true });
     config = `.wrangler/import-${process.pid}.json`;
-    writeFileSync(config, JSON.stringify({
-        name: `${base.name}-import`, account_id: base.account_id, compatibility_date: base.compatibility_date,
-        d1_databases: [{ ...d1, migrations_dir: join("..", d1.migrations_dir), remote: true }],
-        r2_buckets: [{ ...r2, remote: true }],
-    }));
+    writeFileSync(
+        config,
+        JSON.stringify({
+            name: `${base.name}-import`,
+            account_id: base.account_id,
+            compatibility_date: base.compatibility_date,
+            d1_databases: [{ ...d1, migrations_dir: join("..", d1.migrations_dir), remote: true }],
+            r2_buckets: [{ ...r2, remote: true }],
+        }),
+    );
 }
 try {
     const location = remote ? ["--remote"] : ["--local", "--force"];
-    execFileSync(process.execPath, [wranglerBin, "d1", "migrations", "apply", "MEME_DB", ...location, "-c", config], { stdio: "inherit" });
+    execFileSync(
+        process.execPath,
+        [wranglerBin, "d1", "migrations", "apply", "MEME_DB", ...location, "-c", config],
+        { stdio: "inherit" },
+    );
     const { getPlatformProxy } = await import("wrangler");
-    const { env: { MEME_DB: db, MEME_IMAGES: bucket }, dispose } = await getPlatformProxy({ configPath: config, remoteBindings: remote, persist: !remote });
+    const {
+        env: { MEME_DB: db, MEME_IMAGES: bucket },
+        dispose,
+    } = await getPlatformProxy({ configPath: config, remoteBindings: remote, persist: !remote });
     try {
         const stored = new Map();
         const obsolete = [];
@@ -89,15 +116,25 @@ try {
             const key = imageKey(r);
             const data = readFileSync(imagePath(r));
             const existing = stored.get(key);
-            if (existing?.httpMetadata?.contentType === r.mime && existing.etag === createHash("md5").update(data).digest("hex")) continue;
+            if (
+                existing?.httpMetadata?.contentType === r.mime &&
+                existing.etag === createHash("md5").update(data).digest("hex")
+            )
+                continue;
             await bucket.put(key, data, { httpMetadata: { contentType: r.mime } });
         }
         await db.batch([
             ...records.map((r) => db.prepare(UPSERT).bind(...values(r))),
-            db.prepare("DELETE FROM assets WHERE asset_id NOT IN (SELECT value FROM json_each(?))").bind(JSON.stringify([...ids])),
+            db
+                .prepare(
+                    "DELETE FROM assets WHERE asset_id NOT IN (SELECT value FROM json_each(?))",
+                )
+                .bind(JSON.stringify([...ids])),
         ]);
         for (const keys of obsolete) await bucket.delete(keys);
-        console.log(`Imported ${records.length} records, removed ${obsolete.flat().length} obsolete images.`);
+        console.log(
+            `Imported ${records.length} records, removed ${obsolete.flat().length} obsolete images.`,
+        );
     } finally {
         await dispose();
     }

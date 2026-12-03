@@ -1,0 +1,52 @@
+name: site quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Lighthouse and links
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Serve the built Worker
+        run: |
+          mkdir -p .wrangler/ci-links
+          npm exec -- wrangler dev --local --ip 127.0.0.1 --port 8792 > .wrangler/ci-worker.log 2>&1 &
+          origin=http://127.0.0.1:8792
+          curl --retry 20 --retry-connrefused --retry-delay 1 --max-time 10 -fsS "$origin/" -o .wrangler/ci-links/index.html
+          for route in intent reply terms; do
+            curl --max-time 10 -fsS "$origin/$route" -o ".wrangler/ci-links/$route.html"
+          done
+      - name: Check same-origin links and anchors
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8
+        with:
+          args: >-
+            --no-progress --base-url http://127.0.0.1:8792/ --include-fragments=anchor-only
+            --exclude '^(https?://|mailto:)' --include '^http://127[.]0[.]0[.]1:8792/'
+            .wrangler/ci-links/*.html
+          fail: true
+          failIfEmpty: true
+      - name: Audit the four routes with Lighthouse
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18
+        with:
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true

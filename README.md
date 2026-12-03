@@ -12,7 +12,7 @@ npx wrangler dev
 
 `npm install` builds the app and seeds local D1 and R2 with 24 synthetic fixtures. A session without
 credentials uses random picks. To try real selection, copy `.dev.vars.example` to `.dev.vars` and add an Anthropic key.
-After code changes run `npm run dev`. A development config can bind Workers AI as `DEV_AI`. `npm run check` runs types, tests and build.
+After code changes run `npm run dev`. A development config can bind Workers AI as `DEV_AI`. See [repository checks](CONTRIBUTING.md) for verification.
 Use `/intent` to express a message, `/reply` to answer one, and `/terms` for terms and rights.
 English is the default. The app uses Polish when it is your preferred supported browser language.
 

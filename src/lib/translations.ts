@@ -3,11 +3,18 @@ import { CONFIG, DEFAULT_LANGUAGE, LANGUAGES, type Mode } from "./config.ts";
 export type Language = (typeof LANGUAGES)[number];
 
 export function preferredLanguage(headers: Headers): Language {
-    const preferences = (headers.get("accept-language") ?? "").toLowerCase().split(",").map((entry) => {
-        const [range = "", ...parameters] = entry.trim().split(";");
-        const quality = parameters.map((p) => p.trim()).find((p) => p.startsWith("q="));
-        return { range: range.trim().split("-")[0], weight: quality === undefined ? 1 : Number(quality.slice(2)) };
-    }).filter(({ weight }) => weight >= 0 && weight <= 1);
+    const preferences = (headers.get("accept-language") ?? "")
+        .toLowerCase()
+        .split(",")
+        .map((entry) => {
+            const [range = "", ...parameters] = entry.trim().split(";");
+            const quality = parameters.map((p) => p.trim()).find((p) => p.startsWith("q="));
+            return {
+                range: range.trim().split("-")[0],
+                weight: quality === undefined ? 1 : Number(quality.slice(2)),
+            };
+        })
+        .filter(({ weight }) => weight >= 0 && weight <= 1);
     preferences.sort((a, b) => b.weight - a.weight);
     for (const { range, weight } of preferences) {
         if (weight === 0) continue;
@@ -26,8 +33,14 @@ const exampleData: readonly ({ id: string; mode: Mode } & Record<Language, Examp
     {
         id: "decline-warmly",
         mode: "intent",
-        en: { label: "Decline warmly", text: "Thanks for inviting me, but I can't make it today. I'd love to join next time!" },
-        pl: { label: "Odmów ciepło", text: "Dzięki za zaproszenie, ale dziś nie dam rady. Następnym razem chętnie!" },
+        en: {
+            label: "Decline warmly",
+            text: "Thanks for inviting me, but I can't make it today. I'd love to join next time!",
+        },
+        pl: {
+            label: "Odmów ciepło",
+            text: "Dzięki za zaproszenie, ale dziś nie dam rady. Następnym razem chętnie!",
+        },
     },
     {
         id: "done-early",
@@ -38,19 +51,36 @@ const exampleData: readonly ({ id: string; mode: Mode } & Record<Language, Examp
     {
         id: "meeting-email",
         mode: "reply",
-        en: { label: "A meeting instead of an email", text: "Could this meeting have been an email?", reaction: "I want to agree with a wink." },
-        pl: { label: "Spotkanie zamiast maila", text: "Czy to spotkanie nie mogło być mailem?", reaction: "Chcę się zgodzić z przymrużeniem oka." },
+        en: {
+            label: "A meeting instead of an email",
+            text: "Could this meeting have been an email?",
+            reaction: "I want to agree with a wink.",
+        },
+        pl: {
+            label: "Spotkanie zamiast maila",
+            text: "Czy to spotkanie nie mogło być mailem?",
+            reaction: "Chcę się zgodzić z przymrużeniem oka.",
+        },
     },
     {
         id: "monday-again",
         mode: "reply",
-        en: { label: "Monday again", text: "Tomorrow is Monday again…", reaction: "I want to cheer them up with a joke." },
-        pl: { label: "Znowu poniedziałek", text: "Jutro znowu poniedziałek…", reaction: "Chcę pocieszyć z humorem." },
+        en: {
+            label: "Monday again",
+            text: "Tomorrow is Monday again…",
+            reaction: "I want to cheer them up with a joke.",
+        },
+        pl: {
+            label: "Znowu poniedziałek",
+            text: "Jutro znowu poniedziałek…",
+            reaction: "Chcę pocieszyć z humorem.",
+        },
     },
 ];
 
 export type Example = { id: string; mode: Mode } & ExampleCopy;
-export const examples = (language: Language): Example[] => exampleData.map(({ id, mode, [language]: copy }) => ({ id, mode, ...copy }));
+export const examples = (language: Language): Example[] =>
+    exampleData.map(({ id, mode, [language]: copy }) => ({ id, mode, ...copy }));
 
 const en = {
     home: "Say it with a meme",
@@ -125,26 +155,35 @@ const en = {
         description: "Meme Protocol terms of use, image sources and data.",
         effective: "Effective 2 December 2026.",
         publisherTitle: "Publisher and contact",
-        publisher: "Meme Protocol is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at",
+        publisher:
+            "Meme Protocol is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at",
         serviceTitle: "What the service does",
-        service: "Enter what you want to say or a message you want to reply to. The service shows four memes. Copy your choice and send it in your messaging app. You can use the service without an account.",
+        service:
+            "Enter what you want to say or a message you want to reply to. The service shows four memes. Copy your choice and send it in your messaging app. You can use the service without an account.",
         imagesTitle: "Image sources and rights",
         images: "We record the source of each image. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
         takedown: "We will remove it.",
         textTitle: "Your text",
-        textBeforeLink: "Our server sends your text to Anthropic, which picks four images from our catalogue. Anthropic handles storage according to its",
+        textBeforeLink:
+            "Our server sends your text to Anthropic, which picks four images from our catalogue. Anthropic handles storage according to its",
         retention: "data retention policy",
-        textAfterLink: "We do not store your text. Please leave out personal or confidential information.",
+        textAfterLink:
+            "We do not store your text. Please leave out personal or confidential information.",
         researchTitle: "What we record",
-        research: "For each round, we record the mode, example (if used), memes shown and their order, AI's choice, your choice, time, and technical details such as the model and prompt versions and the reason for any random selection. We do not record your IP address or a personal identifier. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
+        research:
+            "For each round, we record the mode, example (if used), memes shown and their order, AI's choice, your choice, time, and technical details such as the model and prompt versions and the reason for any random selection. We do not record your IP address or a personal identifier. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
         recipientsTitle: "Data recipients",
-        cloudflare: "Cloudflare processes data on our behalf to host the service and store round data.",
+        cloudflare:
+            "Cloudflare processes data on our behalf to host the service and store round data.",
         anthropic: "Anthropic processes the text from each round to select memes.",
-        transfers: "Both companies may process data outside the European Economic Area, including in the United States.",
+        transfers:
+            "Both companies may process data outside the European Economic Area, including in the United States.",
         cookiesTitle: "Cookies",
-        cookies: "The service uses no cookies, analytics or advertising. Your draft stays in your browser until you close the tab.",
+        cookies:
+            "The service uses no cookies, analytics or advertising. Your draft stays in your browser until you close the tab.",
         availabilityTitle: "Service availability",
-        availability: "The service comes without a guarantee. When meme selection is unavailable, we show four random memes and tell you.",
+        availability:
+            "The service comes without a guarantee. When meme selection is unavailable, we show four random memes and tell you.",
         licencesTitle: "Licences",
         licences: "The code is licensed under MIT. Image rights belong to their creators.",
         changesTitle: "Changes to these terms",
@@ -225,26 +264,35 @@ const pl: typeof en = {
         description: "Zasady korzystania z Meme Protocol, pochodzenie memów i dane.",
         effective: "Obowiązuje od 2 grudnia 2026 r.",
         publisherTitle: "Wydawca i kontakt",
-        publisher: "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
+        publisher:
+            "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
         serviceTitle: "Co robi serwis",
-        service: "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje cztery memy. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta.",
+        service:
+            "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje cztery memy. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta.",
         imagesTitle: "Źródła i prawa do obrazów",
         images: "Zapisujemy źródła obrazów. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
         takedown: "Usuniemy go.",
         textTitle: "Twój tekst",
-        textBeforeLink: "Żeby dobrać memy, serwer wysyła Twój tekst do firmy Anthropic, która dobiera cztery obrazy z naszego katalogu. Anthropic przechowuje dane na zasadach ze swojej",
+        textBeforeLink:
+            "Żeby dobrać memy, serwer wysyła Twój tekst do firmy Anthropic, która dobiera cztery obrazy z naszego katalogu. Anthropic przechowuje dane na zasadach ze swojej",
         retention: "polityki przechowywania danych",
-        textAfterLink: "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
+        textAfterLink:
+            "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
         researchTitle: "Co zapisujemy",
-        research: "Przy każdej rundzie zapisujemy: tryb, użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, wybór AI, Twój wybór, czas oraz dane techniczne: wersję modelu i instrukcji oraz powód, dla którego memy były losowe. Nie zapisujemy adresu IP ani identyfikatora osoby. Na końcu możesz odpowiedzieć, czy jesteś osobą neuroatypową. Odpowiedź jest dobrowolna: kliknięcie przycisku oznacza zgodę na zapisanie jej razem z rundą. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później wskazać ani usunąć na prośbę.",
+        research:
+            "Przy każdej rundzie zapisujemy: tryb, użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, wybór AI, Twój wybór, czas oraz dane techniczne: wersję modelu i instrukcji oraz powód, dla którego memy były losowe. Nie zapisujemy adresu IP ani identyfikatora osoby. Na końcu możesz odpowiedzieć, czy jesteś osobą neuroatypową. Odpowiedź jest dobrowolna: kliknięcie przycisku oznacza zgodę na zapisanie jej razem z rundą. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później wskazać ani usunąć na prośbę.",
         recipientsTitle: "Odbiorcy danych",
-        cloudflare: "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.",
+        cloudflare:
+            "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.",
         anthropic: "Anthropic przetwarza tekst rundy, żeby dobrać memy.",
-        transfers: "Obie firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
+        transfers:
+            "Obie firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
         cookiesTitle: "Ciasteczka",
-        cookies: "Serwis nie używa ciasteczek, analityki ani reklam. Szkic tekstu zostaje tylko w Twojej przeglądarce, do zamknięcia karty.",
+        cookies:
+            "Serwis nie używa ciasteczek, analityki ani reklam. Szkic tekstu zostaje tylko w Twojej przeglądarce, do zamknięcia karty.",
         availabilityTitle: "Dostępność serwisu",
-        availability: "Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny, pokazujemy cztery losowe memy i mówimy o tym.",
+        availability:
+            "Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny, pokazujemy cztery losowe memy i mówimy o tym.",
         licencesTitle: "Licencje",
         licences: "Kod jest na licencji MIT. Prawa do obrazów należą do ich autorów.",
         changesTitle: "Zmiany regulaminu",

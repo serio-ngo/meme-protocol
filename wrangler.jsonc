@@ -12,12 +12,30 @@
   "assets": { "html_handling": "drop-trailing-slash" },
   "secrets": { "required": ["ANTHROPIC_API_KEY"] },
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
-  "d1_databases": [{ "binding": "MEME_DB", "database_name": "meme-db", "database_id": "369825c2-74f7-4cc2-9071-c95bb60163ef", "migrations_dir": "migrations" }],
+  "d1_databases": [
+    {
+      "binding": "MEME_DB",
+      "database_name": "meme-db",
+      "database_id": "369825c2-74f7-4cc2-9071-c95bb60163ef",
+      "migrations_dir": "migrations",
+    },
+  ],
   "r2_buckets": [{ "binding": "MEME_IMAGES", "bucket_name": "meme-images" }],
-  "ratelimits": [{ "name": "RL_ROUNDS", "namespace_id": "2096", "simple": { "limit": 30, "period": 60 } }],
+  "ratelimits": [
+    { "name": "RL_ROUNDS", "namespace_id": "2096", "simple": { "limit": 30, "period": 60 } },
+  ],
   "previews": {
-    "d1_databases": [{ "binding": "MEME_DB", "database_name": "meme-db-preview", "database_id": "79e5f8e4-b291-4f18-9506-fffa059e3ab2", "migrations_dir": "migrations" }],
+    "d1_databases": [
+      {
+        "binding": "MEME_DB",
+        "database_name": "meme-db-preview",
+        "database_id": "79e5f8e4-b291-4f18-9506-fffa059e3ab2",
+        "migrations_dir": "migrations",
+      },
+    ],
     "r2_buckets": [{ "binding": "MEME_IMAGES", "bucket_name": "meme-images-preview" }],
-    "ratelimits": [{ "name": "RL_ROUNDS", "namespace_id": "3096", "simple": { "limit": 30, "period": 60 } }]
-  }
+    "ratelimits": [
+      { "name": "RL_ROUNDS", "namespace_id": "3096", "simple": { "limit": 30, "period": 60 } },
+    ],
+  },
 }
