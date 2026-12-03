@@ -1,5 +1,5 @@
 ---
-import { CONFIG, EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
+import { CONFIG, EXAMPLE_QUERY, MODES, ROUTES, type Mode } from "../lib/config.ts";
 import { COPY, examples, type Language } from "../lib/translations.ts";
 
 interface Props {
@@ -7,156 +7,408 @@ interface Props {
     language: Language;
 }
 const { mode, language } = Astro.props;
-const { flow: copy } = COPY[language];
+const { home, description, flow: copy } = COPY[language];
+const samples = examples(language);
 const exampleId = Astro.url.searchParams.get(EXAMPLE_QUERY);
-const example = exampleId === null ? undefined : examples(language).find((e) => e.id === exampleId && e.mode === mode);
+const example = samples.find((e) => e.id === exampleId && e.mode === mode);
 const reply = mode === "reply";
 ---
 
-<section id="flow" data-mode={mode} data-copy={JSON.stringify(copy)} data-example={example ? JSON.stringify(example) : ""}>
-    <form id="form" method="post" novalidate>
-        <label for="text">{reply ? copy.incomingLabel : copy.intentLabel}</label>
-        <textarea id="text" autofocus aria-describedby="text-hint text-error">{example?.text ?? ""}</textarea>
+<h1 class="hero">{home}</h1>
+<p class="intro">{description}</p>
+
+<section id="flow" data-mode={mode} data-copy={JSON.stringify(copy)} data-examples={JSON.stringify(samples)} data-example={example?.id}>
+    <form class="panel composer" id="form" method="post" novalidate>
+        <div class="modes" role="group" aria-label={copy.mode}>
+            {MODES.map((value) => (
+                <button type="button" data-mode={value} aria-pressed={value === mode} disabled>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        {value === "intent"
+                            ? <path d="M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5" />
+                            : <path d="m9 6-5 5 5 5m-5-5h10a6 6 0 0 1 6 6v1" />}
+                    </svg>
+                    {copy[value]}
+                </button>
+            ))}
+        </div>
+        <label id="text-label" for="text">{reply ? copy.incomingLabel : copy.intentLabel}</label>
+        <div class="input-box">
+            <textarea id="text" rows="4" autofocus={Astro.url.pathname !== "/"} aria-describedby="text-hint text-error">{example?.text ?? ""}</textarea>
+            <div class="examples" role="group" aria-label={copy.examples}>
+                {samples.map((sample) => (
+                    <button type="button" data-example={sample.id} data-example-mode={sample.mode} hidden={sample.mode !== mode} disabled>{sample.label}</button>
+                ))}
+            </div>
+        </div>
         <p class="hint" id="text-hint">{copy.textHint}</p>
         <p class="error" id="text-error" aria-live="polite"></p>
-        {
-            reply && (
-                <>
-                    <label for="reaction">{copy.reactionLabel}</label>
-                    <input type="text" id="reaction" value={example?.reaction ?? ""} aria-describedby="reaction-hint reaction-error" />
-                    <p class="hint" id="reaction-hint">{copy.reactionHint}</p>
-                    <p class="error" id="reaction-error" aria-live="polite"></p>
-                </>
-            )
-        }
+        <div id="reply-extra" hidden={!reply}>
+            <label for="reaction">{copy.reactionLabel}</label>
+            <input type="text" id="reaction" value={example?.reaction ?? ""} aria-describedby="reaction-hint reaction-error" disabled={!reply} />
+            <p class="hint" id="reaction-hint">{copy.reactionHint}</p>
+            <p class="error" id="reaction-error" aria-live="polite"></p>
+        </div>
         <p class="error" id="form-error" role="alert"></p>
-        <p><button class="primary" type="submit" id="submit" disabled>{copy.submit}</button></p>
+        <p id="round-status" class="visually-hidden" role="status"></p>
+        <div class="form-actions"><button class="primary" type="submit" id="submit" disabled><span id="submit-label">{copy.submit}</span><span aria-hidden="true">→</span></button></div>
         <noscript><p>{copy.javascript}</p></noscript>
     </form>
 
-    <div id="choices" hidden>
+    <div class="panel" id="choices" hidden>
         <div class="grid" id="options"></div>
-        <p class="stack"><button type="button" id="none">{copy.none}</button></p>
-        <p><a href={ROUTES.imageRights}>{copy.imageRights}</a></p>
+        <div id="summary" hidden>
+            <h2 tabindex="-1" id="end-title" aria-describedby="match"></h2>
+            <p id="match"></p>
+            <div class="marker-key" aria-hidden="true">
+                <span id="human-key">
+                    <span class="badge"><svg viewBox="0 0 24 24"><use href="#human-icon" /></svg></span>
+                    {copy.humanPick}
+                </span>
+                <span id="ai-key">
+                    <span class="badge ai-pick"><svg viewBox="0 0 24 24"><use href="#ai-icon" /></svg></span>
+                    {copy.aiPick}
+                </span>
+            </div>
+        </div>
+        <div class="result-actions">
+            <button type="button" id="none">{copy.none}</button>
+            <button type="button" class="quiet" id="edit">{copy.edit}</button>
+            <a class="source" href={ROUTES.imageRights}>{copy.imageRights}</a>
+        </div>
         <p class="error" id="choice-error" role="alert"></p>
-        <p class="stack" id="copy-actions" hidden>
+        <p id="copy-status" role="status"></p>
+        <div class="result-actions" id="copy-actions" hidden>
             <button type="button" class="primary" id="copy-again" hidden>{copy.copyImage}</button>
             <a class="button" id="download" download>{copy.download}</a>
-        </p>
-        <p class="stack" id="choice-actions" hidden>
+        </div>
+        <div class="result-actions" id="choice-actions" hidden>
             <button type="button" id="retry-choice">{copy.retryChoice}</button>
             <button type="button" id="fresh">{copy.fresh}</button>
-        </p>
+        </div>
+        <div id="end" hidden>
+            <button type="button" id="again">{copy.again}</button>
+            <fieldset id="atypical">
+                <legend>{copy.atypical}</legend>
+                <div class="result-actions">
+                    <button type="button" data-atypical="yes">{copy.yes}</button>
+                    <button type="button" data-atypical="no">{copy.no}</button>
+                    <button type="button" data-atypical="unknown">{copy.unknown}</button>
+                </div>
+                <p class="hint">{copy.researchConsent} <a href={ROUTES.research}>{copy.researchLink}</a></p>
+            </fieldset>
+            <p id="atypical-thanks" role="status" tabindex="-1"></p>
+        </div>
     </div>
 
-    <p id="copy-status" role="status"></p>
-    <div id="end" hidden>
-        <h2 tabindex="-1" id="end-title">{copy.done}</h2>
-        <div class="reveal">
-            <figure id="human-fig"><figcaption>{copy.humanPick}</figcaption><img id="human-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
-            <figure id="ai-fig"><figcaption>{copy.aiPick}</figcaption><img id="ai-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
-        </div>
-        <p id="match"></p>
-        <p class="stack">
-            <button type="button" class="primary" id="again">{copy.again}</button>
-        </p>
-        <fieldset id="atypical">
-            <legend>{copy.atypical}</legend>
-            <div class="stack">
-                <button type="button" data-atypical="yes">{copy.yes}</button>
-                <button type="button" data-atypical="no">{copy.no}</button>
-                <button type="button" data-atypical="unknown">{copy.unknown}</button>
-            </div>
-            <p class="hint">{copy.researchConsent} <a href={ROUTES.research}>{copy.researchLink}</a></p>
-        </fieldset>
-        <p id="atypical-thanks" role="status"></p>
-    </div>
+    <svg class="visually-hidden" aria-hidden="true">
+        <symbol id="human-icon" viewBox="0 0 24 24">
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="8" r="3" /><path d="M5 19v-1a7 5 0 0 1 14 0v1" />
+            </g>
+        </symbol>
+        <symbol id="ai-icon" viewBox="0 0 24 24">
+            <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        </symbol>
+    </svg>
+    <template id="tile">
+        <button type="button" class="tile">
+            <img alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
+            <span class="badge copy-badge">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                </svg>
+                <span class="visually-hidden">{copy.copyImage}</span>
+            </span>
+            <span class="markers">
+                <span class="badge human-pick" title={copy.humanPick} hidden>
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#human-icon" /></svg>
+                    <span class="visually-hidden">{copy.humanPick}</span>
+                </span>
+                <span class="badge ai-pick" title={copy.aiPick} hidden>
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#ai-icon" /></svg>
+                    <span class="visually-hidden">{copy.aiPick}</span>
+                </span>
+            </span>
+        </button>
+    </template>
 </section>
 
 <style>
+    .hero {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.55rem);
+        line-height: 1.05;
+        letter-spacing: -0.055em;
+        font-weight: 850;
+    }
+    .intro {
+        max-width: 32rem;
+        margin: 0.65rem 0 1.5rem;
+        color: var(--ink-2);
+    }
+    .panel {
+        padding: clamp(0.85rem, 3vw, 1.75rem);
+        border: 1px solid var(--line);
+        border-radius: 1.25rem;
+        background: #fff;
+        box-shadow: 0 12px 30px #4c254d06;
+    }
+    .composer {
+        max-width: 43rem;
+    }
+    .modes {
+        display: inline-grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.25rem;
+        max-width: 100%;
+        padding: 0.25rem;
+        border-radius: 0.8rem;
+        background: var(--surface);
+    }
+    .modes button {
+        gap: 0.4rem;
+        padding: 0.3rem 0.55rem;
+        border: 1px solid transparent;
+        border-radius: 0.6rem;
+        background: transparent;
+        color: var(--ink);
+        font-size: 1rem;
+    }
+    .modes button[aria-pressed="true"] {
+        border-color: var(--accent-text);
+        background: #fff;
+        color: var(--accent-text);
+    }
+    .modes svg,
+    .badge svg {
+        width: 1.2rem;
+        height: 1.2rem;
+        flex: none;
+    }
+    .composer label {
+        margin-top: 1.25rem;
+    }
+    .input-box {
+        border: 1px solid var(--border);
+        border-radius: 0.85rem;
+    }
+    .input-box textarea {
+        display: block;
+        min-height: 7rem;
+        border: none;
+        border-radius: 0.85rem 0.85rem 0 0;
+    }
+    .input-box textarea:focus-visible {
+        outline-offset: -3px;
+    }
+    .examples {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        padding: 0.35rem 0.55rem 0.55rem;
+    }
+    .examples button {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 0.3rem 0.65rem;
+        background: var(--surface);
+        font-size: 0.875rem;
+        text-align: left;
+    }
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 1rem;
+    }
+    #submit {
+        gap: 0.55rem;
+    }
+    #submit[aria-disabled="true"] {
+        cursor: wait;
+    }
     .grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.75rem;
+        gap: clamp(0.5rem, 2vw, 0.85rem);
     }
-    .grid :global(button) {
+    .tile {
+        position: relative;
         display: block;
         width: 100%;
         min-width: 0;
-        padding: 0.25rem;
+        padding: 0.35rem;
+        border: 1px solid var(--line);
+        border-radius: 0.85rem;
         background: #fff;
     }
-    .grid :global(.copy-label) {
-        display: block;
-        padding: 0.4rem;
+    .tile:hover:not([aria-disabled="true"]) {
+        border-color: var(--accent);
     }
-    .grid :global(img),
-    .reveal img {
+    .tile[aria-disabled="true"] {
+        cursor: default;
+    }
+    .tile img {
         display: block;
         width: 100%;
-        height: auto;
-        max-height: 22rem;
+        aspect-ratio: 6 / 5;
         object-fit: contain;
+        border-radius: 0.55rem;
+        background: var(--surface);
     }
-    .reveal {
+    .badge {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-        gap: 0.75rem;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        border: 1px solid #fff;
+        border-radius: 0.5rem;
+        color: #fff;
+        background: var(--accent-text);
     }
-    figure {
+    .copy-badge,
+    .markers {
+        position: absolute;
+        bottom: 0.6rem;
+        right: 0.6rem;
+    }
+    .markers {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.2rem;
+    }
+    .ai-pick {
+        background: var(--ink);
+    }
+    .marker-key,
+    .marker-key > span {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .marker-key {
+        flex-wrap: wrap;
+        column-gap: 0.8rem;
+        font-size: 0.875rem;
+    }
+    .marker-key .badge {
+        width: 1.65rem;
+        height: 1.65rem;
+    }
+    .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .result-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-top: 0.85rem;
+    }
+    .source {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 0.875rem;
+    }
+    .quiet {
+        padding-inline: 0.4rem;
+        border-color: transparent;
+        background: transparent;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+    #summary h2 {
+        margin: 0.85rem 0 0;
+    }
+    #match {
+        margin: 0.3rem 0 0.85rem;
+        color: var(--ink-2);
+    }
+    #copy-status:not(:empty) {
+        margin: 0.85rem 0 0;
+        padding: 0.65rem 0.8rem;
+        border-radius: 0.65rem;
+        background: var(--surface);
+    }
+    #copy-status:empty,
+    #atypical-thanks:empty,
+    .error:empty {
         margin: 0;
     }
-    figcaption {
-        font-weight: 600;
-        margin-bottom: 0.25rem;
+    #end {
+        margin-top: 0.85rem;
     }
     fieldset {
-        border: 2px solid var(--border);
-        border-radius: 0.5rem;
-        margin-top: 1.5rem;
+        min-width: 0;
+        margin: 1.1rem 0 0;
+        border: 1px solid var(--line);
+        border-radius: 0.7rem;
+    }
+    fieldset .result-actions {
+        margin-top: 0;
     }
     legend {
         font-weight: 600;
         padding: 0 0.25rem;
     }
+    @media (min-width: 46rem) {
+        .grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 29rem) {
+        #submit {
+            width: 100%;
+        }
+    }
 </style>
 
 <script>
-    import { CONFIG, ROUTES } from "../lib/config.ts";
+    import { CONFIG, ROUTES, type Mode } from "../lib/config.ts";
     import type { Option } from "../lib/rounds.ts";
     import type { Example, FlowCopy } from "../lib/translations.ts";
 
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     const flow = $("flow");
-    const mode = flow.dataset.mode as string;
+    let mode = flow.dataset.mode as Mode;
     const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
-    const example: Example | null = flow.dataset.example ? JSON.parse(flow.dataset.example) : null;
+    const samples: Example[] = JSON.parse(flow.dataset.examples as string);
+    let example = samples.find((sample) => sample.id === flow.dataset.example);
     const form = $<HTMLFormElement>("form");
     const submit = $<HTMLButtonElement>("submit");
     const text = $<HTMLTextAreaElement>("text");
-    const reaction = document.getElementById("reaction") as HTMLInputElement | null;
-    const key = `draft:${mode}`;
-    const store = {
-        get: () => {
+    const reaction = $<HTMLInputElement>("reaction");
+    const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
+    const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]");
+    type Draft = { text: string; reaction: string; exampleId?: string };
+    const drafts: Partial<Record<Mode, Draft | null>> = {};
+    function restoreDraft() {
+        let draft = drafts[mode];
+        if (draft === undefined) {
             try {
-                return JSON.parse(sessionStorage.getItem(key) ?? "null");
-            } catch {
-                return null;
-            }
-        },
-        set: (v: unknown) => {
-            try {
-                v === null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, JSON.stringify(v));
+                draft = JSON.parse(sessionStorage.getItem(`draft:${mode}`) ?? "null");
             } catch {}
-        },
-    };
-    const draft = !example && store.get();
-    if (draft) {
-        text.value = draft.text ?? "";
-        if (reaction) reaction.value = draft.reaction ?? "";
+        }
+        text.value = draft?.text ?? "";
+        reaction.value = mode === "reply" ? draft?.reaction ?? "" : "";
+        example = samples.find((sample) => sample.mode === mode && sample.id === draft?.exampleId);
     }
-    const save = () => store.set({ text: text.value, reaction: reaction?.value ?? "" });
-    form.addEventListener("input", save);
+    function saveDraft(draft: Draft | null = { text: text.value, reaction: reaction.value, exampleId: example?.id }) {
+        drafts[mode] = draft;
+        try {
+            const key = `draft:${mode}`;
+            draft ? sessionStorage.setItem(key, JSON.stringify(draft)) : sessionStorage.removeItem(key);
+        } catch {}
+    }
+    if (!example) restoreDraft();
 
     let token = "";
     let options: Option[] = [];
@@ -165,19 +417,48 @@ const reply = mode === "reply";
     let copyAttempt = 0;
     let pending: string | null = null;
     let sending = false;
+    let loading = false;
 
-    const show = (id: "form" | "choices" | "end") => {
-        for (const s of ["choices", "end"]) $(s).hidden = s !== id;
-        form.hidden = id === "end";
-        if (id !== "form") {
-            $(id === "end" ? "match" : "choice-error").insertAdjacentElement("afterend", $("copy-actions"));
-            (id === "end" ? $("end-title") : $("options").querySelector("button"))?.focus();
-        }
-    };
     const setError = (field: string, msg: string) => {
         $(`${field}-error`).textContent = msg;
     };
-    const clearErrors = () => ["text", "reaction", "form", "choice"].forEach((f) => document.getElementById(`${f}-error`) && setError(f, ""));
+    const clearErrors = () => ["text", "reaction", "form", "choice"].forEach((f) => setError(f, ""));
+    const show = (results: boolean) => {
+        form.hidden = results;
+        $("choices").hidden = !results;
+        (results ? $("options").querySelector("button") : text)?.focus();
+    };
+
+    form.addEventListener("input", () => saveDraft());
+    for (const button of modeButtons) {
+        button.disabled = false;
+        button.addEventListener("click", () => {
+            const next = button.dataset.mode as Mode;
+            if (next === mode || loading) return;
+            saveDraft();
+            mode = next;
+            restoreDraft();
+            clearErrors();
+            for (const control of modeButtons) control.setAttribute("aria-pressed", String(control === button));
+            for (const chip of exampleButtons) chip.hidden = chip.dataset.exampleMode !== mode;
+            const reply = mode === "reply";
+            $("text-label").textContent = reply ? labels.incomingLabel : labels.intentLabel;
+            $("reply-extra").hidden = reaction.disabled = !reply;
+        });
+    }
+    for (const chip of exampleButtons) {
+        chip.disabled = false;
+        chip.addEventListener("click", () => {
+            const sample = samples.find((sample) => sample.id === chip.dataset.example);
+            if (!sample || sample.mode !== mode || loading) return;
+            example = sample;
+            text.value = sample.text;
+            reaction.value = sample.reaction ?? "";
+            clearErrors();
+            saveDraft();
+            text.focus();
+        });
+    }
 
     const toPng = async (blob: Blob): Promise<Blob> => {
         if (blob.type === "image/png") return blob;
@@ -233,61 +514,65 @@ const reply = mode === "reply";
     }
 
     async function requestRound() {
-        if (sending || submit.disabled) return;
+        if (sending || loading) return;
         clearErrors();
         const t = text.value.trim();
-        const r = reaction?.value.trim() ?? "";
+        const r = mode === "reply" ? reaction.value.trim() : "";
         if (!t) return setError("text", labels.textRequired), text.focus();
         if (t.length > CONFIG.TEXT_MAX) return setError("text", labels.textTooLong), text.focus();
-        if (r.length > CONFIG.REACTION_MAX) return setError("reaction", labels.reactionTooLong), reaction?.focus();
-        const unchanged = example && t === example.text && r === (example.reaction ?? "");
+        if (r.length > CONFIG.REACTION_MAX) return setError("reaction", labels.reactionTooLong), reaction.focus();
+        const selected = example && t === example.text && r === (example.reaction ?? "") ? example : null;
+        const body = selected
+            ? { mode, example_id: selected.id }
+            : mode === "reply" ? { mode, text: t, reaction: r } : { mode, text: t };
+        saveDraft();
         setPicked(null);
-        show("form");
+        if (form.hidden) show(false);
         pending = null;
-        submit.disabled = true;
-        submit.textContent = labels.searching;
+        loading = true;
+        submit.setAttribute("aria-disabled", "true");
+        $("submit-label").textContent = $("round-status").textContent = labels.searching;
+        text.readOnly = reaction.readOnly = true;
         try {
-            const { status, data } = await post(ROUTES.rounds, unchanged ? { mode, example_id: example.id } : { mode, text: t, reaction: r });
+            const { status, data } = await post(ROUTES.rounds, body);
             if (status !== 200) {
                 const field = data.field === "text" || data.field === "reaction" ? data.field : "form";
                 setError(field, data.error ?? labels.unexpected);
-                return show("form");
+                if (field !== "form") $(field).focus();
+                return;
             }
             token = data.token;
             options = data.options;
             pngs.clear();
             for (const option of options) imageForCopy(option);
             renderOptions();
-            show("choices");
+            show(true);
         } catch {
             setError("form", labels.network);
-            show("form");
         } finally {
-            submit.disabled = false;
-            submit.textContent = labels.submit;
+            loading = false;
+            submit.removeAttribute("aria-disabled");
+            $("submit-label").textContent = labels.submit;
+            $("round-status").textContent = "";
+            text.readOnly = reaction.readOnly = false;
         }
     }
 
     function renderOptions() {
-        const box = $("options");
-        box.replaceChildren(
+        const tile = $<HTMLTemplateElement>("tile").content.querySelector("button")!;
+        $("options").replaceChildren(
             ...options.map((o) => {
-                const b = document.createElement("button");
-                b.type = "button";
-                const img = document.createElement("img");
+                const b = tile.cloneNode(true) as HTMLButtonElement;
+                const img = b.querySelector("img")!;
                 img.src = o.url;
                 img.alt = o.alt;
-                img.lang = CONFIG.CATALOGUE_LANGUAGE;
-                const label = document.createElement("span");
-                label.className = "copy-label";
-                label.textContent = labels.copyImage;
-                b.appendChild(img);
-                b.appendChild(label);
                 b.addEventListener("click", () => choose(o));
                 return b;
             }),
         );
+        $("none").hidden = false;
         $("choice-actions").hidden = true;
+        $("summary").hidden = $("end").hidden = true;
     }
 
     async function copyImage(o: Option) {
@@ -307,7 +592,7 @@ const reply = mode === "reply";
     }
 
     function choose(o: Option | null) {
-        if (sending || pending !== null || $("choices").hidden) return;
+        if (sending || pending !== null || $("choices").hidden || !$("end").hidden) return;
         setPicked(o);
         if (o) copyImage(o);
         submitChoice(o?.asset_id ?? "none");
@@ -316,6 +601,8 @@ const reply = mode === "reply";
     async function submitChoice(id: string) {
         if (sending) return;
         sending = true;
+        const edit = $<HTMLButtonElement>("edit");
+        edit.disabled = true;
         pending = id;
         setError("choice", "");
         try {
@@ -339,18 +626,21 @@ const reply = mode === "reply";
             $("retry-choice").hidden = false;
         } finally {
             sending = false;
+            edit.disabled = false;
         }
     }
 
     function renderEnd(aiPick: string) {
         const ai = options.find((o) => o.asset_id === aiPick);
         const human = picked;
-        const fig = (id: string, o: Option | undefined | null) => {
-            $(`${id}-fig`).hidden = !o;
-            if (o) Object.assign($<HTMLImageElement>(`${id}-img`), { src: o.url, alt: o.alt });
-        };
-        fig("human", human);
-        fig("ai", ai);
+        $("options").querySelectorAll("button").forEach((tile, index) => {
+            const option = options[index];
+            tile.querySelector<HTMLElement>(".human-pick")!.hidden = human !== option;
+            tile.querySelector<HTMLElement>(".ai-pick")!.hidden = ai !== option;
+            tile.querySelector<HTMLElement>(".copy-badge")!.hidden = true;
+            tile.setAttribute("aria-disabled", "true");
+            tile.tabIndex = -1;
+        });
         $("end-title").textContent = human ? labels.picked : labels.noneFit;
         $("match").textContent = !ai
             ? labels.random
@@ -358,37 +648,55 @@ const reply = mode === "reply";
               ? labels.match
               : human
                 ? labels.mismatch
-                : "";
+                : labels.skipped;
+        $("human-key").hidden = !human;
+        $("ai-key").hidden = !ai;
+        $("none").hidden = $("choice-actions").hidden = true;
         $("atypical").hidden = false;
         $("atypical-thanks").textContent = "";
-        show("end");
+        $("summary").hidden = $("end").hidden = false;
+        $("end-title").focus();
     }
 
     form.addEventListener("submit", (e) => {
         e.preventDefault();
         requestRound();
     });
+    text.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        form.requestSubmit();
+    });
     $("none").addEventListener("click", () => choose(null));
     $("retry-choice").addEventListener("click", () => pending && submitChoice(pending));
     $("fresh").addEventListener("click", () => requestRound());
     $("copy-again").addEventListener("click", () => picked && copyImage(picked));
+    $("edit").addEventListener("click", () => {
+        if (sending) return;
+        pending = null;
+        setPicked(null);
+        clearErrors();
+        show(false);
+    });
     $("again").addEventListener("click", () => {
         setPicked(null);
         text.value = "";
-        if (reaction) reaction.value = "";
-        store.set(null);
+        reaction.value = "";
+        example = undefined;
+        saveDraft(null);
         clearErrors();
-        show("form");
-        text.focus();
+        show(false);
     });
     for (const b of document.querySelectorAll<HTMLButtonElement>("[data-atypical]"))
         b.addEventListener("click", async () => {
             const roundToken = token;
             const { status } = await post(ROUTES.choices, { token, asset_id: picked?.asset_id ?? "none", atypical: b.dataset.atypical }).catch(() => ({ status: 0 }));
-            if (roundToken !== token || $("end").hidden) return;
+            if (roundToken !== token || $("choices").hidden || $("end").hidden) return;
             if (status === 200) {
+                const hadFocus = $("atypical").contains(document.activeElement);
                 $("atypical").hidden = true;
                 $("atypical-thanks").textContent = labels.researchThanks;
+                if (hadFocus) $("atypical-thanks").focus();
             } else $("atypical-thanks").textContent = labels.researchFailed;
         });
     submit.disabled = false;

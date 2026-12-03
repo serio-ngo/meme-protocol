@@ -23,6 +23,21 @@ export const CONFIG = {
     },
 } as const;
 
+export const BRAND = {
+    foundation: "https://serio.org.pl",
+    source: "https://github.com/serio-ngo/meme-protocol",
+    icon: "/favicon.svg",
+    logo: "/serio-logo.svg",
+    accent: "#d81b60",
+    accentHover: "#b3154f",
+    accentText: "#8f103f",
+    text: "#111111",
+    background: "#fcfafb",
+    surface: "#f3eef0",
+    onAccent: "#ffffff",
+    border: "#e7d8de",
+} as const;
+
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
 export const EXAMPLE_QUERY = "example";
 export const LANGUAGES = ["en", "pl"] as const;

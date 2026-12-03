@@ -1,5 +1,5 @@
 ---
-import { ROUTES } from "../lib/config.ts";
+import { BRAND, ROUTES } from "../lib/config.ts";
 import { COPY, preferredLanguage } from "../lib/translations.ts";
 
 interface Props {
@@ -14,34 +14,42 @@ Astro.response.headers.set("Content-Language", language);
 ---
 
 <!doctype html>
-<html lang={language}>
+<html lang={language} style={{
+    "--bg": BRAND.background,
+    "--surface": BRAND.surface,
+    "--ink": BRAND.text,
+    "--accent": BRAND.accent,
+    "--accent-hover": BRAND.accentHover,
+    "--accent-text": BRAND.accentText,
+    "--on-accent": BRAND.onAccent,
+    "--line": BRAND.border,
+}}>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
         <meta name="description" content={description} />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <meta name="theme-color" content="#d81b60" />
+        <link rel="icon" href={BRAND.icon} type="image/svg+xml" />
+        <meta name="theme-color" content={BRAND.accent} />
     </head>
     <body>
         <a class="skip" href="#main">{copy.skip}</a>
-        <header><a href="/" class="brand">Meme Protocol</a></header>
-        <main id="main" tabindex="-1"><slot /></main>
-        <footer>
-            <a href={ROUTES.terms}>{copy.terms.title}</a> · <a href="https://serio.org.pl">{copy.foundation}</a> · <a href="https://github.com/serio-ngo/meme-protocol">{copy.source}</a>
+        <header>
+            <div class="shell header">
+                <a href="/" class="brand">Meme Protocol</a>
+                <a href={BRAND.foundation} class="foundation"><img src={BRAND.logo} alt={copy.foundation} width="76" height="26" /></a>
+            </div>
+        </header>
+        <main class="shell" id="main" tabindex="-1"><slot /></main>
+        <footer class="shell">
+            <a href={ROUTES.terms}>{copy.terms.title}</a> · <a href={BRAND.source}>{copy.source}</a>
         </footer>
     </body>
 </html>
 
 <style is:global>
     :root {
-        --bg: #fcfafb;
-        --surface: #f3eef0;
-        --ink: #111111;
         --ink-2: #4a423a;
-        --accent: #d81b60;
-        --accent-hover: #b3154f;
-        --accent-text: #8f103f;
         --border: #857a67;
         --danger: #8e3b3b;
         color-scheme: light;
@@ -58,12 +66,23 @@ Astro.response.headers.set("Content-Language", language);
         color: var(--ink);
         font: 1.125rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-    header,
-    main,
-    footer {
-        max-width: 46rem;
-        margin: 0 auto;
-        padding: 1rem;
+    .shell {
+        width: min(58rem, calc(100% - 2rem));
+        margin-inline: auto;
+    }
+    header {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+    }
+    .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 4rem;
+    }
+    main {
+        padding-block: clamp(1.5rem, 5vw, 3rem) 1rem;
     }
     main:focus {
         outline: none;
@@ -76,13 +95,18 @@ Astro.response.headers.set("Content-Language", language);
     a {
         color: var(--accent-text);
     }
+    .brand,
+    .foundation {
+        display: inline-flex;
+        align-items: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
     .brand {
         font-weight: 800;
+        letter-spacing: -0.035em;
         color: var(--ink);
         text-decoration: none;
-        display: inline-block;
-        min-height: 44px;
-        padding-block: 0.5rem;
     }
     footer a,
     .skip {
@@ -131,18 +155,10 @@ Astro.response.headers.set("Content-Language", language);
     }
     .primary {
         background: var(--accent);
-        color: #fff;
+        color: var(--on-accent);
     }
     .primary:hover {
         background: var(--accent-hover);
-    }
-    .stack {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-    }
-    .stack > * {
-        flex: 1 1 14rem;
     }
     label {
         display: block;
