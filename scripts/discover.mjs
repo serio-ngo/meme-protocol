@@ -12,6 +12,7 @@ const earlier = existsSync(dir)
 const UA = {
     "user-agent": "meme-protocol-catalogue/1.0 (+https://github.com/serio-ngo/meme-protocol)",
 };
+const ENTITIES = { "&amp;": "&", "&#039;": "'", "&quot;": '"' };
 const seed = JSON.parse(readFileSync("catalogue/catalogue.json", "utf8"));
 const sourceKeys = (url) => new URL(url).pathname.toLowerCase().split("/").slice(2).filter(Boolean);
 const known = new Set([...seed, ...earlier].flatMap((r) => sourceKeys(r.source_url)));
@@ -49,11 +50,7 @@ for (let p = 1; p <= pages; p++) {
         keys.forEach((key) => known.add(key));
         found.push({
             sourceUrl,
-            title: title
-                .trim()
-                .replaceAll("&amp;", "&")
-                .replaceAll("&#039;", "'")
-                .replaceAll("&quot;", '"'),
+            title: title.trim().replace(/&(?:amp|#039|quot);/g, (entity) => ENTITIES[entity]),
             code,
         });
     }
