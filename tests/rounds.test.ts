@@ -23,6 +23,7 @@ function d1(t: TestContext) {
     const keys = Object.keys(fixture) as (keyof Asset)[];
     const insert = raw.prepare(`INSERT INTO assets (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`);
     for (const asset of catalogue) insert.run(...keys.map((key) => key === "keywords" ? JSON.stringify(asset[key]) : asset[key]));
+    raw.exec(readFileSync("migrations/0002_catalogue_schema.sql", "utf8"));
     const prepare = (sql: string, args: SQLInputValue[] = []): unknown => ({
         bind: (...values: SQLInputValue[]) => prepare(sql, values),
         first: async () => raw.prepare(sql).get(...args) ?? null,
