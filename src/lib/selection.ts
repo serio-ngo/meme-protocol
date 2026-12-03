@@ -7,6 +7,7 @@ export type Asset = {
     meaning: string;
     alt: string;
     source_url: string;
+    image_url: string;
     mime: string;
 };
 

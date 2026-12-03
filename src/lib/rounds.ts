@@ -2,6 +2,7 @@ import { CONFIG, DEFAULT_LANGUAGE, MODES, ROUTES, type Mode } from "./config.ts"
 import { COPY, examples, type Language } from "./translations.ts";
 
 import type Anthropic from "@anthropic-ai/sdk";
+import CATALOGUE from "../../catalogue/catalogue.json" with { type: "json" };
 import { costUsd, Fallback, validPick, type Asset, type Input, type Picker } from "./selection.ts";
 
 export { haiku, request, type Asset, type Input } from "./selection.ts";
@@ -34,17 +35,7 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     return { mode: b.mode, text, reaction: reaction || null, example_id: null };
 }
 
-export async function eligible(db: D1Database): Promise<Asset[]> {
-    const { results } = await db
-        .prepare(
-            "SELECT asset_id, keywords, meaning, alt, source_url, mime FROM assets ORDER BY asset_id",
-        )
-        .all<Omit<Asset, "keywords"> & { keywords: string }>();
-    return results.map((r) => ({
-        ...r,
-        keywords: JSON.parse(r.keywords),
-    }));
-}
+export const catalogue: Asset[] = CATALOGUE;
 
 const shuffle = <T>(xs: T[]): T[] => {
     const a = [...xs];
@@ -55,11 +46,21 @@ const shuffle = <T>(xs: T[]): T[] => {
     return a;
 };
 
-export type Option = { asset_id: string; url: string; alt: string; mime: string };
+export type Option = {
+    asset_id: string;
+    url: string;
+    alt: string;
+    mime: string;
+    source_url: string;
+};
 
-export async function createRound(db: D1Database, pick: Picker, input: Input, now = Date.now()) {
-    const assets = await eligible(db);
-    if (assets.length < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
+export async function createRound(
+    db: D1Database,
+    pick: Picker,
+    input: Input,
+    now = Date.now(),
+    assets = catalogue,
+) {
     let ai: string[] | null = null;
     let fallback: string | null = null;
     let usage = null as Anthropic.Usage | null;
@@ -117,6 +118,7 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
             url: `${ROUTES.media}${id}.${ext(a.mime)}`,
             alt: a.alt,
             mime: a.mime,
+            source_url: a.source_url,
         };
     });
     return { token, options, expires_at };

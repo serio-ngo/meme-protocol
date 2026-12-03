@@ -22,6 +22,7 @@ export const pl = {
         humanPick: "Twój wybór",
         aiPick: "AI",
         download: "Pobierz",
+        source: "Źródło",
         edit: "Edytuj",
         again: "Od nowa",
         atypical: "Czy jesteś osobą neuroatypową?",
@@ -51,7 +52,7 @@ export const pl = {
 export const plTerms = {
     title: "Regulamin",
     description: "Zasady korzystania z Meme Protocol, pochodzenie memów i dane.",
-    effective: "Obowiązuje od 2 grudnia 2026 r.",
+    effective: "Obowiązuje od 3 grudnia 2026 r.",
     publisherTitle: "Wydawca i kontakt",
     publisher:
         "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
@@ -59,7 +60,7 @@ export const plTerms = {
     service:
         "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje cztery memy. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta.",
     imagesTitle: "Źródła i prawa do obrazów",
-    images: "Zapisujemy źródła obrazów. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
+    images: "Obrazy to szablony memów opublikowane w serwisie Imgflip. Nasz serwer pobiera każdy obraz z Imgflip, gdy jest wyświetlany, i nie przechowuje kopii. Każdy obraz ma link do swojego źródła. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
     takedown: "Usuniemy go.",
     textTitle: "Twój tekst",
     textBeforeLink:

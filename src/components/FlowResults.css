@@ -31,6 +31,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(0.5rem, 2vw, 0.85rem);
   }
+  figure {
+    margin: 0;
+    min-width: 0;
+  }
   .tile {
     position: relative;
     display: block;

@@ -1,19 +1,18 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CONFIG, MEDIA_KEY, ROUTES } from "./config.ts";
-import { choose, createRound, parseInput } from "./rounds.ts";
-import { haiku } from "./selection.ts";
+import { catalogue, choose, createRound, ext, parseInput } from "./rounds.ts";
+import { haiku, type Asset } from "./selection.ts";
 import { COPY, preferredLanguage, type Language } from "./translations.ts";
 
-async function media(env: Env, key: string, language: Language) {
+async function media(key: string, language: Language, assets: Asset[]) {
     const [id, extension] = key.split(".");
-    const mime = extension === "png" ? "image/png" : "image/jpeg";
-    const active = await env.MEME_DB.prepare(
-        "SELECT asset_id FROM assets WHERE asset_id = ? AND mime = ?",
-    )
-        .bind(id, mime)
-        .first();
-    const obj = active && (await env.MEME_IMAGES.get(key));
-    if (!obj)
+    const asset = assets.find((a) => a.asset_id === id && ext(a.mime) === extension);
+    const upstream =
+        asset &&
+        (await fetch(asset.image_url, {
+            cf: { cacheEverything: true, cacheTtl: CONFIG.MEDIA_MAX_AGE_S },
+        }).catch(() => null));
+    if (!asset || !upstream?.ok)
         return new Response(COPY[language].errors.missing, {
             status: 404,
             headers: {
@@ -22,11 +21,12 @@ async function media(env: Env, key: string, language: Language) {
                 vary: "Accept-Language",
             },
         });
-    const headers = new Headers({ etag: obj.httpEtag });
-    obj.writeHttpMetadata(headers);
-    headers.set("content-type", mime);
-    headers.set("cache-control", "no-store");
-    return new Response(obj.body, { headers });
+    return new Response(upstream.body, {
+        headers: {
+            "content-type": asset.mime,
+            "cache-control": `public, max-age=${CONFIG.MEDIA_MAX_AGE_S}, immutable`,
+        },
+    });
 }
 
 function network(ip: string) {
@@ -47,7 +47,7 @@ function network(ip: string) {
         .join(":");
 }
 
-export async function api(req: Request, env: Env): Promise<Response> {
+export async function api(req: Request, env: Env, assets = catalogue): Promise<Response> {
     const { pathname } = new URL(req.url);
     const language = preferredLanguage(req.headers);
     const { errors, flow } = COPY[language];
@@ -62,7 +62,7 @@ export async function api(req: Request, env: Env): Promise<Response> {
             },
         });
     const key = pathname.startsWith(ROUTES.media) ? pathname.slice(ROUTES.media.length) : "";
-    if (MEDIA_KEY.test(key) && req.method === "GET") return media(env, key, language);
+    if (MEDIA_KEY.test(key) && req.method === "GET") return media(key, language, assets);
     const route =
         pathname === ROUTES.rounds ? "rounds" : pathname === ROUTES.choices ? "choices" : null;
     if (!route) return json(404, { error: errors.missing });
@@ -107,7 +107,7 @@ export async function api(req: Request, env: Env): Promise<Response> {
         ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
         : null;
     try {
-        return json(200, await createRound(env.MEME_DB, haiku(client), input));
+        return json(200, await createRound(env.MEME_DB, haiku(client), input, Date.now(), assets));
     } catch (e) {
         console.log(
             JSON.stringify({
