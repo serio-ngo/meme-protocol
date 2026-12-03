@@ -40,6 +40,10 @@ const reply = mode === "reply";
         <p class="stack"><button type="button" id="none">{copy.none}</button></p>
         <p><a href={ROUTES.imageRights}>{copy.imageRights}</a></p>
         <p class="error" id="choice-error" role="alert"></p>
+        <p class="stack" id="copy-actions" hidden>
+            <button type="button" class="primary" id="copy-again" hidden>{copy.copyImage}</button>
+            <a class="button" id="download" download>{copy.download}</a>
+        </p>
         <p class="stack" id="choice-actions" hidden>
             <button type="button" id="retry-choice">{copy.retryChoice}</button>
             <button type="button" id="fresh">{copy.fresh}</button>
@@ -49,14 +53,12 @@ const reply = mode === "reply";
     <p id="copy-status" role="status"></p>
     <div id="end" hidden>
         <h2 tabindex="-1" id="end-title">{copy.done}</h2>
-        <p class="stack" id="copy-actions" hidden><button type="button" class="primary" id="copy-again">{copy.copyImage}</button></p>
         <div class="reveal">
             <figure id="human-fig"><figcaption>{copy.humanPick}</figcaption><img id="human-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
             <figure id="ai-fig"><figcaption>{copy.aiPick}</figcaption><img id="ai-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
         </div>
         <p id="match"></p>
         <p class="stack">
-            <a class="button" id="download" download>{copy.download}</a>
             <button type="button" id="copy-text">{copy.copyDescription}</button>
             <button type="button" class="primary" id="again">{copy.again}</button>
         </p>
@@ -169,7 +171,10 @@ const reply = mode === "reply";
     const show = (id: "form" | "choices" | "end") => {
         for (const s of ["choices", "end"]) $(s).hidden = s !== id;
         form.hidden = id === "end";
-        if (id !== "form") ($(id).querySelector("h2") as HTMLElement).focus();
+        if (id !== "form") {
+            $(id === "end" ? "match" : "choice-error").insertAdjacentElement("afterend", $("copy-actions"));
+            ($(id).querySelector("h2") as HTMLElement).focus();
+        }
     };
     const setError = (field: string, msg: string) => {
         $(`${field}-error`).textContent = msg;
@@ -206,10 +211,17 @@ const reply = mode === "reply";
         return image;
     }
 
-    function resetCopy() {
+    function setPicked(option: Option | null) {
+        picked = option;
         copyAttempt++;
         $("copy-status").textContent = "";
-        $("copy-actions").hidden = true;
+        $("copy-again").hidden = true;
+        $("copy-actions").hidden = !option;
+        if (option) {
+            const dl = $<HTMLAnchorElement>("download");
+            dl.href = option.url;
+            dl.download = `meme.${option.mime === "image/png" ? "png" : "jpg"}`;
+        }
     }
 
     async function post(path: string, body: object) {
@@ -231,7 +243,7 @@ const reply = mode === "reply";
         if (t.length > CONFIG.TEXT_MAX) return setError("text", labels.textTooLong), text.focus();
         if (r.length > CONFIG.REACTION_MAX) return setError("reaction", labels.reactionTooLong), reaction?.focus();
         const unchanged = example && t === example.text && r === (example.reaction ?? "");
-        resetCopy();
+        setPicked(null);
         show("form");
         pending = null;
         submit.disabled = true;
@@ -286,18 +298,19 @@ const reply = mode === "reply";
             await navigator.clipboard.write([new ClipboardItem({ "image/png": imageForCopy(o) })]);
             if (attempt !== copyAttempt) return;
             $("copy-status").textContent = labels.copied;
-            $("copy-actions").hidden = true;
+            const retry = $("copy-again");
+            if (document.activeElement === retry) $("download").focus();
+            retry.hidden = true;
         } catch {
             if (attempt !== copyAttempt) return;
             $("copy-status").textContent = labels.copyFailed;
-            $("copy-actions").hidden = false;
+            $("copy-again").hidden = false;
         }
     }
 
     function choose(o: Option | null) {
         if (sending || pending !== null || $("choices").hidden) return;
-        picked = o;
-        resetCopy();
+        setPicked(o);
         if (o) copyImage(o);
         submitChoice(o?.asset_id ?? "none");
     }
@@ -316,10 +329,9 @@ const reply = mode === "reply";
                 return;
             }
             if (status === 409) {
-                picked = options.find((o) => o.asset_id === data.human_pick) ?? null;
-                resetCopy();
+                setPicked(options.find((o) => o.asset_id === data.human_pick) ?? null);
                 $("copy-status").textContent = data.error ?? labels.unexpected;
-                $("copy-actions").hidden = !picked;
+                $("copy-again").hidden = !picked;
             } else if (status !== 200) throw new Error(String(status));
             pending = null;
             renderEnd(data.ai_pick);
@@ -349,13 +361,7 @@ const reply = mode === "reply";
               : human
                 ? labels.mismatch
                 : "";
-        const dl = $<HTMLAnchorElement>("download");
-        dl.hidden = !human;
         $("copy-text").hidden = !human;
-        if (human) {
-            dl.href = human.url;
-            dl.download = `meme.${human.mime === "image/png" ? "png" : "jpg"}`;
-        }
         $("atypical").hidden = false;
         $("atypical-thanks").textContent = "";
         show("end");
@@ -380,7 +386,7 @@ const reply = mode === "reply";
         }
     });
     $("again").addEventListener("click", () => {
-        resetCopy();
+        setPicked(null);
         text.value = "";
         if (reaction) reaction.value = "";
         store.set(null);

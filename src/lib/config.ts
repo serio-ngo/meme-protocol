@@ -14,7 +14,6 @@ export const CONFIG = {
     REACTION_MAX: 250,
     BODY_MAX: 4_096,
     OPTIONS: 4,
-    MEDIA_MAX_AGE: 300,
     EVAL: {
         TIMEOUT_MS: 15_000,
         REVERSED_EVERY: 8,
@@ -28,6 +27,7 @@ export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" 
 export const EXAMPLE_QUERY = "example";
 export const LANGUAGES = ["en", "pl"] as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
+export const MEDIA_KEY = /^[a-z0-9-]+\.(?:png|jpg)$/;
 export const TERMS_LINKS = {
     contact: "kontakt@serio.org.pl",
     dataRetention: "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",

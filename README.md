@@ -12,7 +12,7 @@ npx wrangler dev
 
 `npm install` builds the app and seeds local D1 and R2 with 24 synthetic fixtures. A session without
 credentials uses random picks. To try real selection, copy `.dev.vars.example` to `.dev.vars` and add an Anthropic key.
-After code changes run `npm run dev`. `npm run check` runs types, tests and build.
+After code changes run `npm run dev`. A development config can bind Workers AI as `DEV_AI`. `npm run check` runs types, tests and build.
 Use `/intent` to express a message, `/reply` to answer one, and `/terms` for terms and rights.
 English is the default. The app uses Polish when it is your preferred supported browser language.
 
@@ -37,7 +37,7 @@ node scripts/import.mjs catalogue/catalogue.json --local
 node scripts/import.mjs catalogue/catalogue.json --remote [--preview]
 ```
 
-Import checks local files before changing storage and removes assets dropped from the seed.
+Import reconciles storage to the seed. Run one import at a time per bucket.
 
 ## Eval
 

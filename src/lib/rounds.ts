@@ -135,7 +135,7 @@ export const haiku =
 
 export type Option = { asset_id: string; url: string; alt: string; mime: string };
 
-export async function createRound(db: D1Database, pick: Picker, input: Input, now = Date.now()) {
+export async function createRound(db: D1Database, pick: Picker, input: Input, now = Date.now(), model: string = CONFIG.MODEL) {
     const assets = await eligible(db);
     if (assets.length < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
     let ai: string[] | null = null;
@@ -157,7 +157,7 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
         .prepare(
             "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(token, input.mode, input.example_id, JSON.stringify(ids), JSON.stringify(order), ai?.[0] ?? null, fallback, CONFIG.MODEL, CONFIG.PROMPT_VERSION, now, expires_at)
+        .bind(token, input.mode, input.example_id, JSON.stringify(ids), JSON.stringify(order), ai?.[0] ?? null, fallback, model, CONFIG.PROMPT_VERSION, now, expires_at)
         .run();
     const byId = new Map(assets.map((a) => [a.asset_id, a]));
     const options: Option[] = order.map((id) => {
