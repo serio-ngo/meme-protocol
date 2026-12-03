@@ -17,6 +17,11 @@ export default [
         files: ["src/components/Flow.astro"],
         rules: {
             "astro/jsx-a11y/no-autofocus": "off",
+        },
+    },
+    {
+        files: ["src/components/FlowResults.astro"],
+        rules: {
             "astro/jsx-a11y/anchor-is-valid": [
                 "error",
                 { aspects: ["invalidHref", "preferButton"] },

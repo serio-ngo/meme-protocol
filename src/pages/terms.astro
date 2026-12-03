@@ -1,9 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
 import { TERMS_LINKS } from "../lib/config.ts";
-import { COPY, preferredLanguage } from "../lib/translations.ts";
+import { TERMS, preferredLanguage } from "../lib/translations.ts";
 
-const { terms } = COPY[preferredLanguage(Astro.request.headers)];
+const terms = TERMS[preferredLanguage(Astro.request.headers)];
 const contact = `mailto:${TERMS_LINKS.contact}`;
 ---
 

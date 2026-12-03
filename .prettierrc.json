@@ -1,9 +1,0 @@
-{
-  "plugins": ["prettier-plugin-astro"],
-  "tabWidth": 4,
-  "printWidth": 100,
-  "overrides": [
-    { "files": "*.astro", "options": { "parser": "astro" } },
-    { "files": ["*.yml", "*.yaml", "*.json", "*.jsonc", "*.css"], "options": { "tabWidth": 2 } }
-  ]
-}

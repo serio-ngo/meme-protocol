@@ -7,7 +7,7 @@ import { COPY, preferredLanguage } from "../lib/translations.ts";
 const mode = MODES.find((mode) => PATHS[mode] === Astro.url.pathname);
 if (!mode) return new Response(null, { status: 404 });
 const language = preferredLanguage(Astro.request.headers);
-const title = COPY[language][mode];
+const title = COPY[language].flow[mode];
 ---
 
 <Base title={`${title} · Meme Protocol`}>

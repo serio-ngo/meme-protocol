@@ -3,13 +3,16 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MEDIA_KEY } from "../src/lib/config.ts";
+import { CONFIG, MEDIA_KEY } from "../src/lib/config.ts";
 
 const [file, ...flags] = process.argv.slice(2);
 const remote = flags.includes("--remote");
 const preview = flags.includes("--preview");
-if (!file || remote === flags.includes("--local")) {
-    console.error("Usage: node scripts/import.mjs <catalogue.json> --local | --remote [--preview]");
+const ifEmpty = flags.includes("--if-empty");
+if (!file || remote === flags.includes("--local") || (remote && ifEmpty)) {
+    console.error(
+        "Usage: node scripts/import.mjs <catalogue.json> --local [--if-empty] | --remote [--preview]",
+    );
     process.exit(1);
 }
 
@@ -17,6 +20,8 @@ const MIMES = { "image/png": "png", "image/jpeg": "jpg" };
 const FIELDS = ["asset_id", "keywords", "meaning", "alt", "source_url", "mime"];
 const records = JSON.parse(readFileSync(file, "utf8"));
 if (!Array.isArray(records)) throw new Error("Expected an array of catalogue records.");
+if (records.length < CONFIG.OPTIONS)
+    throw new Error(`Catalogue requires at least ${CONFIG.OPTIONS} records.`);
 
 const ids = new Set();
 for (const r of records) {
@@ -99,42 +104,46 @@ try {
         dispose,
     } = await getPlatformProxy({ configPath: config, remoteBindings: remote, persist: !remote });
     try {
-        const stored = new Map();
-        const obsolete = [];
-        let cursor;
-        do {
-            const page = await bucket.list({ cursor, include: ["httpMetadata"] });
-            const stale = [];
-            for (const object of page.objects) {
-                if (wanted.has(object.key)) stored.set(object.key, object);
-                else if (MEDIA_KEY.test(object.key)) stale.push(object.key);
-            }
-            if (stale.length) obsolete.push(stale);
-            cursor = page.truncated ? page.cursor : undefined;
-        } while (cursor);
-        for (const r of records) {
-            const key = imageKey(r);
-            const data = readFileSync(imagePath(r));
-            const existing = stored.get(key);
-            if (
-                existing?.httpMetadata?.contentType === r.mime &&
-                existing.etag === createHash("md5").update(data).digest("hex")
-            )
-                continue;
-            await bucket.put(key, data, { httpMetadata: { contentType: r.mime } });
-        }
-        await db.batch([
-            ...records.map((r) => db.prepare(UPSERT).bind(...values(r))),
-            db
-                .prepare(
-                    "DELETE FROM assets WHERE asset_id NOT IN (SELECT value FROM json_each(?))",
+        if (ifEmpty && (await db.prepare("SELECT 1 FROM assets LIMIT 1").first())) {
+            console.log("Local catalogue already exists.");
+        } else {
+            const stored = new Map();
+            const obsolete = [];
+            let cursor;
+            do {
+                const page = await bucket.list({ cursor, include: ["httpMetadata"] });
+                const stale = [];
+                for (const object of page.objects) {
+                    if (wanted.has(object.key)) stored.set(object.key, object);
+                    else if (!ifEmpty && MEDIA_KEY.test(object.key)) stale.push(object.key);
+                }
+                if (stale.length) obsolete.push(stale);
+                cursor = page.truncated ? page.cursor : undefined;
+            } while (cursor);
+            for (const r of records) {
+                const key = imageKey(r);
+                const data = readFileSync(imagePath(r));
+                const existing = stored.get(key);
+                if (
+                    existing?.httpMetadata?.contentType === r.mime &&
+                    existing.etag === createHash("md5").update(data).digest("hex")
                 )
-                .bind(JSON.stringify([...ids])),
-        ]);
-        for (const keys of obsolete) await bucket.delete(keys);
-        console.log(
-            `Imported ${records.length} records, removed ${obsolete.flat().length} obsolete images.`,
-        );
+                    continue;
+                await bucket.put(key, data, { httpMetadata: { contentType: r.mime } });
+            }
+            await db.batch([
+                ...records.map((r) => db.prepare(UPSERT).bind(...values(r))),
+                db
+                    .prepare(
+                        "DELETE FROM assets WHERE asset_id NOT IN (SELECT value FROM json_each(?))",
+                    )
+                    .bind(JSON.stringify([...ids])),
+            ]);
+            for (const keys of obsolete) await bucket.delete(keys);
+            console.log(
+                `Imported ${records.length} records, removed ${obsolete.flat().length} obsolete images.`,
+            );
+        }
     } finally {
         await dispose();
     }

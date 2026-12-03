@@ -1,8 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CONFIG, MEDIA_KEY, ROUTES } from "./config.ts";
-import { choose, createRound, haiku, parseInput } from "./rounds.ts";
+import { choose, createRound, parseInput } from "./rounds.ts";
+import { haiku } from "./selection.ts";
 import { COPY, preferredLanguage, type Language } from "./translations.ts";
-import { workersAi } from "./workers-ai.ts";
 
 async function media(env: Env, key: string, language: Language) {
     const [id, extension] = key.split(".");
@@ -29,10 +29,10 @@ async function media(env: Env, key: string, language: Language) {
     return new Response(obj.body, { headers });
 }
 
-export async function api(req: Request, env: Env & { DEV_AI?: Ai }): Promise<Response> {
+export async function api(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
     const language = preferredLanguage(req.headers);
-    const { errors } = COPY[language];
+    const { errors, flow } = COPY[language];
     const json = (status: number, body: object, headers: Record<string, string> = {}) =>
         Response.json(body, {
             status,
@@ -48,7 +48,7 @@ export async function api(req: Request, env: Env & { DEV_AI?: Ai }): Promise<Res
     const route =
         pathname === ROUTES.rounds ? "rounds" : pathname === ROUTES.choices ? "choices" : null;
     if (!route) return json(404, { error: errors.missing });
-    if (req.method !== "POST") return json(405, { error: errors.method }, { allow: "POST" });
+    if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
     if (Number(req.headers.get("content-length")) > CONFIG.BODY_MAX)
         return json(413, { error: errors.bodyTooLong });
     if (route === "rounds") {
@@ -85,14 +85,11 @@ export async function api(req: Request, env: Env & { DEV_AI?: Ai }): Promise<Res
     }
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);
-    const client =
-        !env.DEV_AI && env.ANTHROPIC_API_KEY
-            ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
-            : null;
-    const picker = env.DEV_AI ? workersAi(env.DEV_AI) : haiku(client);
-    const model = env.DEV_AI ? CONFIG.EVAL.WORKERS_AI_MODEL : CONFIG.MODEL;
+    const client = env.ANTHROPIC_API_KEY
+        ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
+        : null;
     try {
-        return json(200, await createRound(env.MEME_DB, picker, input, Date.now(), model));
+        return json(200, await createRound(env.MEME_DB, haiku(client), input));
     } catch (e) {
         console.log(
             JSON.stringify({
@@ -100,6 +97,6 @@ export async function api(req: Request, env: Env & { DEV_AI?: Ai }): Promise<Res
                 reason: e instanceof Error ? e.message : "error",
             }),
         );
-        return json(503, { error: errors.unavailable });
+        return json(503, { error: flow.retry });
     }
 }

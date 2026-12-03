@@ -43,6 +43,12 @@ export const EXAMPLE_QUERY = "example";
 export const LANGUAGES = ["en", "pl"] as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
 export const MEDIA_KEY = /^[a-z0-9-]+\.(?:png|jpg)$/;
+export const SECURITY_HEADERS = {
+    "content-security-policy": "frame-ancestors 'none'",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+} as const;
 export const TERMS_LINKS = {
     contact: "kontakt@serio.org.pl",
     dataRetention:

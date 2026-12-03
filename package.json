@@ -8,7 +8,7 @@
     "node": "^22.23.4 || ^24.16.0 || >=26.3.0"
   },
   "scripts": {
-    "postinstall": "npm run build && npm run seed:local",
+    "postinstall": "npm run build && npm run seed:local -- --if-empty",
     "build": "astro build",
     "seed:local": "node scripts/import.mjs fixtures/catalogue.json --local",
     "dev": "npm run build && wrangler dev",
@@ -63,5 +63,63 @@
       "limit": "8 kB",
       "gzip": true
     }
-  ]
+  ],
+  "prettier": {
+    "plugins": [
+      "prettier-plugin-astro"
+    ],
+    "tabWidth": 4,
+    "printWidth": 100,
+    "overrides": [
+      {
+        "files": "*.astro",
+        "options": {
+          "parser": "astro"
+        }
+      },
+      {
+        "files": [
+          "*.yml",
+          "*.yaml",
+          "*.json",
+          "*.jsonc",
+          "*.css"
+        ],
+        "options": {
+          "tabWidth": 2
+        }
+      }
+    ]
+  },
+  "knip": {
+    "entry": [
+      "scripts/{discover,fixtures}.mjs",
+      "scripts/eval.ts"
+    ],
+    "ignoreExportsUsedInFile": true
+  },
+  "cspell": {
+    "version": "0.2",
+    "language": "en-GB,pl",
+    "import": [
+      "@cspell/dict-pl_pl/cspell-ext.json"
+    ],
+    "files": [
+      "README.md",
+      "src/lib/translations*.ts"
+    ],
+    "words": [
+      "Anthropic",
+      "Cloudflare",
+      "Imgflip",
+      "neuroatypową",
+      "neurodivergence",
+      "neurodivergent",
+      "Serio",
+      "takedown",
+      "uncaptioned",
+      "vars",
+      "Wrangler"
+    ]
+  }
 }

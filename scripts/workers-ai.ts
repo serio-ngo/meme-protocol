@@ -1,5 +1,5 @@
-import { CONFIG } from "./config.ts";
-import { Fallback, request, validPick, type Asset, type Input, type Picker } from "./rounds.ts";
+import { CONFIG } from "../src/lib/config.ts";
+import { Fallback, request, validPick, type Asset, type Input } from "../src/lib/selection.ts";
 
 type Reply = { status?: string; ids?: unknown };
 type Inference = {
@@ -37,38 +37,14 @@ export async function inferWorkersAi(ai: Ai, input: Input, assets: Asset[], time
         const reply = (typeof value === "string" ? JSON.parse(value) : value) as Reply | undefined;
         const blocked =
             reply?.status === "BLOCKED" && Array.isArray(reply.ids) && !reply.ids.length;
-        const ids = reply?.status === "OK" && validPick(reply.ids, assets) ? reply.ids : null;
+        const valid = reply?.status === "OK" && validPick(reply.ids, assets);
         return {
             model: data.model,
             usage: data.usage,
             reply,
-            ids,
-            outcome: blocked ? "BLOCKED" : ids ? "OK" : "invalid",
+            outcome: blocked ? "BLOCKED" : valid ? "OK" : "invalid",
         };
     } finally {
         clearTimeout(timer);
     }
 }
-
-export const workersAi =
-    (ai: Ai): Picker =>
-    async (input, assets) => {
-        const { model, usage, ids, outcome } = await inferWorkersAi(
-            ai,
-            input,
-            assets,
-            CONFIG.TIMEOUT_MS,
-        );
-        console.log(
-            JSON.stringify({
-                event: "dev_ai",
-                model: model ?? CONFIG.EVAL.WORKERS_AI_MODEL,
-                eligible: assets.length,
-                outcome,
-                neurons: usage?.neurons,
-            }),
-        );
-        if (outcome === "BLOCKED") return "BLOCKED";
-        if (!ids) throw new Fallback("invalid");
-        return ids;
-    };
