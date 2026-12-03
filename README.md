@@ -18,25 +18,26 @@ English is the default. The app uses Polish when it is your preferred supported 
 
 ## How it works
 
-- `POST /api/rounds` sends the text and all eligible records to Claude Haiku using prompt caching.
-  It picks four memes from different families. Blocked, timed-out or invalid responses fall back to random picks.
+- `POST /api/rounds` sends the text and the full catalogue to Claude Haiku using prompt caching.
+  Both modes choose four distinct memes. Blocked, timed-out or invalid responses fall back to random picks.
 - `POST /api/choices` saves the first answer and reveals the AI pick. Identical retries replay the choice.
 - `GET /media/{asset_id}.{ext}` serves the original image from R2.
 - A round stores mode, IDs, order, picks and the optional neurodivergence answer. Message text stays out of storage.
 
 ## Catalogue
 
-`catalogue/catalogue.json` holds 571 uncaptioned Imgflip templates across 551 families, with 512 available
-in `intent` and 481 in `reply`. The templates have unverified licences and metadata in English and `translations.pl`.
-Remote import requires local files in `catalogue/images/` after verification of rights and provider terms.
-Local import can fetch missing files from `origin_url`. Use `npm run seed:local` for synthetic fixtures.
+`catalogue/catalogue.json` holds 571 uncaptioned Imgflip templates. Each record has `asset_id`,
+`keywords`, `meaning`, `alt`, `source_url`, and `mime`. Catalogue text is in English.
+`node scripts/discover.mjs` stages candidate images in `catalogue/images/` and writes candidate IDs,
+source URLs and MIME types in `.wrangler/catalogue/`. Add the English text fields before import.
+Both local and remote imports require staged images. Verify image rights and provider terms before remote import.
 
 ```sh
 node scripts/import.mjs catalogue/catalogue.json --local
 node scripts/import.mjs catalogue/catalogue.json --remote [--preview]
 ```
 
-Import removes assets dropped from the seed. Remote import preflights local files before touching Cloudflare.
+Import checks local files before changing storage and removes assets dropped from the seed.
 
 ## Eval
 

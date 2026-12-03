@@ -1,5 +1,5 @@
 ---
-import { EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
+import { CONFIG, EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
 import { COPY, examples, type Language } from "../lib/translations.ts";
 
 interface Props {
@@ -51,8 +51,8 @@ const reply = mode === "reply";
         <h2 tabindex="-1" id="end-title">{copy.done}</h2>
         <p class="stack" id="copy-actions" hidden><button type="button" class="primary" id="copy-again">{copy.copyImage}</button></p>
         <div class="reveal">
-            <figure id="human-fig"><figcaption>{copy.humanPick}</figcaption><img id="human-img" alt="" /></figure>
-            <figure id="ai-fig"><figcaption>{copy.aiPick}</figcaption><img id="ai-img" alt="" /></figure>
+            <figure id="human-fig"><figcaption>{copy.humanPick}</figcaption><img id="human-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
+            <figure id="ai-fig"><figcaption>{copy.aiPick}</figcaption><img id="ai-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
         </div>
         <p id="match"></p>
         <p class="stack">
@@ -267,6 +267,7 @@ const reply = mode === "reply";
                 const img = document.createElement("img");
                 img.src = o.url;
                 img.alt = o.alt;
+                img.lang = CONFIG.CATALOGUE_LANGUAGE;
                 const label = document.createElement("span");
                 label.className = "copy-label";
                 label.textContent = labels.copyImage;

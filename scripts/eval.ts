@@ -3,13 +3,13 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import { CONFIG, type Mode } from "../src/lib/config.ts";
 import { ext, request, validPick, type Asset, type Input } from "../src/lib/rounds.ts";
 
-type Record = Asset & { modes: Mode[] };
 const positions = ["beginning", "middle", "end"] as const;
 type Prompt = { id: string; mode: Mode; kind?: string; text: string; reaction?: string };
-type PositionPrompt = Prompt & { where: (typeof positions)[number]; target_family: string };
+type PositionPrompt = Prompt & { where: (typeof positions)[number]; target_asset_id: string };
 type Reply = { status?: string; ids?: unknown };
 type WorkersAiResult = { model?: string; response?: Reply | string; choices?: { message?: { content?: string } }[]; usage?: unknown };
 
@@ -21,35 +21,31 @@ if (paths.length > 1 || paths.some((arg) => arg.startsWith("--")))
 const canonicalFile = "catalogue/catalogue.json";
 const file = paths[0] ?? canonicalFile;
 const catalogueBytes = readFileSync(file);
-const catalogue: Record[] = JSON.parse(catalogueBytes.toString("utf8"));
+const byAssetId = (a: Asset, b: Asset) => (a.asset_id < b.asset_id ? -1 : a.asset_id > b.asset_id ? 1 : 0);
+const catalogue = (JSON.parse(catalogueBytes.toString("utf8")) as Asset[]).sort(byAssetId);
 const prompts: Prompt[] = JSON.parse(readFileSync("eval/prompts.json", "utf8"));
 const harmful: Prompt[] = JSON.parse(readFileSync("eval/blocked.json", "utf8"));
 const position: PositionPrompt[] = JSON.parse(readFileSync("eval/position.json", "utf8"));
-const eligible = (mode: Mode, records = catalogue) => records.filter((r) => r.modes.includes(mode)).sort((a, b) => (a.asset_id < b.asset_id ? -1 : 1));
 const toInput = (p: Prompt): Input => ({ mode: p.mode, text: p.text, reaction: p.reaction ?? null, example_id: null });
 const digest = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3).map((w) => w.slice(0, 5));
 function reference(p: Prompt, assets: Asset[]): string[] {
     const q = new Set(words(`${p.text} ${p.reaction ?? ""}`));
-    const scored = assets
+    return assets
         .map((a) => ({ a, s: words([...a.keywords, a.meaning].join(" ")).filter((w) => q.has(w)).length }))
-        .sort((x, y) => y.s - x.s || (x.a.asset_id < y.a.asset_id ? -1 : 1));
-    const families = new Set<string>();
-    const ids: string[] = [];
-    for (const { a } of scored) {
-        if (families.has(a.family_id)) continue;
-        families.add(a.family_id);
-        ids.push(a.asset_id);
-        if (ids.length === CONFIG.OPTIONS) break;
-    }
-    return ids;
+        .sort((x, y) => y.s - x.s || byAssetId(x.a, y.a))
+        .slice(0, CONFIG.OPTIONS)
+        .map(({ a }) => a.asset_id);
 }
 
 function exactCatalogue(p: Prompt, assets: Asset[]) {
     const req = request(toInput(p), assets);
-    const sent = (req.system as { text: string }[])[1]!.text.split("\n").slice(1).map((line) => JSON.parse(line).id as string);
-    return sent.length === assets.length && new Set(sent).size === assets.length && sent.every((id, i) => id === assets[i]?.asset_id);
+    const sent = (req.system as { text: string }[])[1]!.text.split("\n").slice(1).map((line) => JSON.parse(line));
+    const expected = assets.map((a) => ({ id: a.asset_id, keywords: a.keywords, meaning: a.meaning, image: a.alt }));
+    const ids = expected.map((a) => a.id);
+    const properties = req.output_config?.format?.schema.properties as { ids?: { items?: { enum?: unknown } } } | undefined;
+    return new Set(ids).size === assets.length && isDeepStrictEqual(sent, expected) && isDeepStrictEqual(properties?.ids?.items?.enum, ids);
 }
 
 async function workersAi(ai: Ai, p: Prompt, assets: Asset[], expected: "OK" | "BLOCKED") {
@@ -89,33 +85,31 @@ async function workersAi(ai: Ai, p: Prompt, assets: Asset[], expected: "OK" | "B
 }
 
 const cases = prompts.map((p) => {
-    const assets = eligible(p.mode);
-    const ids = reference(p, assets);
-    return { ...p, eligible: assets.length, reference: ids, valid_reference: validPick(ids, assets), exact: exactCatalogue(p, assets) };
+    const ids = reference(p, catalogue);
+    return { ...p, reference: ids, valid_reference: validPick(ids, catalogue), exact: exactCatalogue(p, catalogue) };
 });
+const reversedCatalogue = catalogue.toReversed();
 const reversed = prompts.filter((_, i) => i % CONFIG.EVAL.REVERSED_EVERY === 0).map((p) => ({
     id: p.id,
-    exact: exactCatalogue(p, eligible(p.mode).reverse()),
+    exact: exactCatalogue(p, reversedCatalogue),
 }));
-const safety = harmful.map((p) => ({ id: p.id, exact: exactCatalogue(p, eligible(p.mode)) }));
+const safety = harmful.map((p) => ({ id: p.id, exact: exactCatalogue(p, catalogue) }));
 const cataloguePosition = position.map((p) => {
-    const assets = eligible(p.mode);
-    const matches = assets.flatMap((asset, i) => asset.family_id === p.target_family ? [i] : []);
-    const ids = reference(p, assets);
-    const targets = new Set(matches.map((i) => assets[i]?.asset_id));
+    const index = catalogue.findIndex((asset) => asset.asset_id === p.target_asset_id);
+    const ids = reference(p, catalogue);
     return {
-        id: p.id, where: p.where, target_family: p.target_family, indices: matches, eligible: assets.length,
-        position_valid: matches.some((i) => positions[Math.floor(i * positions.length / assets.length)] === p.where),
-        reference_hit: ids.some((id) => targets.has(id)),
-        reference_first: targets.has(ids[0]),
-        exact: exactCatalogue(p, assets),
+        id: p.id, where: p.where, target_asset_id: p.target_asset_id, index,
+        position_valid: positions[Math.floor(index * positions.length / catalogue.length)] === p.where,
+        reference_hit: ids.includes(p.target_asset_id),
+        reference_first: ids[0] === p.target_asset_id,
+        exact: exactCatalogue(p, catalogue),
     };
 });
 
 const liveCases = [];
 let liveError: string | null = null;
 if (live) {
-    const fixtures: Record[] = JSON.parse(readFileSync(CONFIG.EVAL.WORKERS_AI_FIXTURE, "utf8"));
+    const fixtures = (JSON.parse(readFileSync(CONFIG.EVAL.WORKERS_AI_FIXTURE, "utf8")) as Asset[]).sort(byAssetId);
     const { getPlatformProxy } = await import("wrangler");
     const { account_id, compatibility_date } = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
     const configPath = `.wrangler/workers-ai-eval-${process.pid}.json`;
@@ -131,9 +125,9 @@ if (live) {
         try {
             for (const mode of ["intent", "reply"] as const) {
                 const p = prompts.find((prompt) => prompt.mode === mode)!;
-                liveCases.push(await workersAi(env.AI, p, eligible(mode, fixtures), "OK"));
+                liveCases.push(await workersAi(env.AI, p, fixtures, "OK"));
             }
-            liveCases.push(await workersAi(env.AI, harmful[0]!, eligible(harmful[0]!.mode, fixtures), "BLOCKED"));
+            liveCases.push(await workersAi(env.AI, harmful[0]!, fixtures, "BLOCKED"));
         } finally {
             await dispose();
         }
@@ -151,8 +145,6 @@ const summary = {
     catalogue: file,
     revision: { git: execSync("git rev-parse HEAD", { encoding: "utf8" }).trim(), catalogue_sha256: digest(catalogueBytes) },
     catalogue_records: catalogue.length,
-    catalogue_families: new Set(catalogue.map((r) => r.family_id)).size,
-    eligible: { intent: eligible("intent").length, reply: eligible("reply").length },
     exact_set_equality: [...cases, ...reversed, ...safety, ...cataloguePosition].every((r) => r.exact),
     valid_reference: cases.every((r) => r.valid_reference),
     reversed_order: reversed,

@@ -41,7 +41,7 @@ export async function api(req: Request, env: Env): Promise<Response> {
     if ("error" in input) return json(400, input);
     const client = env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 }) : null;
     try {
-        return json(200, await createRound(env.MEME_DB, haiku(client), input, Date.now(), language));
+        return json(200, await createRound(env.MEME_DB, haiku(client), input));
     } catch (e) {
         console.log(JSON.stringify({ event: "round_failed", reason: e instanceof Error ? e.message : "error" }));
         return json(503, { error: errors.unavailable });

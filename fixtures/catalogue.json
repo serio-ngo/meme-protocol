@@ -1,12 +1,6 @@
 [
   {
     "asset_id": "fixture-smile-yellow",
-    "family_id": "fixture-smile-yellow",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "joy",
     "keywords": [
       "happy",
       "yes",
@@ -15,28 +9,10 @@
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "szczęście",
-          "tak",
-          "super"
-        ],
-        "meaning": "Cieszę się z tego.",
-        "alt": "Uśmiechnięta buźka na żółtym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-smile-blue",
-    "family_id": "fixture-smile-blue",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "joy",
     "keywords": [
       "happy",
       "yes",
@@ -45,28 +21,10 @@
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "szczęście",
-          "tak",
-          "super"
-        ],
-        "meaning": "Cieszę się z tego.",
-        "alt": "Uśmiechnięta buźka na niebieskim kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-smile-green",
-    "family_id": "fixture-smile-green",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "joy",
     "keywords": [
       "happy",
       "yes",
@@ -75,28 +33,10 @@
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "szczęście",
-          "tak",
-          "super"
-        ],
-        "meaning": "Cieszę się z tego.",
-        "alt": "Uśmiechnięta buźka na zielonym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-smile-pink",
-    "family_id": "fixture-smile-pink",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "joy",
     "keywords": [
       "happy",
       "yes",
@@ -105,28 +45,10 @@
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "szczęście",
-          "tak",
-          "super"
-        ],
-        "meaning": "Cieszę się z tego.",
-        "alt": "Uśmiechnięta buźka na różowym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-frown-yellow",
-    "family_id": "fixture-frown-yellow",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "sadness",
     "keywords": [
       "sad",
       "sorry",
@@ -135,28 +57,10 @@
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "smutek",
-          "przykro",
-          "zła wiadomość"
-        ],
-        "meaning": "Smuci mnie to.",
-        "alt": "Smutna buźka na żółtym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-frown-blue",
-    "family_id": "fixture-frown-blue",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "sadness",
     "keywords": [
       "sad",
       "sorry",
@@ -165,28 +69,10 @@
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "smutek",
-          "przykro",
-          "zła wiadomość"
-        ],
-        "meaning": "Smuci mnie to.",
-        "alt": "Smutna buźka na niebieskim kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-frown-green",
-    "family_id": "fixture-frown-green",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "sadness",
     "keywords": [
       "sad",
       "sorry",
@@ -195,28 +81,10 @@
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "smutek",
-          "przykro",
-          "zła wiadomość"
-        ],
-        "meaning": "Smuci mnie to.",
-        "alt": "Smutna buźka na zielonym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-frown-pink",
-    "family_id": "fixture-frown-pink",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "sadness",
     "keywords": [
       "sad",
       "sorry",
@@ -225,28 +93,10 @@
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "smutek",
-          "przykro",
-          "zła wiadomość"
-        ],
-        "meaning": "Smuci mnie to.",
-        "alt": "Smutna buźka na różowym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-flat-yellow",
-    "family_id": "fixture-flat-yellow",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "neutral",
     "keywords": [
       "meh",
       "whatever",
@@ -255,28 +105,10 @@
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "obojętnie",
-          "wszystko jedno",
-          "zmęczenie"
-        ],
-        "meaning": "Nie mam w tej sprawie zdania.",
-        "alt": "Buźka z prostą linią ust na żółtym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-flat-blue",
-    "family_id": "fixture-flat-blue",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "neutral",
     "keywords": [
       "meh",
       "whatever",
@@ -285,28 +117,10 @@
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "obojętnie",
-          "wszystko jedno",
-          "zmęczenie"
-        ],
-        "meaning": "Nie mam w tej sprawie zdania.",
-        "alt": "Buźka z prostą linią ust na niebieskim kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-flat-green",
-    "family_id": "fixture-flat-green",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "neutral",
     "keywords": [
       "meh",
       "whatever",
@@ -315,28 +129,10 @@
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "obojętnie",
-          "wszystko jedno",
-          "zmęczenie"
-        ],
-        "meaning": "Nie mam w tej sprawie zdania.",
-        "alt": "Buźka z prostą linią ust na zielonym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-flat-pink",
-    "family_id": "fixture-flat-pink",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "neutral",
     "keywords": [
       "meh",
       "whatever",
@@ -345,28 +141,10 @@
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "obojętnie",
-          "wszystko jedno",
-          "zmęczenie"
-        ],
-        "meaning": "Nie mam w tej sprawie zdania.",
-        "alt": "Buźka z prostą linią ust na różowym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-open-yellow",
-    "family_id": "fixture-open-yellow",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "surprise",
     "keywords": [
       "wow",
       "shock",
@@ -375,28 +153,10 @@
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "wow",
-          "szok",
-          "serio"
-        ],
-        "meaning": "Tego nikt się nie spodziewał.",
-        "alt": "Buźka z otwartymi ustami na żółtym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-open-blue",
-    "family_id": "fixture-open-blue",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "surprise",
     "keywords": [
       "wow",
       "shock",
@@ -405,28 +165,10 @@
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "wow",
-          "szok",
-          "serio"
-        ],
-        "meaning": "Tego nikt się nie spodziewał.",
-        "alt": "Buźka z otwartymi ustami na niebieskim kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-open-green",
-    "family_id": "fixture-open-green",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "surprise",
     "keywords": [
       "wow",
       "shock",
@@ -435,28 +177,10 @@
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "wow",
-          "szok",
-          "serio"
-        ],
-        "meaning": "Tego nikt się nie spodziewał.",
-        "alt": "Buźka z otwartymi ustami na zielonym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-open-pink",
-    "family_id": "fixture-open-pink",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "surprise",
     "keywords": [
       "wow",
       "shock",
@@ -465,28 +189,10 @@
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "wow",
-          "szok",
-          "serio"
-        ],
-        "meaning": "Tego nikt się nie spodziewał.",
-        "alt": "Buźka z otwartymi ustami na różowym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-wink-yellow",
-    "family_id": "fixture-wink-yellow",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "irony",
     "keywords": [
       "joke",
       "irony",
@@ -495,28 +201,10 @@
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "żart",
-          "ironia",
-          "mrugnięcie"
-        ],
-        "meaning": "Żartuję, nie bierz tego dosłownie.",
-        "alt": "Mrugająca buźka na żółtym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-wink-blue",
-    "family_id": "fixture-wink-blue",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "irony",
     "keywords": [
       "joke",
       "irony",
@@ -525,28 +213,10 @@
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "żart",
-          "ironia",
-          "mrugnięcie"
-        ],
-        "meaning": "Żartuję, nie bierz tego dosłownie.",
-        "alt": "Mrugająca buźka na niebieskim kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-wink-green",
-    "family_id": "fixture-wink-green",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "irony",
     "keywords": [
       "joke",
       "irony",
@@ -555,28 +225,10 @@
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "żart",
-          "ironia",
-          "mrugnięcie"
-        ],
-        "meaning": "Żartuję, nie bierz tego dosłownie.",
-        "alt": "Mrugająca buźka na zielonym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-wink-pink",
-    "family_id": "fixture-wink-pink",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "irony",
     "keywords": [
       "joke",
       "irony",
@@ -585,28 +237,10 @@
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "żart",
-          "ironia",
-          "mrugnięcie"
-        ],
-        "meaning": "Żartuję, nie bierz tego dosłownie.",
-        "alt": "Mrugająca buźka na różowym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-cross-yellow",
-    "family_id": "fixture-cross-yellow",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "refusal",
     "keywords": [
       "no",
       "decline",
@@ -615,28 +249,10 @@
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "nie",
-          "odmowa",
-          "granica"
-        ],
-        "meaning": "Chcę grzecznie odmówić.",
-        "alt": "Buźka z przekreślonymi oczami na żółtym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-cross-blue",
-    "family_id": "fixture-cross-blue",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "refusal",
     "keywords": [
       "no",
       "decline",
@@ -645,28 +261,10 @@
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "nie",
-          "odmowa",
-          "granica"
-        ],
-        "meaning": "Chcę grzecznie odmówić.",
-        "alt": "Buźka z przekreślonymi oczami na niebieskim kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-cross-green",
-    "family_id": "fixture-cross-green",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "refusal",
     "keywords": [
       "no",
       "decline",
@@ -675,28 +273,10 @@
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "nie",
-          "odmowa",
-          "granica"
-        ],
-        "meaning": "Chcę grzecznie odmówić.",
-        "alt": "Buźka z przekreślonymi oczami na zielonym kole."
-      }
-    }
+    "mime": "image/png"
   },
   {
     "asset_id": "fixture-cross-pink",
-    "family_id": "fixture-cross-pink",
-    "modes": [
-      "intent",
-      "reply"
-    ],
-    "category": "refusal",
     "keywords": [
       "no",
       "decline",
@@ -705,18 +285,6 @@
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "licence": "MIT",
-    "mime": "image/png",
-    "translations": {
-      "pl": {
-        "keywords": [
-          "nie",
-          "odmowa",
-          "granica"
-        ],
-        "meaning": "Chcę grzecznie odmówić.",
-        "alt": "Buźka z przekreślonymi oczami na różowym kole."
-      }
-    }
+    "mime": "image/png"
   }
 ]
