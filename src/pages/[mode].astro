@@ -1,0 +1,16 @@
+---
+import Base from "../layouts/Base.astro";
+import Flow from "../components/Flow.astro";
+import { MODES, PATHS } from "../lib/config.ts";
+import { COPY, preferredLanguage } from "../lib/translations.ts";
+
+const mode = MODES.find((mode) => PATHS[mode] === Astro.url.pathname);
+if (!mode) return new Response(null, { status: 404 });
+const language = preferredLanguage(Astro.request.headers);
+const title = COPY[language][mode];
+---
+
+<Base title={`${title} · Meme Protocol`}>
+    <h1>{title}</h1>
+    <Flow {mode} {language} />
+</Base>

@@ -1,67 +1,73 @@
 ---
-import { CONFIG, EXAMPLES, ROUTES, type Mode } from "../lib/config.ts";
+import { CONFIG, EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
+import { COPY, examples, type Language } from "../lib/translations.ts";
 
 interface Props {
     mode: Mode;
+    language: Language;
 }
-const { mode } = Astro.props;
-const example = EXAMPLES.find((e) => e.id === Astro.url.searchParams.get("przyklad") && e.mode === mode);
+const { mode, language } = Astro.props;
+const { flow: copy } = COPY[language];
+const exampleId = Astro.url.searchParams.get(EXAMPLE_QUERY);
+const example = exampleId === null ? undefined : examples(language).find((e) => e.id === exampleId && e.mode === mode);
 const reply = mode === "reply";
 ---
 
-<section id="flow" data-mode={mode} data-text-max={CONFIG.TEXT_MAX} data-reaction-max={CONFIG.REACTION_MAX} data-example={example ? JSON.stringify(example) : ""}>
-    <form id="form" novalidate>
-        <label for="text">{reply ? "Wiadomość, którą dostajesz" : "Co chcesz przekazać?"}</label>
-        <textarea id="text" name="text" autofocus aria-describedby="text-hint text-error">{example?.text ?? ""}</textarea>
-        <p class="hint" id="text-hint">Do {CONFIG.TEXT_MAX} znaków.</p>
+<section id="flow" data-mode={mode} data-copy={JSON.stringify(copy)} data-example={example ? JSON.stringify(example) : ""}>
+    <form id="form" method="post" novalidate>
+        <label for="text">{reply ? copy.incomingLabel : copy.intentLabel}</label>
+        <textarea id="text" autofocus aria-describedby="text-hint text-error">{example?.text ?? ""}</textarea>
+        <p class="hint" id="text-hint">{copy.textHint}</p>
         <p class="error" id="text-error" aria-live="polite"></p>
         {
             reply && (
                 <>
-                    <label for="reaction">Jak chcesz zareagować? (nieobowiązkowe)</label>
-                    <input type="text" id="reaction" name="reaction" value={example?.reaction ?? ""} aria-describedby="reaction-hint reaction-error" />
-                    <p class="hint" id="reaction-hint">Do {CONFIG.REACTION_MAX} znaków.</p>
+                    <label for="reaction">{copy.reactionLabel}</label>
+                    <input type="text" id="reaction" value={example?.reaction ?? ""} aria-describedby="reaction-hint reaction-error" />
+                    <p class="hint" id="reaction-hint">{copy.reactionHint}</p>
                     <p class="error" id="reaction-error" aria-live="polite"></p>
                 </>
             )
         }
         <p class="error" id="form-error" role="alert"></p>
-        <p><button class="primary" type="submit" id="submit">Pokaż memy</button></p>
+        <p><button class="primary" type="submit" id="submit" disabled>{copy.submit}</button></p>
+        <noscript><p>{copy.javascript}</p></noscript>
     </form>
 
     <div id="choices" hidden>
-        <h2 tabindex="-1">Wybierz mem. Skopiujemy go do schowka.</h2>
         <div class="grid" id="options"></div>
-        <p class="stack"><button type="button" id="none">Żaden z tych memów</button></p>
+        <p class="stack"><button type="button" id="none">{copy.none}</button></p>
+        <p><a href={ROUTES.imageRights}>{copy.imageRights}</a></p>
         <p class="error" id="choice-error" role="alert"></p>
+        <p class="stack" id="copy-actions" hidden>
+            <button type="button" class="primary" id="copy-again" hidden>{copy.copyImage}</button>
+            <a class="button" id="download" download>{copy.download}</a>
+        </p>
         <p class="stack" id="choice-actions" hidden>
-            <button type="button" id="retry-choice">Spróbuj ponownie</button>
-            <button type="button" id="fresh">Pokaż nowe memy</button>
+            <button type="button" id="retry-choice">{copy.retryChoice}</button>
+            <button type="button" id="fresh">{copy.fresh}</button>
         </p>
     </div>
 
     <p id="copy-status" role="status"></p>
     <div id="end" hidden>
-        <h2 tabindex="-1" id="end-title">Gotowe</h2>
-        <p class="stack" id="copy-actions" hidden><button type="button" id="copy-again">Skopiuj ponownie</button></p>
+        <h2 tabindex="-1" id="end-title">{copy.done}</h2>
         <div class="reveal">
-            <figure id="human-fig"><figcaption>Twój wybór</figcaption><img id="human-img" alt="" /></figure>
-            <figure id="ai-fig"><figcaption>Wybór AI</figcaption><img id="ai-img" alt="" /></figure>
+            <figure id="human-fig"><figcaption>{copy.humanPick}</figcaption><img id="human-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
+            <figure id="ai-fig"><figcaption>{copy.aiPick}</figcaption><img id="ai-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
         </div>
         <p id="match"></p>
         <p class="stack">
-            <a class="button" id="download" download>Pobierz obraz</a>
-            <button type="button" id="copy-text">Skopiuj opis zamiast obrazu</button>
-            <button type="button" class="primary" id="again">Jeszcze raz</button>
+            <button type="button" class="primary" id="again">{copy.again}</button>
         </p>
         <fieldset id="atypical">
-            <legend>Czy jesteś osobą neuroatypową?</legend>
+            <legend>{copy.atypical}</legend>
             <div class="stack">
-                <button type="button" data-atypical="yes">Tak</button>
-                <button type="button" data-atypical="no">Nie</button>
-                <button type="button" data-atypical="unknown">Nie wiem</button>
+                <button type="button" data-atypical="yes">{copy.yes}</button>
+                <button type="button" data-atypical="no">{copy.no}</button>
+                <button type="button" data-atypical="unknown">{copy.unknown}</button>
             </div>
-            <p class="hint">Odpowiedź jest dobrowolna i anonimowa. <a href={ROUTES.research}>Do czego jej używamy</a></p>
+            <p class="hint">{copy.researchConsent} <a href={ROUTES.research}>{copy.researchLink}</a></p>
         </fieldset>
         <p id="atypical-thanks" role="status"></p>
     </div>
@@ -78,8 +84,11 @@ const reply = mode === "reply";
         width: 100%;
         min-width: 0;
         padding: 0.25rem;
-        border-color: var(--border);
         background: #fff;
+    }
+    .grid :global(.copy-label) {
+        display: block;
+        padding: 0.4rem;
     }
     .grid :global(img),
     .reveal img {
@@ -113,18 +122,17 @@ const reply = mode === "reply";
 </style>
 
 <script>
-    import { ROUTES } from "../lib/config.ts";
-
-    type Option = { asset_id: string; url: string; alt: string; mime: string };
-    type Example = { id: string; text: string; reaction?: string };
+    import { CONFIG, ROUTES } from "../lib/config.ts";
+    import type { Option } from "../lib/rounds.ts";
+    import type { Example, FlowCopy } from "../lib/translations.ts";
 
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     const flow = $("flow");
     const mode = flow.dataset.mode as string;
-    const textMax = Number(flow.dataset.textMax);
-    const reactionMax = Number(flow.dataset.reactionMax);
+    const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
     const example: Example | null = flow.dataset.example ? JSON.parse(flow.dataset.example) : null;
     const form = $<HTMLFormElement>("form");
+    const submit = $<HTMLButtonElement>("submit");
     const text = $<HTMLTextAreaElement>("text");
     const reaction = document.getElementById("reaction") as HTMLInputElement | null;
     const key = `draft:${mode}`;
@@ -153,12 +161,18 @@ const reply = mode === "reply";
     let token = "";
     let options: Option[] = [];
     let picked: Option | null = null;
-    let pngs = new Map<string, Promise<Blob>>();
+    const pngs = new Map<string, Promise<Blob>>();
+    let copyAttempt = 0;
+    let pending: string | null = null;
+    let sending = false;
 
     const show = (id: "form" | "choices" | "end") => {
         for (const s of ["choices", "end"]) $(s).hidden = s !== id;
         form.hidden = id === "end";
-        if (id !== "form") ($(id).querySelector("h2") as HTMLElement).focus();
+        if (id !== "form") {
+            $(id === "end" ? "match" : "choice-error").insertAdjacentElement("afterend", $("copy-actions"));
+            (id === "end" ? $("end-title") : $("options").querySelector("button"))?.focus();
+        }
     };
     const setError = (field: string, msg: string) => {
         $(`${field}-error`).textContent = msg;
@@ -167,51 +181,90 @@ const reply = mode === "reply";
 
     const toPng = async (blob: Blob): Promise<Blob> => {
         if (blob.type === "image/png") return blob;
-        const bmp = await createImageBitmap(blob);
         const canvas = document.createElement("canvas");
-        canvas.width = bmp.width;
-        canvas.height = bmp.height;
-        canvas.getContext("2d")?.drawImage(bmp, 0, 0);
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("canvas");
+        const bmp = await createImageBitmap(blob);
+        try {
+            canvas.width = bmp.width;
+            canvas.height = bmp.height;
+            context.drawImage(bmp, 0, 0);
+        } finally {
+            bmp.close();
+        }
         return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("png"))), "image/png"));
     };
 
+    function imageForCopy(option: Option) {
+        const existing = pngs.get(option.url);
+        if (existing) return existing;
+        const image = fetch(option.url, { mode: "same-origin" }).then((res) => {
+            if (!res.ok) throw new Error(String(res.status));
+            return res.blob();
+        }).then(toPng);
+        pngs.set(option.url, image);
+        image.catch(() => {
+            if (pngs.get(option.url) === image) pngs.delete(option.url);
+        });
+        return image;
+    }
+
+    function setPicked(option: Option | null) {
+        picked = option;
+        copyAttempt++;
+        $("copy-status").textContent = "";
+        $("copy-again").hidden = true;
+        $("copy-actions").hidden = !option;
+        if (option) {
+            const dl = $<HTMLAnchorElement>("download");
+            dl.href = option.url;
+            dl.download = `meme.${option.mime === "image/png" ? "png" : "jpg"}`;
+        }
+    }
+
     async function post(path: string, body: object) {
-        const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        const res = await fetch(path, {
+            method: "POST",
+            headers: { "content-type": "application/json", "accept-language": document.documentElement.lang },
+            body: JSON.stringify(body),
+        });
         const data = (await res.json().catch(() => ({}))) as Record<string, any>;
         return { status: res.status, data };
     }
 
     async function requestRound() {
+        if (sending || submit.disabled) return;
         clearErrors();
-        $("copy-status").textContent = "";
         const t = text.value.trim();
         const r = reaction?.value.trim() ?? "";
-        if (!t) return setError("text", "Wpisz wiadomość."), text.focus();
-        if (t.length > textMax) return setError("text", `Wiadomość może mieć najwyżej ${textMax} znaków.`), text.focus();
-        if (r.length > reactionMax) return setError("reaction", `Reakcja może mieć najwyżej ${reactionMax} znaków.`), reaction?.focus();
+        if (!t) return setError("text", labels.textRequired), text.focus();
+        if (t.length > CONFIG.TEXT_MAX) return setError("text", labels.textTooLong), text.focus();
+        if (r.length > CONFIG.REACTION_MAX) return setError("reaction", labels.reactionTooLong), reaction?.focus();
         const unchanged = example && t === example.text && r === (example.reaction ?? "");
-        const button = $<HTMLButtonElement>("submit");
-        button.disabled = true;
-        button.textContent = "Szukam memów…";
+        setPicked(null);
+        show("form");
+        pending = null;
+        submit.disabled = true;
+        submit.textContent = labels.searching;
         try {
             const { status, data } = await post(ROUTES.rounds, unchanged ? { mode, example_id: example.id } : { mode, text: t, reaction: r });
             if (status !== 200) {
                 const field = data.field === "text" || data.field === "reaction" ? data.field : "form";
-                setError(field, data.error ?? "Coś poszło nie tak. Spróbuj ponownie.");
+                setError(field, data.error ?? labels.unexpected);
                 return show("form");
             }
             token = data.token;
             options = data.options;
-            pngs = new Map(options.map((o) => [o.asset_id, fetch(o.url).then((x) => x.blob()).then(toPng)]));
-            for (const p of pngs.values()) p.catch(() => {});
+            pngs.clear();
+            for (const option of options) imageForCopy(option);
             renderOptions();
             show("choices");
         } catch {
-            setError("form", "Brak połączenia. Sprawdź internet i spróbuj ponownie.");
+            setError("form", labels.network);
             show("form");
         } finally {
-            button.disabled = false;
-            button.textContent = "Pokaż memy";
+            submit.disabled = false;
+            submit.textContent = labels.submit;
         }
     }
 
@@ -224,7 +277,12 @@ const reply = mode === "reply";
                 const img = document.createElement("img");
                 img.src = o.url;
                 img.alt = o.alt;
+                img.lang = CONFIG.CATALOGUE_LANGUAGE;
+                const label = document.createElement("span");
+                label.className = "copy-label";
+                label.textContent = labels.copyImage;
                 b.appendChild(img);
+                b.appendChild(label);
                 b.addEventListener("click", () => choose(o));
                 return b;
             }),
@@ -232,33 +290,26 @@ const reply = mode === "reply";
         $("choice-actions").hidden = true;
     }
 
-    let copying: Promise<void> = Promise.resolve();
-    const copy = (o: Option) => {
+    async function copyImage(o: Option) {
+        const attempt = ++copyAttempt;
         try {
-            copying = navigator.clipboard.write([new ClipboardItem({ "image/png": pngs.get(o.asset_id) as Promise<Blob> })]);
-        } catch (e) {
-            copying = Promise.reject(e);
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": imageForCopy(o) })]);
+            if (attempt !== copyAttempt) return;
+            $("copy-status").textContent = labels.copied;
+            const retry = $("copy-again");
+            if (document.activeElement === retry) $("download").focus();
+            retry.hidden = true;
+        } catch {
+            if (attempt !== copyAttempt) return;
+            $("copy-status").textContent = labels.copyFailed;
+            $("copy-again").hidden = false;
         }
-        copying.then(
-            () => {
-                $("copy-status").textContent = "Skopiowano obraz. Wklej go w komunikatorze.";
-                $("copy-actions").hidden = true;
-            },
-            () => {
-                $("copy-status").textContent = "Przeglądarka nie pozwoliła skopiować obrazu. Spróbuj ponownie albo pobierz obraz.";
-                $("copy-actions").hidden = false;
-            },
-        );
-    };
+    }
 
-    let pending: string | null = null;
-    let sending = false;
     function choose(o: Option | null) {
-        if (sending) return;
-        picked = o;
-        $("copy-status").textContent = "";
-        $("copy-actions").hidden = true;
-        if (o) copy(o);
+        if (sending || pending !== null || $("choices").hidden) return;
+        setPicked(o);
+        if (o) copyImage(o);
         submitChoice(o?.asset_id ?? "none");
     }
 
@@ -270,17 +321,20 @@ const reply = mode === "reply";
         try {
             const { status, data } = await post(ROUTES.choices, { token, asset_id: id });
             if (status === 410) {
-                setError("choice", "Ta runda wygasła. Twój tekst jest zachowany.");
+                setError("choice", labels.expired);
                 $("choice-actions").hidden = false;
                 $("retry-choice").hidden = true;
                 return;
             }
-            if (status === 409) picked = options.find((o) => o.asset_id === data.human_pick) ?? null;
-            else if (status !== 200) throw new Error(String(status));
+            if (status === 409) {
+                setPicked(options.find((o) => o.asset_id === data.human_pick) ?? null);
+                $("copy-status").textContent = data.error ?? labels.unexpected;
+                $("copy-again").hidden = !picked;
+            } else if (status !== 200) throw new Error(String(status));
             pending = null;
             renderEnd(data.ai_pick);
         } catch {
-            setError("choice", "Nie udało się zapisać wyboru. Spróbuj ponownie.");
+            setError("choice", labels.choiceFailed);
             $("choice-actions").hidden = false;
             $("retry-choice").hidden = false;
         } finally {
@@ -297,21 +351,14 @@ const reply = mode === "reply";
         };
         fig("human", human);
         fig("ai", ai);
-        $("end-title").textContent = human ? "Mem jest Twój" : "Żaden nie pasował";
+        $("end-title").textContent = human ? labels.picked : labels.noneFit;
         $("match").textContent = !ai
-            ? "AI tym razem nie wybierało. Te memy były losowe."
+            ? labels.random
             : human?.asset_id === ai.asset_id
-              ? "Wybraliście ten sam mem!"
+              ? labels.match
               : human
-                ? "AI wybrało inny mem."
+                ? labels.mismatch
                 : "";
-        const dl = $<HTMLAnchorElement>("download");
-        dl.hidden = !human;
-        $("copy-text").hidden = !human;
-        if (human) {
-            dl.href = human.url;
-            dl.download = `mem.${human.mime === "image/png" ? "png" : "jpg"}`;
-        }
         $("atypical").hidden = false;
         $("atypical-thanks").textContent = "";
         show("end");
@@ -324,16 +371,9 @@ const reply = mode === "reply";
     $("none").addEventListener("click", () => choose(null));
     $("retry-choice").addEventListener("click", () => pending && submitChoice(pending));
     $("fresh").addEventListener("click", () => requestRound());
-    $("copy-again").addEventListener("click", () => picked && copy(picked));
-    $("copy-text").addEventListener("click", () => {
-        if (!picked) return;
-        navigator.clipboard.writeText(picked.alt).then(
-            () => ($("copy-status").textContent = "Skopiowano opis. Wklej go w komunikatorze."),
-            () => ($("copy-status").textContent = "Przeglądarka nie pozwoliła skopiować opisu."),
-        );
-    });
+    $("copy-again").addEventListener("click", () => picked && copyImage(picked));
     $("again").addEventListener("click", () => {
-        $("copy-status").textContent = "";
+        setPicked(null);
         text.value = "";
         if (reaction) reaction.value = "";
         store.set(null);
@@ -343,10 +383,13 @@ const reply = mode === "reply";
     });
     for (const b of document.querySelectorAll<HTMLButtonElement>("[data-atypical]"))
         b.addEventListener("click", async () => {
+            const roundToken = token;
             const { status } = await post(ROUTES.choices, { token, asset_id: picked?.asset_id ?? "none", atypical: b.dataset.atypical }).catch(() => ({ status: 0 }));
+            if (roundToken !== token || $("end").hidden) return;
             if (status === 200) {
                 $("atypical").hidden = true;
-                $("atypical-thanks").textContent = "Dziękujemy za odpowiedź.";
-            } else $("atypical-thanks").textContent = "Nie udało się zapisać odpowiedzi.";
+                $("atypical-thanks").textContent = labels.researchThanks;
+            } else $("atypical-thanks").textContent = labels.researchFailed;
         });
+    submit.disabled = false;
 </script>

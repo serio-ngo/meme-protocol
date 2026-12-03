@@ -3,18 +3,18 @@ import { crc32, deflateSync } from "node:zlib";
 
 const SIZE = 240;
 const FACES = [
-    ["smile", "joy", "radość", [["happy", "yes", "great"], ["szczęście", "tak", "super"]], "I am happy about this.", "Cieszę się z tego.", "a smiling face", "uśmiechnięta buźka"],
-    ["frown", "sadness", "smutek", [["sad", "sorry", "bad news"], ["smutek", "przykro", "zła wiadomość"]], "This makes me sad.", "Smuci mnie to.", "a frowning face", "smutna buźka"],
-    ["flat", "neutral", "obojętność", [["meh", "whatever", "tired"], ["obojętnie", "wszystko jedno", "zmęczenie"]], "I have no strong feelings about it.", "Nie mam w tej sprawie zdania.", "a face with a flat mouth", "buźka z prostą linią ust"],
-    ["open", "surprise", "zaskoczenie", [["wow", "shock", "really"], ["wow", "szok", "serio"]], "I did not expect that.", "Tego nikt się nie spodziewał.", "a face with an open round mouth", "buźka z otwartymi ustami"],
-    ["wink", "irony", "ironia", [["joke", "irony", "wink"], ["żart", "ironia", "mrugnięcie"]], "I am joking, do not take it literally.", "Żartuję, nie bierz tego dosłownie.", "a winking face", "mrugająca buźka"],
-    ["cross", "refusal", "odmowa", [["no", "decline", "boundary"], ["nie", "odmowa", "granica"]], "I want to say no politely.", "Chcę grzecznie odmówić.", "a face with crossed-out eyes", "buźka z przekreślonymi oczami"],
+    ["smile", ["happy", "yes", "great"], "I am happy about this.", "A smiling face"],
+    ["frown", ["sad", "sorry", "bad news"], "This makes me sad.", "A frowning face"],
+    ["flat", ["meh", "whatever", "tired"], "I have no strong feelings about it.", "A face with a flat mouth"],
+    ["open", ["wow", "shock", "really"], "I did not expect that.", "A face with an open round mouth"],
+    ["wink", ["joke", "irony", "wink"], "I am joking, do not take it literally.", "A winking face"],
+    ["cross", ["no", "decline", "boundary"], "I want to say no politely.", "A face with crossed-out eyes"],
 ];
 const COLORS = [
-    ["yellow", "żółtym", [250, 214, 72]],
-    ["blue", "niebieskim", [96, 160, 230]],
-    ["green", "zielonym", [110, 196, 120]],
-    ["pink", "różowym", [240, 140, 180]],
+    ["yellow", [250, 214, 72]],
+    ["blue", [96, 160, 230]],
+    ["green", [110, 196, 120]],
+    ["pink", [240, 140, 180]],
 ];
 
 function png(pixels) {
@@ -70,22 +70,17 @@ function draw(face, bg) {
 
 mkdirSync("fixtures/images", { recursive: true });
 const records = [];
-for (const [face, category, , [kw, kwPl], meaning, meaningPl, alt, altPl] of FACES)
-    for (const [color, colorPl, rgb] of COLORS) {
+for (const [face, keywords, meaning, alt] of FACES)
+    for (const [color, rgb] of COLORS) {
         const asset_id = `fixture-${face}-${color}`;
         writeFileSync(`fixtures/images/${asset_id}.png`, draw(face, rgb));
         records.push({
             asset_id,
-            family_id: `fixture-${face}-${color}`,
-            modes: ["intent", "reply"],
-            category,
-            keywords: kw,
+            keywords,
             meaning,
-            alt: `${alt[0].toUpperCase()}${alt.slice(1)} on a ${color} circle.`,
+            alt: `${alt} on a ${color} circle.`,
             source_url: "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-            licence: "MIT",
             mime: "image/png",
-            translations: { pl: { keywords: kwPl, meaning: meaningPl, alt: `${altPl[0].toUpperCase()}${altPl.slice(1)} na ${colorPl} kole.` } },
         });
     }
 writeFileSync("fixtures/catalogue.json", `${JSON.stringify(records, null, 2)}\n`);

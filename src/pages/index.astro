@@ -1,17 +1,21 @@
 ---
 import Base from "../layouts/Base.astro";
-import { EXAMPLES, PATHS } from "../lib/config.ts";
+import { EXAMPLE_QUERY, PATHS } from "../lib/config.ts";
+import { COPY, examples, preferredLanguage } from "../lib/translations.ts";
+
+const language = preferredLanguage(Astro.request.headers);
+const copy = COPY[language];
 ---
 
-<Base title="Meme Protocol — powiedz to memem">
-    <h1>Powiedz to memem</h1>
-    <p>Wpisz, co chcesz przekazać. Wybierz mem i sprawdź, który wybrała AI.</p>
+<Base title={`Meme Protocol · ${copy.home}`}>
+    <h1>{copy.home}</h1>
+    <p>{copy.description}</p>
     <div class="stack">
-        <a class="button primary" href={PATHS.intent}>Intencja → mem</a>
-        <a class="button primary" href={PATHS.reply}>Odpowiedz memem</a>
+        <a class="button primary" href={PATHS.intent}>{copy.intent}</a>
+        <a class="button primary" href={PATHS.reply}>{copy.reply}</a>
     </div>
-    <h2>Albo zacznij od przykładu</h2>
+    <h2>{copy.startExample}</h2>
     <div class="stack">
-        {EXAMPLES.map((e) => <a class="button" href={`${PATHS[e.mode]}?przyklad=${e.id}`}>{e.label}</a>)}
+        {examples(language).map((e) => <a class="button" href={`${PATHS[e.mode]}?${EXAMPLE_QUERY}=${e.id}`}>{e.label}</a>)}
     </div>
 </Base>
