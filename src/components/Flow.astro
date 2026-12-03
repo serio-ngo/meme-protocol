@@ -1,395 +1,194 @@
 ---
-import { CONFIG, EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
-import { COPY, examples, type Language } from "../lib/translations.ts";
+import { CONFIG, EXAMPLE_QUERY, MODES, type Mode } from "../lib/config.ts";
+import { COPY, TERMS, examples, type Language } from "../lib/translations.ts";
+import FlowResults from "./FlowResults.astro";
 
-interface Props {
-    mode: Mode;
-    language: Language;
-}
+type Props = { mode: Mode; language: Language };
 const { mode, language } = Astro.props;
-const { flow: copy } = COPY[language];
+const { home, flow: copy } = COPY[language];
+const samples = examples(language);
 const exampleId = Astro.url.searchParams.get(EXAMPLE_QUERY);
-const example = exampleId === null ? undefined : examples(language).find((e) => e.id === exampleId && e.mode === mode);
+const example = samples.find((e) => e.id === exampleId && e.mode === mode);
 const reply = mode === "reply";
 ---
 
-<section id="flow" data-mode={mode} data-copy={JSON.stringify(copy)} data-example={example ? JSON.stringify(example) : ""}>
-    <form id="form" method="post" novalidate>
-        <label for="text">{reply ? copy.incomingLabel : copy.intentLabel}</label>
-        <textarea id="text" autofocus aria-describedby="text-hint text-error">{example?.text ?? ""}</textarea>
-        <p class="hint" id="text-hint">{copy.textHint}</p>
+<h1 class="hero">{home}</h1>
+
+<section
+    id="flow"
+    data-mode={mode}
+    data-copy={JSON.stringify(copy)}
+    data-examples={JSON.stringify(samples)}
+    data-example={example?.id}
+>
+    <form class="panel composer" id="form" method="post" novalidate>
+        <div class="modes" role="group" aria-label={copy.mode}>
+            {MODES.map((value) => (
+                <button type="button" data-mode={value} aria-pressed={value === mode} disabled>
+                    <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        {value === "intent" ? (
+                            <path d="M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5" />
+                        ) : (
+                            <path d="m9 6-5 5 5 5m-5-5h10a6 6 0 0 1 6 6v1" />
+                        )}
+                    </svg>
+                    {copy[value]}
+                </button>
+            ))}
+        </div>
+        <label for="text">{copy.message}</label>
+        <div class="input-box">
+            <textarea
+                id="text"
+                rows="4"
+                autofocus={Astro.url.pathname !== "/"}
+                aria-describedby="text-hint text-error"
+            >{example?.text ?? ""}</textarea>
+            <div class="examples" role="group" aria-label={copy.examples}>
+                {samples.map((sample) => (
+                    <button
+                        type="button"
+                        data-example={sample.id}
+                        data-example-mode={sample.mode}
+                        hidden={sample.mode !== mode}
+                        disabled
+                    >
+                        {sample.label}
+                    </button>
+                ))}
+            </div>
+        </div>
+        <p class="hint" id="text-hint">
+            {copy.limit}: {CONFIG.TEXT_MAX}
+        </p>
         <p class="error" id="text-error" aria-live="polite"></p>
-        {
-            reply && (
-                <>
-                    <label for="reaction">{copy.reactionLabel}</label>
-                    <input type="text" id="reaction" value={example?.reaction ?? ""} aria-describedby="reaction-hint reaction-error" />
-                    <p class="hint" id="reaction-hint">{copy.reactionHint}</p>
-                    <p class="error" id="reaction-error" aria-live="polite"></p>
-                </>
-            )
-        }
+        <div id="reply-extra" hidden={!reply}>
+            <label for="reaction">
+                {copy.reaction} ({copy.optional})
+            </label>
+            <input
+                type="text"
+                id="reaction"
+                value={example?.reaction ?? ""}
+                aria-describedby="reaction-hint reaction-error"
+                disabled={!reply}
+            />
+            <p class="hint" id="reaction-hint">
+                {copy.limit}: {CONFIG.REACTION_MAX}
+            </p>
+            <p class="error" id="reaction-error" aria-live="polite"></p>
+        </div>
         <p class="error" id="form-error" role="alert"></p>
-        <p><button class="primary" type="submit" id="submit" disabled>{copy.submit}</button></p>
-        <noscript><p>{copy.javascript}</p></noscript>
+        <p id="round-status" class="visually-hidden" role="status"></p>
+        <div class="form-actions">
+            <button class="primary" type="submit" id="submit" disabled>
+                <span id="submit-label">{copy.submit}</span>
+                <span aria-hidden="true">→</span>
+            </button>
+        </div>
+        <noscript>
+            <p>{copy.javascript}</p>
+        </noscript>
     </form>
 
-    <div id="choices" hidden>
-        <div class="grid" id="options"></div>
-        <p class="stack"><button type="button" id="none">{copy.none}</button></p>
-        <p><a href={ROUTES.imageRights}>{copy.imageRights}</a></p>
-        <p class="error" id="choice-error" role="alert"></p>
-        <p class="stack" id="copy-actions" hidden>
-            <button type="button" class="primary" id="copy-again" hidden>{copy.copyImage}</button>
-            <a class="button" id="download" download>{copy.download}</a>
-        </p>
-        <p class="stack" id="choice-actions" hidden>
-            <button type="button" id="retry-choice">{copy.retryChoice}</button>
-            <button type="button" id="fresh">{copy.fresh}</button>
-        </p>
-    </div>
-
-    <p id="copy-status" role="status"></p>
-    <div id="end" hidden>
-        <h2 tabindex="-1" id="end-title">{copy.done}</h2>
-        <div class="reveal">
-            <figure id="human-fig"><figcaption>{copy.humanPick}</figcaption><img id="human-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
-            <figure id="ai-fig"><figcaption>{copy.aiPick}</figcaption><img id="ai-img" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} /></figure>
-        </div>
-        <p id="match"></p>
-        <p class="stack">
-            <button type="button" class="primary" id="again">{copy.again}</button>
-        </p>
-        <fieldset id="atypical">
-            <legend>{copy.atypical}</legend>
-            <div class="stack">
-                <button type="button" data-atypical="yes">{copy.yes}</button>
-                <button type="button" data-atypical="no">{copy.no}</button>
-                <button type="button" data-atypical="unknown">{copy.unknown}</button>
-            </div>
-            <p class="hint">{copy.researchConsent} <a href={ROUTES.research}>{copy.researchLink}</a></p>
-        </fieldset>
-        <p id="atypical-thanks" role="status"></p>
-    </div>
+    <FlowResults {copy} imageRights={TERMS[language].imagesTitle} />
 </section>
 
+<script>
+    import "./flow-composer.ts";
+</script>
+
 <style>
-    .grid {
-        display: grid;
+    .hero {
+        margin: 0 0 1.5rem;
+        font-size: clamp(2rem, 5vw, 3.55rem);
+        line-height: 1.05;
+        letter-spacing: -0.055em;
+        font-weight: 850;
+    }
+    .composer {
+        max-width: 43rem;
+    }
+    .modes {
+        display: inline-grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.75rem;
-    }
-    .grid :global(button) {
-        display: block;
-        width: 100%;
-        min-width: 0;
+        gap: 0.25rem;
+        max-width: 100%;
         padding: 0.25rem;
+        border-radius: 0.8rem;
+        background: var(--surface);
+    }
+    .modes button {
+        gap: 0.4rem;
+        padding: 0.3rem 0.55rem;
+        border: 1px solid transparent;
+        border-radius: 0.6rem;
+        background: transparent;
+        color: var(--ink);
+        font-size: 1rem;
+    }
+    .modes button[aria-pressed="true"] {
+        border-color: var(--accent-text);
         background: #fff;
+        color: var(--accent-text);
     }
-    .grid :global(.copy-label) {
+    .modes svg {
+        width: 1.2rem;
+        height: 1.2rem;
+        flex: none;
+    }
+    .composer label {
+        margin-top: 1.25rem;
+    }
+    .input-box {
+        border: 1px solid var(--border);
+        border-radius: 0.85rem;
+    }
+    .input-box textarea {
         display: block;
-        padding: 0.4rem;
+        min-height: 7rem;
+        border: none;
+        border-radius: 0.85rem 0.85rem 0 0;
     }
-    .grid :global(img),
-    .reveal img {
-        display: block;
-        width: 100%;
-        height: auto;
-        max-height: 22rem;
-        object-fit: contain;
+    .input-box textarea:focus-visible {
+        outline-offset: -3px;
     }
-    .reveal {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-        gap: 0.75rem;
+    .examples {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        padding: 0.35rem 0.55rem 0.55rem;
     }
-    figure {
-        margin: 0;
+    .examples button {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 0.3rem 0.65rem;
+        background: var(--surface);
+        font-size: 0.875rem;
+        text-align: left;
     }
-    figcaption {
-        font-weight: 600;
-        margin-bottom: 0.25rem;
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 1rem;
     }
-    fieldset {
-        border: 2px solid var(--border);
-        border-radius: 0.5rem;
-        margin-top: 1.5rem;
+    #submit {
+        gap: 0.55rem;
     }
-    legend {
-        font-weight: 600;
-        padding: 0 0.25rem;
+    #submit[aria-disabled="true"] {
+        cursor: wait;
+    }
+    @media (max-width: 29rem) {
+        #submit {
+            width: 100%;
+        }
     }
 </style>
-
-<script>
-    import { CONFIG, ROUTES } from "../lib/config.ts";
-    import type { Option } from "../lib/rounds.ts";
-    import type { Example, FlowCopy } from "../lib/translations.ts";
-
-    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-    const flow = $("flow");
-    const mode = flow.dataset.mode as string;
-    const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
-    const example: Example | null = flow.dataset.example ? JSON.parse(flow.dataset.example) : null;
-    const form = $<HTMLFormElement>("form");
-    const submit = $<HTMLButtonElement>("submit");
-    const text = $<HTMLTextAreaElement>("text");
-    const reaction = document.getElementById("reaction") as HTMLInputElement | null;
-    const key = `draft:${mode}`;
-    const store = {
-        get: () => {
-            try {
-                return JSON.parse(sessionStorage.getItem(key) ?? "null");
-            } catch {
-                return null;
-            }
-        },
-        set: (v: unknown) => {
-            try {
-                v === null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, JSON.stringify(v));
-            } catch {}
-        },
-    };
-    const draft = !example && store.get();
-    if (draft) {
-        text.value = draft.text ?? "";
-        if (reaction) reaction.value = draft.reaction ?? "";
-    }
-    const save = () => store.set({ text: text.value, reaction: reaction?.value ?? "" });
-    form.addEventListener("input", save);
-
-    let token = "";
-    let options: Option[] = [];
-    let picked: Option | null = null;
-    const pngs = new Map<string, Promise<Blob>>();
-    let copyAttempt = 0;
-    let pending: string | null = null;
-    let sending = false;
-
-    const show = (id: "form" | "choices" | "end") => {
-        for (const s of ["choices", "end"]) $(s).hidden = s !== id;
-        form.hidden = id === "end";
-        if (id !== "form") {
-            $(id === "end" ? "match" : "choice-error").insertAdjacentElement("afterend", $("copy-actions"));
-            (id === "end" ? $("end-title") : $("options").querySelector("button"))?.focus();
-        }
-    };
-    const setError = (field: string, msg: string) => {
-        $(`${field}-error`).textContent = msg;
-    };
-    const clearErrors = () => ["text", "reaction", "form", "choice"].forEach((f) => document.getElementById(`${f}-error`) && setError(f, ""));
-
-    const toPng = async (blob: Blob): Promise<Blob> => {
-        if (blob.type === "image/png") return blob;
-        const canvas = document.createElement("canvas");
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("canvas");
-        const bmp = await createImageBitmap(blob);
-        try {
-            canvas.width = bmp.width;
-            canvas.height = bmp.height;
-            context.drawImage(bmp, 0, 0);
-        } finally {
-            bmp.close();
-        }
-        return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("png"))), "image/png"));
-    };
-
-    function imageForCopy(option: Option) {
-        const existing = pngs.get(option.url);
-        if (existing) return existing;
-        const image = fetch(option.url, { mode: "same-origin" }).then((res) => {
-            if (!res.ok) throw new Error(String(res.status));
-            return res.blob();
-        }).then(toPng);
-        pngs.set(option.url, image);
-        image.catch(() => {
-            if (pngs.get(option.url) === image) pngs.delete(option.url);
-        });
-        return image;
-    }
-
-    function setPicked(option: Option | null) {
-        picked = option;
-        copyAttempt++;
-        $("copy-status").textContent = "";
-        $("copy-again").hidden = true;
-        $("copy-actions").hidden = !option;
-        if (option) {
-            const dl = $<HTMLAnchorElement>("download");
-            dl.href = option.url;
-            dl.download = `meme.${option.mime === "image/png" ? "png" : "jpg"}`;
-        }
-    }
-
-    async function post(path: string, body: object) {
-        const res = await fetch(path, {
-            method: "POST",
-            headers: { "content-type": "application/json", "accept-language": document.documentElement.lang },
-            body: JSON.stringify(body),
-        });
-        const data = (await res.json().catch(() => ({}))) as Record<string, any>;
-        return { status: res.status, data };
-    }
-
-    async function requestRound() {
-        if (sending || submit.disabled) return;
-        clearErrors();
-        const t = text.value.trim();
-        const r = reaction?.value.trim() ?? "";
-        if (!t) return setError("text", labels.textRequired), text.focus();
-        if (t.length > CONFIG.TEXT_MAX) return setError("text", labels.textTooLong), text.focus();
-        if (r.length > CONFIG.REACTION_MAX) return setError("reaction", labels.reactionTooLong), reaction?.focus();
-        const unchanged = example && t === example.text && r === (example.reaction ?? "");
-        setPicked(null);
-        show("form");
-        pending = null;
-        submit.disabled = true;
-        submit.textContent = labels.searching;
-        try {
-            const { status, data } = await post(ROUTES.rounds, unchanged ? { mode, example_id: example.id } : { mode, text: t, reaction: r });
-            if (status !== 200) {
-                const field = data.field === "text" || data.field === "reaction" ? data.field : "form";
-                setError(field, data.error ?? labels.unexpected);
-                return show("form");
-            }
-            token = data.token;
-            options = data.options;
-            pngs.clear();
-            for (const option of options) imageForCopy(option);
-            renderOptions();
-            show("choices");
-        } catch {
-            setError("form", labels.network);
-            show("form");
-        } finally {
-            submit.disabled = false;
-            submit.textContent = labels.submit;
-        }
-    }
-
-    function renderOptions() {
-        const box = $("options");
-        box.replaceChildren(
-            ...options.map((o) => {
-                const b = document.createElement("button");
-                b.type = "button";
-                const img = document.createElement("img");
-                img.src = o.url;
-                img.alt = o.alt;
-                img.lang = CONFIG.CATALOGUE_LANGUAGE;
-                const label = document.createElement("span");
-                label.className = "copy-label";
-                label.textContent = labels.copyImage;
-                b.appendChild(img);
-                b.appendChild(label);
-                b.addEventListener("click", () => choose(o));
-                return b;
-            }),
-        );
-        $("choice-actions").hidden = true;
-    }
-
-    async function copyImage(o: Option) {
-        const attempt = ++copyAttempt;
-        try {
-            await navigator.clipboard.write([new ClipboardItem({ "image/png": imageForCopy(o) })]);
-            if (attempt !== copyAttempt) return;
-            $("copy-status").textContent = labels.copied;
-            const retry = $("copy-again");
-            if (document.activeElement === retry) $("download").focus();
-            retry.hidden = true;
-        } catch {
-            if (attempt !== copyAttempt) return;
-            $("copy-status").textContent = labels.copyFailed;
-            $("copy-again").hidden = false;
-        }
-    }
-
-    function choose(o: Option | null) {
-        if (sending || pending !== null || $("choices").hidden) return;
-        setPicked(o);
-        if (o) copyImage(o);
-        submitChoice(o?.asset_id ?? "none");
-    }
-
-    async function submitChoice(id: string) {
-        if (sending) return;
-        sending = true;
-        pending = id;
-        setError("choice", "");
-        try {
-            const { status, data } = await post(ROUTES.choices, { token, asset_id: id });
-            if (status === 410) {
-                setError("choice", labels.expired);
-                $("choice-actions").hidden = false;
-                $("retry-choice").hidden = true;
-                return;
-            }
-            if (status === 409) {
-                setPicked(options.find((o) => o.asset_id === data.human_pick) ?? null);
-                $("copy-status").textContent = data.error ?? labels.unexpected;
-                $("copy-again").hidden = !picked;
-            } else if (status !== 200) throw new Error(String(status));
-            pending = null;
-            renderEnd(data.ai_pick);
-        } catch {
-            setError("choice", labels.choiceFailed);
-            $("choice-actions").hidden = false;
-            $("retry-choice").hidden = false;
-        } finally {
-            sending = false;
-        }
-    }
-
-    function renderEnd(aiPick: string) {
-        const ai = options.find((o) => o.asset_id === aiPick);
-        const human = picked;
-        const fig = (id: string, o: Option | undefined | null) => {
-            $(`${id}-fig`).hidden = !o;
-            if (o) Object.assign($<HTMLImageElement>(`${id}-img`), { src: o.url, alt: o.alt });
-        };
-        fig("human", human);
-        fig("ai", ai);
-        $("end-title").textContent = human ? labels.picked : labels.noneFit;
-        $("match").textContent = !ai
-            ? labels.random
-            : human?.asset_id === ai.asset_id
-              ? labels.match
-              : human
-                ? labels.mismatch
-                : "";
-        $("atypical").hidden = false;
-        $("atypical-thanks").textContent = "";
-        show("end");
-    }
-
-    form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        requestRound();
-    });
-    $("none").addEventListener("click", () => choose(null));
-    $("retry-choice").addEventListener("click", () => pending && submitChoice(pending));
-    $("fresh").addEventListener("click", () => requestRound());
-    $("copy-again").addEventListener("click", () => picked && copyImage(picked));
-    $("again").addEventListener("click", () => {
-        setPicked(null);
-        text.value = "";
-        if (reaction) reaction.value = "";
-        store.set(null);
-        clearErrors();
-        show("form");
-        text.focus();
-    });
-    for (const b of document.querySelectorAll<HTMLButtonElement>("[data-atypical]"))
-        b.addEventListener("click", async () => {
-            const roundToken = token;
-            const { status } = await post(ROUTES.choices, { token, asset_id: picked?.asset_id ?? "none", atypical: b.dataset.atypical }).catch(() => ({ status: 0 }));
-            if (roundToken !== token || $("end").hidden) return;
-            if (status === 200) {
-                $("atypical").hidden = true;
-                $("atypical-thanks").textContent = labels.researchThanks;
-            } else $("atypical-thanks").textContent = labels.researchFailed;
-        });
-    submit.disabled = false;
-</script>

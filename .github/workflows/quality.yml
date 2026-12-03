@@ -1,0 +1,112 @@
+name: Quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Lighthouse and links
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Serve the built Worker
+        run: |
+          mkdir -p .wrangler/ci-links
+          npm exec -- wrangler dev --local --ip 127.0.0.1 --port 8792 > .wrangler/ci-worker.log 2>&1 &
+          origin=http://127.0.0.1:8792
+          curl --retry 20 --retry-connrefused --retry-delay 1 --max-time 10 -fsS "$origin/" -o .wrangler/ci-links/index.html
+          node -p "require('./lighthouserc.json').ci.collect.url.slice(1).join('\n')" |
+            while IFS= read -r url; do
+              curl --max-time 10 -fsS "$url" -o ".wrangler/ci-links/${url##*/}.html"
+            done
+      - name: Check same-origin links and anchors
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8
+        with:
+          args: >-
+            --no-progress --base-url http://127.0.0.1:8792/ --include-fragments=anchor-only
+            --exclude '^(https?://|mailto:)' --include '^http://127[.]0[.]0[.]1:8792/'
+            .wrangler/ci-links/*.html
+          fail: true
+          failIfEmpty: true
+      - name: Audit the four routes with Lighthouse
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18
+        with:
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true
+
+  repository:
+    name: Workflow lint and secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: actionlint
+        run: >-
+          docker run --rm --network none --user "$(id -u):$(id -g)"
+          -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo
+          rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          -color -ignore '^unexpected key "queue" for "concurrency" section\.'
+      - name: Gitleaks
+        run: >-
+          docker run --rm --network none --user "$(id -u):$(id -g)"
+          -v "$GITHUB_WORKSPACE:/repo:ro"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git --redact --no-banner /repo
+
+  dependencies:
+    name: Dependency delta scan
+    if: github.event_name == 'pull_request'
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    with:
+      scan-args: --lockfile=package-lock.json
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          category: /language:${{ matrix.language }}

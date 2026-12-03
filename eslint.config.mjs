@@ -1,0 +1,31 @@
+import js from "@eslint/js";
+import astro from "eslint-plugin-astro";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+
+export default [
+    { ignores: [".astro/**", ".wrangler/**", "dist/**", "worker-configuration.d.ts"] },
+    js.configs.recommended,
+    ...tseslint.configs.recommended,
+    ...astro.configs.recommended,
+    ...astro.configs["jsx-a11y-recommended"],
+    {
+        files: ["**/*.mjs"],
+        languageOptions: { globals: globals.node },
+    },
+    {
+        files: ["src/components/Flow.astro"],
+        rules: {
+            "astro/jsx-a11y/no-autofocus": "off",
+        },
+    },
+    {
+        files: ["src/components/FlowResults.astro"],
+        rules: {
+            "astro/jsx-a11y/anchor-is-valid": [
+                "error",
+                { aspects: ["invalidHref", "preferButton"] },
+            ],
+        },
+    },
+];

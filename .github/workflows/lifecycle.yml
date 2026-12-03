@@ -16,5 +16,6 @@ jobs:
     uses: serio-ngo/serio-focus/.github/workflows/lifecycle-gate.yml@main
     secrets: inherit
     with:
-      gates: npx wrangler types && npx astro check && npm run build
+      setup: npm ci --ignore-scripts
+      gates: npm run gates
       unit: node --test --test-reporter=junit --test-reporter-destination=junit/unit.xml "tests/*.test.ts"

@@ -23,16 +23,43 @@ export const CONFIG = {
     },
 } as const;
 
+export const BRAND = {
+    foundation: "https://serio.org.pl",
+    source: "https://github.com/serio-ngo/meme-protocol",
+    icon: "/favicon.svg",
+    logo: "/serio-logo.svg",
+    accent: "#d81b60",
+    accentHover: "#b3154f",
+    accentText: "#8f103f",
+    text: "#111111",
+    background: "#fcfafb",
+    surface: "#f3eef0",
+    onAccent: "#ffffff",
+    border: "#e7d8de",
+} as const;
+
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
 export const EXAMPLE_QUERY = "example";
 export const LANGUAGES = ["en", "pl"] as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
 export const MEDIA_KEY = /^[a-z0-9-]+\.(?:png|jpg)$/;
+export const SECURITY_HEADERS = {
+    "content-security-policy": "frame-ancestors 'none'",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+} as const;
 export const TERMS_LINKS = {
     contact: "kontakt@serio.org.pl",
-    dataRetention: "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
+    dataRetention:
+        "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 } as const;
 export const ROUTES = {
-    terms: "/terms", imageRights: "/terms#images", research: "/terms#research",
-    api: "/api/", rounds: "/api/rounds", choices: "/api/choices", media: "/media/",
+    terms: "/terms",
+    imageRights: "/terms#images",
+    research: "/terms#research",
+    api: "/api/",
+    rounds: "/api/rounds",
+    choices: "/api/choices",
+    media: "/media/",
 } as const;

@@ -7,3 +7,6 @@ dist/
 !.dev.vars.example
 worker-configuration.d.ts
 catalogue/images/
+.lighthouseci/
+test-results/
+junit/

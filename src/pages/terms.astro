@@ -1,9 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
 import { TERMS_LINKS } from "../lib/config.ts";
-import { COPY, preferredLanguage } from "../lib/translations.ts";
+import { TERMS, preferredLanguage } from "../lib/translations.ts";
 
-const { terms } = COPY[preferredLanguage(Astro.request.headers)];
+const terms = TERMS[preferredLanguage(Astro.request.headers)];
 const contact = `mailto:${TERMS_LINKS.contact}`;
 ---
 
@@ -13,16 +13,23 @@ const contact = `mailto:${TERMS_LINKS.contact}`;
         <p>{terms.effective}</p>
 
         <h2>{terms.publisherTitle}</h2>
-        <p>{terms.publisher} <a href={contact}>{TERMS_LINKS.contact}</a>.</p>
+        <p>
+            {terms.publisher} <a href={contact}>{TERMS_LINKS.contact}</a>.
+        </p>
 
         <h2>{terms.serviceTitle}</h2>
         <p>{terms.service}</p>
 
         <h2 id="images">{terms.imagesTitle}</h2>
-        <p>{terms.images} <a href={contact}>{TERMS_LINKS.contact}</a>. {terms.takedown}</p>
+        <p>
+            {terms.images} <a href={contact}>{TERMS_LINKS.contact}</a>. {terms.takedown}
+        </p>
 
         <h2>{terms.textTitle}</h2>
-        <p>{terms.textBeforeLink} <a href={TERMS_LINKS.dataRetention}>{terms.retention}</a>. {terms.textAfterLink}</p>
+        <p>
+            {terms.textBeforeLink} <a href={TERMS_LINKS.dataRetention}>{terms.retention}</a>.{" "}
+            {terms.textAfterLink}
+        </p>
 
         <h2 id="research">{terms.researchTitle}</h2>
         <p>{terms.research}</p>
