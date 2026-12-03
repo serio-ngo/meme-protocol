@@ -14,6 +14,10 @@ export const CONFIG = {
     REACTION_MAX: 250,
     BODY_MAX: 4_096,
     OPTIONS: 4,
+    USD_PER_MTOK: { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 },
+    DAILY_BUDGET_USD: 5,
+    BUDGET_WINDOW_MS: 24 * 60 * 60_000,
+    RATE_LIMIT_IPV6_GROUPS: 4,
     EVAL: {
         TIMEOUT_MS: 15_000,
         REVERSED_EVERY: 8,

@@ -17,7 +17,22 @@ export type Input = {
     example_id: string | null;
 };
 
-export type Picker = (input: Input, assets: Asset[]) => Promise<string[] | "BLOCKED">;
+export type Picker = (
+    input: Input,
+    assets: Asset[],
+    meter?: (usage: Anthropic.Usage) => void,
+) => Promise<string[] | "BLOCKED">;
+
+export function costUsd(usage: Anthropic.Usage) {
+    const price = CONFIG.USD_PER_MTOK;
+    return (
+        (usage.input_tokens * price.input +
+            (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite +
+            (usage.cache_read_input_tokens ?? 0) * price.cacheRead +
+            usage.output_tokens * price.output) /
+        1_000_000
+    );
+}
 
 export function validPick(ids: unknown, assets: Asset[]): ids is string[] {
     if (!Array.isArray(ids) || ids.length !== CONFIG.OPTIONS) return false;
@@ -90,7 +105,7 @@ type Client = {
 
 export const haiku =
     (client: Client | null, timeoutMs: number = CONFIG.TIMEOUT_MS): Picker =>
-    async (input, assets) => {
+    async (input, assets, meter) => {
         if (!client) throw new Fallback("no_key");
         const signal = AbortSignal.timeout(timeoutMs);
         const res = (await client.messages
@@ -100,6 +115,7 @@ export const haiku =
                 const status = (e as { status?: number }).status;
                 throw new Fallback(status ? `http_${status}` : "network");
             })) as Anthropic.Message;
+        meter?.(res.usage);
         if (res.stop_reason === "refusal") return "BLOCKED";
         const text = res.content.find((c) => c.type === "text")?.text;
         let out: { status?: string; ids?: unknown };

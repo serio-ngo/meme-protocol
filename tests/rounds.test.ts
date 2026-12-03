@@ -23,7 +23,7 @@ function d1(t: TestContext) {
     const keys = Object.keys(fixture) as (keyof Asset)[];
     const insert = raw.prepare(`INSERT INTO assets (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`);
     for (const asset of catalogue) insert.run(...keys.map((key) => key === "keywords" ? JSON.stringify(asset[key]) : asset[key]));
-    raw.exec(readFileSync("migrations/0002_catalogue_schema.sql", "utf8"));
+    for (const migration of ["0002_catalogue_schema", "0003_round_cost"]) raw.exec(readFileSync(`migrations/${migration}.sql`, "utf8"));
     const prepare = (sql: string, args: SQLInputValue[] = []): unknown => ({
         bind: (...values: SQLInputValue[]) => prepare(sql, values),
         first: async () => raw.prepare(sql).get(...args) ?? null,
@@ -36,7 +36,8 @@ function d1(t: TestContext) {
 test("rounds submit the shared catalogue and persist valid picks or a random fallback", async (t) => {
     const db = d1(t);
     const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, model, prompt_version FROM rounds WHERE token = ?");
-    const output = (status: string, ids: string[]) => ({ content: [{ type: "text", text: JSON.stringify({ status, ids }) }] });
+    const usage = { input_tokens: 40, cache_creation_input_tokens: 2_000, cache_read_input_tokens: 30_000, output_tokens: 60 };
+    const output = (status: string, ids: string[]) => ({ usage, content: [{ type: "text", text: JSON.stringify({ status, ids }) }] });
     const calls: ReturnType<typeof request>[] = [];
     const round = await createRound(db, haiku({ messages: { create: async (sent) => (calls.push(sent), output("OK", selected)) } }), input);
     assert.equal(calls.length, 1);
@@ -52,10 +53,13 @@ test("rounds submit the shared catalogue and persist valid picks or a random fal
         ai_pick: selected[0], fallback: null, asset_ids: JSON.stringify(selected), model: CONFIG.MODEL, prompt_version: CONFIG.PROMPT_VERSION,
     });
     assert.deepEqual(round.options.map((option) => option.asset_id).sort(), selected.toSorted());
+    const metered = db.raw.prepare("SELECT cost_usd, latency_ms FROM rounds WHERE token = ?");
+    const spent = (token: string) => Number(Number(metered.get(token)?.cost_usd).toFixed(9));
+    assert.deepEqual([spent(round.token), typeof metered.get(round.token)?.latency_ms], [0.000584, "number"]);
     const timeout = haiku({ messages: { create: async (_request, { signal }) => signal.throwIfAborted() } });
     const stub = (status: string, ids: string[]) => haiku({ messages: { create: async () => output(status, ids) } });
     for (const [reason, pick] of [
-        ["blocked", stub("BLOCKED", [])], ["timeout", timeout], ["invalid", stub("OK", selected.slice(1))],
+        ["blocked", stub("BLOCKED", [])], ["blocked", haiku({ messages: { create: async () => ({ stop_reason: "refusal", usage, content: [] }) } })], ["timeout", timeout], ["invalid", stub("OK", selected.slice(1))],
         ["invalid", stub("OK", selected.map(() => fixture.asset_id))], ["invalid", stub("OK", selected.map(() => crypto.randomUUID()))],
     ] as const) {
         const timer = reason === "timeout" ? t.mock.method(AbortSignal, "timeout", (ms: number) => {
@@ -68,8 +72,17 @@ test("rounds submit the shared catalogue and persist valid picks or a random fal
         assert.deepEqual([options.length, shown.size], [CONFIG.OPTIONS, CONFIG.OPTIONS]);
         assert.ok([...shown].every((id) => ids.includes(id)));
         const { fallback, ai_pick } = row.get(token) ?? {};
-        assert.deepEqual([fallback, ai_pick], [reason, null]);
+        assert.deepEqual([fallback, ai_pick, spent(token)], [reason, null, reason === "timeout" ? 0 : 0.000584]);
     }
+    const now = Date.now();
+    db.raw.prepare("UPDATE rounds SET cost_usd = 0, created_at = ?").run(now);
+    db.raw.prepare("UPDATE rounds SET cost_usd = ? WHERE token = ?").run(CONFIG.DAILY_BUDGET_USD, round.token);
+    let picked = 0;
+    const counted = async () => (picked++, selected);
+    const capped = await createRound(db, counted, input, now);
+    assert.deepEqual([picked, { ...row.get(capped.token) }.fallback], [0, "budget"]);
+    const tomorrow = await createRound(db, counted, input, now + CONFIG.BUDGET_WINDOW_MS);
+    assert.deepEqual([picked, { ...row.get(tomorrow.token) }.fallback], [1, null]);
     db.raw.prepare("DELETE FROM assets WHERE asset_id NOT IN (SELECT asset_id FROM assets LIMIT ?)").run(CONFIG.OPTIONS - 1);
     let called = false;
     await assert.rejects(createRound(db, async () => { called = true; return selected; }, input), /catalogue_too_small/);
@@ -133,6 +146,10 @@ test("round requests validate, localize, and bound body reads after rate limitin
         else controller.close();
     } }, { highWaterMark: 0 });
     assert.equal((await api(new Request(url), binding(false))).status, HTTP.HTTP_STATUS_METHOD_NOT_ALLOWED);
+    const keys: string[] = [];
+    const keyed = { RL_ROUNDS: { limit: async ({ key }: { key: string }) => (keys.push(key), { success: false }) } } as unknown as Env;
+    for (const ip of ["2001:db8:1:2:3:4:5:6", "2001:DB8:1:2::9", "203.0.113.7", "::ffff:198.51.100.1"]) await api(post("{", { "cf-connecting-ip": ip }), keyed);
+    assert.deepEqual(keys, ["2001:0db8:0001:0002", "2001:0db8:0001:0002", "203.0.113.7", "::ffff:198.51.100.1"]);
     assert.equal((await api(post("{", { "content-length": String(CONFIG.BODY_MAX + 1) }), binding(false))).status, HTTP.HTTP_STATUS_PAYLOAD_TOO_LARGE);
     assert.equal((await api(post(stream(encoder.encode("{"))), binding(false))).status, HTTP.HTTP_STATUS_TOO_MANY_REQUESTS);
     assert.equal(pulls, 0);

@@ -29,6 +29,24 @@ async function media(env: Env, key: string, language: Language) {
     return new Response(obj.body, { headers });
 }
 
+function network(ip: string) {
+    if (!ip.includes(":") || ip.includes(".")) return ip;
+    const [head = "", tail = ""] = ip.split("::");
+    const left = head ? head.split(":") : [];
+    const right = tail ? tail.split(":") : [];
+    const full = ip.includes("::")
+        ? [
+              ...left,
+              ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"),
+              ...right,
+          ]
+        : left;
+    return full
+        .slice(0, CONFIG.RATE_LIMIT_IPV6_GROUPS)
+        .map((part) => part.toLowerCase().padStart(4, "0"))
+        .join(":");
+}
+
 export async function api(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
     const language = preferredLanguage(req.headers);
@@ -53,7 +71,7 @@ export async function api(req: Request, env: Env): Promise<Response> {
         return json(413, { error: errors.bodyTooLong });
     if (route === "rounds") {
         const { success } = await env.RL_ROUNDS.limit({
-            key: req.headers.get("cf-connecting-ip") ?? "local",
+            key: network(req.headers.get("cf-connecting-ip") ?? "local"),
         });
         if (!success) return json(429, { error: errors.rateLimit }, { "retry-after": "60" });
     }
