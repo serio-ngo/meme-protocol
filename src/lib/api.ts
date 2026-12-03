@@ -10,9 +10,18 @@ async function media(key: string, language: Language, assets: Asset[]) {
     const upstream =
         asset &&
         (await fetch(asset.image_url, {
-            cf: { cacheEverything: true, cacheTtl: CONFIG.MEDIA_MAX_AGE_S },
+            cf: {
+                cacheEverything: true,
+                cacheTtlByStatus: { "200-299": CONFIG.MEDIA_MAX_AGE_S, "300-599": 0 },
+            },
         }).catch(() => null));
-    if (!asset || !upstream?.ok)
+    if (!asset || !upstream?.ok || !upstream.headers.get("content-type")?.startsWith("image/")) {
+        if (asset) {
+            void upstream?.body?.cancel();
+            console.log(
+                JSON.stringify({ event: "media_upstream", id, status: upstream?.status ?? 0 }),
+            );
+        }
         return new Response(COPY[language].errors.missing, {
             status: 404,
             headers: {
@@ -21,6 +30,7 @@ async function media(key: string, language: Language, assets: Asset[]) {
                 vary: "Accept-Language",
             },
         });
+    }
     return new Response(upstream.body, {
         headers: {
             "content-type": asset.mime,

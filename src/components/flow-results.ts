@@ -25,15 +25,15 @@ export function bindResults(
         const tile = $<HTMLTemplateElement>("tile").content.firstElementChild!;
         $("options").replaceChildren(
             ...options.map((o) => {
-                const figure = tile.cloneNode(true) as HTMLElement;
-                const img = figure.querySelector("img")!;
+                const cell = tile.cloneNode(true) as HTMLElement;
+                const img = cell.querySelector("img")!;
                 img.src = o.url;
                 img.alt = o.alt;
-                figure.querySelector("button")!.addEventListener("click", () => choose(o));
-                const source = figure.querySelector("a")!;
+                cell.querySelector("button")!.addEventListener("click", () => choose(o));
+                const source = cell.querySelector("a")!;
                 source.href = o.source_url;
                 source.textContent = `${labels.source}: ${new URL(o.source_url).hostname}`;
-                return figure;
+                return cell;
             }),
         );
         $("none").hidden = false;

@@ -145,7 +145,7 @@ const enTerms = {
     service:
         "Enter what you want to say or a message you want to reply to. The service shows four memes. Copy your choice and send it in your messaging app. You can use the service without an account.",
     imagesTitle: "Image sources and rights",
-    images: "The images are meme templates published on Imgflip. Our server fetches each image from Imgflip when it is shown and keeps no copies. Each image links to its source page. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
+    images: "The images are meme templates published on Imgflip. Our server fetches each image from Imgflip. Only a temporary cache keeps a copy, and we do not keep our own. Each image links to its source page. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
     takedown: "We will remove it.",
     textTitle: "Your text",
     textBeforeLink:

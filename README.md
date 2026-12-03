@@ -20,8 +20,10 @@ English is the default. The app uses Polish when it is your preferred supported 
 - `POST /api/rounds` sends the text and the full catalogue to Claude Haiku using prompt caching.
   Both modes choose four distinct memes. Blocked, timed-out or invalid responses fall back to random picks.
 - `POST /api/choices` saves the first answer and reveals the AI pick. Identical retries replay the choice.
-- `GET /media/{asset_id}.{ext}` streams the template from Imgflip through the Cloudflare cache. No copies are stored.
+- `GET /media/{asset_id}.{ext}` streams the template from Imgflip through the Cloudflare cache. We keep no own copies.
 - A round stores mode, IDs, order, picks and the optional neurodivergence answer. Message text stays out of storage.
+
+Before a deploy, run `npx wrangler d1 migrations apply MEME_DB --remote`.
 
 ## Catalogue
 

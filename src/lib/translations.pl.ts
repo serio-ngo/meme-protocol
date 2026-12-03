@@ -60,7 +60,7 @@ export const plTerms = {
     service:
         "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje cztery memy. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta.",
     imagesTitle: "Źródła i prawa do obrazów",
-    images: "Obrazy to szablony memów opublikowane w serwisie Imgflip. Nasz serwer pobiera każdy obraz z Imgflip, gdy jest wyświetlany, i nie przechowuje kopii. Każdy obraz ma link do swojego źródła. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
+    images: "Obrazy to szablony memów opublikowane w serwisie Imgflip. Nasz serwer pobiera każdy obraz z Imgflip. Kopię trzyma tylko tymczasowa pamięć podręczna, a my nie przechowujemy własnych kopii. Każdy obraz ma link do swojego źródła. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
     takedown: "Usuniemy go.",
     textTitle: "Twój tekst",
     textBeforeLink:

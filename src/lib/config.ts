@@ -19,6 +19,8 @@ export const CONFIG = {
     BUDGET_WINDOW_MS: 24 * 60 * 60_000,
     RATE_LIMIT_IPV6_GROUPS: 4,
     MEDIA_MAX_AGE_S: 31_536_000,
+    MEDIA_HOSTS: ["imgflip.com", "i.imgflip.com"],
+    UNMETERED_COST_USD: 0.006,
     EVAL: {
         TIMEOUT_MS: 15_000,
         REVERSED_EVERY: 8,

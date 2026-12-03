@@ -5,10 +5,10 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import { CONFIG, DEFAULT_LANGUAGE, LANGUAGES, MODES, ROUTES } from "../src/lib/config.ts";
-import { choose, createRound, ext, haiku, parseInput, request, type Asset, type Input } from "../src/lib/rounds.ts";
+import { checkCatalogue, choose, createRound, ext, haiku, parseInput, request, type Asset, type Input } from "../src/lib/rounds.ts";
 import { COPY, examples } from "../src/lib/translations.ts";
 
-const catalogue = JSON.parse(readFileSync("fixtures/catalogue.json", "utf8")) as [Asset, ...Asset[]];
+const catalogue = checkCatalogue(JSON.parse(readFileSync("fixtures/catalogue.json", "utf8")), ["raw.githubusercontent.com"]) as [Asset, ...Asset[]];
 const [fixture] = catalogue;
 const ids = catalogue.map((asset) => asset.asset_id);
 const selected = ids.slice(0, CONFIG.OPTIONS);
@@ -68,7 +68,7 @@ test("rounds submit the shared catalogue and persist valid picks or a random fal
         assert.deepEqual([options.length, shown.size], [CONFIG.OPTIONS, CONFIG.OPTIONS]);
         assert.ok([...shown].every((id) => ids.includes(id)));
         const { fallback, ai_pick } = row.get(token) ?? {};
-        assert.deepEqual([fallback, ai_pick, spent(token)], [reason, null, reason === "timeout" ? 0 : 0.000584]);
+        assert.deepEqual([fallback, ai_pick, spent(token)], [reason, null, reason === "timeout" ? CONFIG.UNMETERED_COST_USD : 0.000584]);
     }
     const now = Date.now();
     db.raw.prepare("UPDATE rounds SET cost_usd = 0, created_at = ?").run(now);
@@ -157,7 +157,7 @@ test("media streams the catalogue image from its source and rejects unknown or w
     const { asset_id, mime, image_url } = fixture;
     const suffix = ext(mime);
     const bytes = readFileSync(`fixtures/images/${asset_id}.${suffix}`);
-    const fetched = t.mock.method(globalThis, "fetch", async () => new Response(bytes, { headers: { "content-type": "text/plain" } }));
+    const fetched = t.mock.method(globalThis, "fetch", async () => new Response(bytes, { headers: { "content-type": "image/x-upstream" } }));
     const get = (key: string) => api(new Request(origin + ROUTES.media + key), {} as Env, catalogue);
     for (const key of [`${crypto.randomUUID()}.${suffix}`, `${asset_id}.${suffix === "png" ? "jpg" : "png"}`])
         assert.equal((await get(key)).status, HTTP.HTTP_STATUS_NOT_FOUND);

@@ -108,7 +108,7 @@ const { copy, imageRights } = Astro.props;
     </symbol>
 </svg>
 <template id="tile">
-    <figure>
+    <div>
         <button type="button" class="tile">
             <img alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
             <span class="badge copy-badge">
@@ -139,8 +139,8 @@ const { copy, imageRights } = Astro.props;
                 </span>
             </span>
         </button>
-        <figcaption>
-            <a class="source">{copy.source}</a>
-        </figcaption>
-    </figure>
+        <a class="source" target="_blank" rel="noopener">
+            {copy.source}
+        </a>
+    </div>
 </template>

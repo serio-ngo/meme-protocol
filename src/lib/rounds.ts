@@ -35,7 +35,29 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     return { mode: b.mode, text, reaction: reaction || null, example_id: null };
 }
 
-export const catalogue: Asset[] = CATALOGUE;
+export function checkCatalogue(records: Asset[], hosts: readonly string[] = CONFIG.MEDIA_HOSTS) {
+    const ids = new Set<string>();
+    for (const r of records) {
+        const url = URL.parse(r.image_url);
+        if (
+            !/^[a-z0-9-]+$/.test(r.asset_id) ||
+            ids.has(r.asset_id) ||
+            r.asset_id === "none" ||
+            r.asset_id === "random" ||
+            !["image/png", "image/jpeg"].includes(r.mime) ||
+            ![r.keywords.length, r.meaning, r.alt, r.source_url].every(Boolean) ||
+            url?.protocol !== "https:" ||
+            !hosts.includes(url.host) ||
+            !url.pathname.endsWith(`.${ext(r.mime)}`)
+        )
+            throw new Error(`invalid catalogue record: ${r.asset_id}`);
+        ids.add(r.asset_id);
+    }
+    if (ids.size < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
+    return records;
+}
+
+export const catalogue = checkCatalogue(CATALOGUE);
 
 const shuffle = <T>(xs: T[]): T[] => {
     const a = [...xs];
@@ -82,7 +104,11 @@ export async function createRound(
         }
         latency_ms = Math.round(performance.now() - started);
     }
-    const cost_usd = usage ? costUsd(usage) : 0;
+    const cost_usd = usage
+        ? costUsd(usage)
+        : fallback === "timeout" || fallback === "network"
+          ? CONFIG.UNMETERED_COST_USD
+          : 0;
     console.log(
         JSON.stringify({ event: "round", mode: input.mode, fallback, latency_ms, cost_usd, usage }),
     );
