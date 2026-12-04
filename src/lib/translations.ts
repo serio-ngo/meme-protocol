@@ -124,6 +124,11 @@ const en = {
         random: "Random · No AI",
         match: "Same pick",
         saved: "Saved",
+        dictate: "Dictate",
+        stats: "Statistics",
+        rounds: "Rounds",
+        votes: "Votes",
+        different: "Different from AI",
     },
     errors: {
         missing: "Not found",

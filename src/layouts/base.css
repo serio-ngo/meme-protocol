@@ -11,6 +11,9 @@
   display: none !important;
 }
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
   margin: 0;
   background: var(--bg);
   color: var(--ink);
@@ -22,30 +25,53 @@ body {
     sans-serif;
 }
 .shell {
-  width: min(58rem, calc(100% - 2rem));
+  width: min(70rem, calc(100% - 2rem));
   margin-inline: auto;
-}
-header {
-  background: #fff;
-  border-bottom: 1px solid var(--line);
 }
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 4rem;
+  min-height: 3.5rem;
 }
 main {
-  padding-block: clamp(1.5rem, 5vw, 3rem) 1rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-block: 0.5rem 1rem;
 }
 main:focus {
   outline: none;
 }
 footer {
+  border-top: 1px solid var(--line);
+}
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 4rem;
+}
+footer nav {
+  display: flex;
+  margin-right: -0.5rem;
+}
+footer nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 0.5rem;
   color: var(--ink-2);
-  font-size: 1rem;
-  padding-block: 2rem;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+footer nav a:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
 }
 a {
   color: var(--accent-text);
@@ -57,27 +83,54 @@ a {
   min-width: 44px;
   min-height: 44px;
 }
+.foundation img {
+  display: block;
+  width: auto;
+  height: 1.4rem;
+}
 .brand {
+  color: var(--ink);
+  font-size: 1.2rem;
   font-weight: 800;
   letter-spacing: -0.035em;
-  color: var(--ink);
+  line-height: 1;
+  white-space: nowrap;
   text-decoration: none;
 }
-footer a,
-.skip {
+.brand .meme {
+  color: var(--accent);
+}
+.brand .o {
   display: inline-block;
-  min-height: 44px;
-  padding-block: 0.6rem;
+  width: 0.54em;
+  height: 0.54em;
+  margin: 0 0.035em;
+  border: 0.135em solid currentColor;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .skip {
   position: absolute;
   left: -999px;
+  display: inline-block;
+  min-height: 44px;
+  padding-block: 0.6rem;
 }
 .skip:focus {
   left: 1rem;
   top: 1rem;
   background: var(--bg);
   padding: 0.5rem;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 h1 {
   font-size: 1.75rem;
@@ -115,6 +168,45 @@ button {
 .primary:hover {
   background: var(--accent-hover);
 }
+.pill {
+  gap: 0.4rem;
+  padding: 0 1rem 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.pill.strong {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+}
+button svg,
+.button svg,
+.pill svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
 label {
   display: block;
   font-weight: 600;
@@ -143,4 +235,7 @@ textarea {
   color: var(--danger);
   font-weight: 600;
   margin: 0.25rem 0 0;
+}
+article {
+  max-width: 45rem;
 }

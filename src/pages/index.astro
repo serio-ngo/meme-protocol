@@ -7,6 +7,6 @@ const language = preferredLanguage(Astro.request.headers);
 const copy = COPY[language];
 ---
 
-<Base title={`Meme Protocol · ${copy.home}`}>
+<Base title={`Meme Protocol · ${copy.home}`} restart>
     <Flow mode="intent" {language} />
 </Base>

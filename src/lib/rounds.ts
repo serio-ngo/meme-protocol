@@ -1,4 +1,4 @@
-import { CONFIG, DEFAULT_LANGUAGE, MODES, ROUTES, type Mode } from "./config.ts";
+import { CATEGORIES, CONFIG, DEFAULT_LANGUAGE, MODES, ROUTES, type Mode } from "./config.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
 import type Anthropic from "@anthropic-ai/sdk";
@@ -45,6 +45,7 @@ export function checkCatalogue(records: Asset[], hosts: readonly string[] = CONF
             r.asset_id === "none" ||
             r.asset_id === "random" ||
             !["image/png", "image/jpeg"].includes(r.mime) ||
+            !CATEGORIES.includes(r.category as never) ||
             ![r.keywords.length, r.meaning, r.alt, r.source_url].every(Boolean) ||
             url?.protocol !== "https:" ||
             !hosts.includes(url.host) ||
@@ -53,7 +54,8 @@ export function checkCatalogue(records: Asset[], hosts: readonly string[] = CONF
             throw new Error(`invalid catalogue record: ${r.asset_id}`);
         ids.add(r.asset_id);
     }
-    if (ids.size < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
+    if (CATEGORIES.some((c) => !records.some((r) => r.category === c)))
+        throw new Error("catalogue_too_small");
     return records;
 }
 
@@ -112,19 +114,25 @@ export async function createRound(
     console.log(
         JSON.stringify({ event: "round", mode: input.mode, fallback, latency_ms, cost_usd, usage }),
     );
-    const ids = ai ?? shuffle(assets.map((a) => a.asset_id)).slice(0, CONFIG.OPTIONS);
+    const ids =
+        ai ??
+        CATEGORIES.map(
+            (c) => shuffle(assets.filter((a) => a.category === c))[0]?.asset_id as string,
+        );
     const order = shuffle(ids);
+    const byId = new Map(assets.map((a) => [a.asset_id, a]));
     const token = crypto.randomUUID();
     const expires_at = now + CONFIG.ROUND_TTL_MS;
     await db
         .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO rounds (token, mode, example_id, asset_ids, categories, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(
             token,
             input.mode,
             input.example_id,
             JSON.stringify(ids),
+            JSON.stringify(ids.map((id) => byId.get(id)?.category)),
             JSON.stringify(order),
             ai?.[0] ?? null,
             fallback,
@@ -136,7 +144,6 @@ export async function createRound(
             latency_ms,
         )
         .run();
-    const byId = new Map(assets.map((a) => [a.asset_id, a]));
     const options: Option[] = order.map((id) => {
         const a = byId.get(id) as Asset;
         return {

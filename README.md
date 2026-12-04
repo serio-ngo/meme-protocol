@@ -18,8 +18,9 @@ English is the default. The app uses Polish when it is your preferred supported 
 ## How it works
 
 - `POST /api/rounds` sends the text and the full catalogue to Claude Haiku using prompt caching.
-  Both modes choose four distinct memes. Blocked, timed-out or invalid responses fall back to random picks.
+  Both modes choose four memes, one per hidden emotion category. Blocked, timed-out or invalid responses fall back to random picks.
 - `POST /api/choices` saves the first answer and reveals the AI pick. Identical retries replay the choice.
+- `GET /api/stats` returns aggregate round, vote and AI-difference figures for the result screen.
 - `GET /media/{asset_id}.{ext}` streams the template from Imgflip through the Cloudflare cache. We keep no own copies.
 - A round stores mode, IDs, order, picks and the optional neurodivergence answer. Message text stays out of storage.
 
@@ -27,8 +28,9 @@ Before a deploy, run `npx wrangler d1 migrations apply MEME_DB --remote`.
 
 ## Catalogue
 
-`catalogue/catalogue.json` holds 571 uncaptioned Imgflip templates. Each record has `asset_id`,
+`catalogue/catalogue.json` holds 571 uncaptioned Imgflip templates. Each record has `asset_id`, `category`,
 `keywords`, `meaning`, `alt`, `source_url`, `image_url`, and `mime`. Catalogue text is in English.
+`category` is `happy`, `sad`, `angry` or `neutral`: the feeling the sender expresses. The app never shows it.
 The Worker bundles the file, so a catalogue change ships with a deploy. Each tile links to its Imgflip page.
 `node scripts/discover.mjs` stages candidate images in `catalogue/images/` and writes candidate IDs,
 source URLs and MIME types in `.wrangler/catalogue/`. Add the English text fields and `image_url` before adding records.

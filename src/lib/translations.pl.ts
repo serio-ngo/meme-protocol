@@ -39,6 +39,11 @@ export const pl = {
         random: "Losowo · bez AI",
         match: "Ten sam wybór",
         saved: "Zapisano",
+        dictate: "Dyktuj",
+        stats: "Statystyki",
+        rounds: "Rundy",
+        votes: "Głosy",
+        different: "Inny wybór niż AI",
     },
     errors: {
         missing: "Nie znaleziono",

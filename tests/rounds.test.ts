@@ -4,14 +4,16 @@ import { constants as HTTP } from "node:http2";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
-import { CONFIG, DEFAULT_LANGUAGE, LANGUAGES, MODES, ROUTES } from "../src/lib/config.ts";
+import { CATEGORIES, CONFIG, DEFAULT_LANGUAGE, LANGUAGES, MODES, ROUTES } from "../src/lib/config.ts";
 import { checkCatalogue, choose, createRound, ext, haiku, parseInput, request, type Asset, type Input } from "../src/lib/rounds.ts";
 import { COPY, examples } from "../src/lib/translations.ts";
 
 const catalogue = checkCatalogue(JSON.parse(readFileSync("fixtures/catalogue.json", "utf8")), ["raw.githubusercontent.com"]) as [Asset, ...Asset[]];
 const [fixture] = catalogue;
 const ids = catalogue.map((asset) => asset.asset_id);
-const selected = ids.slice(0, CONFIG.OPTIONS);
+const categoryOf = new Map(catalogue.map((asset) => [asset.asset_id, asset.category]));
+const selected = CATEGORIES.map((category) => catalogue.find((asset) => asset.category === category)!.asset_id);
+const sameCategory = catalogue.filter((asset) => asset.category === fixture.category).slice(0, CONFIG.OPTIONS).map((asset) => asset.asset_id);
 const [intent, reply] = MODES;
 const input: Input = { mode: intent, text: fixture.meaning, reaction: null, example_id: null };
 const origin = new URL(fixture.source_url).origin;
@@ -48,6 +50,8 @@ test("rounds submit the shared catalogue and persist valid picks or a random fal
     assert.deepEqual({ ...row.get(round.token) }, {
         ai_pick: selected[0], fallback: null, asset_ids: JSON.stringify(selected), model: CONFIG.MODEL, prompt_version: CONFIG.PROMPT_VERSION,
     });
+    assert.deepEqual(block?.text.split("\n").slice(1).map((line) => JSON.parse(line).category), catalogue.map((asset) => asset.category));
+    assert.doesNotMatch(JSON.stringify(round), new RegExp(`category|${CATEGORIES.join("|")}`));
     assert.deepEqual(round.options.map((option) => option.asset_id).sort(), selected.toSorted());
     const metered = db.raw.prepare("SELECT cost_usd, latency_ms FROM rounds WHERE token = ?");
     const spent = (token: string) => Number(Number(metered.get(token)?.cost_usd).toFixed(9));
@@ -57,6 +61,7 @@ test("rounds submit the shared catalogue and persist valid picks or a random fal
     for (const [reason, pick] of [
         ["blocked", stub("BLOCKED", [])], ["blocked", haiku({ messages: { create: async () => ({ stop_reason: "refusal", usage, content: [] }) } })], ["timeout", timeout], ["invalid", stub("OK", selected.slice(1))],
         ["invalid", stub("OK", selected.map(() => fixture.asset_id))], ["invalid", stub("OK", selected.map(() => crypto.randomUUID()))],
+        ["invalid", stub("OK", sameCategory)],
     ] as const) {
         const timer = reason === "timeout" ? t.mock.method(AbortSignal, "timeout", (ms: number) => {
             assert.equal(ms, CONFIG.TIMEOUT_MS);
@@ -67,6 +72,7 @@ test("rounds submit the shared catalogue and persist valid picks or a random fal
         const shown = new Set(options.map((option) => option.asset_id));
         assert.deepEqual([options.length, shown.size], [CONFIG.OPTIONS, CONFIG.OPTIONS]);
         assert.ok([...shown].every((id) => ids.includes(id)));
+        assert.deepEqual(options.map((option) => categoryOf.get(option.asset_id)).sort(), [...CATEGORIES].sort());
         const { fallback, ai_pick } = row.get(token) ?? {};
         assert.deepEqual([fallback, ai_pick, spent(token)], [reason, null, reason === "timeout" ? CONFIG.UNMETERED_COST_USD : 0.000584]);
     }
@@ -79,6 +85,56 @@ test("rounds submit the shared catalogue and persist valid picks or a random fal
     assert.deepEqual([picked, { ...row.get(capped.token) }.fallback], [0, "budget"]);
     const tomorrow = await createRound(db, counted, input, now + CONFIG.BUDGET_WINDOW_MS, catalogue);
     assert.deepEqual([picked, { ...row.get(tomorrow.token) }.fallback], [1, null]);
+});
+
+test("the catalogue labels every record with one hidden emotion category and rounds store them", async (t) => {
+    const bundled = JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[];
+    assert.ok(bundled.every((asset) => (CATEGORIES as readonly string[]).includes(asset.category)));
+    assert.deepEqual(checkCatalogue(bundled), bundled);
+    const unlabelled: Partial<Asset> = { ...fixture };
+    delete unlabelled.category;
+    for (const broken of [unlabelled, { ...fixture, category: "surprise" }])
+        assert.throws(() => checkCatalogue([broken as Asset, ...catalogue.slice(1)], ["raw.githubusercontent.com"]), /invalid catalogue record/);
+    assert.throws(() => checkCatalogue(catalogue.filter((asset) => asset.category !== "angry"), ["raw.githubusercontent.com"]), /catalogue_too_small/);
+    const db = d1(t);
+    const { token } = await createRound(db, async () => "BLOCKED", input, Date.now(), catalogue);
+    const stored = db.raw.prepare("SELECT asset_ids, categories FROM rounds WHERE token = ?").get(token)!;
+    const shown = JSON.parse(String(stored.asset_ids)) as string[];
+    assert.deepEqual(JSON.parse(String(stored.categories)), shown.map((id) => categoryOf.get(id)));
+    assert.deepEqual(new Set(JSON.parse(String(stored.categories))), new Set(CATEGORIES));
+});
+
+test("statistics aggregate rounds, votes and differences from AI with a minimum group size", async (t) => {
+    const db = d1(t);
+    const insert = db.raw.prepare("INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, fallback, model, prompt_version, human_pick, atypical, created_at, expires_at) VALUES (?, 'intent', '[]', '[]', ?, NULL, 'm', 'p', ?, ?, 0, 0)");
+    const [a, b] = selected as [string, string];
+    const seed: [string | null, string | null, string | null, number][] = [
+        [a, a, "yes", 12], [a, b, "yes", 9], [a, "none", "yes", 3], [null, b, "yes", 2],
+        [a, a, "no", 30], [a, b, "no", 10],
+        [a, b, "unknown", 5], [a, null, null, 7], [a, a, null, 4],
+    ];
+    for (const [ai, human, atypical, count] of seed) for (let i = 0; i < count; i++) insert.run(crypto.randomUUID(), ai, human, atypical);
+    const rows = seed.flatMap(([ai, human, atypical, count]) => Array.from({ length: count }, () => ({ ai, human, atypical })));
+    const pct = (part: number, whole: number) => (whole < CONFIG.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole));
+    const eligible = (r: (typeof rows)[number]) => r.ai !== null && r.human !== null && r.human !== "none";
+    const differ = (group: typeof rows) => pct(group.filter((r) => eligible(r) && r.human !== r.ai).length, group.filter(eligible).length);
+    const votes = rows.filter((r) => r.atypical !== null);
+    const answers = Object.fromEntries(CONFIG.ATYPICAL.map((answer) => [answer, rows.filter((r) => r.atypical === answer)]));
+    const expected = {
+        rounds: rows.length,
+        votes: votes.length,
+        answers: Object.fromEntries(CONFIG.ATYPICAL.map((answer) => [answer, pct(answers[answer]!.length, votes.length)])),
+        different: differ(rows),
+        differentBy: Object.fromEntries(CONFIG.ATYPICAL.map((answer) => [answer, differ(answers[answer]!)])),
+    };
+    assert.equal(expected.differentBy.unknown, null);
+    assert.notEqual(expected.differentBy.yes, null);
+    const response = await api(new Request(origin + ROUTES.stats), { MEME_DB: db } as unknown as Env, catalogue);
+    assert.deepEqual([response.status, response.headers.get("cache-control"), await response.json()],
+        [HTTP.HTTP_STATUS_OK, `public, max-age=${CONFIG.STATS_MAX_AGE_S}`, expected]);
+    assert.equal((await api(new Request(origin + ROUTES.stats, { method: "POST", body: "{}" }), { MEME_DB: db } as unknown as Env, catalogue)).status, HTTP.HTTP_STATUS_METHOD_NOT_ALLOWED);
+    const empty = await (await api(new Request(origin + ROUTES.stats), { MEME_DB: d1(t) } as unknown as Env, catalogue)).json();
+    assert.deepEqual(empty, { rounds: 0, votes: 0, answers: { yes: null, no: null, unknown: null }, different: null, differentBy: { yes: null, no: null, unknown: null } });
 });
 
 test("choices persist the first answer, replay it, and reject stale or invalid choices", async (t) => {

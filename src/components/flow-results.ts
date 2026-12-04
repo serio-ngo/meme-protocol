@@ -1,8 +1,40 @@
-import { CONFIG, ROUTES } from "../lib/config.ts";
+import { ROUTES } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, post, setError } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
+
+export type Mark = "human" | "ai" | "same" | "dim";
+
+export const marks = (ids: string[], human: string | null, ai: string): Mark[] =>
+    ids.map((id) => (id === human ? (id === ai ? "same" : "human") : id === ai ? "ai" : "dim"));
+
+export const statText = (value: number | null | undefined, language: string, share: boolean) =>
+    value == null
+        ? "—"
+        : new Intl.NumberFormat(language, share ? { style: "percent" } : {}).format(
+              share ? value / 100 : value,
+          );
+
+type Stats = Record<string, number | null | Record<string, number | null>>;
+
+async function showStats() {
+    const data = (await fetch(ROUTES.stats)
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null)) as Stats | null;
+    const section = $("stats");
+    if (!data || $("end").hidden) return;
+    const value = (path = "") =>
+        path.split(".").reduce<unknown>((o, k) => (o as Stats | null)?.[k], data) as number | null;
+    const language = document.documentElement.lang;
+    for (const el of section.querySelectorAll<HTMLElement>("[data-count]"))
+        el.textContent = statText(value(el.dataset.count), language, false);
+    for (const el of section.querySelectorAll<HTMLElement>("[data-share]"))
+        el.textContent = statText(value(el.dataset.share), language, true);
+    for (const el of section.querySelectorAll<HTMLElement>("[data-bar]"))
+        el.style.width = `${value(el.dataset.bar) ?? 0}%`;
+    section.hidden = false;
+}
 
 export function bindResults(
     labels: FlowCopy,
@@ -31,14 +63,17 @@ export function bindResults(
                 img.alt = o.alt;
                 cell.querySelector("button")!.addEventListener("click", () => choose(o));
                 const source = cell.querySelector("a")!;
+                const host = new URL(o.source_url).hostname;
                 source.href = o.source_url;
-                source.textContent = `${labels.source}: ${new URL(o.source_url).hostname}`;
+                source.textContent = host;
+                source.setAttribute("aria-label", `${labels.source}: ${host}`);
                 return cell;
             }),
         );
         $("none").hidden = false;
         $("choice-actions").hidden = true;
-        $("summary").hidden = $("end").hidden = true;
+        $("end").hidden = $("random").hidden = $("stats").hidden = true;
+        $("again").classList.remove("strong");
     }
 
     function choose(o: Option | null) {
@@ -82,32 +117,27 @@ export function bindResults(
     }
 
     function renderEnd(aiPick: string) {
-        const ai = options.find((o) => o.asset_id === aiPick);
-        const human = picked;
+        const tileMarks = marks(
+            options.map((o) => o.asset_id),
+            picked?.asset_id ?? null,
+            aiPick,
+        );
         $("options")
-            .querySelectorAll("button")
-            .forEach((tile, index) => {
-                const option = options[index];
-                tile.querySelector<HTMLElement>(".human-pick")!.hidden = human !== option;
-                tile.querySelector<HTMLElement>(".ai-pick")!.hidden = ai !== option;
-                tile.querySelector<HTMLElement>(".copy-badge")!.hidden = true;
+            .querySelectorAll<HTMLElement>(".cell")
+            .forEach((cell, index) => {
+                cell.dataset.mark = tileMarks[index];
+                const tile = cell.querySelector("button")!;
                 tile.setAttribute("aria-disabled", "true");
                 tile.tabIndex = -1;
             });
-        const summary = $("match");
-        if (ai && human !== ai) {
-            const description = document.createElement("span");
-            description.lang = CONFIG.CATALOGUE_LANGUAGE;
-            description.textContent = ai.alt;
-            summary.replaceChildren(`${labels.aiPick}: `, description);
-        } else summary.textContent = ai ? labels.match : labels.random;
-        $("human-key").hidden = !human;
-        $("ai-key").hidden = !ai;
+        $("random").hidden = options.some((o) => o.asset_id === aiPick);
         $("none").hidden = $("choice-actions").hidden = true;
         $("atypical").hidden = false;
         $("atypical-thanks").textContent = "";
-        $("summary").hidden = $("end").hidden = false;
+        $("end").hidden = false;
+        $("again").classList.add("strong");
         $("end-title").focus();
+        void showStats();
     }
 
     $("none").addEventListener("click", () => choose(null));
@@ -121,6 +151,8 @@ export function bindResults(
         returnToComposer(false);
     });
     $("again").addEventListener("click", () => {
+        if (sending) return;
+        pending = null;
         setPicked(null);
         returnToComposer(true);
     });

@@ -1,6 +1,6 @@
 import { CONFIG, ROUTES, type Mode } from "../lib/config.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
-import { $, clearErrors, post, setError } from "./flow-browser.ts";
+import { $, clearErrors, post, setError, speechRecognition } from "./flow-browser.ts";
 import { bindResults } from "./flow-results.ts";
 
 const flow = $("flow");
@@ -51,7 +51,7 @@ let loading = false;
 
 const show = (results: boolean) => {
     form.hidden = results;
-    $("choices").hidden = !results;
+    $("choices").hidden = $("again").hidden = !results;
     (results ? $("options").querySelector("button") : text)?.focus();
 };
 
@@ -123,6 +123,9 @@ async function requestRound() {
         )
             throw new Error("Invalid round response");
         results.receive(data.token, data.options);
+        $("asked-mode").textContent = labels[mode];
+        $("asked-text").textContent = t;
+        $("asked-reaction").textContent = r;
         show(true);
     } catch {
         setError("form", labels.retry);
@@ -144,6 +147,33 @@ text.addEventListener("keydown", (e) => {
     e.preventDefault();
     form.requestSubmit();
 });
+const Recognition = speechRecognition(window);
+if (Recognition) {
+    const dictate = $<HTMLButtonElement>("dictate");
+    let field: HTMLTextAreaElement | HTMLInputElement = text;
+    let listening: InstanceType<typeof Recognition> | null = null;
+    for (const f of [text, reaction]) f.addEventListener("focus", () => (field = f));
+    dictate.hidden = false;
+    dictate.addEventListener("click", () => {
+        if (listening) return listening.stop();
+        const target = field;
+        listening = new Recognition();
+        listening.lang = document.documentElement.lang;
+        listening.onresult = (e) => {
+            const said = e.results[0]?.[0]?.transcript ?? "";
+            target.setRangeText(said, target.selectionStart ?? 0, target.selectionEnd ?? 0, "end");
+            target.dispatchEvent(new Event("input", { bubbles: true }));
+            target.focus();
+        };
+        listening.onend = () => {
+            listening = null;
+            dictate.setAttribute("aria-pressed", "false");
+        };
+        dictate.setAttribute("aria-pressed", "true");
+        listening.start();
+    });
+}
+
 const results = bindResults(labels, requestRound, (restart) => {
     if (restart) {
         text.value = "";

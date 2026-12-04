@@ -10,6 +10,6 @@ const language = preferredLanguage(Astro.request.headers);
 const title = COPY[language].flow[mode];
 ---
 
-<Base title={`${title} · Meme Protocol`}>
+<Base title={`${title} · Meme Protocol`} restart>
     <Flow {mode} {language} />
 </Base>

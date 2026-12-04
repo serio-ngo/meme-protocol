@@ -1,48 +1,72 @@
 :where(#flow) {
-  .panel {
-    padding: clamp(0.85rem, 3vw, 1.75rem);
-    border: 1px solid var(--line);
-    border-radius: 1.25rem;
-    background: #fff;
-    box-shadow: 0 12px 30px #4c254d06;
+  #choices {
+    width: 100%;
+    max-width: 45rem;
+    margin-inline: auto;
   }
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .asked {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
   }
-  #copy-status:empty,
-  #atypical-thanks:empty,
-  .error:empty {
+  .mode-tag {
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .asked-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .bubble {
+    max-width: min(30rem, 75vw);
+    padding: 0.7rem 1rem;
+    border-radius: 1.25rem 1.25rem 0.4rem 1.25rem;
+    background: var(--surface);
+    font-size: 1rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .bubble p {
     margin: 0;
   }
-  .badge svg {
-    width: 1.2rem;
-    height: 1.2rem;
-    flex: none;
+  #asked-reaction {
+    color: var(--ink-2);
+    font-size: 0.875rem;
+  }
+  #asked-reaction:empty {
+    display: none;
+  }
+  .quiet {
+    color: var(--ink-2);
+  }
+  #random {
+    margin: 1rem 0 0;
   }
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(0.5rem, 2vw, 0.85rem);
+    gap: 0.65rem;
+    margin-top: 1.1rem;
   }
-  .grid > div {
+  .cell {
+    position: relative;
     min-width: 0;
+  }
+  .cell[data-mark="dim"] {
+    opacity: 0.38;
   }
   .tile {
     position: relative;
     display: block;
     width: 100%;
-    min-width: 0;
-    padding: 0.35rem;
+    padding: 0;
     border: 1px solid var(--line);
-    border-radius: 0.85rem;
-    background: #fff;
+    border-radius: 1.1rem;
+    overflow: hidden;
+    background: var(--surface);
   }
   .tile:hover:not([aria-disabled="true"]) {
     border-color: var(--accent);
@@ -50,102 +74,252 @@
   .tile[aria-disabled="true"] {
     cursor: default;
   }
+  .cell[data-mark="human"] .tile,
+  .cell[data-mark="same"] .tile {
+    border-color: transparent;
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+  .cell[data-mark="ai"] .tile {
+    border-color: transparent;
+    box-shadow: 0 0 0 3px var(--ink);
+  }
   .tile img {
     display: block;
     width: 100%;
     aspect-ratio: 6 / 5;
     object-fit: contain;
-    border-radius: 0.55rem;
-    background: var(--surface);
   }
-  .badge {
+  .copy-badge {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border: 1px solid #fff;
-    border-radius: 0.5rem;
-    color: #fff;
-    background: var(--accent-text);
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 999px;
+    background: #fffffff0;
+    color: var(--ink);
+    box-shadow: 0 1px 3px #1111112e;
   }
-  .copy-badge,
-  .markers {
+  .tile[aria-disabled="true"] .copy-badge {
+    display: none;
+  }
+  .copy-badge svg {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  .chips {
     position: absolute;
-    bottom: 0.6rem;
-    right: 0.6rem;
-  }
-  .markers {
+    left: 0.5rem;
+    top: 0.5rem;
+    right: 0.5rem;
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.2rem;
+    gap: 0.25rem;
   }
-  .ai-pick {
+  .chip {
+    display: none;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 1.65rem;
+    padding: 0 0.65rem 0 0.45rem;
+    border-radius: 999px;
+    background: var(--accent-text);
+    color: var(--on-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .chip svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .chip.ai {
     background: var(--ink);
   }
-  .marker-key,
-  .marker-key > span {
+  .chip.neutral {
+    display: inline-flex;
+    padding-inline: 0.65rem;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .chip.neutral[hidden] {
+    display: none;
+  }
+  .cell[data-mark="human"] .chip[data-mark="human"],
+  .cell[data-mark="ai"] .chip[data-mark="ai"],
+  .cell[data-mark="same"] .chip[data-mark="same"] {
+    display: inline-flex;
+  }
+  .watermark {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: inline-flex;
+    align-items: flex-end;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.6rem 0.55rem;
+    color: #ffffffd9;
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    text-shadow: 0 1px 2px #11111199;
+  }
+  .watermark:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+  .row,
+  .actions {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-  }
-  .marker-key {
     flex-wrap: wrap;
-    column-gap: 0.8rem;
-    font-size: 0.875rem;
+    gap: 0.5rem;
   }
-  .marker-key .badge {
-    width: 1.65rem;
-    height: 1.65rem;
-  }
-  .result-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.6rem;
+  .row {
+    justify-content: space-between;
     margin-top: 0.85rem;
   }
-  .source {
+  #copy-status {
+    margin: 0;
+    font-weight: 600;
+  }
+  #copy-status:empty,
+  #atypical-thanks:empty,
+  .error:empty {
+    margin: 0;
+  }
+  #choice-actions {
+    margin-top: 0.85rem;
+  }
+  .card {
+    min-width: 0;
+    margin: 0.9rem 0 0;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: #fff;
+  }
+  legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 0.75rem;
+    padding: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .answers {
+    clear: both;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .answers button {
+    padding-inline: 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.9375rem;
+  }
+  .card .hint {
+    margin-top: 0.6rem;
+    font-size: 0.75rem;
+  }
+  #atypical-thanks:not(:empty) {
+    margin: 0.9rem 0 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: #fff;
+    font-weight: 600;
+  }
+  .rights {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    font-size: 0.875rem;
-  }
-  .quiet {
-    padding-inline: 0.4rem;
-    border-color: transparent;
-    background: transparent;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-  #summary h2 {
-    margin: 0.85rem 0 0;
-  }
-  #match {
-    margin: 0.3rem 0 0.85rem;
+    margin-top: 0.5rem;
     color: var(--ink-2);
+    font-size: 0.75rem;
   }
-  #copy-status:not(:empty) {
+  #stats {
+    margin-top: 1.5rem;
+  }
+  #stats h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+  }
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
     margin: 0.85rem 0 0;
-    padding: 0.65rem 0.8rem;
-    border-radius: 0.65rem;
+  }
+  .numbers div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.15rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: #fff;
+  }
+  .numbers dt {
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+  .numbers dd {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .numbers .accent {
+    color: var(--accent-text);
+  }
+  figcaption {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  figcaption span {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  .bars {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 2.75rem;
+    align-items: center;
+    gap: 0.75rem 0.65rem;
+    margin-top: 0.85rem;
+    font-size: 0.8125rem;
+  }
+  .track {
+    height: 0.65rem;
+    border-radius: 0 0.25rem 0.25rem 0;
     background: var(--surface);
   }
-  #end {
-    margin-top: 0.85rem;
+  .track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
   }
-  fieldset {
-    min-width: 0;
-    margin: 1.1rem 0 0;
-    border: 1px solid var(--line);
-    border-radius: 0.7rem;
+  [data-chart="differentBy"] .track span {
+    background: var(--accent-text);
   }
-  fieldset .result-actions {
-    margin-top: 0;
-  }
-  legend {
+  .value {
+    text-align: right;
     font-weight: 600;
-    padding: 0 0.25rem;
+    font-variant-numeric: tabular-nums;
   }
   @media (min-width: 46rem) {
     .grid {
