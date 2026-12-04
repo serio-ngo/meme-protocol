@@ -22,15 +22,18 @@ export function bindResults(
     }
 
     function renderOptions() {
-        const tile = $<HTMLTemplateElement>("tile").content.querySelector("button")!;
+        const tile = $<HTMLTemplateElement>("tile").content.firstElementChild!;
         $("options").replaceChildren(
             ...options.map((o) => {
-                const b = tile.cloneNode(true) as HTMLButtonElement;
-                const img = b.querySelector("img")!;
+                const cell = tile.cloneNode(true) as HTMLElement;
+                const img = cell.querySelector("img")!;
                 img.src = o.url;
                 img.alt = o.alt;
-                b.addEventListener("click", () => choose(o));
-                return b;
+                cell.querySelector("button")!.addEventListener("click", () => choose(o));
+                const source = cell.querySelector("a")!;
+                source.href = o.source_url;
+                source.textContent = `${labels.source}: ${new URL(o.source_url).hostname}`;
+                return cell;
             }),
         );
         $("none").hidden = false;

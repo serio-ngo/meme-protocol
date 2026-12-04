@@ -1,7 +1,9 @@
 import { CONFIG, DEFAULT_LANGUAGE, MODES, ROUTES, type Mode } from "./config.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
-import { Fallback, validPick, type Asset, type Input, type Picker } from "./selection.ts";
+import type Anthropic from "@anthropic-ai/sdk";
+import CATALOGUE from "../../catalogue/catalogue.json" with { type: "json" };
+import { costUsd, Fallback, validPick, type Asset, type Input, type Picker } from "./selection.ts";
 
 export { haiku, request, type Asset, type Input } from "./selection.ts";
 
@@ -33,17 +35,29 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     return { mode: b.mode, text, reaction: reaction || null, example_id: null };
 }
 
-export async function eligible(db: D1Database): Promise<Asset[]> {
-    const { results } = await db
-        .prepare(
-            "SELECT asset_id, keywords, meaning, alt, source_url, mime FROM assets ORDER BY asset_id",
+export function checkCatalogue(records: Asset[], hosts: readonly string[] = CONFIG.MEDIA_HOSTS) {
+    const ids = new Set<string>();
+    for (const r of records) {
+        const url = URL.parse(r.image_url);
+        if (
+            !/^[a-z0-9-]+$/.test(r.asset_id) ||
+            ids.has(r.asset_id) ||
+            r.asset_id === "none" ||
+            r.asset_id === "random" ||
+            !["image/png", "image/jpeg"].includes(r.mime) ||
+            ![r.keywords.length, r.meaning, r.alt, r.source_url].every(Boolean) ||
+            url?.protocol !== "https:" ||
+            !hosts.includes(url.host) ||
+            !url.pathname.endsWith(`.${ext(r.mime)}`)
         )
-        .all<Omit<Asset, "keywords"> & { keywords: string }>();
-    return results.map((r) => ({
-        ...r,
-        keywords: JSON.parse(r.keywords),
-    }));
+            throw new Error(`invalid catalogue record: ${r.asset_id}`);
+        ids.add(r.asset_id);
+    }
+    if (ids.size < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
+    return records;
 }
+
+export const catalogue = checkCatalogue(CATALOGUE);
 
 const shuffle = <T>(xs: T[]): T[] => {
     const a = [...xs];
@@ -54,30 +68,57 @@ const shuffle = <T>(xs: T[]): T[] => {
     return a;
 };
 
-export type Option = { asset_id: string; url: string; alt: string; mime: string };
+export type Option = {
+    asset_id: string;
+    url: string;
+    alt: string;
+    mime: string;
+    source_url: string;
+};
 
-export async function createRound(db: D1Database, pick: Picker, input: Input, now = Date.now()) {
-    const assets = await eligible(db);
-    if (assets.length < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
+export async function createRound(
+    db: D1Database,
+    pick: Picker,
+    input: Input,
+    now = Date.now(),
+    assets = catalogue,
+) {
     let ai: string[] | null = null;
     let fallback: string | null = null;
-    try {
-        const got = await pick(input, assets);
-        if (got === "BLOCKED") fallback = "blocked";
-        else if (validPick(got, assets)) ai = got;
-        else fallback = "invalid";
-    } catch (e) {
-        fallback = e instanceof Fallback ? e.message : "error";
+    let usage = null as Anthropic.Usage | null;
+    let latency_ms: number | null = null;
+    const today = await db
+        .prepare("SELECT COALESCE(SUM(cost_usd), 0) AS spent FROM rounds WHERE created_at >= ?")
+        .bind(now - (now % CONFIG.BUDGET_WINDOW_MS))
+        .first<{ spent: number }>();
+    if ((today?.spent ?? 0) >= CONFIG.DAILY_BUDGET_USD) fallback = "budget";
+    else {
+        const started = performance.now();
+        try {
+            const got = await pick(input, assets, (u) => (usage = u));
+            if (got === "BLOCKED") fallback = "blocked";
+            else if (validPick(got, assets)) ai = got;
+            else fallback = "invalid";
+        } catch (e) {
+            fallback = e instanceof Fallback ? e.message : "error";
+        }
+        latency_ms = Math.round(performance.now() - started);
     }
-    if (fallback)
-        console.log(JSON.stringify({ event: "fallback", reason: fallback, mode: input.mode }));
+    const cost_usd = usage
+        ? costUsd(usage)
+        : fallback === "timeout" || fallback === "network"
+          ? CONFIG.UNMETERED_COST_USD
+          : 0;
+    console.log(
+        JSON.stringify({ event: "round", mode: input.mode, fallback, latency_ms, cost_usd, usage }),
+    );
     const ids = ai ?? shuffle(assets.map((a) => a.asset_id)).slice(0, CONFIG.OPTIONS);
     const order = shuffle(ids);
     const token = crypto.randomUUID();
     const expires_at = now + CONFIG.ROUND_TTL_MS;
     await db
         .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(
             token,
@@ -91,6 +132,8 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
             CONFIG.PROMPT_VERSION,
             now,
             expires_at,
+            cost_usd,
+            latency_ms,
         )
         .run();
     const byId = new Map(assets.map((a) => [a.asset_id, a]));
@@ -101,6 +144,7 @@ export async function createRound(db: D1Database, pick: Picker, input: Input, no
             url: `${ROUTES.media}${id}.${ext(a.mime)}`,
             alt: a.alt,
             mime: a.mime,
+            source_url: a.source_url,
         };
     });
     return { token, options, expires_at };

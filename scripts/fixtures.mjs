@@ -106,6 +106,7 @@ for (const [face, keywords, meaning, alt] of FACES)
             meaning,
             alt: `${alt} on a ${color} circle.`,
             source_url: "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+            image_url: `https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/${asset_id}.png`,
             mime: "image/png",
         });
     }

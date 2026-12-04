@@ -9,6 +9,7 @@
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-smile-yellow.png",
     "mime": "image/png"
   },
   {
@@ -21,6 +22,7 @@
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-smile-blue.png",
     "mime": "image/png"
   },
   {
@@ -33,6 +35,7 @@
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-smile-green.png",
     "mime": "image/png"
   },
   {
@@ -45,6 +48,7 @@
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-smile-pink.png",
     "mime": "image/png"
   },
   {
@@ -57,6 +61,7 @@
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-frown-yellow.png",
     "mime": "image/png"
   },
   {
@@ -69,6 +74,7 @@
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-frown-blue.png",
     "mime": "image/png"
   },
   {
@@ -81,6 +87,7 @@
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-frown-green.png",
     "mime": "image/png"
   },
   {
@@ -93,6 +100,7 @@
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-frown-pink.png",
     "mime": "image/png"
   },
   {
@@ -105,6 +113,7 @@
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-flat-yellow.png",
     "mime": "image/png"
   },
   {
@@ -117,6 +126,7 @@
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-flat-blue.png",
     "mime": "image/png"
   },
   {
@@ -129,6 +139,7 @@
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-flat-green.png",
     "mime": "image/png"
   },
   {
@@ -141,6 +152,7 @@
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-flat-pink.png",
     "mime": "image/png"
   },
   {
@@ -153,6 +165,7 @@
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-open-yellow.png",
     "mime": "image/png"
   },
   {
@@ -165,6 +178,7 @@
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-open-blue.png",
     "mime": "image/png"
   },
   {
@@ -177,6 +191,7 @@
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-open-green.png",
     "mime": "image/png"
   },
   {
@@ -189,6 +204,7 @@
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-open-pink.png",
     "mime": "image/png"
   },
   {
@@ -201,6 +217,7 @@
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-wink-yellow.png",
     "mime": "image/png"
   },
   {
@@ -213,6 +230,7 @@
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-wink-blue.png",
     "mime": "image/png"
   },
   {
@@ -225,6 +243,7 @@
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-wink-green.png",
     "mime": "image/png"
   },
   {
@@ -237,6 +256,7 @@
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-wink-pink.png",
     "mime": "image/png"
   },
   {
@@ -249,6 +269,7 @@
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a yellow circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-cross-yellow.png",
     "mime": "image/png"
   },
   {
@@ -261,6 +282,7 @@
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a blue circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-cross-blue.png",
     "mime": "image/png"
   },
   {
@@ -273,6 +295,7 @@
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a green circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-cross-green.png",
     "mime": "image/png"
   },
   {
@@ -285,6 +308,7 @@
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a pink circle.",
     "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
+    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-cross-pink.png",
     "mime": "image/png"
   }
 ]

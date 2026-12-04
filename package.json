@@ -8,9 +8,8 @@
     "node": "^22.23.4 || ^24.16.0 || >=26.3.0"
   },
   "scripts": {
-    "postinstall": "npm run build && npm run seed:local -- --if-empty",
+    "postinstall": "npm run build && wrangler d1 migrations apply MEME_DB --local",
     "build": "astro build",
-    "seed:local": "node scripts/import.mjs fixtures/catalogue.json --local",
     "dev": "npm run build && wrangler dev",
     "test": "node --test \"tests/*.test.ts\"",
     "format": "prettier --write .",
