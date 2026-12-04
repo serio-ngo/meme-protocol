@@ -26,7 +26,7 @@ Pages are static. English lives at `/`, Polish under `/pl/`; an English page mov
 - A stored round holds mode, IDs, order, picks and the optional answer. Message text stays out of storage.
   Spending is capped in the Anthropic console, not in the app.
 
-Before a deploy, run `npx wrangler d1 migrations apply MEME_DB --remote`.
+Workers Builds runs `npm run deploy` on `main` and `npm run deploy:preview` on other branches; both apply D1 migrations first. `npm run dev` uses the preview database and the key in `.dev.vars`.
 
 ## Catalogue
 
