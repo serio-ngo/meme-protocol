@@ -17,7 +17,6 @@ export const CONFIG = {
     OPTIONS: CATEGORIES.length,
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
-    MEDIA_MAX_AGE_S: 31_536_000,
     MEDIA_HOSTS: ["imgflip.com", "i.imgflip.com"],
     UNMETERED_COST_USD: 0.006,
     STATS_MIN_ROUNDS: 20,
@@ -50,7 +49,6 @@ export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" 
 export const EXAMPLE_QUERY = "example";
 export const LANGUAGES = ["en", "pl"] as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
-export const MEDIA_KEY = /^[a-z0-9-]+\.(?:png|jpg)$/;
 export const SECURITY_HEADERS = {
     "content-security-policy": "frame-ancestors 'none'",
     "referrer-policy": "strict-origin-when-cross-origin",
@@ -70,5 +68,4 @@ export const ROUTES = {
     rounds: "/api/rounds",
     choices: "/api/choices",
     answers: "/api/answers",
-    media: "/media/",
 } as const;

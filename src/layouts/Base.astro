@@ -1,17 +1,18 @@
 ---
-import { BRAND, ROUTES } from "../lib/config.ts";
-import { COPY, TERMS, preferredLanguage } from "../lib/translations.ts";
+import { BRAND, DEFAULT_LANGUAGE, LANGUAGES, ROUTES } from "../lib/config.ts";
+import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
 interface Props {
     title: string;
+    language: Language;
+    path: string;
     description?: string;
     restart?: boolean;
 }
-const language = preferredLanguage(Astro.request.headers);
+const { title, language, path, restart = false } = Astro.props;
 const copy = COPY[language];
-const { title, description = copy.home, restart = false } = Astro.props;
-Astro.response.headers.append("Vary", "Accept-Language");
-Astro.response.headers.set("Content-Language", language);
+const { description = copy.home } = Astro.props;
+const others = LANGUAGES.filter((l) => l !== DEFAULT_LANGUAGE);
 ---
 
 <!doctype html>
@@ -36,13 +37,25 @@ Astro.response.headers.set("Content-Language", language);
         <meta name="description" content={description} />
         <link rel="icon" href={BRAND.icon} type="image/svg+xml" />
         <meta name="theme-color" content={BRAND.accent} />
+        {LANGUAGES.map((l) => (
+            <link rel="alternate" hreflang={l} href={new URL(localPath(l, path), Astro.site)} />
+        ))}
+        {language === DEFAULT_LANGUAGE && <script is:inline define:vars={{ others, path }}>
+            const want = navigator.languages
+                .map((l) => l.toLowerCase().split("-")[0])
+                .find((l) => l === document.documentElement.lang || others.includes(l));
+            if (others.includes(want))
+                location.replace(
+                    `/${want}${path === "/" ? "" : path}${location.search}${location.hash}`,
+                );
+        </script>}
     </head>
     <body>
         <a class="skip" href="#main">
             {copy.skip}
         </a>
         <header class="shell header">
-            <a href="/" class="brand" aria-label="Meme Protocol">
+            <a href={localPath(language, "/")} class="brand" aria-label="Meme Protocol">
                 <span aria-hidden="true">
                     <span class="meme">meme</span>_protocol
                 </span>
@@ -66,7 +79,7 @@ Astro.response.headers.set("Content-Language", language);
                     <img src={BRAND.logo} alt={copy.foundation} width="76" height="26" />
                 </a>
                 <nav>
-                    <a href={ROUTES.terms}>{TERMS[language].title}</a>
+                    <a href={localPath(language, ROUTES.terms)}>{TERMS[language].title}</a>
                     <a href={BRAND.source}>{copy.source}</a>
                 </nav>
             </div>

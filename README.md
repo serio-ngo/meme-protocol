@@ -13,7 +13,7 @@ npx wrangler dev
 `npm install` builds the app. A session without credentials uses random picks. To try real selection, copy `.dev.vars.example` to `.dev.vars` and add an Anthropic key.
 After code changes run `npm run dev`. Run `npm run check` for the local gates and API tests.
 Use `/intent` to express a message, `/reply` to answer one, and `/terms` for terms and rights.
-English is the default. The app uses Polish when it is your preferred supported browser language.
+Pages are static. English lives at `/`, Polish under `/pl/`; an English page moves a Polish browser there.
 
 ## How it works
 
@@ -22,7 +22,7 @@ English is the default. The app uses Polish when it is your preferred supported 
   or invalid answers fall back to one random meme per category. The round travels in an encrypted token.
 - `POST /api/choices` reveals the AI pick and returns the statistics: one database read.
 - `POST /api/answers` stores the round once, with the optional neurodivergence answer: one database write.
-- `GET /media/{asset_id}.{ext}` streams the template from Imgflip through the Cloudflare cache. We keep no own copies.
+- The browser loads each meme straight from Imgflip. We keep no copies.
 - A stored round holds mode, IDs, order, picks and the optional answer. Message text stays out of storage.
   Spending is capped in the Anthropic console, not in the app.
 

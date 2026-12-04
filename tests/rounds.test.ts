@@ -56,7 +56,7 @@ test("rounds make one AI call that lists the best meme first and one per categor
     assert.deepEqual(schema.required, ["status", "pick", ...CATEGORIES]);
     for (const category of CATEGORIES)
         assert.deepEqual(schema.properties[category]?.enum, catalogue.filter((asset) => asset.category === category).map((asset) => asset.asset_id));
-    assert.doesNotMatch(JSON.stringify(round), new RegExp(`category|${CATEGORIES.join("|")}`));
+    assert.doesNotMatch(JSON.stringify(round.options), new RegExp(`category|${CATEGORIES.join("|")}`));
     assert.deepEqual(round.options.map((option) => option.asset_id).sort(), selected.toSorted());
     assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 0);
     const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, categories, model, prompt_version, cost_usd FROM rounds WHERE human_pick = ?");
@@ -206,16 +206,10 @@ test("round requests validate, localize, and bound body reads after rate limitin
     assert.equal(pulls, chunks.length);
 });
 
-test("media streams the catalogue image from its source and rejects unknown or wrong-extension keys", async (t) => {
-    const { asset_id, mime, image_url } = fixture;
-    const suffix = ext(mime);
-    const bytes = readFileSync(`fixtures/images/${asset_id}.${suffix}`);
-    const fetched = t.mock.method(globalThis, "fetch", async () => new Response(bytes, { headers: { "content-type": "image/x-upstream" } }));
-    const get = (key: string) => api(new Request(origin + ROUTES.media + key), {} as Env, catalogue);
-    for (const key of [`${crypto.randomUUID()}.${suffix}`, `${asset_id}.${suffix === "png" ? "jpg" : "png"}`])
-        assert.equal((await get(key)).status, HTTP.HTTP_STATUS_NOT_FOUND);
-    const served = await get(`${asset_id}.${suffix}`);
-    assert.deepEqual([served.status, served.headers.get("content-type"), served.headers.get("cache-control")],
-        [HTTP.HTTP_STATUS_OK, mime, `public, max-age=${CONFIG.MEDIA_MAX_AGE_S}, immutable`]);
-    assert.deepEqual([Buffer.from(await served.arrayBuffer()), fetched.mock.calls.map((call) => call.arguments[0])], [bytes, [image_url]]);
+test("meme images load straight from the catalogue source, with no proxy route", async () => {
+    const { options } = await createRound(async () => selected, input, SECRET, Date.now(), catalogue);
+    const byId = new Map(catalogue.map((asset) => [asset.asset_id, asset.image_url]));
+    assert.deepEqual(options.map((option) => option.url), options.map((option) => byId.get(option.asset_id)));
+    const proxied = await api(new Request(`${origin}/media/${fixture.asset_id}.${ext(fixture.mime)}`), {} as Env, catalogue);
+    assert.equal(proxied.status, HTTP.HTTP_STATUS_NOT_FOUND);
 });

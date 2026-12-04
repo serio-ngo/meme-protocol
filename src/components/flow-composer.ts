@@ -1,4 +1,4 @@
-import { CONFIG, ROUTES, type Mode } from "../lib/config.ts";
+import { CONFIG, EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import { $, clearErrors, post, setError } from "./flow-browser.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
@@ -8,7 +8,8 @@ const flow = $("flow");
 let mode = flow.dataset.mode as Mode;
 const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
 const samples: Example[] = JSON.parse(flow.dataset.examples as string);
-let example = samples.find((sample) => sample.id === flow.dataset.example);
+const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);
+let example = samples.find((sample) => sample.id === asked && sample.mode === mode);
 const form = $<HTMLFormElement>("form");
 const submit = $<HTMLButtonElement>("submit");
 const text = $<HTMLTextAreaElement>("text");
@@ -46,7 +47,10 @@ function saveDraft(
         return;
     }
 }
-if (!example) restoreDraft();
+if (example) {
+    text.value = example.text;
+    reaction.value = example.reaction ?? "";
+} else restoreDraft();
 
 let loading = false;
 

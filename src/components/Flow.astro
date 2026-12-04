@@ -1,14 +1,12 @@
 ---
-import { CONFIG, EXAMPLE_QUERY, MODES, type Mode } from "../lib/config.ts";
-import { COPY, TERMS, examples, type Language } from "../lib/translations.ts";
+import { CONFIG, MODES, type Mode } from "../lib/config.ts";
+import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import FlowResults from "./FlowResults.astro";
 
 type Props = { mode: Mode; language: Language };
 const { mode, language } = Astro.props;
 const { home, flow: copy } = COPY[language];
 const samples = examples(language);
-const exampleId = Astro.url.searchParams.get(EXAMPLE_QUERY);
-const example = samples.find((e) => e.id === exampleId && e.mode === mode);
 const reply = mode === "reply";
 const cut = home.lastIndexOf(" ") + 1;
 const icons: Record<Mode, string> = {
@@ -22,7 +20,6 @@ const icons: Record<Mode, string> = {
     data-mode={mode}
     data-copy={JSON.stringify(copy)}
     data-examples={JSON.stringify(samples)}
-    data-example={example?.id}
 >
     <form id="form" method="post" novalidate>
         <h1 class="hero">
@@ -51,9 +48,9 @@ const icons: Record<Mode, string> = {
                 id="text"
                 rows="2"
                 placeholder={copy.message}
-                autofocus={Astro.url.pathname !== "/"}
+                autofocus={Astro.url.pathname !== localPath(language, "/")}
                 aria-describedby="text-hint text-error"
-            >{example?.text ?? ""}</textarea>
+            ></textarea>
             <p class="visually-hidden" id="text-hint">
                 {copy.limit}: {CONFIG.TEXT_MAX}
             </p>
@@ -65,7 +62,6 @@ const icons: Record<Mode, string> = {
                 <input
                     type="text"
                     id="reaction"
-                    value={example?.reaction ?? ""}
                     aria-describedby="reaction-hint reaction-error"
                     disabled={!reply}
                 />
@@ -129,7 +125,7 @@ const icons: Record<Mode, string> = {
         </noscript>
     </form>
 
-    <FlowResults {copy} imageRights={TERMS[language].imagesTitle} />
+    <FlowResults {copy} {language} imageRights={TERMS[language].imagesTitle} />
 </section>
 
 <script>

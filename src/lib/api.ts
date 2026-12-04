@@ -1,43 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { CONFIG, MEDIA_KEY, ROUTES } from "./config.ts";
-import { catalogue, choose, createRound, ext, parseInput, save } from "./rounds.ts";
-import { haiku, type Asset } from "./selection.ts";
-import { COPY, preferredLanguage, type Language } from "./translations.ts";
-
-async function media(key: string, language: Language, assets: Asset[]) {
-    const [id, extension] = key.split(".");
-    const asset = assets.find((a) => a.asset_id === id && ext(a.mime) === extension);
-    const upstream =
-        asset &&
-        (await fetch(asset.image_url, {
-            cf: {
-                cacheEverything: true,
-                cacheTtlByStatus: { "200-299": CONFIG.MEDIA_MAX_AGE_S, "300-599": 0 },
-            },
-        }).catch(() => null));
-    if (!asset || !upstream?.ok || !upstream.headers.get("content-type")?.startsWith("image/")) {
-        if (asset) {
-            void upstream?.body?.cancel();
-            console.log(
-                JSON.stringify({ event: "media_upstream", id, status: upstream?.status ?? 0 }),
-            );
-        }
-        return new Response(COPY[language].errors.missing, {
-            status: 404,
-            headers: {
-                "cache-control": "no-store",
-                "content-language": language,
-                vary: "Accept-Language",
-            },
-        });
-    }
-    return new Response(upstream.body, {
-        headers: {
-            "content-type": asset.mime,
-            "cache-control": `public, max-age=${CONFIG.MEDIA_MAX_AGE_S}, immutable`,
-        },
-    });
-}
+import { CONFIG, ROUTES } from "./config.ts";
+import { catalogue, choose, createRound, parseInput, save } from "./rounds.ts";
+import { haiku } from "./selection.ts";
+import { COPY, preferredLanguage } from "./translations.ts";
 
 function network(ip: string) {
     if (!ip.includes(":") || ip.includes(".")) return ip;
@@ -73,8 +38,6 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                 ...headers,
             },
         });
-    const key = pathname.startsWith(ROUTES.media) ? pathname.slice(ROUTES.media.length) : "";
-    if (MEDIA_KEY.test(key) && req.method === "GET") return media(key, language, assets);
     const route =
         pathname === ROUTES.rounds
             ? "rounds"

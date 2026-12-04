@@ -1,4 +1,4 @@
-import { CATEGORIES, CONFIG, DEFAULT_LANGUAGE, MODES, ROUTES, type Mode } from "./config.ts";
+import { CATEGORIES, CONFIG, DEFAULT_LANGUAGE, MODES, type Mode } from "./config.ts";
 import { stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
@@ -198,7 +198,7 @@ export async function createRound(
         const a = byId.get(id) as Asset;
         return {
             asset_id: id,
-            url: `${ROUTES.media}${id}.${ext(a.mime)}`,
+            url: a.image_url,
             alt: a.alt,
             mime: a.mime,
             source_url: a.source_url,

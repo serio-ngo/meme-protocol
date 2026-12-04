@@ -1,0 +1,17 @@
+---
+import Base from "../../layouts/Base.astro";
+import Flow from "../../components/Flow.astro";
+import { MODES, PATHS, type Mode } from "../../lib/config.ts";
+import { COPY, languagePaths, type Language } from "../../lib/translations.ts";
+
+export const prerender = true;
+export const getStaticPaths = () =>
+    languagePaths().flatMap(({ params, props }) =>
+        MODES.map((mode) => ({ params: { ...params, mode }, props: { ...props, mode } })),
+    );
+const { language, mode } = Astro.props as { language: Language; mode: Mode };
+---
+
+<Base title={`${COPY[language].flow[mode]} · Meme Protocol`} {language} path={PATHS[mode]} restart>
+    <Flow {mode} {language} />
+</Base>

@@ -5,7 +5,7 @@ import { ROUTES, SECURITY_HEADERS } from "./lib/config.ts";
 export default {
     async fetch(req: Request, env: Env, ctx: ExecutionContext) {
         const { pathname } = new URL(req.url);
-        const response = await (pathname.startsWith(ROUTES.api) || pathname.startsWith(ROUTES.media)
+        const response = await (pathname.startsWith(ROUTES.api)
             ? api(req, env)
             : handle(req, env, ctx));
         const secured = new Response(response.body, response);
