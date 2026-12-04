@@ -1,13 +1,15 @@
-import { CONFIG, ROUTES, type Mode } from "../lib/config.ts";
+import { CONFIG, EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import { $, clearErrors, post, setError } from "./flow-browser.ts";
+import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 import { bindResults } from "./flow-results.ts";
 
 const flow = $("flow");
 let mode = flow.dataset.mode as Mode;
 const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
 const samples: Example[] = JSON.parse(flow.dataset.examples as string);
-let example = samples.find((sample) => sample.id === flow.dataset.example);
+const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);
+let example = samples.find((sample) => sample.id === asked && sample.mode === mode);
 const form = $<HTMLFormElement>("form");
 const submit = $<HTMLButtonElement>("submit");
 const text = $<HTMLTextAreaElement>("text");
@@ -45,13 +47,16 @@ function saveDraft(
         return;
     }
 }
-if (!example) restoreDraft();
+if (example) {
+    text.value = example.text;
+    reaction.value = example.reaction ?? "";
+} else restoreDraft();
 
 let loading = false;
 
 const show = (results: boolean) => {
     form.hidden = results;
-    $("choices").hidden = !results;
+    $("choices").hidden = $("again").hidden = !results;
     (results ? $("options").querySelector("button") : text)?.focus();
 };
 
@@ -61,6 +66,7 @@ for (const button of modeButtons) {
     button.addEventListener("click", () => {
         const next = button.dataset.mode as Mode;
         if (next === mode || loading) return;
+        stopListening();
         mode = next;
         restoreDraft();
         clearErrors();
@@ -86,6 +92,7 @@ for (const chip of exampleButtons) {
 
 async function requestRound() {
     if (results.sending || loading) return;
+    stopListening();
     clearErrors();
     const t = text.value.trim();
     const r = mode === "reply" ? reaction.value.trim() : "";
@@ -123,6 +130,9 @@ async function requestRound() {
         )
             throw new Error("Invalid round response");
         results.receive(data.token, data.options);
+        $("asked-mode").textContent = labels[mode];
+        $("asked-text").textContent = t;
+        $("asked-reaction").textContent = r;
         show(true);
     } catch {
         setError("form", labels.retry);
@@ -144,6 +154,45 @@ text.addEventListener("keydown", (e) => {
     e.preventDefault();
     form.requestSubmit();
 });
+if (hasStt()) {
+    const dictate = $<HTMLButtonElement>("dictate");
+    let field: HTMLTextAreaElement | HTMLInputElement = text;
+    let listening = false;
+    const show = (on: boolean) => {
+        listening = on;
+        dictate.setAttribute("aria-pressed", String(on));
+        dictate.setAttribute("aria-label", on ? labels.listening : labels.dictate);
+    };
+    for (const f of [text, reaction]) f.addEventListener("focus", () => (field = f));
+    dictate.hidden = false;
+    dictate.addEventListener("click", () => {
+        if (listening) {
+            stopListening();
+            show(false);
+            return;
+        }
+        if (loading) return;
+        const target = reaction.disabled ? text : field;
+        const base = target.value;
+        const cap = target === text ? CONFIG.TEXT_MAX : CONFIG.REACTION_MAX;
+        clearErrors();
+        show(true);
+        listen(
+            document.documentElement.lang,
+            (said) => {
+                if (target.disabled) return;
+                target.value = stitch([base, said]).slice(0, cap);
+                target.dispatchEvent(new Event("input", { bubbles: true }));
+            },
+            () => show(false),
+            (reason) => {
+                setError(target.id, DENIED.has(reason) ? labels.voiceDenied : labels.voiceFailed);
+                show(false);
+            },
+        );
+    });
+}
+
 const results = bindResults(labels, requestRound, (restart) => {
     if (restart) {
         text.value = "";

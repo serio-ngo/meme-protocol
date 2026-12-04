@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { CONFIG, type Mode } from "../src/lib/config.ts";
+import { CATEGORIES, CONFIG, type Mode } from "../src/lib/config.ts";
 import { Fallback, request, validPick, type Asset, type Input } from "../src/lib/selection.ts";
 import { evalRevision, writeEvalReport } from "./eval-report.ts";
 import { inferWorkersAi } from "./workers-ai.ts";
@@ -39,13 +39,14 @@ const words = (s: string) =>
         .map((w) => w.slice(0, 5));
 function reference(p: Prompt, assets: Asset[]): string[] {
     const q = new Set(words(`${p.text} ${p.reaction ?? ""}`));
-    return assets
+    const scored = assets
         .map((a) => ({
             a,
             s: words([...a.keywords, a.meaning].join(" ")).filter((w) => q.has(w)).length,
         }))
+        .sort((x, y) => y.s - x.s || byAssetId(x.a, y.a));
+    return CATEGORIES.map((c) => scored.find(({ a }) => a.category === c)!)
         .sort((x, y) => y.s - x.s || byAssetId(x.a, y.a))
-        .slice(0, CONFIG.OPTIONS)
         .map(({ a }) => a.asset_id);
 }
 
@@ -57,17 +58,19 @@ function exactCatalogue(p: Prompt, assets: Asset[]) {
         .map((line) => JSON.parse(line));
     const expected = assets.map((a) => ({
         id: a.asset_id,
+        category: a.category,
         keywords: a.keywords,
         meaning: a.meaning,
         image: a.alt,
     }));
     const ids = expected.map((a) => a.id);
     const properties = req.output_config?.format?.schema.properties as
-        { ids?: { items?: { enum?: unknown } } } | undefined;
+        Record<string, { enum?: string[] }> | undefined;
+    const offered = CATEGORIES.flatMap((c) => properties?.[c]?.enum ?? []);
     return (
         new Set(ids).size === assets.length &&
         isDeepStrictEqual(sent, expected) &&
-        isDeepStrictEqual(properties?.ids?.items?.enum, ids)
+        isDeepStrictEqual(offered.toSorted(), ids.toSorted())
     );
 }
 

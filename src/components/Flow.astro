@@ -1,105 +1,131 @@
 ---
-import { CONFIG, EXAMPLE_QUERY, MODES, type Mode } from "../lib/config.ts";
-import { COPY, TERMS, examples, type Language } from "../lib/translations.ts";
+import { CONFIG, MODES, type Mode } from "../lib/config.ts";
+import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import FlowResults from "./FlowResults.astro";
 
 type Props = { mode: Mode; language: Language };
 const { mode, language } = Astro.props;
 const { home, flow: copy } = COPY[language];
 const samples = examples(language);
-const exampleId = Astro.url.searchParams.get(EXAMPLE_QUERY);
-const example = samples.find((e) => e.id === exampleId && e.mode === mode);
 const reply = mode === "reply";
+const cut = home.lastIndexOf(" ") + 1;
+const icons: Record<Mode, string> = {
+    intent: "M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5",
+    reply: "m9 6-5 5 5 5m-5-5h10a6 6 0 0 1 6 6v1",
+};
 ---
-
-<h1 class="hero">{home}</h1>
 
 <section
     id="flow"
     data-mode={mode}
     data-copy={JSON.stringify(copy)}
     data-examples={JSON.stringify(samples)}
-    data-example={example?.id}
 >
-    <form class="panel composer" id="form" method="post" novalidate>
-        <div class="modes" role="group" aria-label={copy.mode}>
-            {MODES.map((value) => (
-                <button type="button" data-mode={value} aria-pressed={value === mode} disabled>
-                    <svg
-                        aria-hidden="true"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        {value === "intent" ? (
-                            <path d="M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5" />
-                        ) : (
-                            <path d="m9 6-5 5 5 5m-5-5h10a6 6 0 0 1 6 6v1" />
-                        )}
-                    </svg>
-                    {copy[value]}
+    <form id="form" method="post" novalidate>
+        <h1 class="hero">
+            {home.slice(0, cut)}
+            <span>{home.slice(cut)}</span>
+        </h1>
+        <div class="examples" role="group" aria-label={copy.examples}>
+            {samples.map((sample) => (
+                <button
+                    type="button"
+                    data-example={sample.id}
+                    data-example-mode={sample.mode}
+                    hidden={sample.mode !== mode}
+                    disabled
+                >
+                    <span class="label">{sample.label}</span>
+                    <span class="preview">{sample.text}</span>
                 </button>
             ))}
         </div>
-        <label for="text">{copy.message}</label>
-        <div class="input-box">
+        <div class="box">
+            <label for="text" class="visually-hidden">
+                {copy.message}
+            </label>
             <textarea
                 id="text"
-                rows="4"
-                autofocus={Astro.url.pathname !== "/"}
+                rows="2"
+                placeholder={copy.message}
+                autofocus={Astro.url.pathname !== localPath(language, "/")}
                 aria-describedby="text-hint text-error"
-            >{example?.text ?? ""}</textarea>
-            <div class="examples" role="group" aria-label={copy.examples}>
-                {samples.map((sample) => (
-                    <button
-                        type="button"
-                        data-example={sample.id}
-                        data-example-mode={sample.mode}
-                        hidden={sample.mode !== mode}
-                        disabled
-                    >
-                        {sample.label}
-                    </button>
-                ))}
-            </div>
-        </div>
-        <p class="hint" id="text-hint">
-            {copy.limit}: {CONFIG.TEXT_MAX}
-        </p>
-        <p class="error" id="text-error" aria-live="polite"></p>
-        <div id="reply-extra" hidden={!reply}>
-            <label for="reaction">
-                {copy.reaction} ({copy.optional})
-            </label>
-            <input
-                type="text"
-                id="reaction"
-                value={example?.reaction ?? ""}
-                aria-describedby="reaction-hint reaction-error"
-                disabled={!reply}
-            />
-            <p class="hint" id="reaction-hint">
-                {copy.limit}: {CONFIG.REACTION_MAX}
+            ></textarea>
+            <p class="visually-hidden" id="text-hint">
+                {copy.limit}: {CONFIG.TEXT_MAX}
             </p>
-            <p class="error" id="reaction-error" aria-live="polite"></p>
+            <p class="error" id="text-error" aria-live="polite"></p>
+            <div id="reply-extra" hidden={!reply}>
+                <label for="reaction">
+                    {copy.reaction} ({copy.optional})
+                </label>
+                <input
+                    type="text"
+                    id="reaction"
+                    aria-describedby="reaction-hint reaction-error"
+                    disabled={!reply}
+                />
+                <p class="visually-hidden" id="reaction-hint">
+                    {copy.limit}: {CONFIG.REACTION_MAX}
+                </p>
+                <p class="error" id="reaction-error" aria-live="polite"></p>
+            </div>
+            <div class="bar">
+                <div class="modes" role="group" aria-label={copy.mode}>
+                    {MODES.map((value) => (
+                        <button
+                            type="button"
+                            data-mode={value}
+                            aria-pressed={value === mode}
+                            disabled
+                        >
+                            <svg aria-hidden="true" viewBox="0 0 24 24">
+                                <path d={icons[value]} />
+                            </svg>
+                            {copy[value]}
+                        </button>
+                    ))}
+                </div>
+                <button
+                    type="button"
+                    class="icon"
+                    id="dictate"
+                    aria-label={copy.dictate}
+                    aria-pressed="false"
+                    hidden
+                >
+                    <svg class="mic" aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M12 19v3"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <rect x="9" y="2" width="6" height="13" rx="3"></rect>
+                    </svg>
+                    <svg class="mic-off" aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M12 19v3"></path>
+                        <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path>
+                        <path d="M16.95 16.95A7 7 0 0 1 5 12v-2"></path>
+                        <path d="M18.89 13.23A7 7 0 0 0 19 12v-2"></path>
+                        <path d="m2 2 20 20"></path>
+                        <path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path>
+                    </svg>
+                </button>
+                <button class="icon send" type="submit" id="submit" disabled>
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M12 19V5m-6 6 6-6 6 6"></path>
+                    </svg>
+                    <span class="visually-hidden" id="submit-label">
+                        {copy.submit}
+                    </span>
+                </button>
+            </div>
         </div>
         <p class="error" id="form-error" role="alert"></p>
         <p id="round-status" class="visually-hidden" role="status"></p>
-        <div class="form-actions">
-            <button class="primary" type="submit" id="submit" disabled>
-                <span id="submit-label">{copy.submit}</span>
-                <span aria-hidden="true">→</span>
-            </button>
-        </div>
         <noscript>
             <p>{copy.javascript}</p>
         </noscript>
     </form>
 
-    <FlowResults {copy} imageRights={TERMS[language].imagesTitle} />
+    <FlowResults {copy} {language} imageRights={TERMS[language].imagesTitle} />
 </section>
 
 <script>
@@ -107,88 +133,151 @@ const reply = mode === "reply";
 </script>
 
 <style>
-    .hero {
-        margin: 0 0 1.5rem;
-        font-size: clamp(2rem, 5vw, 3.55rem);
-        line-height: 1.05;
-        letter-spacing: -0.055em;
-        font-weight: 850;
+    #flow,
+    #form {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
     }
-    .composer {
-        max-width: 43rem;
+    #form {
+        width: 100%;
+        max-width: 45rem;
+        margin-inline: auto;
+    }
+    .hero {
+        flex: 1;
+        display: grid;
+        place-content: center;
+        min-height: 6rem;
+        margin: 0 0 1.5rem;
+        font-size: clamp(2.2rem, 7vw, 3.5rem);
+        line-height: 1.05;
+        letter-spacing: -0.045em;
+        font-weight: 700;
+        text-align: center;
+    }
+    .hero span {
+        color: var(--accent);
+    }
+    .examples {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        margin-bottom: 0.65rem;
+    }
+    .examples button {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 0.25rem;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: #fff;
+        color: var(--ink);
+        text-align: left;
+    }
+    .examples .label {
+        font-size: 0.875rem;
+    }
+    .examples .preview {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        color: var(--ink-2);
+        font-size: 0.8125rem;
+        font-weight: 400;
+        line-height: 1.35;
+    }
+    .box {
+        padding: 0.85rem 0.6rem 0.6rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 1.6rem;
+        background: #fff;
+        box-shadow:
+            0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent),
+            0 12px 32px color-mix(in srgb, var(--accent-text) 8%, transparent);
+    }
+    .box:focus-within {
+        border-color: var(--accent-text);
+    }
+    .box textarea,
+    .box input {
+        display: block;
+        min-height: 3.5rem;
+        padding: 0.15rem 0.4rem 0 0;
+        border: 0;
+        border-radius: 0;
+        resize: none;
+        background: transparent;
+        font-size: 1.0625rem;
+        line-height: 1.45;
+    }
+    .box input {
+        min-height: 44px;
+    }
+    .box textarea:focus-visible,
+    .box input:focus-visible {
+        outline: none;
+    }
+    .box ::placeholder {
+        color: var(--ink-2);
+    }
+    #reply-extra {
+        margin-top: 0.4rem;
+        border-top: 1px solid var(--border);
+    }
+    #reply-extra label {
+        margin: 0.5rem 0 0;
+        color: var(--ink-2);
+        font-size: 0.75rem;
+    }
+    .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.25rem;
+        margin: 0.5rem 0 0 -0.4rem;
     }
     .modes {
-        display: inline-grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.25rem;
-        max-width: 100%;
-        padding: 0.25rem;
-        border-radius: 0.8rem;
-        background: var(--surface);
+        display: flex;
+        gap: 0.15rem;
+        margin-right: auto;
     }
     .modes button {
         gap: 0.4rem;
-        padding: 0.3rem 0.55rem;
-        border: 1px solid transparent;
-        border-radius: 0.6rem;
+        padding: 0 0.75rem 0 0.6rem;
+        border: 0;
+        border-radius: 999px;
         background: transparent;
-        color: var(--ink);
-        font-size: 1rem;
+        color: var(--ink-2);
+        font-size: 0.875rem;
+        font-weight: 500;
     }
     .modes button[aria-pressed="true"] {
-        border-color: var(--accent-text);
-        background: #fff;
+        background: var(--tint);
+        color: var(--accent-text);
+        font-weight: 600;
+    }
+    #dictate[aria-pressed="false"] .mic-off,
+    #dictate[aria-pressed="true"] .mic {
+        display: none;
+    }
+    #dictate[aria-pressed="true"] {
+        background: var(--tint);
         color: var(--accent-text);
     }
-    .modes svg {
-        width: 1.2rem;
-        height: 1.2rem;
-        flex: none;
+    .send {
+        background: var(--accent);
+        color: var(--on-accent);
     }
-    .composer label {
-        margin-top: 1.25rem;
-    }
-    .input-box {
-        border: 1px solid var(--border);
-        border-radius: 0.85rem;
-    }
-    .input-box textarea {
-        display: block;
-        min-height: 7rem;
-        border: none;
-        border-radius: 0.85rem 0.85rem 0 0;
-    }
-    .input-box textarea:focus-visible {
-        outline-offset: -3px;
-    }
-    .examples {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.4rem;
-        padding: 0.35rem 0.55rem 0.55rem;
-    }
-    .examples button {
-        border: 1px solid var(--border);
-        border-radius: 0.75rem;
-        padding: 0.3rem 0.65rem;
-        background: var(--surface);
-        font-size: 0.875rem;
-        text-align: left;
-    }
-    .form-actions {
-        display: flex;
-        justify-content: flex-end;
-        margin-top: 1rem;
-    }
-    #submit {
-        gap: 0.55rem;
+    .send:hover {
+        background: var(--accent-hover);
     }
     #submit[aria-disabled="true"] {
         cursor: wait;
-    }
-    @media (max-width: 29rem) {
-        #submit {
-            width: 100%;
-        }
+        opacity: 0.6;
     }
 </style>

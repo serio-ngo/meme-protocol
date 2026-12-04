@@ -5,8 +5,9 @@ type ResponseData = {
     field?: string;
     token?: string;
     options?: Option[];
-    human_pick?: string;
     ai_pick?: string;
+    receipt?: string;
+    stats?: Record<string, number | null | Record<string, number | null>>;
 };
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;

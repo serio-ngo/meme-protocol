@@ -1,0 +1,13 @@
+---
+import Base from "../../layouts/Base.astro";
+import Flow from "../../components/Flow.astro";
+import { COPY, languagePaths, type Language } from "../../lib/translations.ts";
+
+export const prerender = true;
+export const getStaticPaths = languagePaths;
+const { language } = Astro.props as { language: Language };
+---
+
+<Base title={`Meme Protocol · ${COPY[language].home}`} {language} path="/" restart>
+    <Flow mode="intent" {language} />
+</Base>

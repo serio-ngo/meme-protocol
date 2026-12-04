@@ -1,9 +1,10 @@
 export const MODES = ["intent", "reply"] as const;
+export const CATEGORIES = ["happy", "sad", "angry", "neutral"] as const;
 export type Mode = (typeof MODES)[number];
 
 export const CONFIG = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-03-shared-catalogue",
+    PROMPT_VERSION: "2026-12-04-best-then-categories",
     CATALOGUE_LANGUAGE: "en",
     ATYPICAL: ["yes", "no", "unknown"],
     EFFORT: "low",
@@ -13,14 +14,12 @@ export const CONFIG = {
     TEXT_MAX: 1_000,
     REACTION_MAX: 250,
     BODY_MAX: 4_096,
-    OPTIONS: 4,
-    USD_PER_MTOK: { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 },
-    DAILY_BUDGET_USD: 10,
-    BUDGET_WINDOW_MS: 24 * 60 * 60_000,
+    OPTIONS: CATEGORIES.length,
+    USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
-    MEDIA_MAX_AGE_S: 31_536_000,
     MEDIA_HOSTS: ["imgflip.com", "i.imgflip.com"],
     UNMETERED_COST_USD: 0.006,
+    STATS_MIN_ROUNDS: 20,
     EVAL: {
         TIMEOUT_MS: 15_000,
         REVERSED_EVERY: 8,
@@ -38,6 +37,7 @@ export const BRAND = {
     accent: "#d81b60",
     accentHover: "#b3154f",
     accentText: "#8f103f",
+    tint: "#fbe0ea",
     text: "#111111",
     background: "#fcfafb",
     surface: "#f3eef0",
@@ -49,7 +49,6 @@ export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" 
 export const EXAMPLE_QUERY = "example";
 export const LANGUAGES = ["en", "pl"] as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
-export const MEDIA_KEY = /^[a-z0-9-]+\.(?:png|jpg)$/;
 export const SECURITY_HEADERS = {
     "content-security-policy": "frame-ancestors 'none'",
     "referrer-policy": "strict-origin-when-cross-origin",
@@ -68,5 +67,5 @@ export const ROUTES = {
     api: "/api/",
     rounds: "/api/rounds",
     choices: "/api/choices",
-    media: "/media/",
+    answers: "/api/answers",
 } as const;

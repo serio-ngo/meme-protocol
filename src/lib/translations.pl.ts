@@ -39,6 +39,14 @@ export const pl = {
         random: "Losowo · bez AI",
         match: "Ten sam wybór",
         saved: "Zapisano",
+        dictate: "Dyktuj",
+        listening: "Słucham…",
+        voiceDenied: "Brak dostępu do mikrofonu.",
+        voiceFailed: "Mikrofon nie działa. Spróbuj jeszcze raz.",
+        stats: "Statystyki",
+        rounds: "Rundy",
+        votes: "Głosy",
+        different: "Inny wybór niż AI",
     },
     errors: {
         missing: "Nie znaleziono",
@@ -52,7 +60,7 @@ export const pl = {
 export const plTerms = {
     title: "Regulamin",
     description: "Zasady korzystania z Meme Protocol, pochodzenie memów i dane.",
-    effective: "Obowiązuje od 3 grudnia 2026 r.",
+    effective: "Obowiązuje od 4 grudnia 2026 r.",
     publisherTitle: "Wydawca i kontakt",
     publisher:
         "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
@@ -60,7 +68,7 @@ export const plTerms = {
     service:
         "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje cztery memy. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta.",
     imagesTitle: "Źródła i prawa do obrazów",
-    images: "Obrazy to szablony memów opublikowane w serwisie Imgflip. Nasz serwer pobiera każdy obraz z Imgflip. Kopię trzyma tylko tymczasowa pamięć podręczna, a my nie przechowujemy własnych kopii. Każdy obraz ma link do swojego źródła. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
+    images: "Obrazy to szablony memów opublikowane w serwisie Imgflip. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
     takedown: "Usuniemy go.",
     textTitle: "Twój tekst",
     textBeforeLink:
@@ -75,8 +83,10 @@ export const plTerms = {
     cloudflare:
         "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.",
     anthropic: "Anthropic przetwarza tekst rundy, żeby dobrać memy.",
+    imgflip:
+        "Imgflip dostarcza obrazy memów do Twojej przeglądarki i przy tym otrzymuje Twój adres IP.",
     transfers:
-        "Obie firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
+        "Te firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
     cookiesTitle: "Ciasteczka",
     cookies:
         "Serwis nie używa ciasteczek, analityki ani reklam. Szkic tekstu zostaje tylko w Twojej przeglądarce, do zamknięcia karty.",

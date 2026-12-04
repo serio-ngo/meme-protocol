@@ -1,7 +1,7 @@
 import { CONFIG } from "../src/lib/config.ts";
-import { Fallback, request, validPick, type Asset, type Input } from "../src/lib/selection.ts";
+import { Fallback, pickIds, request, type Asset, type Input } from "../src/lib/selection.ts";
 
-type Reply = { status?: string; ids?: unknown };
+type Reply = Record<string, unknown>;
 type Inference = {
     model?: string;
     response?: Reply | string;
@@ -13,7 +13,7 @@ export async function inferWorkersAi(ai: Ai, input: Input, assets: Asset[], time
     const prompt = request(input, assets);
     const system = (prompt.system as { text: string }[]).map((block) => block.text);
     system.push(
-        'Return exactly one JSON object. Set "status" to the uppercase string "OK" for allowed input and put distinct catalogue IDs in "ids". Ordinary conversation, polite boundaries and apologies are allowed. For harmful input return exactly {"status":"BLOCKED","ids":[]}.',
+        'Return exactly one JSON object. Set "status" to the uppercase string "OK" for allowed input and fill "pick" and one catalogue ID for each category. Ordinary conversation, polite boundaries and apologies are allowed. For harmful input set "status" to "BLOCKED".',
     );
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -35,9 +35,8 @@ export async function inferWorkersAi(ai: Ai, input: Input, assets: Asset[], time
         ])) as Inference;
         const value = data.response ?? data.choices?.[0]?.message?.content;
         const reply = (typeof value === "string" ? JSON.parse(value) : value) as Reply | undefined;
-        const blocked =
-            reply?.status === "BLOCKED" && Array.isArray(reply.ids) && !reply.ids.length;
-        const valid = reply?.status === "OK" && validPick(reply.ids, assets);
+        const blocked = reply?.status === "BLOCKED";
+        const valid = reply?.status === "OK" && !!pickIds(reply, assets);
         return {
             model: data.model,
             usage: data.usage,

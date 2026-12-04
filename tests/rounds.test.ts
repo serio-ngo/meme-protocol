@@ -4,14 +4,21 @@ import { constants as HTTP } from "node:http2";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
-import { CONFIG, DEFAULT_LANGUAGE, LANGUAGES, MODES, ROUTES } from "../src/lib/config.ts";
-import { checkCatalogue, choose, createRound, ext, haiku, parseInput, request, type Asset, type Input } from "../src/lib/rounds.ts";
+import { CATEGORIES, CONFIG, DEFAULT_LANGUAGE, LANGUAGES, MODES, ROUTES } from "../src/lib/config.ts";
+import { checkCatalogue, choose, createRound, ext, haiku, parseInput, request, save, type Asset, type Input } from "../src/lib/rounds.ts";
+import { stats } from "../src/lib/stats.ts";
 import { COPY, examples } from "../src/lib/translations.ts";
 
 const catalogue = checkCatalogue(JSON.parse(readFileSync("fixtures/catalogue.json", "utf8")), ["raw.githubusercontent.com"]) as [Asset, ...Asset[]];
 const [fixture] = catalogue;
 const ids = catalogue.map((asset) => asset.asset_id);
-const selected = ids.slice(0, CONFIG.OPTIONS);
+const categoryOf = new Map(catalogue.map((asset) => [asset.asset_id, asset.category]));
+const selected = CATEGORIES.map((category) => catalogue.find((asset) => asset.category === category)!.asset_id);
+const byCategory = Object.fromEntries(CATEGORIES.map((category, i) => [category, selected[i]!])) as Record<(typeof CATEGORIES)[number], string>;
+const SECRET = "test-secret";
+const receipt = async (db: D1Database, token: string, asset_id: string) =>
+    ((await choose(db, { token, asset_id }, SECRET)).body as { receipt: string }).receipt;
+const limited = { limit: async () => ({ success: true }) };
 const [intent, reply] = MODES;
 const input: Input = { mode: intent, text: fixture.meaning, reaction: null, example_id: null };
 const origin = new URL(fixture.source_url).origin;
@@ -29,83 +36,129 @@ function d1(t: TestContext) {
     return { raw, prepare } as unknown as D1Database & { raw: DatabaseSync };
 }
 
-test("rounds submit the shared catalogue and persist valid picks or a random fallback", async (t) => {
+test("rounds make one AI call that lists the best meme first and one per category, with no database access", async (t) => {
     const db = d1(t);
-    const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, model, prompt_version FROM rounds WHERE token = ?");
     const usage = { input_tokens: 40, cache_creation_input_tokens: 2_000, cache_read_input_tokens: 30_000, output_tokens: 60 };
-    const output = (status: string, ids: string[]) => ({ usage, content: [{ type: "text", text: JSON.stringify({ status, ids }) }] });
+    const output = (answer: object) => ({ usage, content: [{ type: "text", text: JSON.stringify(answer) }] });
+    const best = byCategory.angry;
+    const answer = { status: "OK", pick: "angry", ...byCategory };
     const calls: ReturnType<typeof request>[] = [];
-    const round = await createRound(db, haiku({ messages: { create: async (sent) => (calls.push(sent), output("OK", selected)) } }), input, Date.now(), catalogue);
+    const round = await createRound(haiku({ messages: { create: async (sent) => (calls.push(sent), output(answer)) } }), input, SECRET, Date.now(), catalogue);
     assert.equal(calls.length, 1);
     const [sent] = calls;
     assert.ok(Array.isArray(sent?.system));
     const block = sent.system[1];
-    assert.deepEqual(block?.text.split("\n").slice(1).map((line) => JSON.parse(line).id).sort(), ids.toSorted());
-    assert.deepEqual(block?.cache_control, { type: "ephemeral" });
+    const lines = block?.text.split("\n").slice(1).map((line) => JSON.parse(line));
+    assert.deepEqual(lines?.map((line) => [line.id, line.category]), catalogue.map((asset) => [asset.asset_id, asset.category]));
+    assert.deepEqual(block?.cache_control, { type: "ephemeral", ttl: "1h" });
     assert.doesNotMatch(String(sent.messages[0]?.content), /\{/);
-    const schema = sent.output_config?.format?.schema as { properties: { ids: { items: { enum: string[] } } } };
-    assert.deepEqual(schema.properties.ids.items.enum.toSorted(), ids.toSorted());
-    assert.deepEqual({ ...row.get(round.token) }, {
-        ai_pick: selected[0], fallback: null, asset_ids: JSON.stringify(selected), model: CONFIG.MODEL, prompt_version: CONFIG.PROMPT_VERSION,
-    });
+    const schema = sent.output_config?.format?.schema as { required: string[]; properties: Record<string, { enum: string[] }> };
+    assert.deepEqual(schema.required, ["status", "pick", ...CATEGORIES]);
+    for (const category of CATEGORIES)
+        assert.deepEqual(schema.properties[category]?.enum, catalogue.filter((asset) => asset.category === category).map((asset) => asset.asset_id));
+    assert.doesNotMatch(JSON.stringify(round.options), new RegExp(`category|${CATEGORIES.join("|")}`));
     assert.deepEqual(round.options.map((option) => option.asset_id).sort(), selected.toSorted());
-    const metered = db.raw.prepare("SELECT cost_usd, latency_ms FROM rounds WHERE token = ?");
-    const spent = (token: string) => Number(Number(metered.get(token)?.cost_usd).toFixed(9));
-    assert.deepEqual([spent(round.token), typeof metered.get(round.token)?.latency_ms], [0.000584, "number"]);
+    assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 0);
+    const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, categories, model, prompt_version, cost_usd FROM rounds WHERE human_pick = ?");
+    assert.equal((await save(db, { receipt: await receipt(db, round.token, best) }, SECRET)).status, HTTP.HTTP_STATUS_OK);
+    const order = [best, ...CATEGORIES.filter((c) => c !== "angry").map((c) => byCategory[c])];
+    assert.deepEqual({ ...row.get(best) }, {
+        ai_pick: best, fallback: null, asset_ids: JSON.stringify(order), categories: JSON.stringify(order.map((id) => categoryOf.get(id))),
+        model: CONFIG.MODEL, prompt_version: CONFIG.PROMPT_VERSION, cost_usd: 0.000734,
+    });
     const timeout = haiku({ messages: { create: async (_request, { signal }) => signal.throwIfAborted() } });
-    const stub = (status: string, ids: string[]) => haiku({ messages: { create: async () => output(status, ids) } });
+    const stub = (value: object) => haiku({ messages: { create: async () => output(value) } });
     for (const [reason, pick] of [
-        ["blocked", stub("BLOCKED", [])], ["blocked", haiku({ messages: { create: async () => ({ stop_reason: "refusal", usage, content: [] }) } })], ["timeout", timeout], ["invalid", stub("OK", selected.slice(1))],
-        ["invalid", stub("OK", selected.map(() => fixture.asset_id))], ["invalid", stub("OK", selected.map(() => crypto.randomUUID()))],
+        ["blocked", stub({ ...answer, status: "BLOCKED" })], ["blocked", haiku({ messages: { create: async () => ({ stop_reason: "refusal", usage, content: [] }) } })], ["timeout", timeout],
+        ["invalid", stub({ ...answer, pick: "surprise" })], ["invalid", stub({ ...answer, sad: byCategory.happy })], ["invalid", stub({ ...answer, happy: crypto.randomUUID() })],
     ] as const) {
         const timer = reason === "timeout" ? t.mock.method(AbortSignal, "timeout", (ms: number) => {
             assert.equal(ms, CONFIG.TIMEOUT_MS);
             return AbortSignal.abort();
         }) : null;
-        const { token, options } = await createRound(db, pick, input, Date.now(), catalogue);
+        const { token, options } = await createRound(pick, input, SECRET, Date.now(), catalogue);
         timer?.mock.restore();
-        const shown = new Set(options.map((option) => option.asset_id));
-        assert.deepEqual([options.length, shown.size], [CONFIG.OPTIONS, CONFIG.OPTIONS]);
-        assert.ok([...shown].every((id) => ids.includes(id)));
-        const { fallback, ai_pick } = row.get(token) ?? {};
-        assert.deepEqual([fallback, ai_pick, spent(token)], [reason, null, reason === "timeout" ? CONFIG.UNMETERED_COST_USD : 0.000584]);
+        assert.deepEqual(options.map((option) => categoryOf.get(option.asset_id)).sort(), [...CATEGORIES].sort());
+        await save(db, { receipt: await receipt(db, token, "none") }, SECRET);
+        const stored = db.raw.prepare("SELECT fallback, ai_pick FROM rounds ORDER BY rowid DESC").get();
+        assert.deepEqual([stored?.fallback, stored?.ai_pick], [reason, null]);
     }
-    const now = Date.now();
-    db.raw.prepare("UPDATE rounds SET cost_usd = 0, created_at = ?").run(now);
-    db.raw.prepare("UPDATE rounds SET cost_usd = ? WHERE token = ?").run(CONFIG.DAILY_BUDGET_USD, round.token);
-    let picked = 0;
-    const counted = async () => (picked++, selected);
-    const capped = await createRound(db, counted, input, now, catalogue);
-    assert.deepEqual([picked, { ...row.get(capped.token) }.fallback], [0, "budget"]);
-    const tomorrow = await createRound(db, counted, input, now + CONFIG.BUDGET_WINDOW_MS, catalogue);
-    assert.deepEqual([picked, { ...row.get(tomorrow.token) }.fallback], [1, null]);
 });
 
-test("choices persist the first answer, replay it, and reject stale or invalid choices", async (t) => {
+test("the catalogue labels every record with one hidden emotion category", () => {
+    const bundled = JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[];
+    assert.ok(bundled.every((asset) => (CATEGORIES as readonly string[]).includes(asset.category)));
+    assert.deepEqual(checkCatalogue(bundled), bundled);
+    const unlabelled: Partial<Asset> = { ...fixture };
+    delete unlabelled.category;
+    for (const broken of [unlabelled, { ...fixture, category: "surprise" }])
+        assert.throws(() => checkCatalogue([broken as Asset, ...catalogue.slice(1)], ["raw.githubusercontent.com"]), /invalid catalogue record/);
+    assert.throws(() => checkCatalogue(catalogue.filter((asset) => asset.category !== "angry"), ["raw.githubusercontent.com"]), /catalogue_too_small/);
+});
+
+test("statistics come from one read at the reveal and each round is written once", async (t) => {
     const db = d1(t);
-    const { token, options } = await createRound(db, async () => selected, input, Date.now(), catalogue);
-    const [winner, ...conflicts] = await Promise.all(options.map(({ asset_id }) => choose(db, { token, asset_id })));
-    const [pick] = options;
-    assert.ok(winner && pick);
-    const [ai_pick] = selected;
-    const accepted = { status: HTTP.HTTP_STATUS_OK, body: { human_pick: pick.asset_id, ai_pick, match: pick.asset_id === ai_pick } };
-    assert.deepEqual(winner, accepted);
-    for (const { status, body } of conflicts)
-        assert.deepEqual({ status, body }, { status: HTTP.HTTP_STATUS_CONFLICT, body: { ...accepted.body, error: COPY[DEFAULT_LANGUAGE].errors.conflict } });
-    const [atypical, , unknown] = CONFIG.ATYPICAL;
-    assert.deepEqual(await choose(db, { token, asset_id: pick.asset_id, atypical }), accepted);
-    assert.equal((await choose(db, { token, asset_id: "none" })).status, HTTP.HTTP_STATUS_CONFLICT);
-    assert.equal(db.raw.prepare("SELECT atypical FROM rounds WHERE token = ?").get(token)?.atypical, atypical);
+    const insert = db.raw.prepare("INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, fallback, model, prompt_version, human_pick, atypical, created_at, expires_at) VALUES (?, 'intent', '[]', '[]', ?, NULL, 'm', 'p', ?, ?, 0, 0)");
+    const [a, b] = selected as [string, string];
+    const seed: [string | null, string, string | null, number][] = [
+        [a, a, "yes", 12], [a, b, "yes", 9], [a, "none", "yes", 3], [null, b, "yes", 2],
+        [a, a, "no", 30], [a, b, "no", 10],
+        [a, b, "unknown", 5], [a, a, null, 4],
+    ];
+    for (const [ai, human, atypical, count] of seed) for (let i = 0; i < count; i++) insert.run(crypto.randomUUID(), ai, human, atypical);
+    const rows = seed.flatMap(([ai, human, atypical, count]) => Array.from({ length: count }, () => ({ ai, human, atypical })));
+    const pct = (part: number, whole: number) => (whole < CONFIG.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole));
+    const eligible = (r: (typeof rows)[number]) => r.ai !== null && r.human !== "none";
+    const differ = (group: typeof rows) => pct(group.filter((r) => eligible(r) && r.human !== r.ai).length, group.filter(eligible).length);
+    const votes = rows.filter((r) => r.atypical !== null);
+    const answers = Object.fromEntries(CONFIG.ATYPICAL.map((answer) => [answer, rows.filter((r) => r.atypical === answer)]));
+    const expected = {
+        rounds: rows.length,
+        votes: votes.length,
+        answers: Object.fromEntries(CONFIG.ATYPICAL.map((answer) => [answer, pct(answers[answer]!.length, votes.length)])),
+        different: differ(rows),
+        differentBy: Object.fromEntries(CONFIG.ATYPICAL.map((answer) => [answer, differ(answers[answer]!)])),
+    };
+    assert.equal(expected.differentBy.unknown, null);
+    assert.notEqual(expected.differentBy.yes, null);
+    const env = { MEME_DB: db, ANTHROPIC_API_KEY: SECRET, RL_ROUNDS: limited } as unknown as Env;
+    const { token } = await createRound(async () => selected, input, SECRET, Date.now(), catalogue);
+    const queries = t.mock.method(db, "prepare");
+    const reveal = await api(new Request(origin + ROUTES.choices, { method: "POST", body: JSON.stringify({ token, asset_id: b }) }), env, catalogue);
+    const { receipt: sealed, ...revealed } = (await reveal.json()) as { receipt: string };
+    assert.deepEqual([reveal.status, revealed, queries.mock.callCount()], [HTTP.HTTP_STATUS_OK, { ai_pick: a, match: false, stats: expected }, 1]);
+    for (const atypical of ["yes", "no"]) {
+        const saved = await api(new Request(origin + ROUTES.answers, { method: "POST", body: JSON.stringify({ receipt: sealed, atypical }) }), env, catalogue);
+        assert.equal(saved.status, HTTP.HTTP_STATUS_OK);
+    }
+    assert.equal(queries.mock.callCount(), 3);
+    const after = await stats(db);
+    assert.deepEqual([after.rounds, after.votes], [expected.rounds + 1, expected.votes + 1]);
+    assert.deepEqual({ ...db.raw.prepare("SELECT n FROM stats WHERE atypical = 'yes'").get() }, { n: 27 });
+    assert.deepEqual(await stats(d1(t)), { rounds: 0, votes: 0, answers: { yes: null, no: null, unknown: null }, different: null, differentBy: { yes: null, no: null, unknown: null } });
+});
+
+test("reveals and saves accept only a sealed, shown pick and reject stale or forged rounds", async (t) => {
+    const db = d1(t);
     const now = Date.now();
-    const fallback = await createRound(db, async () => "BLOCKED", input, now, catalogue);
-    const none = { token: fallback.token, asset_id: "none" };
-    assert.equal((await choose(db, none, now + CONFIG.ROUND_TTL_MS)).status, HTTP.HTTP_STATUS_GONE);
-    assert.equal((await choose(db, { ...none, token: crypto.randomUUID() }, now)).status, HTTP.HTTP_STATUS_GONE);
-    const unseen = ids.find((id) => !fallback.options.some(({ asset_id }) => asset_id === id));
+    const { token, options } = await createRound(async () => "BLOCKED", input, SECRET, now, catalogue);
+    const [pick] = options;
+    assert.ok(pick);
+    const { receipt: sealed, ...revealed } = (await choose(db, { token, asset_id: pick.asset_id }, SECRET, now)).body as { receipt: string };
+    assert.deepEqual(revealed, { ai_pick: "random", match: false, stats: await stats(db) });
+    assert.notEqual(sealed, token);
+    assert.equal((await choose(db, { token, asset_id: "none" }, SECRET, now + CONFIG.ROUND_TTL_MS)).status, HTTP.HTTP_STATUS_GONE);
+    assert.equal((await choose(db, { token, asset_id: "none" }, crypto.randomUUID(), now)).status, HTTP.HTTP_STATUS_GONE);
+    assert.equal((await choose(db, { token: `${token}x`, asset_id: "none" }, SECRET, now)).status, HTTP.HTTP_STATUS_GONE);
+    const unseen = ids.find((id) => !options.some(({ asset_id }) => asset_id === id));
     assert.ok(unseen);
-    assert.equal((await choose(db, { ...none, asset_id: unseen }, now)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
-    assert.equal((await choose(db, { ...none, atypical: unseen }, now)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
-    assert.deepEqual((await choose(db, { ...none, atypical: unknown }, now)).body, { human_pick: "none", ai_pick: "random", match: false });
+    assert.equal((await choose(db, { token, asset_id: unseen }, SECRET, now)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
+    for (const body of [{ receipt: token }, { receipt: sealed, atypical: unseen }, { receipt: crypto.randomUUID() }, { token, asset_id: pick.asset_id }])
+        assert.equal((await save(db, body, SECRET)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
+    assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 0);
+    const [, , unknown] = CONFIG.ATYPICAL;
+    await save(db, { receipt: sealed, atypical: unknown }, SECRET);
+    assert.deepEqual({ ...db.raw.prepare("SELECT human_pick, atypical, ai_pick FROM rounds").get() }, { human_pick: pick.asset_id, atypical: unknown, ai_pick: null });
 });
 
 test("round requests validate, localize, and bound body reads after rate limiting", async () => {
@@ -153,16 +206,10 @@ test("round requests validate, localize, and bound body reads after rate limitin
     assert.equal(pulls, chunks.length);
 });
 
-test("media streams the catalogue image from its source and rejects unknown or wrong-extension keys", async (t) => {
-    const { asset_id, mime, image_url } = fixture;
-    const suffix = ext(mime);
-    const bytes = readFileSync(`fixtures/images/${asset_id}.${suffix}`);
-    const fetched = t.mock.method(globalThis, "fetch", async () => new Response(bytes, { headers: { "content-type": "image/x-upstream" } }));
-    const get = (key: string) => api(new Request(origin + ROUTES.media + key), {} as Env, catalogue);
-    for (const key of [`${crypto.randomUUID()}.${suffix}`, `${asset_id}.${suffix === "png" ? "jpg" : "png"}`])
-        assert.equal((await get(key)).status, HTTP.HTTP_STATUS_NOT_FOUND);
-    const served = await get(`${asset_id}.${suffix}`);
-    assert.deepEqual([served.status, served.headers.get("content-type"), served.headers.get("cache-control")],
-        [HTTP.HTTP_STATUS_OK, mime, `public, max-age=${CONFIG.MEDIA_MAX_AGE_S}, immutable`]);
-    assert.deepEqual([Buffer.from(await served.arrayBuffer()), fetched.mock.calls.map((call) => call.arguments[0])], [bytes, [image_url]]);
+test("meme images load straight from the catalogue source, with no proxy route", async () => {
+    const { options } = await createRound(async () => selected, input, SECRET, Date.now(), catalogue);
+    const byId = new Map(catalogue.map((asset) => [asset.asset_id, asset.image_url]));
+    assert.deepEqual(options.map((option) => option.url), options.map((option) => byId.get(option.asset_id)));
+    const proxied = await api(new Request(`${origin}/media/${fixture.asset_id}.${ext(fixture.mime)}`), {} as Env, catalogue);
+    assert.equal(proxied.status, HTTP.HTTP_STATUS_NOT_FOUND);
 });

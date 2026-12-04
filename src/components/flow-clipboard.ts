@@ -23,11 +23,12 @@ const toPng = async (blob: Blob): Promise<Blob> => {
 export function createClipboard(labels: FlowCopy) {
     const pngs = new Map<string, Promise<Blob>>();
     let copyAttempt = 0;
+    let selected: Option | null = null;
 
     function imageForCopy(option: Option) {
         const existing = pngs.get(option.url);
         if (existing) return existing;
-        const image = fetch(option.url, { mode: "same-origin" })
+        const image = fetch(option.url, { mode: "cors" })
             .then((res) => {
                 if (!res.ok) throw new Error(String(res.status));
                 return res.blob();
@@ -45,11 +46,18 @@ export function createClipboard(labels: FlowCopy) {
         $("copy-status").textContent = "";
         $("copy-again").hidden = true;
         $("copy-actions").hidden = !option;
-        if (option) {
-            const dl = $<HTMLAnchorElement>("download");
-            dl.href = option.url;
-            dl.download = `meme.${option.mime === "image/png" ? "png" : "jpg"}`;
-        }
+        const dl = $<HTMLAnchorElement>("download");
+        if (dl.href.startsWith("blob:")) URL.revokeObjectURL(dl.href);
+        dl.removeAttribute("href");
+        selected = option;
+        if (!option) return;
+        imageForCopy(option)
+            .then((png) => {
+                if (selected === option) dl.href = URL.createObjectURL(png);
+            })
+            .catch(() => {
+                if (selected === option) dl.href = option.url;
+            });
     }
 
     async function copyImage(o: Option) {
@@ -71,9 +79,5 @@ export function createClipboard(labels: FlowCopy) {
     return {
         select,
         copyImage,
-        prefetch(options: Option[]) {
-            pngs.clear();
-            for (const option of options) imageForCopy(option);
-        },
     };
 }

@@ -3,23 +3,32 @@ import { crc32, deflateSync } from "node:zlib";
 
 const SIZE = 240;
 const FACES = [
-    ["smile", ["happy", "yes", "great"], "I am happy about this.", "A smiling face"],
-    ["frown", ["sad", "sorry", "bad news"], "This makes me sad.", "A frowning face"],
+    ["smile", "happy", ["happy", "yes", "great"], "I am happy about this.", "A smiling face"],
+    ["frown", "sad", ["sad", "sorry", "bad news"], "This makes me sad.", "A frowning face"],
     [
         "flat",
+        "neutral",
         ["meh", "whatever", "tired"],
         "I have no strong feelings about it.",
         "A face with a flat mouth",
     ],
     [
         "open",
+        "neutral",
         ["wow", "shock", "really"],
         "I did not expect that.",
         "A face with an open round mouth",
     ],
-    ["wink", ["joke", "irony", "wink"], "I am joking, do not take it literally.", "A winking face"],
+    [
+        "wink",
+        "happy",
+        ["joke", "irony", "wink"],
+        "I am joking, do not take it literally.",
+        "A winking face",
+    ],
     [
         "cross",
+        "angry",
         ["no", "decline", "boundary"],
         "I want to say no politely.",
         "A face with crossed-out eyes",
@@ -96,12 +105,13 @@ function draw(face, bg) {
 
 mkdirSync("fixtures/images", { recursive: true });
 const records = [];
-for (const [face, keywords, meaning, alt] of FACES)
+for (const [face, category, keywords, meaning, alt] of FACES)
     for (const [color, rgb] of COLORS) {
         const asset_id = `fixture-${face}-${color}`;
         writeFileSync(`fixtures/images/${asset_id}.png`, draw(face, rgb));
         records.push({
             asset_id,
+            category,
             keywords,
             meaning,
             alt: `${alt} on a ${color} circle.`,
