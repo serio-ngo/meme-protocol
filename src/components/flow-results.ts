@@ -18,12 +18,8 @@ export const statText = (value: number | null | undefined, language: string, sha
 
 type Stats = Record<string, number | null | Record<string, number | null>>;
 
-async function showStats() {
-    const data = (await fetch(ROUTES.stats)
-        .then((res) => (res.ok ? res.json() : null))
-        .catch(() => null)) as Stats | null;
+function showStats(data: Stats) {
     const section = $("stats");
-    if (!data || $("end").hidden) return;
     const value = (path = "") =>
         path.split(".").reduce<unknown>((o, k) => (o as Stats | null)?.[k], data) as number | null;
     const language = document.documentElement.lang;
@@ -47,6 +43,24 @@ export function bindResults(
     let picked: Option | null = null;
     let pending: string | null = null;
     let sending = false;
+    let revealed = false;
+    let saved = false;
+
+    async function persist(atypical: string | null, beacon = false) {
+        if (!revealed || saved) return 0;
+        saved = true;
+        const body = { token, asset_id: picked?.asset_id ?? "none", atypical };
+        if (beacon) {
+            navigator.sendBeacon(
+                ROUTES.answers,
+                new Blob([JSON.stringify(body)], { type: "application/json" }),
+            );
+            return 0;
+        }
+        const { status } = await post(ROUTES.answers, body).catch(() => ({ status: 0 }));
+        if (status !== 200) saved = false;
+        return status;
+    }
 
     function setPicked(option: Option | null) {
         picked = option;
@@ -99,14 +113,12 @@ export function bindResults(
                 $("retry-choice").hidden = true;
                 return;
             }
-            if (status === 409) {
-                setPicked(options.find((o) => o.asset_id === data.human_pick) ?? null);
-                $("copy-status").textContent = data.error ?? labels.retry;
-                $("copy-again").hidden = !picked;
-            } else if (status !== 200) throw new Error(String(status));
-            if (typeof data.ai_pick !== "string") throw new Error("Invalid choice response");
+            if (status !== 200 || typeof data.ai_pick !== "string" || !data.stats)
+                throw new Error(String(status));
             pending = null;
-            renderEnd(data.ai_pick);
+            revealed = true;
+            saved = false;
+            renderEnd(data.ai_pick, data.stats);
         } catch {
             setError("choice", labels.retry);
             $("choice-actions").hidden = false;
@@ -117,7 +129,7 @@ export function bindResults(
         }
     }
 
-    function renderEnd(aiPick: string) {
+    function renderEnd(aiPick: string, data: Stats) {
         const tileMarks = marks(
             options.map((o) => o.asset_id),
             picked?.asset_id ?? null,
@@ -146,21 +158,24 @@ export function bindResults(
         $("end").hidden = false;
         $("again").classList.add("strong");
         $("end-title").focus();
-        void showStats();
+        showStats(data);
     }
 
     $("none").addEventListener("click", () => choose(null));
     $("retry-choice").addEventListener("click", () => pending && submitChoice(pending));
     $("fresh").addEventListener("click", () => requestRound());
+    addEventListener("pagehide", () => persist(null, true));
     $("copy-again").addEventListener("click", () => picked && clipboard.copyImage(picked));
     $("edit").addEventListener("click", () => {
         if (sending) return;
+        void persist(null);
         pending = null;
         setPicked(null);
         returnToComposer(false);
     });
     $("again").addEventListener("click", () => {
         if (sending) return;
+        void persist(null);
         pending = null;
         setPicked(null);
         returnToComposer(true);
@@ -168,11 +183,7 @@ export function bindResults(
     for (const b of document.querySelectorAll<HTMLButtonElement>("[data-atypical]"))
         b.addEventListener("click", async () => {
             const roundToken = token;
-            const { status } = await post(ROUTES.choices, {
-                token,
-                asset_id: picked?.asset_id ?? "none",
-                atypical: b.dataset.atypical,
-            }).catch(() => ({ status: 0 }));
+            const status = await persist(b.dataset.atypical ?? null);
             if (roundToken !== token || $("choices").hidden || $("end").hidden) return;
             if (status === 200) {
                 const hadFocus = $("atypical").contains(document.activeElement);
@@ -187,13 +198,14 @@ export function bindResults(
             return sending;
         },
         reset() {
+            void persist(null);
             setPicked(null);
             pending = null;
         },
         receive(roundToken: string, roundOptions: Option[]) {
             token = roundToken;
             options = roundOptions;
-            clipboard.prefetch(options);
+            revealed = false;
             renderOptions();
         },
     };

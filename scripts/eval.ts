@@ -65,11 +65,12 @@ function exactCatalogue(p: Prompt, assets: Asset[]) {
     }));
     const ids = expected.map((a) => a.id);
     const properties = req.output_config?.format?.schema.properties as
-        { ids?: { items?: { enum?: unknown } } } | undefined;
+        Record<string, { enum?: string[] }> | undefined;
+    const offered = CATEGORIES.flatMap((c) => properties?.[c]?.enum ?? []);
     return (
         new Set(ids).size === assets.length &&
         isDeepStrictEqual(sent, expected) &&
-        isDeepStrictEqual(properties?.ids?.items?.enum, ids)
+        isDeepStrictEqual(offered.toSorted(), ids.toSorted())
     );
 }
 

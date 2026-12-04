@@ -17,12 +17,14 @@ English is the default. The app uses Polish when it is your preferred supported 
 
 ## How it works
 
-- `POST /api/rounds` sends the text and the full catalogue to Claude Haiku using prompt caching.
-  Both modes choose four memes, one per hidden emotion category. Blocked, timed-out or invalid responses fall back to random picks.
-- `POST /api/choices` saves the first answer and reveals the AI pick. Identical retries replay the choice.
-- `GET /api/stats` returns aggregate round, vote and AI-difference figures for the result screen.
+- `POST /api/rounds` makes one Claude Haiku call with the cached catalogue and no database access.
+  Haiku names its best meme first, then the best of each other hidden category. Blocked, timed-out
+  or invalid answers fall back to one random meme per category. The round travels in an encrypted token.
+- `POST /api/choices` reveals the AI pick and returns the statistics: one database read.
+- `POST /api/answers` stores the round once, with the optional neurodivergence answer: one database write.
 - `GET /media/{asset_id}.{ext}` streams the template from Imgflip through the Cloudflare cache. We keep no own copies.
-- A round stores mode, IDs, order, picks and the optional neurodivergence answer. Message text stays out of storage.
+- A stored round holds mode, IDs, order, picks and the optional answer. Message text stays out of storage.
+  Spending is capped in the Anthropic console, not in the app.
 
 Before a deploy, run `npx wrangler d1 migrations apply MEME_DB --remote`.
 

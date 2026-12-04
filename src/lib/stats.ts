@@ -1,20 +1,18 @@
 import { CONFIG } from "./config.ts";
 
 type Answer = (typeof CONFIG.ATYPICAL)[number];
-type Group = { atypical: Answer | null; n: number; eligible: number; differ: number };
+type Group = { atypical: string; n: number; eligible: number; differ: number };
 
 const share = (part: number, whole: number) =>
     whole < CONFIG.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole);
 
 export async function stats(db: D1Database) {
     const { results } = await db
-        .prepare(
-            "SELECT atypical, COUNT(*) AS n, COALESCE(SUM(picked), 0) AS eligible, COALESCE(SUM(picked AND human_pick <> ai_pick), 0) AS differ FROM (SELECT atypical, human_pick, ai_pick, ai_pick IS NOT NULL AND human_pick IS NOT NULL AND human_pick <> 'none' AS picked FROM rounds) GROUP BY atypical",
-        )
+        .prepare("SELECT atypical, n, eligible, differ FROM stats")
         .all<Group>();
     const sum = (groups: Group[], key: "n" | "eligible" | "differ") =>
         groups.reduce((total, g) => total + g[key], 0);
-    const votes = results.filter((g) => g.atypical !== null);
+    const votes = results.filter((g) => g.atypical !== "");
     const by = (f: (g: Group | undefined) => number | null) =>
         Object.fromEntries(
             CONFIG.ATYPICAL.map((a) => [a, f(results.find((g) => g.atypical === a))]),

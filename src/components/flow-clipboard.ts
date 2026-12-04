@@ -71,9 +71,5 @@ export function createClipboard(labels: FlowCopy) {
     return {
         select,
         copyImage,
-        prefetch(options: Option[]) {
-            pngs.clear();
-            for (const option of options) imageForCopy(option);
-        },
     };
 }

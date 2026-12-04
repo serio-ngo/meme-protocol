@@ -1,8 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CONFIG, MEDIA_KEY, ROUTES } from "./config.ts";
-import { catalogue, choose, createRound, ext, parseInput } from "./rounds.ts";
+import { catalogue, choose, createRound, ext, parseInput, save } from "./rounds.ts";
 import { haiku, type Asset } from "./selection.ts";
-import { stats } from "./stats.ts";
 import { COPY, preferredLanguage, type Language } from "./translations.ts";
 
 async function media(key: string, language: Language, assets: Asset[]) {
@@ -58,6 +57,8 @@ function network(ip: string) {
         .join(":");
 }
 
+let localSecret: string | undefined;
+
 export async function api(req: Request, env: Env, assets = catalogue): Promise<Response> {
     const { pathname } = new URL(req.url);
     const language = preferredLanguage(req.headers);
@@ -74,24 +75,14 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         });
     const key = pathname.startsWith(ROUTES.media) ? pathname.slice(ROUTES.media.length) : "";
     if (MEDIA_KEY.test(key) && req.method === "GET") return media(key, language, assets);
-    if (pathname === ROUTES.stats) {
-        if (req.method !== "GET" && req.method !== "HEAD")
-            return json(405, { error: errors.invalid }, { allow: "GET, HEAD" });
-        const cacheKey = new URL(ROUTES.stats, req.url).href;
-        const cache =
-            typeof caches === "undefined"
-                ? undefined
-                : (caches as unknown as { default: Cache }).default;
-        const hit = await cache?.match(cacheKey);
-        if (hit) return hit;
-        const fresh = Response.json(await stats(env.MEME_DB), {
-            headers: { "cache-control": `public, max-age=${CONFIG.STATS_MAX_AGE_S}` },
-        });
-        await cache?.put(cacheKey, fresh.clone());
-        return fresh;
-    }
     const route =
-        pathname === ROUTES.rounds ? "rounds" : pathname === ROUTES.choices ? "choices" : null;
+        pathname === ROUTES.rounds
+            ? "rounds"
+            : pathname === ROUTES.choices
+              ? "choices"
+              : pathname === ROUTES.answers
+                ? "answers"
+                : null;
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
     if (Number(req.headers.get("content-length")) > CONFIG.BODY_MAX)
@@ -124,8 +115,15 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     } finally {
         reader?.releaseLock();
     }
-    if (route === "choices") {
-        const out = await choose(env.MEME_DB, body, Date.now(), language);
+    const secret = env.ANTHROPIC_API_KEY || (localSecret ??= crypto.randomUUID());
+    if (route !== "rounds") {
+        const out = await (route === "choices" ? choose : save)(
+            env.MEME_DB,
+            body,
+            secret,
+            Date.now(),
+            language,
+        );
         return json(out.status, out.body);
     }
     const input = parseInput(body, language);
@@ -134,7 +132,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
         : null;
     try {
-        return json(200, await createRound(env.MEME_DB, haiku(client), input, Date.now(), assets));
+        return json(200, await createRound(haiku(client), input, secret, Date.now(), assets));
     } catch (e) {
         console.log(
             JSON.stringify({

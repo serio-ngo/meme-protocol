@@ -1,4 +1,5 @@
 import { CATEGORIES, CONFIG, DEFAULT_LANGUAGE, MODES, ROUTES, type Mode } from "./config.ts";
+import { stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
 import type Anthropic from "@anthropic-ai/sdk";
@@ -78,34 +79,84 @@ export type Option = {
     source_url: string;
 };
 
+type Round = {
+    id: string;
+    mode: Mode;
+    example_id: string | null;
+    asset_ids: string[];
+    categories: string[];
+    display_order: string[];
+    ai_pick: string | null;
+    fallback: string | null;
+    model: string;
+    prompt_version: string;
+    created_at: number;
+    expires_at: number;
+    cost_usd: number;
+    latency_ms: number | null;
+};
+
+const b64 = (bytes: Uint8Array) =>
+    btoa(String.fromCharCode(...bytes))
+        .replaceAll("+", "-")
+        .replaceAll("/", "_")
+        .replace(/=+$/, "");
+const unb64 = (text: string) =>
+    Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+const key = async (secret: string) =>
+    crypto.subtle.importKey(
+        "raw",
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret)),
+        "AES-GCM",
+        false,
+        ["encrypt", "decrypt"],
+    );
+
+async function seal(round: Round, secret: string) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        await key(secret),
+        new TextEncoder().encode(JSON.stringify(round)),
+    );
+    return `${b64(iv)}.${b64(new Uint8Array(data))}`;
+}
+
+async function unseal(token: unknown, secret: string): Promise<Round | null> {
+    if (typeof token !== "string") return null;
+    const [iv = "", data = ""] = token.split(".");
+    try {
+        const plain = await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: unb64(iv) },
+            await key(secret),
+            unb64(data),
+        );
+        return JSON.parse(new TextDecoder().decode(plain));
+    } catch {
+        return null;
+    }
+}
+
 export async function createRound(
-    db: D1Database,
     pick: Picker,
     input: Input,
+    secret: string,
     now = Date.now(),
     assets = catalogue,
 ) {
     let ai: string[] | null = null;
     let fallback: string | null = null;
     let usage = null as Anthropic.Usage | null;
-    let latency_ms: number | null = null;
-    const today = await db
-        .prepare("SELECT COALESCE(SUM(cost_usd), 0) AS spent FROM rounds WHERE created_at >= ?")
-        .bind(now - (now % CONFIG.BUDGET_WINDOW_MS))
-        .first<{ spent: number }>();
-    if ((today?.spent ?? 0) >= CONFIG.DAILY_BUDGET_USD) fallback = "budget";
-    else {
-        const started = performance.now();
-        try {
-            const got = await pick(input, assets, (u) => (usage = u));
-            if (got === "BLOCKED") fallback = "blocked";
-            else if (validPick(got, assets)) ai = got;
-            else fallback = "invalid";
-        } catch (e) {
-            fallback = e instanceof Fallback ? e.message : "error";
-        }
-        latency_ms = Math.round(performance.now() - started);
+    const started = performance.now();
+    try {
+        const got = await pick(input, assets, (u) => (usage = u));
+        if (got === "BLOCKED") fallback = "blocked";
+        else if (validPick(got, assets)) ai = got;
+        else fallback = "invalid";
+    } catch (e) {
+        fallback = e instanceof Fallback ? e.message : "error";
     }
+    const latency_ms = Math.round(performance.now() - started);
     const cost_usd = usage
         ? costUsd(usage)
         : fallback === "timeout" || fallback === "network"
@@ -116,34 +167,32 @@ export async function createRound(
     );
     const ids =
         ai ??
-        CATEGORIES.map(
-            (c) => shuffle(assets.filter((a) => a.category === c))[0]?.asset_id as string,
-        );
+        CATEGORIES.map((c) => {
+            const pool = assets.filter((a) => a.category === c);
+            return pool[Math.floor(Math.random() * pool.length)]?.asset_id as string;
+        });
     const order = shuffle(ids);
-    const byId = new Map(assets.map((a) => [a.asset_id, a]));
-    const token = crypto.randomUUID();
     const expires_at = now + CONFIG.ROUND_TTL_MS;
-    await db
-        .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, categories, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        )
-        .bind(
-            token,
-            input.mode,
-            input.example_id,
-            JSON.stringify(ids),
-            JSON.stringify(ids.map((id) => byId.get(id)?.category)),
-            JSON.stringify(order),
-            ai?.[0] ?? null,
+    const byId = new Map(assets.map((a) => [a.asset_id, a]));
+    const token = await seal(
+        {
+            id: crypto.randomUUID(),
+            mode: input.mode,
+            example_id: input.example_id,
+            asset_ids: ids,
+            categories: ids.map((id) => byId.get(id)?.category as string),
+            display_order: order,
+            ai_pick: ai?.[0] ?? null,
             fallback,
-            CONFIG.MODEL,
-            CONFIG.PROMPT_VERSION,
-            now,
+            model: CONFIG.MODEL,
+            prompt_version: CONFIG.PROMPT_VERSION,
+            created_at: now,
             expires_at,
             cost_usd,
             latency_ms,
-        )
-        .run();
+        },
+        secret,
+    );
     const options: Option[] = order.map((id) => {
         const a = byId.get(id) as Asset;
         return {
@@ -157,57 +206,67 @@ export async function createRound(
     return { token, options, expires_at };
 }
 
-type Row = {
-    ai_pick: string | null;
-    human_pick: string | null;
-    atypical: string | null;
-    expires_at: number;
-};
+const shown = (round: Round, pick: unknown): pick is string =>
+    pick === "none" || round.asset_ids.includes(pick as string);
 
 export async function choose(
     db: D1Database,
     body: unknown,
+    secret: string,
     now = Date.now(),
     language: Language = DEFAULT_LANGUAGE,
 ): Promise<{ status: number; body: object }> {
     const { errors, flow } = COPY[language];
     const b = (body ?? {}) as Record<string, unknown>;
-    const { token, asset_id: pick, atypical = null } = b;
+    const round = await unseal(b.token, secret);
+    if (!round || round.expires_at <= now) return { status: 410, body: { error: flow.expired } };
+    if (!shown(round, b.asset_id)) return { status: 400, body: { error: errors.invalid } };
+    const ai_pick = round.ai_pick ?? "random";
+    return {
+        status: 200,
+        body: { ai_pick, match: ai_pick === b.asset_id, stats: await stats(db) },
+    };
+}
+
+export async function save(
+    db: D1Database,
+    body: unknown,
+    secret: string,
+    now = Date.now(),
+    language: Language = DEFAULT_LANGUAGE,
+): Promise<{ status: number; body: object }> {
+    const b = (body ?? {}) as Record<string, unknown>;
+    const { atypical = null, asset_id: pick } = b;
+    const round = await unseal(b.token, secret);
     if (
-        typeof token !== "string" ||
-        typeof pick !== "string" ||
+        !round ||
+        !shown(round, pick) ||
         (atypical !== null && !CONFIG.ATYPICAL.includes(atypical as never))
     )
-        return { status: 400, body: { error: errors.invalid } };
-    const won = await db
+        return { status: 400, body: { error: COPY[language].errors.invalid } };
+    await db
         .prepare(
-            "UPDATE rounds SET human_pick = ?1, atypical = ?2, answered_at = ?3 WHERE token = ?4 AND human_pick IS NULL AND expires_at > ?3 AND (?1 = 'none' OR EXISTS (SELECT 1 FROM json_each(rounds.asset_ids) WHERE value = ?1))",
+            "INSERT OR IGNORE INTO rounds (token, mode, example_id, asset_ids, categories, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(pick, atypical, now, token)
+        .bind(
+            round.id,
+            round.mode,
+            round.example_id,
+            JSON.stringify(round.asset_ids),
+            JSON.stringify(round.categories),
+            JSON.stringify(round.display_order),
+            round.ai_pick,
+            round.fallback,
+            round.model,
+            round.prompt_version,
+            round.created_at,
+            round.expires_at,
+            round.cost_usd,
+            round.latency_ms,
+            pick,
+            atypical,
+            now,
+        )
         .run();
-    const row = await db
-        .prepare("SELECT ai_pick, human_pick, atypical, expires_at FROM rounds WHERE token = ?")
-        .bind(token)
-        .first<Row>();
-    if (!row || row.expires_at <= now) return { status: 410, body: { error: flow.expired } };
-    const ai_pick = row.ai_pick ?? "random";
-    if (!won.meta.changes) {
-        if (row.human_pick === null) return { status: 400, body: { error: errors.invalid } };
-        if (row.human_pick !== pick)
-            return {
-                status: 409,
-                body: {
-                    error: errors.conflict,
-                    human_pick: row.human_pick,
-                    ai_pick,
-                    match: ai_pick === row.human_pick,
-                },
-            };
-        if (atypical && !row.atypical)
-            await db
-                .prepare("UPDATE rounds SET atypical = ? WHERE token = ? AND atypical IS NULL")
-                .bind(atypical, token)
-                .run();
-    }
-    return { status: 200, body: { human_pick: pick, ai_pick, match: ai_pick === pick } };
+    return { status: 200, body: {} };
 }

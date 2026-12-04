@@ -4,7 +4,7 @@ export type Mode = (typeof MODES)[number];
 
 export const CONFIG = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-04-emotion-categories",
+    PROMPT_VERSION: "2026-12-04-best-then-categories",
     CATALOGUE_LANGUAGE: "en",
     ATYPICAL: ["yes", "no", "unknown"],
     EFFORT: "low",
@@ -15,15 +15,12 @@ export const CONFIG = {
     REACTION_MAX: 250,
     BODY_MAX: 4_096,
     OPTIONS: CATEGORIES.length,
-    USD_PER_MTOK: { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 },
-    DAILY_BUDGET_USD: 10,
-    BUDGET_WINDOW_MS: 24 * 60 * 60_000,
+    USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
     MEDIA_MAX_AGE_S: 31_536_000,
     MEDIA_HOSTS: ["imgflip.com", "i.imgflip.com"],
     UNMETERED_COST_USD: 0.006,
     STATS_MIN_ROUNDS: 20,
-    STATS_MAX_AGE_S: 300,
     EVAL: {
         TIMEOUT_MS: 15_000,
         REVERSED_EVERY: 8,
@@ -72,6 +69,6 @@ export const ROUTES = {
     api: "/api/",
     rounds: "/api/rounds",
     choices: "/api/choices",
-    stats: "/api/stats",
+    answers: "/api/answers",
     media: "/media/",
 } as const;
