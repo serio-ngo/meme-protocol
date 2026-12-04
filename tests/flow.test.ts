@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { speechRecognition } from "../src/components/flow-browser.ts";
 import { marks, statText } from "../src/components/flow-results.ts";
+import { hasStt, stitch } from "../src/components/flow-voice.ts";
 
-test("dictation exists only where the browser has speech recognition and config enables it", () => {
-    class Speech {}
-    assert.equal(speechRecognition({ SpeechRecognition: Speech }, true), Speech);
-    assert.equal(speechRecognition({ webkitSpeechRecognition: Speech }, true), Speech);
-    assert.equal(speechRecognition({}, true), null);
-    assert.equal(speechRecognition({ SpeechRecognition: Speech }, false), null);
-    assert.equal(speechRecognition({ SpeechRecognition: Speech }), null);
+test("dictation is offered only with speech recognition and stitches overlapping results", () => {
+    assert.equal(hasStt(), false);
+    Object.assign(globalThis, { webkitSpeechRecognition: class {} });
+    assert.equal(hasStt(), true);
+    Reflect.deleteProperty(globalThis, "webkitSpeechRecognition");
+    assert.equal(stitch(["Dzięki za", "za zaproszenie", "zaproszenie"]), "Dzięki za zaproszenie");
+    assert.equal(stitch(["", "  hello ", "hello world"]), "hello world");
 });
 
 test("result tiles mark the pick, the AI pick, a shared pick or a dimmed tile", () => {

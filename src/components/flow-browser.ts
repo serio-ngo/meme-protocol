@@ -1,4 +1,3 @@
-import { CONFIG } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 
 type ResponseData = {
@@ -29,19 +28,3 @@ export async function post(path: string, body: object) {
     const data = (await res.json().catch(() => ({}))) as ResponseData;
     return { status: res.status, data };
 }
-
-type Recognition = {
-    lang: string;
-    onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-    onend: (() => void) | null;
-    start(): void;
-    stop(): void;
-};
-type Speech = { SpeechRecognition?: new () => Recognition };
-
-export const speechRecognition = (w: object, enabled: boolean = CONFIG.DICTATION) =>
-    (enabled &&
-        ((w as Speech).SpeechRecognition ??
-            (w as { webkitSpeechRecognition?: Speech["SpeechRecognition"] })
-                .webkitSpeechRecognition)) ||
-    null;

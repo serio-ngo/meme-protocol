@@ -134,6 +134,14 @@ test("statistics aggregate rounds, votes and differences from AI with a minimum 
         [HTTP.HTTP_STATUS_OK, `public, max-age=${CONFIG.STATS_MAX_AGE_S}`, expected]);
     assert.equal((await api(new Request(origin + ROUTES.stats, { method: "POST", body: "{}" }), { MEME_DB: db } as unknown as Env, catalogue)).status, HTTP.HTTP_STATUS_METHOD_NOT_ALLOWED);
     const empty = await (await api(new Request(origin + ROUTES.stats), { MEME_DB: d1(t) } as unknown as Env, catalogue)).json();
+    const stored = new Map<string, Response>();
+    const cache = { match: async (key: string) => stored.get(key)?.clone(), put: async (key: string, res: Response) => void stored.set(key, res) };
+    Object.assign(globalThis, { caches: { default: cache } });
+    t.after(() => Reflect.deleteProperty(globalThis, "caches"));
+    const reads = t.mock.method(db, "prepare");
+    for (const url of [origin + ROUTES.stats, `${origin}${ROUTES.stats}?bust=${crypto.randomUUID()}`])
+        assert.deepEqual(await (await api(new Request(url), { MEME_DB: db } as unknown as Env, catalogue)).json(), expected);
+    assert.deepEqual([reads.mock.callCount(), [...stored.keys()]], [1, [origin + ROUTES.stats]]);
     assert.deepEqual(empty, { rounds: 0, votes: 0, answers: { yes: null, no: null, unknown: null }, different: null, differentBy: { yes: null, no: null, unknown: null } });
 });
 

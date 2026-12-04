@@ -100,15 +100,6 @@ a {
 .brand .meme {
   color: var(--accent);
 }
-.brand .o {
-  display: inline-block;
-  width: 0.54em;
-  height: 0.54em;
-  margin: 0 0.035em;
-  border: 0.135em solid currentColor;
-  border-radius: 50%;
-  background: var(--accent);
-}
 .skip {
   position: absolute;
   left: -999px;

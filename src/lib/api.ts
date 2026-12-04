@@ -75,17 +75,19 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     const key = pathname.startsWith(ROUTES.media) ? pathname.slice(ROUTES.media.length) : "";
     if (MEDIA_KEY.test(key) && req.method === "GET") return media(key, language, assets);
     if (pathname === ROUTES.stats) {
-        if (req.method !== "GET") return json(405, { error: errors.invalid }, { allow: "GET" });
+        if (req.method !== "GET" && req.method !== "HEAD")
+            return json(405, { error: errors.invalid }, { allow: "GET, HEAD" });
+        const cacheKey = new URL(ROUTES.stats, req.url).href;
         const cache =
             typeof caches === "undefined"
                 ? undefined
                 : (caches as unknown as { default: Cache }).default;
-        const hit = await cache?.match(req.url);
+        const hit = await cache?.match(cacheKey);
         if (hit) return hit;
         const fresh = Response.json(await stats(env.MEME_DB), {
             headers: { "cache-control": `public, max-age=${CONFIG.STATS_MAX_AGE_S}` },
         });
-        await cache?.put(req.url, fresh.clone());
+        await cache?.put(cacheKey, fresh.clone());
         return fresh;
     }
     const route =

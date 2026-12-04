@@ -1,6 +1,7 @@
 import { CONFIG, ROUTES, type Mode } from "../lib/config.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
-import { $, clearErrors, post, setError, speechRecognition } from "./flow-browser.ts";
+import { $, clearErrors, post, setError } from "./flow-browser.ts";
+import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 import { bindResults } from "./flow-results.ts";
 
 const flow = $("flow");
@@ -61,6 +62,7 @@ for (const button of modeButtons) {
     button.addEventListener("click", () => {
         const next = button.dataset.mode as Mode;
         if (next === mode || loading) return;
+        stopListening();
         mode = next;
         restoreDraft();
         clearErrors();
@@ -86,6 +88,7 @@ for (const chip of exampleButtons) {
 
 async function requestRound() {
     if (results.sending || loading) return;
+    stopListening();
     clearErrors();
     const t = text.value.trim();
     const r = mode === "reply" ? reaction.value.trim() : "";
@@ -147,36 +150,42 @@ text.addEventListener("keydown", (e) => {
     e.preventDefault();
     form.requestSubmit();
 });
-const Recognition = speechRecognition(window);
-if (Recognition) {
+if (hasStt()) {
     const dictate = $<HTMLButtonElement>("dictate");
     let field: HTMLTextAreaElement | HTMLInputElement = text;
-    let listening: InstanceType<typeof Recognition> | null = null;
+    let listening = false;
+    const show = (on: boolean) => {
+        listening = on;
+        dictate.setAttribute("aria-pressed", String(on));
+        dictate.setAttribute("aria-label", on ? labels.listening : labels.dictate);
+    };
     for (const f of [text, reaction]) f.addEventListener("focus", () => (field = f));
     dictate.hidden = false;
     dictate.addEventListener("click", () => {
-        if (listening) return listening.stop();
+        if (listening) {
+            stopListening();
+            show(false);
+            return;
+        }
         if (loading) return;
         const target = reaction.disabled ? text : field;
-        listening = new Recognition();
-        listening.lang = document.documentElement.lang;
-        listening.onresult = (e) => {
-            const said = e.results[0]?.[0]?.transcript ?? "";
-            target.setRangeText(said, target.selectionStart ?? 0, target.selectionEnd ?? 0, "end");
-            target.dispatchEvent(new Event("input", { bubbles: true }));
-            target.focus();
-        };
-        const stop = () => {
-            listening = null;
-            dictate.setAttribute("aria-pressed", "false");
-        };
-        listening.onend = stop;
-        dictate.setAttribute("aria-pressed", "true");
-        try {
-            listening.start();
-        } catch {
-            stop();
-        }
+        const base = target.value;
+        const cap = target === text ? CONFIG.TEXT_MAX : CONFIG.REACTION_MAX;
+        clearErrors();
+        show(true);
+        listen(
+            document.documentElement.lang,
+            (said) => {
+                if (target.disabled) return;
+                target.value = stitch([base, said]).slice(0, cap);
+                target.dispatchEvent(new Event("input", { bubbles: true }));
+            },
+            () => show(false),
+            (reason) => {
+                setError(target.id, DENIED.has(reason) ? labels.voiceDenied : labels.voiceFailed);
+                show(false);
+            },
+        );
     });
 }
 

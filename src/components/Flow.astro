@@ -90,12 +90,27 @@ const icons: Record<Mode, string> = {
                         </button>
                     ))}
                 </div>
-                <button type="button" class="icon" id="dictate" aria-pressed="false" hidden>
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <rect x="9" y="3" width="6" height="11" rx="3"></rect>
-                        <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+                <button
+                    type="button"
+                    class="icon"
+                    id="dictate"
+                    aria-label={copy.dictate}
+                    aria-pressed="false"
+                    hidden
+                >
+                    <svg class="mic" aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M12 19v3"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <rect x="9" y="2" width="6" height="13" rx="3"></rect>
                     </svg>
-                    <span class="visually-hidden">{copy.dictate}</span>
+                    <svg class="mic-off" aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M12 19v3"></path>
+                        <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path>
+                        <path d="M16.95 16.95A7 7 0 0 1 5 12v-2"></path>
+                        <path d="M18.89 13.23A7 7 0 0 0 19 12v-2"></path>
+                        <path d="m2 2 20 20"></path>
+                        <path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path>
+                    </svg>
                 </button>
                 <button class="icon send" type="submit" id="submit" disabled>
                     <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -181,12 +196,12 @@ const icons: Record<Mode, string> = {
     }
     .box {
         padding: 0.85rem 0.6rem 0.6rem 1rem;
-        border: 1px solid var(--line);
+        border: 1px solid var(--border);
         border-radius: 1.6rem;
         background: #fff;
         box-shadow:
-            0 1px 2px #1111110a,
-            0 12px 32px #8f103f14;
+            0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent),
+            0 12px 32px color-mix(in srgb, var(--accent-text) 8%, transparent);
     }
     .box:focus-within {
         border-color: var(--accent-text);
@@ -215,7 +230,7 @@ const icons: Record<Mode, string> = {
     }
     #reply-extra {
         margin-top: 0.4rem;
-        border-top: 1px solid var(--line);
+        border-top: 1px solid var(--border);
     }
     #reply-extra label {
         margin: 0.5rem 0 0;
@@ -249,6 +264,10 @@ const icons: Record<Mode, string> = {
         background: var(--tint);
         color: var(--accent-text);
         font-weight: 600;
+    }
+    #dictate[aria-pressed="false"] .mic-off,
+    #dictate[aria-pressed="true"] .mic {
+        display: none;
     }
     #dictate[aria-pressed="true"] {
         background: var(--tint);

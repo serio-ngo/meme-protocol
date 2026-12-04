@@ -24,7 +24,6 @@ export const CONFIG = {
     UNMETERED_COST_USD: 0.006,
     STATS_MIN_ROUNDS: 20,
     STATS_MAX_AGE_S: 300,
-    DICTATION: false,
     EVAL: {
         TIMEOUT_MS: 15_000,
         REVERSED_EVERY: 8,
