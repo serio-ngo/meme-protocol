@@ -6,6 +6,7 @@ type ResponseData = {
     token?: string;
     options?: Option[];
     ai_pick?: string;
+    receipt?: string;
     stats?: Record<string, number | null | Record<string, number | null>>;
 };
 

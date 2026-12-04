@@ -87,12 +87,10 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
     if (Number(req.headers.get("content-length")) > CONFIG.BODY_MAX)
         return json(413, { error: errors.bodyTooLong });
-    if (route === "rounds") {
-        const { success } = await env.RL_ROUNDS.limit({
-            key: network(req.headers.get("cf-connecting-ip") ?? "local"),
-        });
-        if (!success) return json(429, { error: errors.rateLimit }, { "retry-after": "60" });
-    }
+    const { success } = await env.RL_ROUNDS.limit({
+        key: network(req.headers.get("cf-connecting-ip") ?? "local"),
+    });
+    if (!success) return json(429, { error: errors.rateLimit }, { "retry-after": "60" });
     let body: unknown;
     const reader = req.body?.getReader();
     try {

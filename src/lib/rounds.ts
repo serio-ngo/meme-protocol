@@ -94,6 +94,7 @@ type Round = {
     expires_at: number;
     cost_usd: number;
     latency_ms: number | null;
+    human_pick?: string;
 };
 
 const b64 = (bytes: Uint8Array) =>
@@ -224,7 +225,12 @@ export async function choose(
     const ai_pick = round.ai_pick ?? "random";
     return {
         status: 200,
-        body: { ai_pick, match: ai_pick === b.asset_id, stats: await stats(db) },
+        body: {
+            ai_pick,
+            match: ai_pick === b.asset_id,
+            receipt: await seal({ ...round, human_pick: b.asset_id }, secret),
+            stats: await stats(db),
+        },
     };
 }
 
@@ -236,8 +242,9 @@ export async function save(
     language: Language = DEFAULT_LANGUAGE,
 ): Promise<{ status: number; body: object }> {
     const b = (body ?? {}) as Record<string, unknown>;
-    const { atypical = null, asset_id: pick } = b;
-    const round = await unseal(b.token, secret);
+    const { atypical = null } = b;
+    const round = await unseal(b.receipt, secret);
+    const pick = round?.human_pick;
     if (
         !round ||
         !shown(round, pick) ||

@@ -16,6 +16,9 @@ const categoryOf = new Map(catalogue.map((asset) => [asset.asset_id, asset.categ
 const selected = CATEGORIES.map((category) => catalogue.find((asset) => asset.category === category)!.asset_id);
 const byCategory = Object.fromEntries(CATEGORIES.map((category, i) => [category, selected[i]!])) as Record<(typeof CATEGORIES)[number], string>;
 const SECRET = "test-secret";
+const receipt = async (db: D1Database, token: string, asset_id: string) =>
+    ((await choose(db, { token, asset_id }, SECRET)).body as { receipt: string }).receipt;
+const limited = { limit: async () => ({ success: true }) };
 const [intent, reply] = MODES;
 const input: Input = { mode: intent, text: fixture.meaning, reaction: null, example_id: null };
 const origin = new URL(fixture.source_url).origin;
@@ -57,7 +60,7 @@ test("rounds make one AI call that lists the best meme first and one per categor
     assert.deepEqual(round.options.map((option) => option.asset_id).sort(), selected.toSorted());
     assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 0);
     const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, categories, model, prompt_version, cost_usd FROM rounds WHERE human_pick = ?");
-    assert.equal((await save(db, { token: round.token, asset_id: best }, SECRET)).status, HTTP.HTTP_STATUS_OK);
+    assert.equal((await save(db, { receipt: await receipt(db, round.token, best) }, SECRET)).status, HTTP.HTTP_STATUS_OK);
     const order = [best, ...CATEGORIES.filter((c) => c !== "angry").map((c) => byCategory[c])];
     assert.deepEqual({ ...row.get(best) }, {
         ai_pick: best, fallback: null, asset_ids: JSON.stringify(order), categories: JSON.stringify(order.map((id) => categoryOf.get(id))),
@@ -76,7 +79,7 @@ test("rounds make one AI call that lists the best meme first and one per categor
         const { token, options } = await createRound(pick, input, SECRET, Date.now(), catalogue);
         timer?.mock.restore();
         assert.deepEqual(options.map((option) => categoryOf.get(option.asset_id)).sort(), [...CATEGORIES].sort());
-        await save(db, { token, asset_id: "none" }, SECRET);
+        await save(db, { receipt: await receipt(db, token, "none") }, SECRET);
         const stored = db.raw.prepare("SELECT fallback, ai_pick FROM rounds ORDER BY rowid DESC").get();
         assert.deepEqual([stored?.fallback, stored?.ai_pick], [reason, null]);
     }
@@ -118,13 +121,14 @@ test("statistics come from one read at the reveal and each round is written once
     };
     assert.equal(expected.differentBy.unknown, null);
     assert.notEqual(expected.differentBy.yes, null);
-    const env = { MEME_DB: db, ANTHROPIC_API_KEY: SECRET } as unknown as Env;
+    const env = { MEME_DB: db, ANTHROPIC_API_KEY: SECRET, RL_ROUNDS: limited } as unknown as Env;
     const { token } = await createRound(async () => selected, input, SECRET, Date.now(), catalogue);
     const queries = t.mock.method(db, "prepare");
     const reveal = await api(new Request(origin + ROUTES.choices, { method: "POST", body: JSON.stringify({ token, asset_id: b }) }), env, catalogue);
-    assert.deepEqual([reveal.status, await reveal.json(), queries.mock.callCount()], [HTTP.HTTP_STATUS_OK, { ai_pick: a, match: false, stats: expected }, 1]);
+    const { receipt: sealed, ...revealed } = (await reveal.json()) as { receipt: string };
+    assert.deepEqual([reveal.status, revealed, queries.mock.callCount()], [HTTP.HTTP_STATUS_OK, { ai_pick: a, match: false, stats: expected }, 1]);
     for (const atypical of ["yes", "no"]) {
-        const saved = await api(new Request(origin + ROUTES.answers, { method: "POST", body: JSON.stringify({ token, asset_id: b, atypical }) }), env, catalogue);
+        const saved = await api(new Request(origin + ROUTES.answers, { method: "POST", body: JSON.stringify({ receipt: sealed, atypical }) }), env, catalogue);
         assert.equal(saved.status, HTTP.HTTP_STATUS_OK);
     }
     assert.equal(queries.mock.callCount(), 3);
@@ -140,20 +144,21 @@ test("reveals and saves accept only a sealed, shown pick and reject stale or for
     const { token, options } = await createRound(async () => "BLOCKED", input, SECRET, now, catalogue);
     const [pick] = options;
     assert.ok(pick);
-    assert.deepEqual((await choose(db, { token, asset_id: pick.asset_id }, SECRET, now)).body,
-        { ai_pick: "random", match: false, stats: await stats(db) });
+    const { receipt: sealed, ...revealed } = (await choose(db, { token, asset_id: pick.asset_id }, SECRET, now)).body as { receipt: string };
+    assert.deepEqual(revealed, { ai_pick: "random", match: false, stats: await stats(db) });
+    assert.notEqual(sealed, token);
     assert.equal((await choose(db, { token, asset_id: "none" }, SECRET, now + CONFIG.ROUND_TTL_MS)).status, HTTP.HTTP_STATUS_GONE);
     assert.equal((await choose(db, { token, asset_id: "none" }, crypto.randomUUID(), now)).status, HTTP.HTTP_STATUS_GONE);
     assert.equal((await choose(db, { token: `${token}x`, asset_id: "none" }, SECRET, now)).status, HTTP.HTTP_STATUS_GONE);
     const unseen = ids.find((id) => !options.some(({ asset_id }) => asset_id === id));
     assert.ok(unseen);
     assert.equal((await choose(db, { token, asset_id: unseen }, SECRET, now)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
-    for (const body of [{ token, asset_id: unseen }, { token, asset_id: "none", atypical: unseen }, { token: crypto.randomUUID(), asset_id: "none" }])
+    for (const body of [{ receipt: token }, { receipt: sealed, atypical: unseen }, { receipt: crypto.randomUUID() }, { token, asset_id: pick.asset_id }])
         assert.equal((await save(db, body, SECRET)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
     assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 0);
     const [, , unknown] = CONFIG.ATYPICAL;
-    await save(db, { token, asset_id: "none", atypical: unknown }, SECRET);
-    assert.deepEqual({ ...db.raw.prepare("SELECT human_pick, atypical, ai_pick FROM rounds").get() }, { human_pick: "none", atypical: unknown, ai_pick: null });
+    await save(db, { receipt: sealed, atypical: unknown }, SECRET);
+    assert.deepEqual({ ...db.raw.prepare("SELECT human_pick, atypical, ai_pick FROM rounds").get() }, { human_pick: pick.asset_id, atypical: unknown, ai_pick: null });
 });
 
 test("round requests validate, localize, and bound body reads after rate limiting", async () => {

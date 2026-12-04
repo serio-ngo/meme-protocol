@@ -43,13 +43,13 @@ export function bindResults(
     let picked: Option | null = null;
     let pending: string | null = null;
     let sending = false;
-    let revealed = false;
+    let receipt = "";
     let saved = false;
 
     async function persist(atypical: string | null, beacon = false) {
-        if (!revealed || saved) return 0;
+        if (!receipt || saved) return 0;
         saved = true;
-        const body = { token, asset_id: picked?.asset_id ?? "none", atypical };
+        const body = { receipt, atypical };
         if (beacon) {
             navigator.sendBeacon(
                 ROUTES.answers,
@@ -113,10 +113,10 @@ export function bindResults(
                 $("retry-choice").hidden = true;
                 return;
             }
-            if (status !== 200 || typeof data.ai_pick !== "string" || !data.stats)
+            if (status !== 200 || typeof data.ai_pick !== "string" || !data.stats || !data.receipt)
                 throw new Error(String(status));
             pending = null;
-            revealed = true;
+            receipt = data.receipt;
             saved = false;
             renderEnd(data.ai_pick, data.stats);
         } catch {
@@ -205,7 +205,7 @@ export function bindResults(
         receive(roundToken: string, roundOptions: Option[]) {
             token = roundToken;
             options = roundOptions;
-            revealed = false;
+            receipt = "";
             renderOptions();
         },
     };
