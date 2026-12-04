@@ -268,7 +268,7 @@
  },
  {
   "asset_id": "angry-dog-meme",
-  "category": "sad",
+  "category": "angry",
   "keywords": [
    "growl",
    "angry-then-sweet",
@@ -358,7 +358,7 @@
  },
  {
   "asset_id": "angry-man-pointing-at-hand",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "accusation",
    "evidence",
@@ -403,7 +403,7 @@
  },
  {
   "asset_id": "angry-spongebob",
-  "category": "sad",
+  "category": "angry",
   "keywords": [
    "unimpressed",
    "annoyed",
@@ -477,7 +477,7 @@
  },
  {
   "asset_id": "annoying",
-  "category": "sad",
+  "category": "angry",
   "keywords": [
    "facepalm",
    "annoyed",
@@ -807,7 +807,7 @@
  },
  {
   "asset_id": "batman-thinking",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "thinking",
    "serious",
@@ -896,7 +896,7 @@
  },
  {
   "asset_id": "big-dog-small-dog",
-  "category": "neutral",
+  "category": "sad",
   "keywords": [
    "strong-vs-weak",
    "then-and-now",
@@ -940,7 +940,7 @@
  },
  {
   "asset_id": "bird-box",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "blindfold",
    "cannot-look",
@@ -970,7 +970,7 @@
  },
  {
   "asset_id": "blank-nut-button",
-  "category": "angry",
+  "category": "happy",
   "keywords": [
    "press",
    "can't resist",
@@ -1044,7 +1044,7 @@
  },
  {
   "asset_id": "boss-baby-crying",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "tantrum",
    "wailing",
@@ -1089,7 +1089,7 @@
  },
  {
   "asset_id": "brace-yourself",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "warning",
    "brace",
@@ -1134,7 +1134,7 @@
  },
  {
   "asset_id": "buff-doge-cheems",
-  "category": "neutral",
+  "category": "sad",
   "keywords": [
    "then vs now",
    "strong vs weak",
@@ -1358,7 +1358,7 @@
  },
  {
   "asset_id": "ceiling-cat",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "watching",
    "suspicious",
@@ -1492,7 +1492,7 @@
  },
  {
   "asset_id": "chill-out-lemur",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "calm-down",
    "stop",
@@ -1597,7 +1597,7 @@
  },
  {
   "asset_id": "chuck-norris-phone",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "serious-call",
    "listening",
@@ -1717,7 +1717,7 @@
  },
  {
   "asset_id": "confused-baby",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "skeptical",
    "frown",
@@ -2047,7 +2047,7 @@
  },
  {
   "asset_id": "crying-chopper-one-piece",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "wailing",
    "anime",
@@ -2152,7 +2152,7 @@
  },
  {
   "asset_id": "cursed-crying-emoji",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "wailing",
    "emoji",
@@ -2182,7 +2182,7 @@
  },
  {
   "asset_id": "darth-vader-come-to-the-dark-side",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "tempting",
    "join-me",
@@ -2242,7 +2242,7 @@
  },
  {
   "asset_id": "deep-thoughts",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "thinking",
    "pondering",
@@ -2287,7 +2287,7 @@
  },
  {
   "asset_id": "derp",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "derp",
    "silly",
@@ -2391,7 +2391,7 @@
  },
  {
   "asset_id": "distracted-boyfriend",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "distracted",
    "temptation",
@@ -2435,7 +2435,7 @@
  },
  {
   "asset_id": "dog-on-fire",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "this-is-fine",
    "denial",
@@ -2480,7 +2480,7 @@
  },
  {
   "asset_id": "domino-effect",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "small start",
    "big result",
@@ -2614,7 +2614,7 @@
  },
  {
   "asset_id": "elmo-fire",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "everything-burns",
    "chaos",
@@ -2733,7 +2733,7 @@
  },
  {
   "asset_id": "evil-kermit",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "inner voice",
    "temptation",
@@ -2837,7 +2837,7 @@
  },
  {
   "asset_id": "farquaad-pointing",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "pointing",
    "commanding",
@@ -2897,7 +2897,7 @@
  },
  {
   "asset_id": "finding-nemo-seagulls",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "mine",
    "grabbing",
@@ -3046,7 +3046,7 @@
  },
  {
   "asset_id": "freezing-cold",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "cold",
    "frozen",
@@ -3076,7 +3076,7 @@
  },
  {
   "asset_id": "frustrated-boromir",
-  "category": "sad",
+  "category": "angry",
   "keywords": [
    "facepalm",
    "frustrated",
@@ -3091,7 +3091,7 @@
  },
  {
   "asset_id": "futurama-fry",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "not sure",
    "suspicious",
@@ -3120,7 +3120,7 @@
  },
  {
   "asset_id": "futurama-zoidberg",
-  "category": "neutral",
+  "category": "sad",
   "keywords": [
    "helpless",
    "shrug",
@@ -3225,7 +3225,7 @@
  },
  {
   "asset_id": "gina-linetti",
-  "category": "sad",
+  "category": "happy",
   "keywords": [
    "ignore",
    "chaos",
@@ -3300,7 +3300,7 @@
  },
  {
   "asset_id": "gotta-go-cat",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "startled",
    "oops",
@@ -3343,7 +3343,7 @@
  },
  {
   "asset_id": "grumpy-cat",
-  "category": "sad",
+  "category": "angry",
   "keywords": [
    "grumpy",
    "annoyed",
@@ -3418,7 +3418,7 @@
  },
  {
   "asset_id": "grumpy-toad",
-  "category": "sad",
+  "category": "angry",
   "keywords": [
    "grumpy",
    "annoyed",
@@ -3463,7 +3463,7 @@
  },
  {
   "asset_id": "guy-pouring-olive-oil-on-the-salad",
-  "category": "angry",
+  "category": "happy",
   "keywords": [
    "too-much",
    "overdoing",
@@ -3703,7 +3703,7 @@
  },
  {
   "asset_id": "harry-potter-ok",
-  "category": "happy",
+  "category": "sad",
   "keywords": [
    "okay",
    "resigned",
@@ -3808,7 +3808,7 @@
  },
  {
   "asset_id": "high-dog",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "dazed",
    "spaced-out",
@@ -3958,7 +3958,7 @@
  },
  {
   "asset_id": "i-do-not-think-that-means-what-you-think-it-means",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "doubt",
    "correction",
@@ -3973,7 +3973,7 @@
  },
  {
   "asset_id": "i-don-t-always",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "suave",
    "confident",
@@ -4033,7 +4033,7 @@
  },
  {
   "asset_id": "i-ll-have-you-know-spongebob",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "pointing",
    "self-important",
@@ -4048,7 +4048,7 @@
  },
  {
   "asset_id": "i-should-buy-a-boat-cat",
-  "category": "angry",
+  "category": "happy",
   "keywords": [
    "whim",
    "idea",
@@ -4121,7 +4121,7 @@
  },
  {
   "asset_id": "inigo-montoya",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "correction",
    "misunderstanding",
@@ -4181,7 +4181,7 @@
  },
  {
   "asset_id": "intelligent-dog",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "smart",
    "bookish",
@@ -4196,7 +4196,7 @@
  },
  {
   "asset_id": "is-this-ragebait",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "thinking",
    "pondering",
@@ -4316,7 +4316,7 @@
  },
  {
   "asset_id": "jason-momoa-henry-cavill-meme",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "sneaking",
    "behind-you",
@@ -4346,7 +4346,7 @@
  },
  {
   "asset_id": "john-cena-laughing",
-  "category": "angry",
+  "category": "happy",
   "keywords": [
    "laughing",
    "pointing",
@@ -4406,7 +4406,7 @@
  },
  {
   "asset_id": "kermit-thinking",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "thinking",
    "pondering",
@@ -4451,7 +4451,7 @@
  },
  {
   "asset_id": "kim-kardashian",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "ugly-crying",
    "drama",
@@ -4496,7 +4496,7 @@
  },
  {
   "asset_id": "kurt-angle-stare-89148o",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "intense-stare",
    "forced-cheer",
@@ -4616,7 +4616,7 @@
  },
  {
   "asset_id": "laughing-leonardo-di-caprio",
-  "category": "angry",
+  "category": "happy",
   "keywords": [
    "laughing",
    "mocking",
@@ -4691,7 +4691,7 @@
  },
  {
   "asset_id": "laundry-viking",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "flood",
    "disaster",
@@ -4706,7 +4706,7 @@
  },
  {
   "asset_id": "lean-forward-in-your-chair",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "interested",
    "leaning-in",
@@ -4765,7 +4765,7 @@
  },
  {
   "asset_id": "leonardo-dicaprio-throwing-money",
-  "category": "angry",
+  "category": "happy",
   "keywords": [
    "spending",
    "generous",
@@ -5004,7 +5004,7 @@
  },
  {
   "asset_id": "michael-jackson-popcorn",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "popcorn",
    "watching",
@@ -5064,7 +5064,7 @@
  },
  {
   "asset_id": "minions",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "raised-hand",
    "volunteer",
@@ -5153,7 +5153,7 @@
  },
  {
   "asset_id": "money-please",
-  "category": "neutral",
+  "category": "sad",
   "keywords": [
    "pleading",
    "begging",
@@ -5198,7 +5198,7 @@
  },
  {
   "asset_id": "mr-bean-copying",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "copying",
    "sneaky",
@@ -5348,7 +5348,7 @@
  },
  {
   "asset_id": "nailed-it",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "fail",
    "wipeout",
@@ -5378,7 +5378,7 @@
  },
  {
   "asset_id": "neil-degrasse-tyson",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "actually",
    "explaining",
@@ -5408,7 +5408,7 @@
  },
  {
   "asset_id": "never-give-up",
-  "category": "sad",
+  "category": "happy",
   "keywords": [
    "persistence",
    "almost-there",
@@ -5423,7 +5423,7 @@
  },
  {
   "asset_id": "no-take-only-throw",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "not-giving-back",
    "refuse",
@@ -5453,7 +5453,7 @@
  },
  {
   "asset_id": "note-passing",
-  "category": "neutral",
+  "category": "sad",
   "keywords": [
    "secret-note",
    "passing",
@@ -5483,7 +5483,7 @@
  },
  {
   "asset_id": "nyan-cat",
-  "category": "angry",
+  "category": "happy",
   "keywords": [
    "silly",
    "energetic",
@@ -5498,7 +5498,7 @@
  },
  {
   "asset_id": "obi-wan-kenobi-jedi-mind-trick",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "persuading",
    "nothing-to-see",
@@ -5558,7 +5558,7 @@
  },
  {
   "asset_id": "okay-truck",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "its-fine",
    "damaged",
@@ -5603,7 +5603,7 @@
  },
  {
   "asset_id": "one-does-not-simply",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "not easy",
    "impossible",
@@ -5721,7 +5721,7 @@
  },
  {
   "asset_id": "pedro-pascal",
-  "category": "angry",
+  "category": "happy",
   "keywords": [
    "laughing",
    "crying",
@@ -5781,7 +5781,7 @@
  },
  {
   "asset_id": "peter-parker-sad-cry-happy-cry",
-  "category": "happy",
+  "category": "sad",
   "keywords": [
    "bittersweet",
    "tears",
@@ -5796,7 +5796,7 @@
  },
  {
   "asset_id": "philosoraptor",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "thinking",
    "wondering",
@@ -5841,7 +5841,7 @@
  },
  {
   "asset_id": "picard-thinking",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "thinking",
    "considering",
@@ -5961,7 +5961,7 @@
  },
  {
   "asset_id": "professor-farnsworth-good-news-everyone",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "announcement",
    "news",
@@ -6021,7 +6021,7 @@
  },
  {
   "asset_id": "puss-in-boots",
-  "category": "neutral",
+  "category": "sad",
   "keywords": [
    "pleading",
    "please",
@@ -6036,7 +6036,7 @@
  },
  {
   "asset_id": "question-rage-face",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "thinking",
    "wondering",
@@ -6066,7 +6066,7 @@
  },
  {
   "asset_id": "ralph-wiggum",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "awkward",
    "greeting",
@@ -6096,7 +6096,7 @@
  },
  {
   "asset_id": "red-button-hand",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "temptation",
    "urge",
@@ -6230,7 +6230,7 @@
  },
  {
   "asset_id": "sad-cat-holding-dog",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "jealous",
    "left-out",
@@ -6529,7 +6529,7 @@
  },
  {
   "asset_id": "see-nobody-cares",
-  "category": "neutral",
+  "category": "angry",
   "keywords": [
    "dismissive",
    "nobody-cares",
@@ -6739,7 +6739,7 @@
  },
  {
   "asset_id": "shrek-cat",
-  "category": "happy",
+  "category": "sad",
   "keywords": [
    "pleading",
    "puppy-eyes",
@@ -6979,7 +6979,7 @@
  },
  {
   "asset_id": "something-of-a-scientist",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "expert",
    "modest brag",
@@ -7023,7 +7023,7 @@
  },
  {
   "asset_id": "spider-man-bus",
-  "category": "happy",
+  "category": "sad",
   "keywords": [
    "protect",
    "strength",
@@ -7263,7 +7263,7 @@
  },
  {
   "asset_id": "squidward-window",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "left out",
    "watching",
@@ -7622,7 +7622,7 @@
  },
  {
   "asset_id": "the-office-bankruptcy",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "overwhelmed",
    "giving-up",
@@ -7667,7 +7667,7 @@
  },
  {
   "asset_id": "thinker",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "thinking",
    "cat",
@@ -7682,7 +7682,7 @@
  },
  {
   "asset_id": "thinking-meme",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "thinking",
    "sceptical",
@@ -7697,7 +7697,7 @@
  },
  {
   "asset_id": "this-is-fine",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "calm",
    "denial",
@@ -7949,7 +7949,7 @@
  },
  {
   "asset_id": "unpopular-opinion-puffin",
-  "category": "happy",
+  "category": "neutral",
   "keywords": [
    "unpopular-opinion",
    "stand-firm",
@@ -8128,7 +8128,7 @@
  },
  {
   "asset_id": "weird-stuff-i-do-potoo",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "weird",
    "staring",
@@ -8218,7 +8218,7 @@
  },
  {
   "asset_id": "where-monkey",
-  "category": "sad",
+  "category": "neutral",
   "keywords": [
    "where",
    "missing",
@@ -8291,7 +8291,7 @@
  },
  {
   "asset_id": "winter-is-coming",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "warning",
    "brace-yourself",
@@ -8306,7 +8306,7 @@
  },
  {
   "asset_id": "woman-yelling-at-cat",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "argument",
    "accusation",
@@ -8335,7 +8335,7 @@
  },
  {
   "asset_id": "woosh-cat",
-  "category": "angry",
+  "category": "neutral",
   "keywords": [
    "chaos",
    "magic",
@@ -8350,7 +8350,7 @@
  },
  {
   "asset_id": "worst-mistake-of-my-life",
-  "category": "angry",
+  "category": "sad",
   "keywords": [
    "run-away",
    "chased",
@@ -8484,7 +8484,7 @@
  },
  {
   "asset_id": "you-underestimate-my-power",
-  "category": "happy",
+  "category": "angry",
   "keywords": [
    "underestimate",
    "confident",
