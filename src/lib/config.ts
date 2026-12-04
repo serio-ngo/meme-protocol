@@ -42,6 +42,7 @@ export const BRAND = {
     accent: "#d81b60",
     accentHover: "#b3154f",
     accentText: "#8f103f",
+    tint: "#fbe0ea",
     text: "#111111",
     background: "#fcfafb",
     surface: "#f3eef0",

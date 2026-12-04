@@ -1,4 +1,4 @@
-import { ROUTES } from "../lib/config.ts";
+import { CONFIG, ROUTES } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, post, setError } from "./flow-browser.ts";
@@ -87,7 +87,8 @@ export function bindResults(
         if (sending) return;
         sending = true;
         const edit = $<HTMLButtonElement>("edit");
-        edit.disabled = true;
+        const again = $<HTMLButtonElement>("again");
+        edit.disabled = again.disabled = true;
         pending = id;
         setError("choice", "");
         try {
@@ -112,7 +113,7 @@ export function bindResults(
             $("retry-choice").hidden = false;
         } finally {
             sending = false;
-            edit.disabled = false;
+            edit.disabled = again.disabled = false;
         }
     }
 
@@ -130,7 +131,15 @@ export function bindResults(
                 tile.setAttribute("aria-disabled", "true");
                 tile.tabIndex = -1;
             });
-        $("random").hidden = options.some((o) => o.asset_id === aiPick);
+        const ai = options.find((o) => o.asset_id === aiPick);
+        $("random").hidden = !!ai;
+        const summary = $("summary");
+        if (ai && ai !== picked) {
+            const description = document.createElement("span");
+            description.lang = CONFIG.CATALOGUE_LANGUAGE;
+            description.textContent = ai.alt;
+            summary.replaceChildren(`${labels.aiPick}: `, description);
+        } else summary.textContent = ai ? labels.match : labels.random;
         $("none").hidden = $("choice-actions").hidden = true;
         $("atypical").hidden = false;
         $("atypical-thanks").textContent = "";

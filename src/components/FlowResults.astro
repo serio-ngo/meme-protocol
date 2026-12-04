@@ -29,9 +29,10 @@ const bars = (key: string) =>
             </div>
         </div>
     </div>
-    <h2 class="visually-hidden" tabindex="-1" id="end-title">
+    <h2 class="visually-hidden" tabindex="-1" id="end-title" aria-describedby="summary">
         {copy.result}
     </h2>
+    <p class="visually-hidden" id="summary"></p>
     <p class="chip neutral" id="random" hidden>
         {copy.random}
     </p>

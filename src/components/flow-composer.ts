@@ -156,7 +156,8 @@ if (Recognition) {
     dictate.hidden = false;
     dictate.addEventListener("click", () => {
         if (listening) return listening.stop();
-        const target = field;
+        if (loading) return;
+        const target = reaction.disabled ? text : field;
         listening = new Recognition();
         listening.lang = document.documentElement.lang;
         listening.onresult = (e) => {
@@ -165,12 +166,17 @@ if (Recognition) {
             target.dispatchEvent(new Event("input", { bubbles: true }));
             target.focus();
         };
-        listening.onend = () => {
+        const stop = () => {
             listening = null;
             dictate.setAttribute("aria-pressed", "false");
         };
+        listening.onend = stop;
         dictate.setAttribute("aria-pressed", "true");
-        listening.start();
+        try {
+            listening.start();
+        } catch {
+            stop();
+        }
     });
 }
 

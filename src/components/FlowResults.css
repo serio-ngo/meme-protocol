@@ -55,7 +55,7 @@
     position: relative;
     min-width: 0;
   }
-  .cell[data-mark="dim"] {
+  .cell[data-mark="dim"] .tile {
     opacity: 0.38;
   }
   .tile {
@@ -275,7 +275,8 @@
   }
   .numbers dd {
     margin: 0;
-    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
     font-weight: 700;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;

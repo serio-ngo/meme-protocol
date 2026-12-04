@@ -74,12 +74,20 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         });
     const key = pathname.startsWith(ROUTES.media) ? pathname.slice(ROUTES.media.length) : "";
     if (MEDIA_KEY.test(key) && req.method === "GET") return media(key, language, assets);
-    if (pathname === ROUTES.stats)
-        return req.method === "GET"
-            ? json(200, await stats(env.MEME_DB), {
-                  "cache-control": `public, max-age=${CONFIG.STATS_MAX_AGE_S}`,
-              })
-            : json(405, { error: errors.invalid }, { allow: "GET" });
+    if (pathname === ROUTES.stats) {
+        if (req.method !== "GET") return json(405, { error: errors.invalid }, { allow: "GET" });
+        const cache =
+            typeof caches === "undefined"
+                ? undefined
+                : (caches as unknown as { default: Cache }).default;
+        const hit = await cache?.match(req.url);
+        if (hit) return hit;
+        const fresh = Response.json(await stats(env.MEME_DB), {
+            headers: { "cache-control": `public, max-age=${CONFIG.STATS_MAX_AGE_S}` },
+        });
+        await cache?.put(req.url, fresh.clone());
+        return fresh;
+    }
     const route =
         pathname === ROUTES.rounds ? "rounds" : pathname === ROUTES.choices ? "choices" : null;
     if (!route) return json(404, { error: errors.missing });
