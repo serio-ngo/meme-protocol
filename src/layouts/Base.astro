@@ -1,4 +1,5 @@
 ---
+import "@fontsource-variable/libre-franklin";
 import { BRAND, LANGUAGE_NAMES, LANGUAGES, ROUTES } from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
@@ -46,7 +47,8 @@ const { description = copy.home } = Astro.props;
         <header class="shell header">
             <a href={localPath(language, "/")} class="brand" aria-label="Meme Protocol">
                 <span aria-hidden="true">
-                    <span class="meme">meme</span>_protocol
+                    <span class="meme">meme</span>
+                    <span class="score">_</span>protocol
                 </span>
             </a>
             <nav class="languages" aria-label={copy.flow.language}>

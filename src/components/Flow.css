@@ -127,6 +127,13 @@
   .pad textarea:is(:focus, :not(:placeholder-shown)) {
     touch-action: pan-y;
   }
+  .cue {
+    margin: 0 0 0.5rem;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: center;
+  }
   .pad textarea::placeholder {
     color: #6b6258;
   }
@@ -203,11 +210,9 @@
     .lens {
       opacity: 1;
     }
-    textarea {
-      opacity: 0.12;
-    }
   }
   .pad[data-phase="drag"] textarea {
+    opacity: 0.12;
     pointer-events: none;
   }
   .pad:is([data-phase="hold"], [data-phase="drag"], [data-phase="set"]) .point {
@@ -228,15 +233,7 @@
     display: block;
   }
   .pad[data-phase="sent"] {
-    animation: pad-pulse 0.3s ease-out;
-  }
-  #reply-extra input {
-    min-height: 44px;
-    margin-top: 0.6rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding-inline: 1rem;
-    font-size: 1rem;
+    animation: pad-pulse var(--pulse) ease-out;
   }
   .bar {
     display: flex;
@@ -284,43 +281,44 @@
     opacity: 0.6;
   }
   .examples {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.6rem;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+  }
+  .pad:is(:has(textarea:not(:placeholder-shown)), [data-phase="hold"], [data-phase="drag"])
+    .examples {
+    display: none;
   }
   .examples button {
-    padding: 0 1rem;
-    border: 1px solid var(--line);
+    gap: 0.35rem;
+    padding: 0.25rem 0.75rem 0.25rem 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
     border-radius: 999px;
-    background: #fff;
-    color: var(--ink);
-    font-size: 0.875rem;
-    font-weight: 500;
+    background: var(--tint);
+    color: var(--accent-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .examples svg {
+    width: 0.9rem;
+    height: 0.9rem;
   }
   @media (min-width: 60rem) {
     #form {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 31rem);
-      grid-template-rows: auto 1fr;
       column-gap: 4rem;
       align-content: center;
       max-width: 66rem;
     }
     .hero {
-      grid-column: 1;
-      align-self: end;
-      margin: 0 0 1.75rem;
-      text-align: left;
-    }
-    .compose {
-      grid-column: 2;
-      grid-row: 1 / 3;
-    }
-    .examples {
-      grid-column: 1;
-      align-self: start;
+      align-self: center;
       margin: 0;
+      text-align: left;
     }
     .pad {
       width: min(100%, 100dvh - 15rem);
@@ -364,6 +362,7 @@
     place-items: center;
     width: 3.5rem;
     height: 3.5rem;
+    overflow: visible;
     border-radius: 1rem;
     background: var(--surface);
   }
@@ -428,7 +427,7 @@
     z-index: 20;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.6rem;
     width: min(26rem, calc(100% - 2rem));
     min-height: 3.75rem;
     padding: 0.4rem 0.4rem 0.4rem 0.9rem;
@@ -468,8 +467,10 @@
     background: #f2b8b5;
     color: var(--danger);
   }
-  .snackbar.error .ok,
-  .snackbar:not(.error) .bad,
+  .snackbar:not([data-icon="ok"]) .ok,
+  .snackbar:not([data-icon="bad"]) .bad,
+  .snackbar:not([data-icon="clock"]) .clock,
+  .snackbar:not([data-icon="restart"]) .restart,
   .snackbar .text:empty {
     display: none;
   }
@@ -482,7 +483,7 @@
   .snackbar .action {
     flex: none;
     min-height: 44px;
-    padding: 0 0.75rem;
+    padding: 0 0.5rem;
     border: 0;
     border-radius: 0.6rem;
     background: transparent;

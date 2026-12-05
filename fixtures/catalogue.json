@@ -9,12 +9,7 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a yellow circle.",
-    "emotion": {
-      "joy": 70,
-      "sadness": 0,
-      "surprise": 0,
-      "calm": 20
-    },
+    "emotion": "joy",
     "mime": "image/png"
   },
   {
@@ -27,12 +22,7 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a blue circle.",
-    "emotion": {
-      "joy": 70,
-      "sadness": 0,
-      "surprise": 0,
-      "calm": 20
-    },
+    "emotion": "joy",
     "mime": "image/png"
   },
   {
@@ -45,12 +35,7 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a green circle.",
-    "emotion": {
-      "joy": 70,
-      "sadness": 0,
-      "surprise": 0,
-      "calm": 20
-    },
+    "emotion": "joy",
     "mime": "image/png"
   },
   {
@@ -63,12 +48,7 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a pink circle.",
-    "emotion": {
-      "joy": 70,
-      "sadness": 0,
-      "surprise": 0,
-      "calm": 20
-    },
+    "emotion": "joy",
     "mime": "image/png"
   },
   {
@@ -81,12 +61,7 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a yellow circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 70,
-      "surprise": 0,
-      "calm": 30
-    },
+    "emotion": "sadness",
     "mime": "image/png"
   },
   {
@@ -99,12 +74,7 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a blue circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 70,
-      "surprise": 0,
-      "calm": 30
-    },
+    "emotion": "sadness",
     "mime": "image/png"
   },
   {
@@ -117,12 +87,7 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a green circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 70,
-      "surprise": 0,
-      "calm": 30
-    },
+    "emotion": "sadness",
     "mime": "image/png"
   },
   {
@@ -135,12 +100,7 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a pink circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 70,
-      "surprise": 0,
-      "calm": 30
-    },
+    "emotion": "sadness",
     "mime": "image/png"
   },
   {
@@ -153,12 +113,7 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a yellow circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 0,
-      "surprise": 0,
-      "calm": 60
-    },
+    "emotion": "calm",
     "mime": "image/png"
   },
   {
@@ -171,12 +126,7 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a blue circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 0,
-      "surprise": 0,
-      "calm": 60
-    },
+    "emotion": "calm",
     "mime": "image/png"
   },
   {
@@ -189,12 +139,7 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a green circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 0,
-      "surprise": 0,
-      "calm": 60
-    },
+    "emotion": "calm",
     "mime": "image/png"
   },
   {
@@ -207,12 +152,7 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a pink circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 0,
-      "surprise": 0,
-      "calm": 60
-    },
+    "emotion": "calm",
     "mime": "image/png"
   },
   {
@@ -225,12 +165,7 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a yellow circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 0,
-      "surprise": 80,
-      "calm": 0
-    },
+    "emotion": "surprise",
     "mime": "image/png"
   },
   {
@@ -243,12 +178,7 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a blue circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 0,
-      "surprise": 80,
-      "calm": 0
-    },
+    "emotion": "surprise",
     "mime": "image/png"
   },
   {
@@ -261,12 +191,7 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a green circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 0,
-      "surprise": 80,
-      "calm": 0
-    },
+    "emotion": "surprise",
     "mime": "image/png"
   },
   {
@@ -279,12 +204,7 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a pink circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 0,
-      "surprise": 80,
-      "calm": 0
-    },
+    "emotion": "surprise",
     "mime": "image/png"
   },
   {
@@ -297,12 +217,7 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a yellow circle.",
-    "emotion": {
-      "joy": 50,
-      "sadness": 0,
-      "surprise": 20,
-      "calm": 0
-    },
+    "emotion": "joy",
     "mime": "image/png"
   },
   {
@@ -315,12 +230,7 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a blue circle.",
-    "emotion": {
-      "joy": 50,
-      "sadness": 0,
-      "surprise": 20,
-      "calm": 0
-    },
+    "emotion": "joy",
     "mime": "image/png"
   },
   {
@@ -333,12 +243,7 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a green circle.",
-    "emotion": {
-      "joy": 50,
-      "sadness": 0,
-      "surprise": 20,
-      "calm": 0
-    },
+    "emotion": "joy",
     "mime": "image/png"
   },
   {
@@ -351,12 +256,7 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a pink circle.",
-    "emotion": {
-      "joy": 50,
-      "sadness": 0,
-      "surprise": 20,
-      "calm": 0
-    },
+    "emotion": "joy",
     "mime": "image/png"
   },
   {
@@ -369,12 +269,7 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a yellow circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 60,
-      "surprise": 60,
-      "calm": 0
-    },
+    "emotion": "sadness",
     "mime": "image/png"
   },
   {
@@ -387,12 +282,7 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a blue circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 60,
-      "surprise": 60,
-      "calm": 0
-    },
+    "emotion": "sadness",
     "mime": "image/png"
   },
   {
@@ -405,12 +295,7 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a green circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 60,
-      "surprise": 60,
-      "calm": 0
-    },
+    "emotion": "sadness",
     "mime": "image/png"
   },
   {
@@ -423,12 +308,7 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a pink circle.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 60,
-      "surprise": 60,
-      "calm": 0
-    },
+    "emotion": "sadness",
     "mime": "image/png"
   }
 ]

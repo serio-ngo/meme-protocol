@@ -27,17 +27,14 @@ const icon = {
             </svg>
             {copy.again}
         </button>
-        <button type="button" class="icon quiet" id="edit">
+        <button type="button" class="bubble" id="edit">
+            <span class="visually-hidden">{copy.edit}:</span>
+            <span class="said" id="asked-text"></span>
             <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M4 20h4L19 9l-4-4L4 16v4Z"></path>
                 <path d="m13 7 4 4"></path>
             </svg>
-            <span class="visually-hidden">{copy.edit}</span>
         </button>
-        <p class="bubble" id="asked">
-            <span id="asked-text"></span>
-            <span id="asked-reaction"></span>
-        </p>
     </div>
     <h2 class="visually-hidden" tabindex="-1" id="end-title" aria-describedby="summary">
         {copy.result}
@@ -153,7 +150,7 @@ const icon = {
             </svg>
             {copy.copyImage}
         </button>
-        <a id="viewer-download" target="_blank" rel="noopener">
+        <a class="button" id="viewer-download" target="_blank" rel="noopener">
             <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d={icon.download}></path>
             </svg>

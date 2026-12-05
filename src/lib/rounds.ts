@@ -4,6 +4,7 @@ import {
     EMOTIONS,
     MODES,
     type Emotion,
+    type Feeling,
     type Mode,
     SERVER,
 } from "./config.ts";
@@ -16,7 +17,7 @@ import { costUsd, Fallback, validPick, type Asset, type Input, type Picker } fro
 
 export { haiku, request, type Asset, type Input } from "./selection.ts";
 
-export type Invalid = { error: string; field: "text" | "reaction" | "form" };
+export type Invalid = { error: string; field: "text" | "form" };
 
 export const ext = (mime: string) => (mime === "image/png" ? "png" : "jpg");
 
@@ -36,28 +37,18 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     const b = (body ?? {}) as Record<string, unknown>;
     if (!isMode(b.mode)) return { error: errors.invalid, field: "form" };
     const text = str(b.text);
-    const reaction = str(b.reaction);
     const emotion = b.emotion ?? null;
-    if (text === null || reaction === null || (emotion !== null && !isEmotion(emotion)))
+    if (text === null || (emotion !== null && !isEmotion(emotion)))
         return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
         const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
-        if (!ex || text || reaction || emotion) return { error: errors.invalid, field: "form" };
-        return {
-            mode: ex.mode,
-            text: ex.text,
-            reaction: ex.reaction ?? null,
-            example_id: ex.id,
-            emotion: null,
-        };
+        if (!ex || text) return { error: errors.invalid, field: "form" };
+        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion };
     }
     if (!text && !emotion) return { error: flow.required, field: "text" };
     if (text.length > CONFIG.TEXT_MAX)
         return { error: `${flow.limit}: ${CONFIG.TEXT_MAX}`, field: "text" };
-    if (reaction && b.mode !== "reply") return { error: errors.invalid, field: "form" };
-    if (reaction.length > CONFIG.REACTION_MAX)
-        return { error: `${flow.limit}: ${CONFIG.REACTION_MAX}`, field: "reaction" };
-    return { mode: b.mode, text, reaction: reaction || null, example_id: null, emotion };
+    return { mode: b.mode, text, example_id: null, emotion };
 }
 
 export function imgflip(a: Pick<Asset, "imgflip" | "mime">) {
@@ -80,19 +71,18 @@ export function checkCatalogue(records: Asset[]) {
             r.asset_id === "random" ||
             !/^[A-Za-z0-9-]+$/.test(r.imgflip) ||
             !["image/png", "image/jpeg"].includes(r.mime) ||
-            !isEmotion(r.emotion) ||
+            !EMOTIONS.includes(r.emotion as Feeling) ||
             ![r.keywords.length, r.meaning, r.alt].every(Boolean)
         )
             throw new Error(`invalid catalogue record: ${r.asset_id}`);
         ids.add(r.asset_id);
     }
-    if (records.length < CONFIG.OPTIONS) throw new Error("catalogue_too_small");
+    if (EMOTIONS.some((e) => !records.some((r) => r.emotion === e)))
+        throw new Error("catalogue_too_small");
     return records;
 }
 
-export const catalogue = checkCatalogue(CATALOGUE);
-
-const distance = (a: Emotion, b: Emotion) => Math.hypot(...EMOTIONS.map((e) => a[e] - b[e]));
+export const catalogue = checkCatalogue(CATALOGUE as Asset[]);
 
 const shuffle = <T>(xs: T[]): T[] => {
     const a = [...xs];
@@ -197,18 +187,9 @@ export async function createRound(
     console.log(
         JSON.stringify({ event: "round", mode: input.mode, fallback, latency_ms, cost_usd, usage }),
     );
-    const pool = input.emotion
-        ? assets
-              .map((a) => ({ a, d: distance(a.emotion, input.emotion as Emotion) }))
-              .sort((x, y) => x.d - y.d)
-              .slice(0, SERVER.EMOTION_POOL)
-              .map(({ a }) => a)
-        : assets;
     const ids =
         ai ??
-        shuffle(pool)
-            .slice(0, CONFIG.OPTIONS)
-            .map((a) => a.asset_id);
+        EMOTIONS.map((e) => (shuffle(assets.filter((a) => a.emotion === e))[0] as Asset).asset_id);
     const order = shuffle(ids);
     const expires_at = now + SERVER.ROUND_TTL_MS;
     const byId = new Map(assets.map((a) => [a.asset_id, a]));

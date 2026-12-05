@@ -1,5 +1,5 @@
 export const pl = {
-    home: "Powiedz to memem",
+    home: "Wyraź to memem",
     skip: "Przejdź do treści",
     foundation: "Fundacja SERIO",
     source: "Kod",
@@ -9,7 +9,7 @@ export const pl = {
         reply: "Odpowiedź",
         examples: "Przykłady",
         message: "Wiadomość",
-        reaction: "Reakcja",
+        cue: "Napisz albo przeciągnij",
         optional: "Opcjonalnie",
         limit: "Limit",
         submit: "Pokaż memy",

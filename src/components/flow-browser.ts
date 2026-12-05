@@ -20,6 +20,7 @@ type ResponseData = {
 };
 
 type Action = { label: string; run: () => void };
+type Icon = "clock" | "restart";
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -47,12 +48,13 @@ export function hide() {
     $("snackbar-button").hidden = true;
 }
 
-export function notify(text: string, error = false, action?: Action) {
+export function notify(text: string, error = false, action?: Action, icon?: Icon) {
     const bar = $("snackbar");
     const button = $<HTMLButtonElement>("snackbar-button");
     if (!error && bar.classList.contains("error")) return;
     clearTimeout(timer);
     bar.classList.toggle("error", error);
+    bar.dataset.icon = icon ?? (error ? "bad" : "ok");
     $("snackbar-status").textContent = $("snackbar-alert").textContent = "";
     const current = ++shown;
     requestAnimationFrame(() => {
@@ -76,13 +78,13 @@ export function notify(text: string, error = false, action?: Action) {
     if (!bar.contains(document.activeElement)) later();
 }
 
-export function setError(field: "text" | "reaction" | "form", msg: string, action?: Action) {
+export function setError(field: "text" | "form", msg: string, action?: Action, icon?: Icon) {
     if (field !== "form") $(field).setAttribute("aria-invalid", "true");
-    notify(msg, true, action);
+    notify(msg, true, action, icon);
 }
 
 export function clearErrors() {
-    for (const field of ["text", "reaction"]) $(field).removeAttribute("aria-invalid");
+    $("text").removeAttribute("aria-invalid");
     if ($("snackbar").classList.contains("error")) hide();
 }
 

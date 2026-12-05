@@ -29,6 +29,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     let saved = [x, y] as const;
     let start: { x: number; y: number; id: number } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let release: ReturnType<typeof setTimeout> | undefined;
 
     const phase = (value: string) => (pad.dataset.phase = value);
     function place(nx: number, ny: number, active: boolean) {
@@ -64,8 +65,17 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     }
 
     pad.addEventListener("pointerdown", (e) => {
-        const text = e.target instanceof HTMLTextAreaElement ? e.target : null;
-        if (busy() || e.button !== 0 || (text && (text.value || document.activeElement === text)))
+        const typing =
+            e.pointerType !== "mouse" &&
+            e.target instanceof HTMLTextAreaElement &&
+            e.target === document.activeElement;
+        if (
+            busy() ||
+            e.button !== 0 ||
+            pad.dataset.phase === "sent" ||
+            typing ||
+            (e.target as Element).closest("button")
+        )
             return;
         clearTimeout(timer);
         saved = [x, y];
@@ -99,9 +109,16 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         chosen = true;
         place(x, y, false);
         phase("sent");
-        onRelease();
+        release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
     });
     pad.addEventListener("pointercancel", () => start && cancel());
+    pad.addEventListener(
+        "touchmove",
+        (e) => {
+            if (pad.dataset.phase === "drag") e.preventDefault();
+        },
+        { passive: false },
+    );
     pad.addEventListener("contextmenu", (e) => {
         if (start) e.preventDefault();
     });
@@ -121,8 +138,12 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             return [x, y] as const;
         },
         emotion: () => (chosen ? emotionAt(x, y) : null),
-        settle: () => phase(chosen ? "set" : "idle"),
+        settle() {
+            clearTimeout(release);
+            phase(chosen ? "set" : "idle");
+        },
         reset() {
+            clearTimeout(release);
             chosen = false;
             place(0.5, 0.5, false);
             phase("idle");
