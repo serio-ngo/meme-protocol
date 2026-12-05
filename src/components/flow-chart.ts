@@ -32,6 +32,7 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
     const colors: string[] = JSON.parse(document.getElementById("charts")?.dataset.colors ?? "[]");
     const font = getComputedStyle(document.body).fontFamily;
     const animation = matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined;
+    const canvasFont = (size: number, bold: boolean) => `${bold ? 800 : 400} ${size}px ${font}`;
     const text = (
         ctx: CanvasRenderingContext2D,
         value: string,
@@ -41,30 +42,105 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
         bold: boolean,
         color: string,
     ) => {
-        ctx.font = `${bold ? 800 : 400} ${size}px ${font}`;
+        ctx.font = canvasFont(size, bold);
         ctx.fillStyle = color;
         ctx.fillText(value, x, y);
     };
     const shares = answers.map((a) => data.answers[a] ?? null);
     const empty = shares.every((v) => v === null);
-    $("chart-zero-shares").replaceChildren(
-        ...answers.flatMap((answer) => {
-            if (data.answers[answer] !== 0) return [];
-            const label = document.createElement("span");
-            label.textContent = `${labels[answer]} ${statText(0, language, true)}`;
-            return [label];
-        }),
-    );
+    const percentages = shares.map((share) => statText(share, language, true));
+    const labelOrder = shares.map((_, i) => i).sort((a, b) => (shares[b] ?? 0) - (shares[a] ?? 0));
+    const fallback = $("chart-fallback-labels");
+    const labelLines = [
+        { offset: -CONFIG.CHART.lineGap, size: CONFIG.CHART.label, bold: false, color: INK_2 },
+        { offset: CONFIG.CHART.lineGap, size: CONFIG.CHART.value, bold: true, color: INK },
+    ];
+    const placed: {
+        index: number;
+        x: number;
+        y: number;
+        align: CanvasTextAlign;
+        bounds: { left: number; right: number; top: number; bottom: number };
+    }[] = [];
 
     const ringLabels: Plugin<"doughnut"> = {
         id: "ring-labels",
-        afterDatasetsDraw(chart) {
+        afterUpdate(chart) {
             const { ctx } = chart;
-            const arcs = chart.getDatasetMeta(0).data;
+            const arcs = chart.getDatasetMeta(0).data as ArcElement[];
+            placed.length = 0;
             ctx.save();
             ctx.textBaseline = "middle";
-            const middle = arcs[0]?.getProps(["x", "y"]) as { x: number; y: number } | undefined;
-            if (middle) {
+            for (const index of labelOrder) {
+                if ((shares[index] ?? 0) <= 0) continue;
+                const { x, y, startAngle, endAngle, outerRadius } = arcs[index]!.getProps(
+                    ["x", "y", "startAngle", "endAngle", "outerRadius"],
+                    true,
+                );
+                if (x == null || y == null) continue;
+                const angle = (startAngle + endAngle) / 2;
+                const radius = outerRadius + CONFIG.CHART.ringGap;
+                const horizontal = Math.cos(angle);
+                const labelX = x + horizontal * radius;
+                const labelY = y + Math.sin(angle) * radius;
+                const align =
+                    Math.abs(horizontal) < 0.3 ? "center" : horizontal > 0 ? "left" : "right";
+                ctx.textAlign = align;
+                const values = [names[index]!, percentages[index]!];
+                const bounds = {
+                    left: Infinity,
+                    right: -Infinity,
+                    top: Infinity,
+                    bottom: -Infinity,
+                };
+                labelLines.forEach(({ offset, size, bold }, i) => {
+                    ctx.font = canvasFont(size, bold);
+                    const metrics = ctx.measureText(values[i]!);
+                    bounds.left = Math.min(bounds.left, labelX - metrics.actualBoundingBoxLeft);
+                    bounds.right = Math.max(bounds.right, labelX + metrics.actualBoundingBoxRight);
+                    bounds.top = Math.min(
+                        bounds.top,
+                        labelY + offset - metrics.actualBoundingBoxAscent,
+                    );
+                    bounds.bottom = Math.max(
+                        bounds.bottom,
+                        labelY + offset + metrics.actualBoundingBoxDescent,
+                    );
+                });
+                if (
+                    bounds.left < 0 ||
+                    bounds.right > chart.width ||
+                    bounds.top < 0 ||
+                    bounds.bottom > chart.height ||
+                    placed.some(
+                        ({ bounds: other }) =>
+                            bounds.left < other.right &&
+                            bounds.right > other.left &&
+                            bounds.top < other.bottom &&
+                            bounds.bottom > other.top,
+                    )
+                )
+                    continue;
+                placed.push({ index, x: labelX, y: labelY, align, bounds });
+            }
+            ctx.restore();
+            fallback.replaceChildren(
+                ...shares.flatMap((share, index) => {
+                    if (share == null || placed.some((label) => label.index === index)) return [];
+                    const label = document.createElement("span");
+                    label.textContent = `${names[index]} ${percentages[index]}`;
+                    if (share > 0) label.style.setProperty("--slice-color", colors[index]!);
+                    return [label];
+                }),
+            );
+        },
+        afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            const arcs = chart.getDatasetMeta(0).data as ArcElement[];
+            ctx.save();
+            ctx.textBaseline = "middle";
+            const middle = arcs[0]?.getProps(["x", "y"]);
+            if (middle?.x != null && middle.y != null) {
                 ctx.textAlign = "center";
                 text(
                     ctx,
@@ -85,46 +161,14 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                     INK_2,
                 );
             }
-            if (!empty)
-                arcs.forEach((arc, i) => {
-                    const share = shares[i];
-                    if (share == null || share <= 0) return;
-                    const { x, y, startAngle, endAngle, outerRadius } = arc.getProps([
-                        "x",
-                        "y",
-                        "startAngle",
-                        "endAngle",
-                        "outerRadius",
-                    ]) as Record<string, number>;
-                    const angle = ((startAngle ?? 0) + (endAngle ?? 0)) / 2;
-                    const r = (outerRadius ?? 0) + CONFIG.CHART.ringGap;
-                    const lx = (x ?? 0) + Math.cos(angle) * r;
-                    const ly = (y ?? 0) + Math.sin(angle) * r;
-                    ctx.textAlign =
-                        Math.abs(Math.cos(angle)) < 0.3
-                            ? "center"
-                            : Math.cos(angle) > 0
-                              ? "left"
-                              : "right";
-                    text(
-                        ctx,
-                        names[i] ?? "",
-                        lx,
-                        ly - CONFIG.CHART.lineGap,
-                        CONFIG.CHART.label,
-                        false,
-                        INK_2,
+            if (arcs.every((arc) => arc.endAngle === arc.getProps(["endAngle"], true).endAngle))
+                for (const { index, x, y, align } of placed) {
+                    ctx.textAlign = align;
+                    const values = [names[index]!, percentages[index]!];
+                    labelLines.forEach(({ offset, size, bold, color }, i) =>
+                        text(ctx, values[i]!, x, y + offset, size, bold, color),
                     );
-                    text(
-                        ctx,
-                        statText(share, language, true),
-                        lx,
-                        ly + CONFIG.CHART.lineGap,
-                        CONFIG.CHART.value,
-                        true,
-                        INK,
-                    );
-                });
+                }
             ctx.restore();
         },
     };

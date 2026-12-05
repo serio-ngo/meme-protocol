@@ -146,6 +146,7 @@ const en = {
         sadness: "Sadness",
         surprise: "Surprise",
         calm: "Calm",
+        neutral: "Neutral",
         memes: "Memes",
         fullscreen: "Full screen",
         close: "Close",

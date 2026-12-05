@@ -52,6 +52,7 @@ export const pl = {
         sadness: "Smutek",
         surprise: "Zaskoczenie",
         calm: "Spokój",
+        neutral: "Neutralnie",
         memes: "Memy",
         fullscreen: "Pełny ekran",
         close: "Zamknij",

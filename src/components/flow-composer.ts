@@ -97,6 +97,7 @@ for (const chip of exampleButtons) {
 }
 
 const feeling = (emotion: ReturnType<typeof pad.emotion>) => {
+    if (emotion && Object.values(emotion).every((value) => value === 0)) return labels.neutral;
     const top = emotion && mood(emotion);
     return top ? labels[top] : labels.message;
 };
