@@ -15,6 +15,14 @@ const securityHeaders = {
     },
 };
 
+const PRELOAD_HELPER = "\0vite/preload-helper.js";
+const passThroughPreload = {
+    name: "pass-through-preload",
+    enforce: "pre",
+    resolveId: (id) => (id === PRELOAD_HELPER ? id : null),
+    load: (id) => (id === PRELOAD_HELPER ? "export const __vitePreload = (load) => load();" : null),
+};
+
 export default defineConfig({
     site: "https://meme.serio.org.pl",
     output: "server",
@@ -23,5 +31,6 @@ export default defineConfig({
     session: false,
     trailingSlash: "never",
     build: { format: "directory" },
+    vite: { build: { modulePreload: false }, plugins: [passThroughPreload] },
     server: { port: 4321 },
 });

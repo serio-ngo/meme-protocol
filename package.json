@@ -28,7 +28,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.0.0",
     "@astrojs/cloudflare": "14.4.10",
-    "astro": "7.4.14"
+    "astro": "7.4.14",
+    "chart.js": "4.6.2"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
@@ -54,8 +55,24 @@
   "size-limit": [
     {
       "name": "Browser JavaScript",
-      "path": "dist/client/_astro/*.js",
+      "path": [
+        "dist/client/_astro/*.js",
+        "!dist/client/_astro/flow-chart.*.js",
+        "!dist/client/_astro/flow-media.*.js"
+      ],
       "limit": "6 kB",
+      "gzip": true
+    },
+    {
+      "name": "Chart chunk",
+      "path": "dist/client/_astro/flow-chart.*.js",
+      "limit": "55 kB",
+      "gzip": true
+    },
+    {
+      "name": "Media chunk",
+      "path": "dist/client/_astro/flow-media.*.js",
+      "limit": "1 kB",
       "gzip": true
     },
     {
@@ -93,10 +110,6 @@
     ]
   },
   "knip": {
-    "entry": [
-      "scripts/{discover,fixtures}.mjs",
-      "scripts/eval.ts"
-    ],
     "ignoreExportsUsedInFile": true
   },
   "cspell": {

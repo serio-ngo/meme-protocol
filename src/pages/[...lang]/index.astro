@@ -8,6 +8,6 @@ export const getStaticPaths = languagePaths;
 const { language } = Astro.props as { language: Language };
 ---
 
-<Base title={`Meme Protocol · ${COPY[language].home}`} {language} path="/" restart>
+<Base title={`Meme Protocol · ${COPY[language].home}`} {language} path="/">
     <Flow mode="intent" {language} />
 </Base>

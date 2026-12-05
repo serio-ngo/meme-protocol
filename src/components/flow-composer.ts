@@ -1,8 +1,9 @@
 import { CONFIG, EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
-import { $, clearErrors, post, setError } from "./flow-browser.ts";
-import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
+import { $, clearErrors, hide, post, setError } from "./flow-browser.ts";
+import { bindPad, mood } from "./flow-pad.ts";
 import { bindResults } from "./flow-results.ts";
+import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
 const flow = $("flow");
 let mode = flow.dataset.mode as Mode;
@@ -56,9 +57,14 @@ let loading = false;
 
 const show = (results: boolean) => {
     form.hidden = results;
-    $("choices").hidden = $("again").hidden = !results;
+    $("choices").hidden = !results;
     (results ? $("options").querySelector("button") : text)?.focus();
 };
+
+const pad = bindPad(
+    () => form.requestSubmit(),
+    () => loading || results.busy,
+);
 
 form.addEventListener("input", () => saveDraft());
 for (const button of modeButtons) {
@@ -90,30 +96,51 @@ for (const chip of exampleButtons) {
     });
 }
 
+const feeling = (emotion: ReturnType<typeof pad.emotion>) => {
+    if (emotion && Object.values(emotion).every((value) => value === 0)) return labels.neutral;
+    const top = emotion && mood(emotion);
+    return top ? labels[top] : labels.message;
+};
+
+function loader(on: boolean, emotion: ReturnType<typeof pad.emotion>) {
+    $("loader").hidden = !on;
+    $("round-status").textContent = on ? labels.loading : "";
+    if (!on) return;
+    const [x, y] = pad.point;
+    const mini = $("loader-pad");
+    mini.hidden = !emotion;
+    $("loader-text").toggleAttribute("hidden", Boolean(emotion));
+    mini.style.setProperty("--x", String(x));
+    mini.style.setProperty("--y", String(y));
+    $("loader-first").textContent = feeling(emotion);
+}
+
 async function requestRound() {
-    if (results.sending || loading) return;
+    if (results.busy || loading) return;
     stopListening();
     clearErrors();
     const t = text.value.trim();
     const r = mode === "reply" ? reaction.value.trim() : "";
-    if (!t) return (setError("text", labels.required), text.focus());
+    const emotion = pad.emotion();
+    pad.settle();
+    if (!t && !emotion) return (setError("text", labels.required), text.focus());
     if (t.length > CONFIG.TEXT_MAX)
         return (setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`), text.focus());
     if (r.length > CONFIG.REACTION_MAX)
         return (setError("reaction", `${labels.limit}: ${CONFIG.REACTION_MAX}`), reaction.focus());
     const selected =
-        example && t === example.text && r === (example.reaction ?? "") ? example : null;
+        !emotion && example && t === example.text && r === (example.reaction ?? "")
+            ? example
+            : null;
     const body = selected
         ? { mode, example_id: selected.id }
-        : mode === "reply"
-          ? { mode, text: t, reaction: r }
-          : { mode, text: t };
+        : { mode, text: t, ...(r && { reaction: r }), ...(emotion && { emotion }) };
     saveDraft();
     results.reset();
     if (form.hidden) show(false);
     loading = true;
     submit.setAttribute("aria-disabled", "true");
-    $("submit-label").textContent = $("round-status").textContent = labels.loading;
+    loader(true, emotion);
     text.readOnly = reaction.readOnly = true;
     try {
         const { status, data } = await post(ROUTES.rounds, body);
@@ -130,24 +157,22 @@ async function requestRound() {
         )
             throw new Error("Invalid round response");
         results.receive(data.token, data.options);
-        $("asked-mode").textContent = labels[mode];
-        $("asked-text").textContent = t;
+        $("asked-text").textContent = t || feeling(emotion);
         $("asked-reaction").textContent = r;
         show(true);
     } catch {
-        setError("form", labels.retry);
+        setError("form", labels.retry, { label: labels.retry, run: requestRound });
     } finally {
         loading = false;
         submit.removeAttribute("aria-disabled");
-        $("submit-label").textContent = labels.submit;
-        $("round-status").textContent = "";
+        loader(false, null);
         text.readOnly = reaction.readOnly = false;
     }
 }
 
 form.addEventListener("submit", (e) => {
     e.preventDefault();
-    requestRound();
+    void requestRound();
 });
 text.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
@@ -158,7 +183,7 @@ if (hasStt()) {
     const dictate = $<HTMLButtonElement>("dictate");
     let field: HTMLTextAreaElement | HTMLInputElement = text;
     let listening = false;
-    const show = (on: boolean) => {
+    const toggle = (on: boolean) => {
         listening = on;
         dictate.setAttribute("aria-pressed", String(on));
         dictate.setAttribute("aria-label", on ? labels.listening : labels.dictate);
@@ -168,7 +193,7 @@ if (hasStt()) {
     dictate.addEventListener("click", () => {
         if (listening) {
             stopListening();
-            show(false);
+            toggle(false);
             return;
         }
         if (loading) return;
@@ -176,7 +201,7 @@ if (hasStt()) {
         const base = target.value;
         const cap = target === text ? CONFIG.TEXT_MAX : CONFIG.REACTION_MAX;
         clearErrors();
-        show(true);
+        toggle(true);
         listen(
             document.documentElement.lang,
             (said) => {
@@ -184,23 +209,28 @@ if (hasStt()) {
                 target.value = stitch([base, said]).slice(0, cap);
                 target.dispatchEvent(new Event("input", { bubbles: true }));
             },
-            () => show(false),
+            () => toggle(false),
             (reason) => {
-                setError(target.id, DENIED.has(reason) ? labels.voiceDenied : labels.voiceFailed);
-                show(false);
+                setError(
+                    target === text ? "text" : "reaction",
+                    DENIED.has(reason) ? labels.voiceDenied : labels.voiceFailed,
+                );
+                toggle(false);
             },
         );
     });
 }
 
-const results = bindResults(labels, requestRound, (restart) => {
+const results = bindResults(labels, (restart) => {
     if (restart) {
         text.value = "";
         reaction.value = "";
         example = undefined;
         saveDraft(null);
+        pad.reset();
     }
     clearErrors();
+    hide();
     show(false);
 });
 submit.disabled = false;

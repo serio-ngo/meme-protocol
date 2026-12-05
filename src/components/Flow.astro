@@ -1,7 +1,8 @@
 ---
-import { CONFIG, MODES, type Mode } from "../lib/config.ts";
+import { CONFIG, EMOTIONS, MODES, type Mode } from "../lib/config.ts";
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import FlowResults from "./FlowResults.astro";
+import "./Flow.css";
 
 type Props = { mode: Mode; language: Language };
 const { mode, language } = Astro.props;
@@ -13,6 +14,7 @@ const icons: Record<Mode, string> = {
     intent: "M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5",
     reply: "m9 6-5 5 5 5m-5-5h10a6 6 0 0 1 6 6v1",
 };
+const half = CONFIG.EMOTION_MAX / 2;
 ---
 
 <section
@@ -26,49 +28,73 @@ const icons: Record<Mode, string> = {
             {home.slice(0, cut)}
             <span>{home.slice(cut)}</span>
         </h1>
-        <div class="examples" role="group" aria-label={copy.examples}>
-            {samples.map((sample) => (
-                <button
-                    type="button"
-                    data-example={sample.id}
-                    data-example-mode={sample.mode}
-                    hidden={sample.mode !== mode}
-                    disabled
-                >
-                    <span class="label">{sample.label}</span>
-                    <span class="preview">{sample.text}</span>
-                </button>
-            ))}
-        </div>
-        <div class="box">
-            <label for="text" class="visually-hidden">
-                {copy.message}
+        <div class="compose">
+            <div
+                class="pad"
+                id="pad"
+                data-phase="idle"
+                style={{ "--hold": `${CONFIG.PAD_HOLD_MS}ms` }}
+            >
+                <span class="axis" aria-hidden="true"></span>
+                <span class="glow" aria-hidden="true"></span>
+                <span class="lens" aria-hidden="true"></span>
+                {EMOTIONS.map((emotion) => (
+                    <span class="label" data-emotion={emotion} aria-hidden="true">
+                        {copy[emotion]}
+                    </span>
+                ))}
+                <label for="text" class="visually-hidden">
+                    {copy.message}
+                </label>
+                <textarea
+                    id="text"
+                    placeholder={copy.message}
+                    autofocus={Astro.url.pathname !== localPath(language, "/")}
+                    aria-describedby="text-hint"
+                ></textarea>
+                <p class="visually-hidden" id="text-hint">
+                    {copy.limit}: {CONFIG.TEXT_MAX}
+                </p>
+                <span class="ring" aria-hidden="true"></span>
+                <span class="ripple" aria-hidden="true"></span>
+                <span class="point" aria-hidden="true"></span>
+            </div>
+            <label class="visually-hidden">
+                {copy.sadness} – {copy.joy}
+                <input
+                    class="range"
+                    type="range"
+                    id="pad-x"
+                    min="0"
+                    max={CONFIG.EMOTION_MAX}
+                    value={half}
+                />
             </label>
-            <textarea
-                id="text"
-                rows="2"
-                placeholder={copy.message}
-                autofocus={Astro.url.pathname !== localPath(language, "/")}
-                aria-describedby="text-hint text-error"
-            ></textarea>
-            <p class="visually-hidden" id="text-hint">
-                {copy.limit}: {CONFIG.TEXT_MAX}
-            </p>
-            <p class="error" id="text-error" aria-live="polite"></p>
+            <label class="visually-hidden">
+                {copy.calm} – {copy.surprise}
+                <input
+                    class="range"
+                    type="range"
+                    id="pad-y"
+                    min="0"
+                    max={CONFIG.EMOTION_MAX}
+                    value={half}
+                />
+            </label>
             <div id="reply-extra" hidden={!reply}>
-                <label for="reaction">
+                <label for="reaction" class="visually-hidden">
                     {copy.reaction} ({copy.optional})
                 </label>
                 <input
                     type="text"
                     id="reaction"
-                    aria-describedby="reaction-hint reaction-error"
+                    placeholder={`${copy.reaction} (${copy.optional})`}
+                    aria-describedby="reaction-hint"
                     disabled={!reply}
                 />
                 <p class="visually-hidden" id="reaction-hint">
                     {copy.limit}: {CONFIG.REACTION_MAX}
                 </p>
-                <p class="error" id="reaction-error" aria-live="polite"></p>
             </div>
             <div class="bar">
                 <div class="modes" role="group" aria-label={copy.mode}>
@@ -112,172 +138,89 @@ const icons: Record<Mode, string> = {
                     <svg aria-hidden="true" viewBox="0 0 24 24">
                         <path d="M12 19V5m-6 6 6-6 6 6"></path>
                     </svg>
-                    <span class="visually-hidden" id="submit-label">
-                        {copy.submit}
-                    </span>
+                    <span class="visually-hidden">{copy.submit}</span>
                 </button>
             </div>
         </div>
-        <p class="error" id="form-error" role="alert"></p>
-        <p id="round-status" class="visually-hidden" role="status"></p>
+        <div class="examples" role="group" aria-label={copy.examples}>
+            {samples.map((sample) => (
+                <button
+                    type="button"
+                    data-example={sample.id}
+                    data-example-mode={sample.mode}
+                    hidden={sample.mode !== mode}
+                    disabled
+                >
+                    {sample.label}
+                </button>
+            ))}
+        </div>
         <noscript>
             <p>{copy.javascript}</p>
         </noscript>
     </form>
 
+    <div class="loader" id="loader" hidden>
+        <span class="logo" aria-hidden="true">
+            <span class="meme">meme</span>_protocol
+        </span>
+        <div class="stages" aria-hidden="true">
+            <div class="stage">
+                <span class="tile">
+                    <svg id="loader-text" viewBox="0 0 24 24">
+                        <path d={icons.intent}></path>
+                    </svg>
+                    <span class="mini" id="loader-pad">
+                        <span></span>
+                    </span>
+                    <span class="check">
+                        <svg viewBox="0 0 24 24">
+                            <path d="m5 12 5 5 9-10"></path>
+                        </svg>
+                    </span>
+                </span>
+                <span id="loader-first">{copy.message}</span>
+            </div>
+            <div class="stage wave">
+                <span class="tile">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"></path>
+                    </svg>
+                </span>
+                <span>{copy.aiPick}</span>
+            </div>
+            <div class="stage wave">
+                <span class="tile">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="4" y="4" width="7" height="7" rx="1.5"></rect>
+                        <rect x="13" y="4" width="7" height="7" rx="1.5"></rect>
+                        <rect x="4" y="13" width="7" height="7" rx="1.5"></rect>
+                        <rect x="13" y="13" width="7" height="7" rx="1.5"></rect>
+                    </svg>
+                </span>
+                <span>{copy.memes}</span>
+            </div>
+        </div>
+        <p id="round-status" class="visually-hidden" role="status"></p>
+    </div>
+
     <FlowResults {copy} {language} imageRights={TERMS[language].imagesTitle} />
+
+    <div class="snackbar" id="snackbar">
+        <span class="mark" aria-hidden="true">
+            <svg class="ok" viewBox="0 0 24 24">
+                <path d="m5 12 5 5 9-10"></path>
+            </svg>
+            <svg class="bad" viewBox="0 0 24 24">
+                <path d="M12 6v8M12 18v.5"></path>
+            </svg>
+        </span>
+        <span class="text" id="snackbar-status" role="status"></span>
+        <span class="text" id="snackbar-alert" role="alert"></span>
+        <button type="button" class="action" id="snackbar-button" hidden></button>
+    </div>
 </section>
 
 <script>
     import "./flow-composer.ts";
 </script>
-
-<style>
-    #flow,
-    #form {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-    }
-    #form {
-        width: 100%;
-        max-width: 45rem;
-        margin-inline: auto;
-    }
-    .hero {
-        flex: 1;
-        display: grid;
-        place-content: center;
-        min-height: 6rem;
-        margin: 0 0 1.5rem;
-        font-size: clamp(2.2rem, 7vw, 3.5rem);
-        line-height: 1.05;
-        letter-spacing: -0.045em;
-        font-weight: 700;
-        text-align: center;
-    }
-    .hero span {
-        color: var(--accent);
-    }
-    .examples {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.5rem;
-        margin-bottom: 0.65rem;
-    }
-    .examples button {
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: flex-start;
-        gap: 0.25rem;
-        padding: 0.75rem 0.9rem;
-        border: 1px solid var(--line);
-        border-radius: 1rem;
-        background: #fff;
-        color: var(--ink);
-        text-align: left;
-    }
-    .examples .label {
-        font-size: 0.875rem;
-    }
-    .examples .preview {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        color: var(--ink-2);
-        font-size: 0.8125rem;
-        font-weight: 400;
-        line-height: 1.35;
-    }
-    .box {
-        padding: 0.85rem 0.6rem 0.6rem 1rem;
-        border: 1px solid var(--border);
-        border-radius: 1.6rem;
-        background: #fff;
-        box-shadow:
-            0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent),
-            0 12px 32px color-mix(in srgb, var(--accent-text) 8%, transparent);
-    }
-    .box:focus-within {
-        border-color: var(--accent-text);
-    }
-    .box textarea,
-    .box input {
-        display: block;
-        min-height: 3.5rem;
-        padding: 0.15rem 0.4rem 0 0;
-        border: 0;
-        border-radius: 0;
-        resize: none;
-        background: transparent;
-        font-size: 1.0625rem;
-        line-height: 1.45;
-    }
-    .box input {
-        min-height: 44px;
-    }
-    .box textarea:focus-visible,
-    .box input:focus-visible {
-        outline: none;
-    }
-    .box ::placeholder {
-        color: var(--ink-2);
-    }
-    #reply-extra {
-        margin-top: 0.4rem;
-        border-top: 1px solid var(--border);
-    }
-    #reply-extra label {
-        margin: 0.5rem 0 0;
-        color: var(--ink-2);
-        font-size: 0.75rem;
-    }
-    .bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 0.25rem;
-        margin: 0.5rem 0 0 -0.4rem;
-    }
-    .modes {
-        display: flex;
-        gap: 0.15rem;
-        margin-right: auto;
-    }
-    .modes button {
-        gap: 0.4rem;
-        padding: 0 0.75rem 0 0.6rem;
-        border: 0;
-        border-radius: 999px;
-        background: transparent;
-        color: var(--ink-2);
-        font-size: 0.875rem;
-        font-weight: 500;
-    }
-    .modes button[aria-pressed="true"] {
-        background: var(--tint);
-        color: var(--accent-text);
-        font-weight: 600;
-    }
-    #dictate[aria-pressed="false"] .mic-off,
-    #dictate[aria-pressed="true"] .mic {
-        display: none;
-    }
-    #dictate[aria-pressed="true"] {
-        background: var(--tint);
-        color: var(--accent-text);
-    }
-    .send {
-        background: var(--accent);
-        color: var(--on-accent);
-    }
-    .send:hover {
-        background: var(--accent-hover);
-    }
-    #submit[aria-disabled="true"] {
-        cursor: wait;
-        opacity: 0.6;
-    }
-</style>

@@ -1,7 +1,7 @@
 import { CONFIG, ROUTES } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, post, setError } from "./flow-browser.ts";
+import { $, hide, notify, post, statText, type Stats } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
 
 export type Mark = "human" | "ai" | "same" | "dim";
@@ -9,40 +9,37 @@ export type Mark = "human" | "ai" | "same" | "dim";
 export const marks = (ids: string[], human: string | null, ai: string): Mark[] =>
     ids.map((id) => (id === human ? (id === ai ? "same" : "human") : id === ai ? "ai" : "dim"));
 
-export const statText = (value: number | null | undefined, language: string, share: boolean) =>
-    value == null
-        ? "—"
-        : new Intl.NumberFormat(language, share ? { style: "percent" } : {}).format(
-              share ? value / 100 : value,
-          );
+let charts: IntersectionObserver | undefined;
 
-type Stats = Record<string, number | null | Record<string, number | null>>;
-
-function showStats(data: Stats) {
+function showStats(data: Stats, labels: FlowCopy) {
     const section = $("stats");
     const value = (path = "") =>
-        path.split(".").reduce<unknown>((o, k) => (o as Stats | null)?.[k], data) as number | null;
+        path
+            .split(".")
+            .reduce<unknown>((o, k) => (o as Record<string, unknown> | null)?.[k], data) as
+            number | null;
     const language = document.documentElement.lang;
     for (const el of section.querySelectorAll<HTMLElement>("[data-count]"))
         el.textContent = statText(value(el.dataset.count), language, false);
     for (const el of section.querySelectorAll<HTMLElement>("[data-share]"))
         el.textContent = statText(value(el.dataset.share), language, true);
-    for (const el of section.querySelectorAll<HTMLElement>("[data-bar]"))
-        el.style.width = `${value(el.dataset.bar) ?? 0}%`;
     section.hidden = false;
+    charts?.disconnect();
+    charts = new IntersectionObserver((entries, observer) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        void import("./flow-chart.ts").then((m) => m.draw(data, labels, language));
+    });
+    charts.observe(section);
 }
 
-export function bindResults(
-    labels: FlowCopy,
-    requestRound: () => void,
-    returnToComposer: (restart: boolean) => void,
-) {
+export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolean) => void) {
     const clipboard = createClipboard(labels);
     let token = "";
     let options: Option[] = [];
     let picked: Option | null = null;
-    let pending: string | null = null;
     let sending = false;
+    let ended = false;
     let receipt = "";
     let saved = false;
 
@@ -62,20 +59,22 @@ export function bindResults(
         return status;
     }
 
-    function setPicked(option: Option | null) {
-        picked = option;
-        clipboard.select(option);
-    }
-
     function renderOptions() {
         const tile = $<HTMLTemplateElement>("tile").content.firstElementChild!;
         $("options").replaceChildren(
             ...options.map((o) => {
                 const cell = tile.cloneNode(true) as HTMLElement;
+                cell.dataset.id = o.asset_id;
                 const img = cell.querySelector("img")!;
                 img.src = o.url;
                 img.alt = o.alt;
-                cell.querySelector("button")!.addEventListener("click", () => choose(o));
+                cell.querySelector(".tile")!.addEventListener("click", () => choose(o));
+                cell.querySelector("[data-tool=copy]")!.addEventListener("click", () =>
+                    clipboard.copy(o),
+                );
+                cell.querySelector("[data-tool=full]")!.addEventListener("click", () =>
+                    import("./flow-media.ts").then((m) => m.openViewer(o, cell, labels, clipboard)),
+                );
                 const source = cell.querySelector("a")!;
                 const host = new URL(o.source_url).hostname;
                 source.href = o.source_url;
@@ -84,66 +83,62 @@ export function bindResults(
                 return cell;
             }),
         );
+        ended = false;
+        $("choices").classList.remove("picked");
         $("none").hidden = false;
-        $("choice-actions").hidden = true;
-        $("end").hidden = $("random").hidden = $("stats").hidden = true;
-        $("again").classList.remove("strong");
+        $("again").hidden = $("atypical").hidden = $("random").hidden = $("stats").hidden = true;
     }
 
     function choose(o: Option | null) {
-        if (sending || pending !== null || $("choices").hidden || !$("end").hidden) return;
-        setPicked(o);
-        if (o) clipboard.copyImage(o);
-        submitChoice(o?.asset_id ?? "none");
+        if (sending || ended || $("choices").hidden) return;
+        picked = o;
+        hide();
+        if (o) void clipboard.copy(o);
+        void submitChoice(o?.asset_id ?? "none");
     }
 
     async function submitChoice(id: string) {
-        if (sending) return;
         sending = true;
         const edit = $<HTMLButtonElement>("edit");
-        const again = $<HTMLButtonElement>("again");
-        edit.disabled = again.disabled = true;
-        pending = id;
-        setError("choice", "");
+        edit.disabled = true;
         try {
             const { status, data } = await post(ROUTES.choices, { token, asset_id: id });
             if (status === 410) {
-                setError("choice", labels.expired);
-                $("choice-actions").hidden = false;
-                $("retry-choice").hidden = true;
+                notify(labels.expired, true, { label: labels.again, run: restart });
                 return;
             }
             if (status !== 200 || typeof data.ai_pick !== "string" || !data.stats || !data.receipt)
                 throw new Error(String(status));
-            pending = null;
             receipt = data.receipt;
             saved = false;
             renderEnd(data.ai_pick, data.stats);
         } catch {
-            setError("choice", labels.retry);
-            $("choice-actions").hidden = false;
-            $("retry-choice").hidden = false;
+            notify(labels.retry, true);
         } finally {
             sending = false;
-            edit.disabled = again.disabled = false;
+            edit.disabled = false;
         }
     }
 
     function renderEnd(aiPick: string, data: Stats) {
-        const tileMarks = marks(
-            options.map((o) => o.asset_id),
-            picked?.asset_id ?? null,
-            aiPick,
-        );
-        $("options")
-            .querySelectorAll<HTMLElement>(".cell")
-            .forEach((cell, index) => {
-                cell.dataset.mark = tileMarks[index];
-                const tile = cell.querySelector("button")!;
-                tile.setAttribute("aria-disabled", "true");
-                tile.tabIndex = -1;
-            });
+        ended = true;
+        const ids = options.map((o) => o.asset_id);
+        const tileMarks = marks(ids, picked?.asset_id ?? null, aiPick);
+        const grid = $("options");
+        const cells = [...grid.querySelectorAll<HTMLElement>(".cell")];
+        cells.forEach((cell, index) => {
+            cell.dataset.mark = tileMarks[index];
+            const tile = cell.querySelector("button")!;
+            tile.setAttribute("aria-disabled", "true");
+            tile.tabIndex = -1;
+            for (const tool of cell.querySelectorAll<HTMLElement>("[data-tool]"))
+                tool.hidden = false;
+        });
         const ai = options.find((o) => o.asset_id === aiPick);
+        const lead = picked ?? ai ?? options[0];
+        const leadCell = cells.find((cell) => cell.dataset.id === lead?.asset_id);
+        if (leadCell) grid.insertBefore(leadCell, grid.firstChild);
+        $("choices").classList.add("picked");
         $("random").hidden = !!ai;
         const summary = $("summary");
         if (ai && ai !== picked) {
@@ -152,55 +147,46 @@ export function bindResults(
             description.textContent = ai.alt;
             summary.replaceChildren(`${labels.aiPick}: `, description);
         } else summary.textContent = ai ? labels.match : labels.random;
-        $("none").hidden = $("choice-actions").hidden = true;
-        $("atypical").hidden = false;
-        $("atypical-thanks").textContent = "";
-        $("end").hidden = false;
-        $("again").classList.add("strong");
+        $("none").hidden = true;
+        $("again").hidden = $("atypical").hidden = false;
         $("end-title").focus();
-        showStats(data);
+        showStats(data, labels);
     }
 
+    function leave(restartFlow: boolean) {
+        if (sending) return;
+        void persist(null);
+        picked = null;
+        returnToComposer(restartFlow);
+    }
+    const restart = () => leave(true);
+
     $("none").addEventListener("click", () => choose(null));
-    $("retry-choice").addEventListener("click", () => pending && submitChoice(pending));
-    $("fresh").addEventListener("click", () => requestRound());
+    $("viewer-close").addEventListener("click", () => $<HTMLDialogElement>("viewer").close());
     addEventListener("pagehide", () => persist(null, true));
-    $("copy-again").addEventListener("click", () => picked && clipboard.copyImage(picked));
-    $("edit").addEventListener("click", () => {
-        if (sending) return;
-        void persist(null);
-        pending = null;
-        setPicked(null);
-        returnToComposer(false);
-    });
-    $("again").addEventListener("click", () => {
-        if (sending) return;
-        void persist(null);
-        pending = null;
-        setPicked(null);
-        returnToComposer(true);
-    });
+    $("edit").addEventListener("click", () => leave(false));
+    $("again").addEventListener("click", restart);
     for (const b of document.querySelectorAll<HTMLButtonElement>("[data-atypical]"))
         b.addEventListener("click", async () => {
             const roundToken = token;
+            hide();
             const status = await persist(b.dataset.atypical ?? null);
-            if (roundToken !== token || $("choices").hidden || $("end").hidden) return;
+            if (roundToken !== token || $("choices").hidden || !ended) return;
             if (status === 200) {
                 const hadFocus = $("atypical").contains(document.activeElement);
                 $("atypical").hidden = true;
-                $("atypical-thanks").textContent = labels.saved;
-                if (hadFocus) $("atypical-thanks").focus();
-            } else $("atypical-thanks").textContent = labels.retry;
+                if (hadFocus) $("stats-title").focus();
+                notify(labels.saved);
+            } else notify(labels.retry, true);
         });
 
     return {
-        get sending() {
+        get busy() {
             return sending;
         },
         reset() {
             void persist(null);
-            setPicked(null);
-            pending = null;
+            picked = null;
         },
         receive(roundToken: string, roundOptions: Option[]) {
             token = roundToken;

@@ -1,4 +1,26 @@
-DROP INDEX IF EXISTS rounds_created_at;
+DROP TRIGGER IF EXISTS rounds_stats;
+DROP TABLE IF EXISTS stats;
+DROP TABLE IF EXISTS rounds;
+DROP TABLE IF EXISTS assets;
+
+CREATE TABLE rounds (
+  token TEXT PRIMARY KEY,
+  mode TEXT NOT NULL,
+  example_id TEXT,
+  asset_ids TEXT NOT NULL,
+  display_order TEXT NOT NULL,
+  ai_pick TEXT,
+  fallback TEXT,
+  model TEXT NOT NULL,
+  prompt_version TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  cost_usd REAL NOT NULL DEFAULT 0,
+  latency_ms INTEGER,
+  human_pick TEXT,
+  atypical TEXT,
+  answered_at INTEGER
+);
 
 CREATE TABLE stats (
   atypical TEXT PRIMARY KEY,
@@ -6,16 +28,6 @@ CREATE TABLE stats (
   eligible INTEGER NOT NULL,
   differ INTEGER NOT NULL
 );
-
-INSERT INTO stats (atypical, n, eligible, differ)
-SELECT
-  COALESCE(atypical, ''),
-  COUNT(*),
-  SUM(ai_pick IS NOT NULL AND human_pick IS NOT NULL AND human_pick <> 'none'),
-  SUM(ai_pick IS NOT NULL AND human_pick IS NOT NULL AND human_pick <> 'none' AND human_pick <> ai_pick)
-FROM rounds
-WHERE human_pick IS NOT NULL
-GROUP BY COALESCE(atypical, '');
 
 CREATE TRIGGER rounds_stats AFTER INSERT ON rounds
 BEGIN
