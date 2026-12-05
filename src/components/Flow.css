@@ -282,25 +282,30 @@
   }
   .examples {
     position: absolute;
-    left: 2.4rem;
-    right: 2.4rem;
-    bottom: 2.4rem;
+    left: 0.6rem;
+    bottom: 0.6rem;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
   }
   .pad:is(:has(textarea:not(:placeholder-shown)), [data-phase="hold"], [data-phase="drag"])
     .examples {
     display: none;
   }
   .examples button {
-    padding: 0.25rem 0.75rem;
-    border: 1px solid var(--line);
+    gap: 0.35rem;
+    padding: 0.25rem 0.75rem 0.25rem 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
     border-radius: 999px;
-    background: var(--bg);
-    color: var(--ink);
-    font-size: 0.875rem;
-    font-weight: 400;
+    background: var(--tint);
+    color: var(--accent-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .examples svg {
+    width: 0.9rem;
+    height: 0.9rem;
   }
   @media (min-width: 60rem) {
     #form {

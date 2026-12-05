@@ -183,7 +183,7 @@ if (hasStt()) {
         clearErrors();
         toggle(true);
         listen(
-            document.documentElement.lang,
+            navigator.language,
             (said) => {
                 text.value = stitch([base, said]).slice(0, CONFIG.TEXT_MAX);
                 text.dispatchEvent(new Event("input", { bubbles: true }));
