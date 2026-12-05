@@ -361,6 +361,15 @@
     height: 16rem;
     margin-top: 0.5rem;
   }
+  #chart-zero-shares:not(:empty) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 1rem;
+    margin-top: 0.5rem;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+  }
   @media (min-width: 46rem) {
     .grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -437,9 +446,17 @@
   border-radius: 999px;
 }
 #viewer-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid #ffffff47;
   background: transparent;
   color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+#viewer-download:not([download]) svg {
+  display: none;
 }
 .viewer-source {
   align-self: center;

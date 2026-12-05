@@ -6,7 +6,7 @@ export function createClipboard(labels: FlowCopy) {
     const pngs = new Map<string, Promise<Blob>>();
     let attempt = 0;
 
-    function imageForCopy(option: Option) {
+    function pngFor(option: Option) {
         const existing = pngs.get(option.url);
         if (existing) return existing;
         const image = fetch(option.url, { mode: "cors" })
@@ -22,25 +22,22 @@ export function createClipboard(labels: FlowCopy) {
         return image;
     }
 
-    async function download(option: Option) {
-        const png = await imageForCopy(option).catch(() => null);
-        (await import("./flow-media.ts")).save(png, option.url);
-    }
-
     async function copy(option: Option) {
         const current = ++attempt;
         hide();
         try {
-            await navigator.clipboard.write([
-                new ClipboardItem({ "image/png": imageForCopy(option) }),
-            ]);
+            const png = pngFor(option);
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
             if (current !== attempt) return;
-            notify(labels.copied, false, { label: labels.download, run: () => download(option) });
+            notify(labels.copied, false, {
+                label: labels.download,
+                run: async () => (await import("./flow-media.ts")).save(await png),
+            });
         } catch {
             if (current !== attempt) return;
             notify(labels.copyFailed, true, { label: labels.retry, run: () => copy(option) });
         }
     }
 
-    return { copy, download };
+    return { copy, pngFor };
 }

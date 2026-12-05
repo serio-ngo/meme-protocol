@@ -10,7 +10,7 @@ import {
 } from "chart.js";
 import { CONFIG } from "../lib/config.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { statText, type Stats } from "./flow-browser.ts";
+import { $, statText, type Stats } from "./flow-browser.ts";
 
 Chart.register(
     ArcElement,
@@ -47,6 +47,14 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
     };
     const shares = answers.map((a) => data.answers[a] ?? null);
     const empty = shares.every((v) => v === null);
+    $("chart-zero-shares").replaceChildren(
+        ...answers.flatMap((answer) => {
+            if (data.answers[answer] !== 0) return [];
+            const label = document.createElement("span");
+            label.textContent = `${labels[answer]} ${statText(0, language, true)}`;
+            return [label];
+        }),
+    );
 
     const ringLabels: Plugin<"doughnut"> = {
         id: "ring-labels",
@@ -79,6 +87,8 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
             }
             if (!empty)
                 arcs.forEach((arc, i) => {
+                    const share = shares[i];
+                    if (share == null || share <= 0) return;
                     const { x, y, startAngle, endAngle, outerRadius } = arc.getProps([
                         "x",
                         "y",
@@ -107,7 +117,7 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                     );
                     text(
                         ctx,
-                        statText(shares[i], language, true),
+                        statText(share, language, true),
                         lx,
                         ly + CONFIG.CHART.lineGap,
                         CONFIG.CHART.value,

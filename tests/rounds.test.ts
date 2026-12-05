@@ -186,18 +186,21 @@ test("round requests validate, localize, and bound body reads after rate limitin
     assert.deepEqual(parseInput({ mode: reply, emotion: feeling }), { mode: reply, text: "", reaction: null, example_id: null, emotion: feeling });
     assert.deepEqual(parseInput({ mode: intent, text, emotion: null }), input);
     for (const [body, field] of [
-        [{ mode: intent, text: "" }, "text"],
+        [{ mode: intent, text: "" }, "text"], [{ mode: intent, text: "", emotion: null }, "text"],
         [{ mode: intent, text: text.charAt(0).repeat(CONFIG.TEXT_MAX + 1) }, "text"],
         [{ mode: reply, text, reaction: text.charAt(0).repeat(CONFIG.REACTION_MAX + 1) }, "reaction"],
         [{ mode: intent, text, reaction: text }, "form"], [{ mode: fixture.asset_id, text }, "form"],
         [{ mode: intent, example_id: example.id, text }, "form"], [{ mode: reply, example_id: example.id }, "form"],
         [{ mode: intent, example_id: example.id, emotion: feeling }, "form"], [{ mode: intent, emotion: { ...feeling, joy: CONFIG.EMOTION_MAX + 1 } }, "form"],
         [{ mode: intent, emotion: { ...feeling, joy: -1 } }, "form"], [{ mode: intent, emotion: { ...feeling, joy: "70" } }, "form"],
-        [{ mode: intent, emotion: { joy: 1, sadness: 0, surprise: 0 } }, "form"], [{ mode: intent, emotion: { ...feeling, anger: 0 } }, "form"], [{ mode: intent, text, emotion: [] }, "form"], [{ mode: intent, emotion: { joy: 0, sadness: 0, surprise: 0, calm: 0 } }, "text"],
+        [{ mode: intent, emotion: { joy: 1, sadness: 0, surprise: 0 } }, "form"], [{ mode: intent, emotion: { ...feeling, anger: 0 } }, "form"], [{ mode: intent, text, emotion: [] }, "form"],
     ] as const) assert.equal((parseInput(body) as { field: string }).field, field);
     const url = origin + ROUTES.rounds;
     const post = (body: BodyInit, headers?: HeadersInit) => new Request(url, { method: "POST", body, headers, ...{ duplex: "half" } });
     const binding = (success: boolean) => ({ RL_ROUNDS: { limit: async () => ({ success }) } }) as unknown as Env;
+    const neutral = await api(post(JSON.stringify({ mode: intent, text: "", emotion: { joy: 0, sadness: 0, surprise: 0, calm: 0 } })), binding(true), catalogue);
+    assert.equal(neutral.status, HTTP.HTTP_STATUS_OK);
+    assert.equal((await neutral.json() as { options: unknown[] }).options.length, CONFIG.OPTIONS);
     const [en, pl] = LANGUAGES;
     for (const [accept, language] of [[undefined, DEFAULT_LANGUAGE], [`${pl}-${pl.toUpperCase()}`, pl], [`${en},${pl};q=0.8`, en]] as const) {
         const response = await api(post("{", accept ? { "accept-language": accept } : undefined), binding(true), catalogue);

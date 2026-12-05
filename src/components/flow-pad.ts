@@ -120,10 +120,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         get point() {
             return [x, y] as const;
         },
-        emotion: () => {
-            const e = emotionAt(x, y);
-            return chosen && EMOTIONS.some((key) => e[key]) ? e : null;
-        },
+        emotion: () => (chosen ? emotionAt(x, y) : null),
         settle: () => phase(chosen ? "set" : "idle"),
         reset() {
             chosen = false;

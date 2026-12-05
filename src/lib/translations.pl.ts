@@ -22,6 +22,7 @@ export const pl = {
         humanPick: "Twój wybór",
         aiPick: "AI",
         download: "Pobierz",
+        openImage: "Otwórz obraz",
         source: "Źródło",
         edit: "Edytuj",
         again: "Od nowa",

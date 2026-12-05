@@ -116,6 +116,7 @@ const en = {
         humanPick: "Your pick",
         aiPick: "AI",
         download: "Download",
+        openImage: "Open image",
         source: "Source",
         edit: "Edit",
         again: "Restart",
