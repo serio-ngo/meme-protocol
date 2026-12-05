@@ -131,7 +131,10 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             return [x, y] as const;
         },
         emotion: () => (chosen ? emotionAt(x, y) : null),
-        settle: () => phase(chosen ? "set" : "idle"),
+        settle() {
+            clearTimeout(release);
+            phase(chosen ? "set" : "idle");
+        },
         reset() {
             clearTimeout(release);
             chosen = false;

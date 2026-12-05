@@ -28,7 +28,7 @@ const half = CONFIG.EMOTION_MAX / 2;
             <span>{home.slice(cut)}</span>
         </h1>
         <div class="compose">
-            <p class="cue" id="pad-cue">
+            <p class="cue" aria-hidden="true">
                 {copy.cue}
             </p>
             <div
@@ -55,7 +55,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                     id="text"
                     placeholder={copy.message}
                     autofocus={Astro.url.pathname !== localPath(language, "/")}
-                    aria-describedby="pad-cue text-hint"
+                    aria-describedby="text-hint"
                 ></textarea>
                 <p class="visually-hidden" id="text-hint">
                     {copy.limit}: {CONFIG.TEXT_MAX}
