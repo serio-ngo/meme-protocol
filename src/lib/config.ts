@@ -34,7 +34,7 @@ export const CONFIG = {
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-05-text-and-emotion",
+    PROMPT_VERSION: "2026-12-05-sections",
     EFFORT: "low",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: 8_000,

@@ -49,8 +49,10 @@ test("rounds make one AI call that names four memes, best first, with no databas
     const [sent] = calls;
     assert.ok(Array.isArray(sent?.system));
     const block = sent.system[1];
-    const lines = block?.text.split("\n").slice(1).map((line) => JSON.parse(line));
-    assert.deepEqual(lines?.map((line) => [line.id, line.emotion]), catalogue.map((asset) => [asset.asset_id, asset.emotion]));
+    let section = "";
+    const listed = block!.text.split("\n").slice(1).flatMap((line) => (line.startsWith("## ") ? ((section = line.split(" ")[1]!), []) : [`${line.split(": ")[0]} ${section}`]));
+    assert.deepEqual(listed.toSorted(), catalogue.map((asset) => `${asset.asset_id} ${asset.emotion}`).toSorted());
+    assert.ok(!block!.text.includes(fixture.alt));
     assert.deepEqual(block?.cache_control, { type: "ephemeral", ttl: "1h" });
     const message = String(sent.messages[0]?.content);
     assert.doesNotMatch(message, /\{/);
