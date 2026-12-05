@@ -40,17 +40,19 @@ function later() {
 
 export function hide() {
     clearTimeout(timer);
-    $("snackbar").classList.remove("open");
-    $("snackbar-text").textContent = "";
+    $("snackbar").classList.remove("open", "error");
+    $("snackbar-status").textContent = $("snackbar-alert").textContent = "";
     $("snackbar-button").hidden = true;
 }
 
 export function notify(text: string, error = false, action?: Action) {
     const bar = $("snackbar");
     const button = $<HTMLButtonElement>("snackbar-button");
+    if (!error && bar.classList.contains("error")) return;
     clearTimeout(timer);
-    bar.setAttribute("role", error ? "alert" : "status");
-    $("snackbar-text").textContent = text;
+    bar.classList.toggle("error", error);
+    $(error ? "snackbar-status" : "snackbar-alert").textContent = "";
+    $(error ? "snackbar-alert" : "snackbar-status").textContent = text;
     button.hidden = !action;
     if (action) {
         button.textContent = action.label;
@@ -76,7 +78,7 @@ export function setError(field: "text" | "reaction" | "form", msg: string, actio
 
 export function clearErrors() {
     for (const field of ["text", "reaction"]) $(field).removeAttribute("aria-invalid");
-    if ($("snackbar").getAttribute("role") === "alert") hide();
+    if ($("snackbar").classList.contains("error")) hide();
 }
 
 export async function post(path: string, body: object) {

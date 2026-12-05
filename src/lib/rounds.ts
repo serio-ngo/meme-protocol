@@ -43,7 +43,8 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
             emotion: null,
         };
     }
-    if (!text && !emotion) return { error: flow.required, field: "text" };
+    if (!text && !(emotion && EMOTIONS.some((e) => emotion[e])))
+        return { error: flow.required, field: "text" };
     if (text.length > CONFIG.TEXT_MAX)
         return { error: `${flow.limit}: ${CONFIG.TEXT_MAX}`, field: "text" };
     if (reaction && b.mode !== "reply") return { error: errors.invalid, field: "form" };

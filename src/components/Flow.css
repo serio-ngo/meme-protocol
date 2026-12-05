@@ -461,12 +461,13 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .snackbar[role="alert"] .mark {
+  .snackbar.error .mark {
     background: #f2b8b5;
     color: var(--danger);
   }
-  .snackbar[role="alert"] .ok,
-  .snackbar[role="status"] .bad {
+  .snackbar.error .ok,
+  .snackbar:not(.error) .bad,
+  .snackbar .text:empty {
     display: none;
   }
   .snackbar .text {

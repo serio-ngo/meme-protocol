@@ -39,8 +39,13 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         rangeX.value = String(Math.round(x * CONFIG.EMOTION_MAX));
         rangeY.value = String(Math.round((1 - y) * CONFIG.EMOTION_MAX));
         const e = emotionAt(x, y);
+        rangeX.ariaValueText = rangeY.ariaValueText = null;
         for (const label of labels) {
-            const v = e[label.dataset.emotion as keyof Emotion];
+            const key = label.dataset.emotion as keyof Emotion;
+            const v = e[key];
+            if (v)
+                (key === "joy" || key === "sadness" ? rangeX : rangeY).ariaValueText =
+                    `${label.textContent} ${v}`;
             label.style.opacity = active
                 ? String(Math.min(1, CONFIG.PAD_LABEL.base + v / CONFIG.PAD_LABEL.scale))
                 : "";
@@ -59,7 +64,9 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     }
 
     pad.addEventListener("pointerdown", (e) => {
-        if (busy() || e.button !== 0) return;
+        const text = e.target instanceof HTMLTextAreaElement ? e.target : null;
+        if (busy() || e.button !== 0 || (text && (text.value || document.activeElement === text)))
+            return;
         clearTimeout(timer);
         saved = [x, y];
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -113,7 +120,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         get point() {
             return [x, y] as const;
         },
-        emotion: () => (chosen ? emotionAt(x, y) : null),
+        emotion: () => (chosen && mood(emotionAt(x, y)) ? emotionAt(x, y) : null),
         settle: () => phase(chosen ? "set" : "idle"),
         reset() {
             chosen = false;

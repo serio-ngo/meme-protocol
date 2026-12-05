@@ -1,3 +1,4 @@
+import { CONFIG } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $ } from "./flow-browser.ts";
@@ -19,6 +20,15 @@ export const toPng = async (blob: Blob): Promise<Blob> => {
         canvas.toBlob((b) => (b ? ok(b) : fail(new Error("png"))), "image/png"),
     );
 };
+
+export function save(png: Blob | null, url: string) {
+    const link = document.createElement("a");
+    link.download = "meme.png";
+    if (png) link.href = URL.createObjectURL(png);
+    else Object.assign(link, { href: url, target: "_blank", rel: "noopener" });
+    link.click();
+    if (png) setTimeout(() => URL.revokeObjectURL(link.href), CONFIG.DOWNLOAD_REVOKE_MS);
+}
 
 export function openViewer(
     o: Option,

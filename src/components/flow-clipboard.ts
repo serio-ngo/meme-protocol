@@ -1,4 +1,3 @@
-import { CONFIG } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { notify } from "./flow-browser.ts";
@@ -24,13 +23,8 @@ export function createClipboard(labels: FlowCopy) {
     }
 
     async function download(option: Option) {
-        const link = document.createElement("a");
         const png = await imageForCopy(option).catch(() => null);
-        link.download = "meme.png";
-        if (png) link.href = URL.createObjectURL(png);
-        else Object.assign(link, { href: option.url, target: "_blank", rel: "noopener" });
-        link.click();
-        if (png) setTimeout(() => URL.revokeObjectURL(link.href), CONFIG.DOWNLOAD_REVOKE_MS);
+        (await import("./flow-media.ts")).save(png, option.url);
     }
 
     async function copy(option: Option) {

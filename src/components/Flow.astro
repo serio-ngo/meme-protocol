@@ -206,7 +206,7 @@ const half = CONFIG.EMOTION_MAX / 2;
 
     <FlowResults {copy} {language} imageRights={TERMS[language].imagesTitle} />
 
-    <div class="snackbar" id="snackbar" role="status">
+    <div class="snackbar" id="snackbar">
         <span class="mark" aria-hidden="true">
             <svg class="ok" viewBox="0 0 24 24">
                 <path d="m5 12 5 5 9-10"></path>
@@ -215,7 +215,8 @@ const half = CONFIG.EMOTION_MAX / 2;
                 <path d="M12 6v8M12 18v.5"></path>
             </svg>
         </span>
-        <span class="text" id="snackbar-text"></span>
+        <span class="text" id="snackbar-status" role="status"></span>
+        <span class="text" id="snackbar-alert" role="alert"></span>
         <button type="button" class="action" id="snackbar-button" hidden></button>
     </div>
 </section>

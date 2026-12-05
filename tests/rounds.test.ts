@@ -193,7 +193,7 @@ test("round requests validate, localize, and bound body reads after rate limitin
         [{ mode: intent, example_id: example.id, text }, "form"], [{ mode: reply, example_id: example.id }, "form"],
         [{ mode: intent, example_id: example.id, emotion: feeling }, "form"], [{ mode: intent, emotion: { ...feeling, joy: CONFIG.EMOTION_MAX + 1 } }, "form"],
         [{ mode: intent, emotion: { ...feeling, joy: -1 } }, "form"], [{ mode: intent, emotion: { ...feeling, joy: "70" } }, "form"],
-        [{ mode: intent, emotion: { joy: 1, sadness: 0, surprise: 0 } }, "form"], [{ mode: intent, emotion: { ...feeling, anger: 0 } }, "form"], [{ mode: intent, text, emotion: [] }, "form"],
+        [{ mode: intent, emotion: { joy: 1, sadness: 0, surprise: 0 } }, "form"], [{ mode: intent, emotion: { ...feeling, anger: 0 } }, "form"], [{ mode: intent, text, emotion: [] }, "form"], [{ mode: intent, emotion: { joy: 0, sadness: 0, surprise: 0, calm: 0 } }, "text"],
     ] as const) assert.equal((parseInput(body) as { field: string }).field, field);
     const url = origin + ROUTES.rounds;
     const post = (body: BodyInit, headers?: HeadersInit) => new Request(url, { method: "POST", body, headers, ...{ duplex: "half" } });

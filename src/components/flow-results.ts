@@ -130,7 +130,8 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
             const tile = cell.querySelector("button")!;
             tile.setAttribute("aria-disabled", "true");
             tile.tabIndex = -1;
-            cell.querySelector<HTMLElement>("[data-tool=copy]")!.hidden = false;
+            for (const tool of cell.querySelectorAll<HTMLElement>("[data-tool]"))
+                tool.hidden = false;
         });
         const ai = options.find((o) => o.asset_id === aiPick);
         const lead = picked ?? ai ?? options[0];
