@@ -1,7 +1,7 @@
 [
   {
     "asset_id": "fixture-smile-yellow",
-    "category": "happy",
+    "imgflip": "fixture-smile-yellow",
     "keywords": [
       "happy",
       "yes",
@@ -9,13 +9,17 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a yellow circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-smile-yellow.png",
+    "emotion": {
+      "joy": 70,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 20
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-smile-blue",
-    "category": "happy",
+    "imgflip": "fixture-smile-blue",
     "keywords": [
       "happy",
       "yes",
@@ -23,13 +27,17 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a blue circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-smile-blue.png",
+    "emotion": {
+      "joy": 70,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 20
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-smile-green",
-    "category": "happy",
+    "imgflip": "fixture-smile-green",
     "keywords": [
       "happy",
       "yes",
@@ -37,13 +45,17 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a green circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-smile-green.png",
+    "emotion": {
+      "joy": 70,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 20
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-smile-pink",
-    "category": "happy",
+    "imgflip": "fixture-smile-pink",
     "keywords": [
       "happy",
       "yes",
@@ -51,13 +63,17 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a pink circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-smile-pink.png",
+    "emotion": {
+      "joy": 70,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 20
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-frown-yellow",
-    "category": "sad",
+    "imgflip": "fixture-frown-yellow",
     "keywords": [
       "sad",
       "sorry",
@@ -65,13 +81,17 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a yellow circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-frown-yellow.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 70,
+      "surprise": 0,
+      "calm": 30
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-frown-blue",
-    "category": "sad",
+    "imgflip": "fixture-frown-blue",
     "keywords": [
       "sad",
       "sorry",
@@ -79,13 +99,17 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a blue circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-frown-blue.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 70,
+      "surprise": 0,
+      "calm": 30
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-frown-green",
-    "category": "sad",
+    "imgflip": "fixture-frown-green",
     "keywords": [
       "sad",
       "sorry",
@@ -93,13 +117,17 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a green circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-frown-green.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 70,
+      "surprise": 0,
+      "calm": 30
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-frown-pink",
-    "category": "sad",
+    "imgflip": "fixture-frown-pink",
     "keywords": [
       "sad",
       "sorry",
@@ -107,13 +135,17 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a pink circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-frown-pink.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 70,
+      "surprise": 0,
+      "calm": 30
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-flat-yellow",
-    "category": "neutral",
+    "imgflip": "fixture-flat-yellow",
     "keywords": [
       "meh",
       "whatever",
@@ -121,13 +153,17 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a yellow circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-flat-yellow.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 60
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-flat-blue",
-    "category": "neutral",
+    "imgflip": "fixture-flat-blue",
     "keywords": [
       "meh",
       "whatever",
@@ -135,13 +171,17 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a blue circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-flat-blue.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 60
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-flat-green",
-    "category": "neutral",
+    "imgflip": "fixture-flat-green",
     "keywords": [
       "meh",
       "whatever",
@@ -149,13 +189,17 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a green circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-flat-green.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 60
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-flat-pink",
-    "category": "neutral",
+    "imgflip": "fixture-flat-pink",
     "keywords": [
       "meh",
       "whatever",
@@ -163,13 +207,17 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a pink circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-flat-pink.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 60
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-open-yellow",
-    "category": "neutral",
+    "imgflip": "fixture-open-yellow",
     "keywords": [
       "wow",
       "shock",
@@ -177,13 +225,17 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a yellow circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-open-yellow.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 0,
+      "surprise": 80,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-open-blue",
-    "category": "neutral",
+    "imgflip": "fixture-open-blue",
     "keywords": [
       "wow",
       "shock",
@@ -191,13 +243,17 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a blue circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-open-blue.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 0,
+      "surprise": 80,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-open-green",
-    "category": "neutral",
+    "imgflip": "fixture-open-green",
     "keywords": [
       "wow",
       "shock",
@@ -205,13 +261,17 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a green circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-open-green.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 0,
+      "surprise": 80,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-open-pink",
-    "category": "neutral",
+    "imgflip": "fixture-open-pink",
     "keywords": [
       "wow",
       "shock",
@@ -219,13 +279,17 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a pink circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-open-pink.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 0,
+      "surprise": 80,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-wink-yellow",
-    "category": "happy",
+    "imgflip": "fixture-wink-yellow",
     "keywords": [
       "joke",
       "irony",
@@ -233,13 +297,17 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a yellow circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-wink-yellow.png",
+    "emotion": {
+      "joy": 50,
+      "sadness": 0,
+      "surprise": 20,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-wink-blue",
-    "category": "happy",
+    "imgflip": "fixture-wink-blue",
     "keywords": [
       "joke",
       "irony",
@@ -247,13 +315,17 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a blue circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-wink-blue.png",
+    "emotion": {
+      "joy": 50,
+      "sadness": 0,
+      "surprise": 20,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-wink-green",
-    "category": "happy",
+    "imgflip": "fixture-wink-green",
     "keywords": [
       "joke",
       "irony",
@@ -261,13 +333,17 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a green circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-wink-green.png",
+    "emotion": {
+      "joy": 50,
+      "sadness": 0,
+      "surprise": 20,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-wink-pink",
-    "category": "happy",
+    "imgflip": "fixture-wink-pink",
     "keywords": [
       "joke",
       "irony",
@@ -275,13 +351,17 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a pink circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-wink-pink.png",
+    "emotion": {
+      "joy": 50,
+      "sadness": 0,
+      "surprise": 20,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-cross-yellow",
-    "category": "angry",
+    "imgflip": "fixture-cross-yellow",
     "keywords": [
       "no",
       "decline",
@@ -289,13 +369,17 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a yellow circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-cross-yellow.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 60,
+      "surprise": 60,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-cross-blue",
-    "category": "angry",
+    "imgflip": "fixture-cross-blue",
     "keywords": [
       "no",
       "decline",
@@ -303,13 +387,17 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a blue circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-cross-blue.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 60,
+      "surprise": 60,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-cross-green",
-    "category": "angry",
+    "imgflip": "fixture-cross-green",
     "keywords": [
       "no",
       "decline",
@@ -317,13 +405,17 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a green circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-cross-green.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 60,
+      "surprise": 60,
+      "calm": 0
+    },
     "mime": "image/png"
   },
   {
     "asset_id": "fixture-cross-pink",
-    "category": "angry",
+    "imgflip": "fixture-cross-pink",
     "keywords": [
       "no",
       "decline",
@@ -331,8 +423,12 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a pink circle.",
-    "source_url": "https://github.com/serio-ngo/meme-protocol/blob/main/scripts/fixtures.mjs",
-    "image_url": "https://raw.githubusercontent.com/serio-ngo/meme-protocol/main/fixtures/images/fixture-cross-pink.png",
+    "emotion": {
+      "joy": 0,
+      "sadness": 60,
+      "surprise": 60,
+      "calm": 0
+    },
     "mime": "image/png"
   }
 ]

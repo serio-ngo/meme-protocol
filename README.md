@@ -13,13 +13,14 @@ npx wrangler dev
 `npm install` builds the app. A session without credentials uses random picks. To try real selection, copy `.dev.vars.example` to `.dev.vars` and add an Anthropic key.
 After code changes run `npm run dev`. Run `npm run check` for the local gates and API tests.
 Use `/intent` to express a message, `/reply` to answer one, and `/terms` for terms and rights.
-Pages are static. English lives at `/`, Polish under `/pl/`; an English page moves a Polish browser there.
+Pages are static. Polish lives at `/`, English under `/en/`; the PL / EN switch in the header changes language.
 
 ## How it works
 
-- `POST /api/rounds` makes one Claude Haiku call with the cached catalogue and no database access.
-  Haiku names its best meme first, then the best of each other hidden category. Blocked, timed-out
-  or invalid answers fall back to one random meme per category. The round travels in an encrypted token.
+- `POST /api/rounds` takes a message, an optional `emotion` from the pad (`joy`, `sadness`, `surprise`,
+  `calm`, 0–100) or both, and makes one Claude Haiku call with the cached catalogue and no database access.
+  Haiku names four memes, its best first. Blocked, timed-out or invalid answers fall back to four random
+  memes, drawn from the nearest to the emotion when one is given. The round travels in an encrypted token.
 - `POST /api/choices` reveals the AI pick and returns the statistics: one database read.
 - `POST /api/answers` stores the round once, with the optional neurodivergence answer: one database write.
 - The browser loads each meme straight from Imgflip. We keep no copies.
@@ -30,18 +31,11 @@ Workers Builds runs `npm run deploy` on `main` and `npm run deploy:preview` on o
 
 ## Catalogue
 
-`catalogue/catalogue.json` holds 571 uncaptioned Imgflip templates. Each record has `asset_id`, `category`,
-`keywords`, `meaning`, `alt`, `source_url`, `image_url`, and `mime`. Catalogue text is in English.
-`category` is `happy`, `sad`, `angry` or `neutral`: the feeling the sender expresses. The app never shows it.
-The Worker bundles the file, so a catalogue change ships with a deploy. Each tile links to its Imgflip page.
-`node scripts/discover.mjs` stages candidate images in `catalogue/images/` and writes candidate IDs,
-source URLs and MIME types in `.wrangler/catalogue/`. Add the English text fields and `image_url` before adding records.
-
-## Eval
-
-`node scripts/eval.ts` checks production prompt construction and scores 48 English prompts locally.
-Results and a review sheet go in `.wrangler/eval-results/`. With Wrangler authenticated to the project's
-Workers Free account, add `--workers-ai-free` for three calls with synthetic prompts and fixture metadata.
+`catalogue/catalogue.json` holds 571 uncaptioned Imgflip templates. Each record has `asset_id`, `imgflip`,
+`keywords`, `meaning`, `alt`, `emotion` and `mime`. Catalogue text is in English. `imgflip` is the Imgflip
+numeric ID or slug; the app derives the image and source URLs from it. `emotion` holds the same four values
+as the pad, a hint for Haiku and the fallback; the app never shows them. The Worker bundles the file, so a
+catalogue change ships with a deploy.
 
 ## Licence
 

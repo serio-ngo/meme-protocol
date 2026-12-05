@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { marks, statText } from "../src/components/flow-results.ts";
+import { statText } from "../src/components/flow-browser.ts";
+import { emotionAt, strongest } from "../src/components/flow-pad.ts";
+import { marks } from "../src/components/flow-results.ts";
 import { hasStt, stitch } from "../src/components/flow-voice.ts";
 
 test("dictation is offered only with speech recognition and stitches overlapping results", () => {
@@ -25,4 +27,12 @@ test("statistics print counts and shares in the page language and a dash below t
     assert.equal(statText(54, "en", true), "54%");
     assert.equal(statText(1284, "en", false), "1,284");
     assert.equal(statText(1284, "pl", false), new Intl.NumberFormat("pl").format(1284));
+});
+
+test("the pad maps a point to the four emotions: right joy, left sadness, top surprise, bottom calm", () => {
+    assert.deepEqual(emotionAt(0.5, 0.5), { joy: 0, sadness: 0, surprise: 0, calm: 0 });
+    assert.deepEqual(emotionAt(1, 0), { joy: 100, sadness: 0, surprise: 100, calm: 0 });
+    assert.deepEqual(emotionAt(0.25, 0.9), { joy: 0, sadness: 50, surprise: 0, calm: 80 });
+    assert.equal(strongest(emotionAt(0.78, 0.24)), "joy");
+    assert.equal(strongest(emotionAt(0.1, 0.45)), "sadness");
 });

@@ -1,5 +1,5 @@
 ---
-import { CONFIG, ROUTES } from "../lib/config.ts";
+import { BRAND, CONFIG, ROUTES } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
 import "./FlowResults.css";
 
@@ -9,26 +9,35 @@ interface Props {
     imageRights: string;
 }
 const { copy, language, imageRights } = Astro.props;
-const bars = (key: string) =>
-    CONFIG.ATYPICAL.map((answer) => ({ answer, label: copy[answer], key: `${key}.${answer}` }));
+const icon = {
+    copy: "M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2",
+    full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+    human: "M5 19v-1a7 5 0 0 1 14 0v1",
+    ai: "m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z",
+    download: "M12 4v11m-5-5 5 5 5-5M5 20h14",
+};
 ---
 
 <div id="choices" hidden>
     <div class="asked">
-        <span class="mode-tag" id="asked-mode"></span>
-        <div class="asked-row">
-            <button type="button" class="icon quiet" id="edit">
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M4 20h4L19 9l-4-4L4 16v4Z"></path>
-                    <path d="m13 7 4 4"></path>
-                </svg>
-                <span class="visually-hidden">{copy.edit}</span>
-            </button>
-            <div class="bubble">
-                <p id="asked-text"></p>
-                <p id="asked-reaction"></p>
-            </div>
-        </div>
+        <button type="button" class="pill strong" id="again" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                <path d="M3 3v5h5"></path>
+            </svg>
+            {copy.again}
+        </button>
+        <button type="button" class="icon quiet" id="edit">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M4 20h4L19 9l-4-4L4 16v4Z"></path>
+                <path d="m13 7 4 4"></path>
+            </svg>
+            <span class="visually-hidden">{copy.edit}</span>
+        </button>
+        <p class="bubble" id="asked">
+            <span id="asked-text"></span>
+            <span id="asked-reaction"></span>
+        </p>
     </div>
     <h2 class="visually-hidden" tabindex="-1" id="end-title" aria-describedby="summary">
         {copy.result}
@@ -38,7 +47,7 @@ const bars = (key: string) =>
         {copy.random}
     </p>
     <div class="grid" id="options"></div>
-    <div class="row">
+    <div class="row" id="pick-row">
         <button type="button" class="pill" id="none">
             <svg aria-hidden="true" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="9"></circle>
@@ -46,48 +55,24 @@ const bars = (key: string) =>
             </svg>
             {copy.none}
         </button>
-        <p id="copy-status" role="status"></p>
-        <div class="actions" id="copy-actions" hidden>
-            <button type="button" class="primary" id="copy-again" hidden>
-                {copy.copyImage}
-            </button>
-            <a class="button pill" id="download" download="meme.png">
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M12 4v11m-5-5 5 5 5-5M5 20h14"></path>
-                </svg>
-                {copy.download}
-            </a>
+        <a class="rights" href={localPath(language, ROUTES.imageRights)}>
+            {imageRights}
+        </a>
+    </div>
+    <fieldset class="card" id="atypical" hidden>
+        <legend>{copy.atypical}</legend>
+        <div class="answers">
+            {CONFIG.ATYPICAL.map((answer) => (
+                <button type="button" data-atypical={answer}>
+                    {copy[answer]}
+                </button>
+            ))}
         </div>
-    </div>
-    <p class="error" id="choice-error" role="alert"></p>
-    <div class="actions" id="choice-actions" hidden>
-        <button type="button" id="retry-choice">
-            {copy.retry}
-        </button>
-        <button type="button" id="fresh">
-            {copy.fresh}
-        </button>
-    </div>
-    <div id="end" hidden>
-        <fieldset class="card" id="atypical">
-            <legend>{copy.atypical}</legend>
-            <div class="answers">
-                {CONFIG.ATYPICAL.map((answer) => (
-                    <button type="button" data-atypical={answer}>
-                        {copy[answer]}
-                    </button>
-                ))}
-            </div>
-            <p class="hint">
-                {copy.optional} · {copy.anonymous} ·{" "}
-                <a href={localPath(language, ROUTES.research)}>{copy.details}</a>
-            </p>
-        </fieldset>
-        <p id="atypical-thanks" role="status" tabindex="-1"></p>
-    </div>
-    <a class="rights" href={localPath(language, ROUTES.imageRights)}>
-        {imageRights}
-    </a>
+        <p class="hint">
+            {copy.optional} · {copy.anonymous} ·{" "}
+            <a href={localPath(language, ROUTES.research)}>{copy.details}</a>
+        </p>
+    </fieldset>
     <section id="stats" aria-labelledby="stats-title" hidden>
         <h2 id="stats-title">{copy.stats}</h2>
         <dl class="numbers">
@@ -95,77 +80,135 @@ const bars = (key: string) =>
                 <dt>{copy.rounds}</dt>
                 <dd data-count="rounds"></dd>
             </div>
-            <div>
-                <dt>{copy.votes}</dt>
-                <dd data-count="votes"></dd>
-            </div>
-            <div>
+            <div class="dark">
                 <dt>{copy.different}</dt>
-                <dd class="accent" data-share="different"></dd>
+                <dd data-share="different"></dd>
             </div>
         </dl>
-        {[
-            { key: "answers", title: copy.atypical, note: null },
-            { key: "differentBy", title: copy.different, note: copy.atypical },
-        ].map(({ key, title, note }) => (
-            <figure class="card" data-chart={key}>
-                <figcaption>
-                    {title}
-                    {note && <span>{note}</span>}
-                </figcaption>
-                <div class="bars">
-                    {bars(key).map((bar) => (
-                        <>
-                            <span>{bar.label}</span>
-                            <span class="track" aria-hidden="true">
-                                <span data-bar={bar.key} />
-                            </span>
-                            <span class="value" data-share={bar.key} />
-                        </>
-                    ))}
+        <div
+            class="charts"
+            id="charts"
+            data-colors={JSON.stringify(CONFIG.ATYPICAL.map((a) => BRAND.answers[a]))}
+        >
+            <figure class="card">
+                <figcaption>{copy.atypical}</figcaption>
+                <div class="canvas">
+                    <canvas id="chart-answers" aria-hidden="true"></canvas>
                 </div>
             </figure>
-        ))}
+            <figure class="card">
+                <figcaption>
+                    {copy.different}
+                    <span>{copy.atypical}</span>
+                </figcaption>
+                <div class="canvas">
+                    <canvas id="chart-different" aria-hidden="true"></canvas>
+                </div>
+            </figure>
+        </div>
+        <div class="visually-hidden">
+            <table>
+                <caption>{copy.stats}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{copy.atypical}</th>
+                        <th scope="col">{copy.votes}</th>
+                        <th scope="col">{copy.different}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {CONFIG.ATYPICAL.map((answer) => (
+                        <tr>
+                            <th scope="row">{copy[answer]}</th>
+                            <td data-share={`answers.${answer}`} />
+                            <td data-share={`differentBy.${answer}`} />
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
     </section>
 </div>
+
+<dialog id="viewer" aria-label={copy.fullscreen}>
+    <div class="viewer-top">
+        <span class="chips" id="viewer-chip"></span>
+        <button type="button" class="icon" id="viewer-close" aria-label={copy.close}>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m6 6 12 12M18 6 6 18"></path>
+            </svg>
+        </button>
+    </div>
+    <img id="viewer-image" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
+    <div class="viewer-actions">
+        <button type="button" class="primary" id="viewer-copy">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+                <path d={icon.copy}></path>
+            </svg>
+            {copy.copyImage}
+        </button>
+        <button type="button" id="viewer-download">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d={icon.download}></path>
+            </svg>
+            {copy.download}
+        </button>
+    </div>
+    <a class="viewer-source" id="viewer-source" target="_blank" rel="noopener">
+        {copy.source}
+    </a>
+</dialog>
 
 <template id="tile">
     <div class="cell">
         <button type="button" class="tile">
             <img alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
-            <span class="copy-badge">
-                <svg aria-hidden="true" viewBox="0 0 24 24">
+            <span class="copy-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
                     <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                    <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+                    <path d={icon.copy}></path>
                 </svg>
-                <span class="visually-hidden">{copy.copyImage}</span>
-            </span>
-            <span class="chips">
-                <span class="chip human" data-mark="human">
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <circle cx="12" cy="8" r="3"></circle>
-                        <path d="M5 19v-1a7 5 0 0 1 14 0v1"></path>
-                    </svg>
-                    {copy.humanPick}
-                </span>
-                <span class="chip ai" data-mark="ai">
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"></path>
-                    </svg>
-                    {copy.aiPick}
-                </span>
-                <span class="chip human" data-mark="same">
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <circle cx="12" cy="8" r="3"></circle>
-                        <path d="M5 19v-1a7 5 0 0 1 14 0v1"></path>
-                    </svg>
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"></path>
-                    </svg>
-                    {copy.match}
-                </span>
             </span>
         </button>
+        <span class="chips">
+            <span class="chip human" data-mark="human">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <circle cx="12" cy="8" r="3"></circle>
+                    <path d={icon.human}></path>
+                </svg>
+                {copy.humanPick}
+            </span>
+            <span class="chip ai" data-mark="ai">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d={icon.ai}></path>
+                </svg>
+                {copy.aiPick}
+            </span>
+            <span class="chip human" data-mark="same">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <circle cx="12" cy="8" r="3"></circle>
+                    <path d={icon.human}></path>
+                </svg>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d={icon.ai}></path>
+                </svg>
+                {copy.match}
+            </span>
+        </span>
+        <span class="tools">
+            <button type="button" class="icon" data-tool="copy" aria-label={copy.copyImage} hidden>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+                    <path d={icon.copy}></path>
+                </svg>
+            </button>
+            <button type="button" class="icon" data-tool="full" aria-label={copy.fullscreen}>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d={icon.full}></path>
+                </svg>
+            </button>
+        </span>
         <a class="watermark" target="_blank" rel="noopener">
             {copy.source}
         </a>

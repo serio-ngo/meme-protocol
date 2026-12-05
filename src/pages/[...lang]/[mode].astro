@@ -12,6 +12,6 @@ export const getStaticPaths = () =>
 const { language, mode } = Astro.props as { language: Language; mode: Mode };
 ---
 
-<Base title={`${COPY[language].flow[mode]} · Meme Protocol`} {language} path={PATHS[mode]} restart>
+<Base title={`${COPY[language].flow[mode]} · Meme Protocol`} {language} path={PATHS[mode]}>
     <Flow {mode} {language} />
 </Base>
