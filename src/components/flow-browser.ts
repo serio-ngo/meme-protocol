@@ -1,4 +1,13 @@
+import { CONFIG } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
+
+export type Stats = {
+    rounds: number;
+    votes: number;
+    answers: Record<string, number | null>;
+    different: number | null;
+    differentBy: Record<string, number | null>;
+};
 
 type ResponseData = {
     error?: string;
@@ -7,15 +16,75 @@ type ResponseData = {
     options?: Option[];
     ai_pick?: string;
     receipt?: string;
-    stats?: Record<string, number | null | Record<string, number | null>>;
+    stats?: Stats;
 };
 
+type Action = { label: string; run: () => void };
+
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-export const setError = (field: string, msg: string) => {
-    $(`${field}-error`).textContent = msg;
-};
-export const clearErrors = () =>
-    ["text", "reaction", "form", "choice"].forEach((f) => setError(f, ""));
+
+export const statText = (value: number | null | undefined, language: string, share: boolean) =>
+    value == null
+        ? "—"
+        : new Intl.NumberFormat(language, share ? { style: "percent" } : {}).format(
+              share ? value / 100 : value,
+          );
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+let sticky = false;
+let shown = 0;
+
+function later() {
+    clearTimeout(timer);
+    if (!sticky) timer = setTimeout(hide, CONFIG.SNACKBAR_MS);
+}
+
+export function hide() {
+    clearTimeout(timer);
+    shown++;
+    $("snackbar").classList.remove("open", "error");
+    $("snackbar-status").textContent = $("snackbar-alert").textContent = "";
+    $("snackbar-button").hidden = true;
+}
+
+export function notify(text: string, error = false, action?: Action) {
+    const bar = $("snackbar");
+    const button = $<HTMLButtonElement>("snackbar-button");
+    if (!error && bar.classList.contains("error")) return;
+    clearTimeout(timer);
+    bar.classList.toggle("error", error);
+    $("snackbar-status").textContent = $("snackbar-alert").textContent = "";
+    const current = ++shown;
+    requestAnimationFrame(() => {
+        if (current === shown) $(error ? "snackbar-alert" : "snackbar-status").textContent = text;
+    });
+    button.hidden = !action;
+    if (action) {
+        button.textContent = action.label;
+        button.onclick = () => {
+            hide();
+            action.run();
+        };
+    }
+    bar.classList.add("open");
+    sticky = error;
+    if (!bar.dataset.bound) {
+        bar.dataset.bound = "true";
+        bar.addEventListener("focusin", () => clearTimeout(timer));
+        bar.addEventListener("focusout", later);
+    }
+    if (!bar.contains(document.activeElement)) later();
+}
+
+export function setError(field: "text" | "reaction" | "form", msg: string, action?: Action) {
+    if (field !== "form") $(field).setAttribute("aria-invalid", "true");
+    notify(msg, true, action);
+}
+
+export function clearErrors() {
+    for (const field of ["text", "reaction"]) $(field).removeAttribute("aria-invalid");
+    if ($("snackbar").classList.contains("error")) hide();
+}
 
 export async function post(path: string, body: object) {
     const res = await fetch(path, {

@@ -1,32 +1,54 @@
 export const MODES = ["intent", "reply"] as const;
-export const CATEGORIES = ["happy", "sad", "angry", "neutral"] as const;
+export const EMOTIONS = ["joy", "sadness", "surprise", "calm"] as const;
 export type Mode = (typeof MODES)[number];
+export type Emotion = Record<(typeof EMOTIONS)[number], number>;
 
 export const CONFIG = {
-    MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-04-best-then-categories",
     CATALOGUE_LANGUAGE: "en",
     ATYPICAL: ["yes", "no", "unknown"],
+    TEXT_MAX: 1_000,
+    REACTION_MAX: 250,
+    OPTIONS: 4,
+    EMOTION_MAX: 100,
+    PAD_HOLD_MS: 350,
+    PAD_SLOP_PX: 12,
+    SNACKBAR_MS: 6_000,
+    DOWNLOAD_REVOKE_MS: 60_000,
+    MOOD_MIN: 10,
+    PAD_LABEL: { base: 0.45, scale: 160, strong: 35 },
+    CHART: {
+        cutout: "70%",
+        padding: 40,
+        ringGap: 22,
+        lineGap: 9,
+        votes: 34,
+        label: 12,
+        value: 16,
+        bar: 18,
+        barTop: 28,
+        barMax: 56,
+        tick: 13,
+    },
+} as const;
+
+export const SERVER = {
+    MODEL: "claude-haiku-5-5",
+    PROMPT_VERSION: "2026-12-05-emotion-pad",
     EFFORT: "low",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: 8_000,
     ROUND_TTL_MS: 30 * 60_000,
-    TEXT_MAX: 1_000,
-    REACTION_MAX: 250,
     BODY_MAX: 4_096,
-    OPTIONS: CATEGORIES.length,
+    EMOTION_POOL: 24,
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
-    MEDIA_HOSTS: ["imgflip.com", "i.imgflip.com"],
+    IMGFLIP: {
+        image: "https://i.imgflip.com/",
+        slugImage: "https://imgflip.com/s/meme/",
+        page: "https://imgflip.com/meme/",
+    },
     UNMETERED_COST_USD: 0.006,
     STATS_MIN_ROUNDS: 20,
-    EVAL: {
-        TIMEOUT_MS: 15_000,
-        REVERSED_EVERY: 8,
-        WORKERS_AI_MODEL: "@cf/meta/llama-4-scout-17b-16e-instruct",
-        WORKERS_AI_MAX_TOKENS: 128,
-        WORKERS_AI_FIXTURE: "fixtures/catalogue.json",
-    },
 } as const;
 
 export const BRAND = {
@@ -43,11 +65,13 @@ export const BRAND = {
     surface: "#f3eef0",
     onAccent: "#ffffff",
     border: "#e7d8de",
+    answers: { yes: "#d81b60", no: "#2f6fdb", unknown: "#d98b0f" },
 } as const;
 
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
 export const EXAMPLE_QUERY = "example";
-export const LANGUAGES = ["en", "pl"] as const;
+export const LANGUAGES = ["pl", "en"] as const;
+export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
 export const SECURITY_HEADERS = {
     "content-security-policy": "frame-ancestors 'none'",

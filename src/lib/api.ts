@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { CONFIG, ROUTES } from "./config.ts";
+import { ROUTES, SERVER } from "./config.ts";
 import { catalogue, choose, createRound, parseInput, save } from "./rounds.ts";
 import { haiku } from "./selection.ts";
 import { COPY, preferredLanguage } from "./translations.ts";
@@ -17,7 +17,7 @@ function network(ip: string) {
           ]
         : left;
     return full
-        .slice(0, CONFIG.RATE_LIMIT_IPV6_GROUPS)
+        .slice(0, SERVER.RATE_LIMIT_IPV6_GROUPS)
         .map((part) => part.toLowerCase().padStart(4, "0"))
         .join(":");
 }
@@ -48,7 +48,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                 : null;
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
-    if (Number(req.headers.get("content-length")) > CONFIG.BODY_MAX)
+    if (Number(req.headers.get("content-length")) > SERVER.BODY_MAX)
         return json(413, { error: errors.bodyTooLong });
     const { success } = await env.RL_ROUNDS.limit({
         key: network(req.headers.get("cf-connecting-ip") ?? "local"),
@@ -63,7 +63,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         if (reader) {
             for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
                 bytes += chunk.value.byteLength;
-                if (bytes > CONFIG.BODY_MAX) {
+                if (bytes > SERVER.BODY_MAX) {
                     void reader.cancel().catch(() => {});
                     return json(413, { error: errors.bodyTooLong });
                 }
