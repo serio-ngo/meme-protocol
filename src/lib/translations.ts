@@ -43,32 +43,26 @@ const exampleData: readonly ({ id: string; mode: Mode } & Record<Language, Examp
     {
         id: "decline-warmly",
         mode: "intent",
-        en: {
-            label: "Decline",
-            text: "Thanks for inviting me, but I can't make it today. I'd love to join next time!",
-        },
-        pl: {
-            label: "Odmowa",
-            text: "Dzięki za zaproszenie, ale dziś nie dam rady. Następnym razem chętnie!",
-        },
+        en: { label: "Decline", text: "Can't make it today, next time!" },
+        pl: { label: "Odmowa", text: "Dziś nie dam rady, następnym razem!" },
     },
     {
         id: "done-early",
         mode: "intent",
-        en: { label: "Good news", text: "I submitted the project ahead of schedule!" },
-        pl: { label: "Sukces", text: "Projekt oddany przed terminem!" },
+        en: { label: "Good news", text: "Project done early!" },
+        pl: { label: "Sukces", text: "Projekt oddany przed czasem!" },
     },
     {
         id: "meeting-email",
         mode: "reply",
-        en: { label: "Meeting", text: "Could this meeting have been an email?" },
-        pl: { label: "Spotkanie", text: "Czy to spotkanie nie mogło być mailem?" },
+        en: { label: "Meeting", text: "This could have been an email." },
+        pl: { label: "Spotkanie", text: "To mogło być mailem." },
     },
     {
         id: "monday-again",
         mode: "reply",
-        en: { label: "Monday", text: "Tomorrow is Monday again…" },
-        pl: { label: "Poniedziałek", text: "Jutro znowu poniedziałek…" },
+        en: { label: "Monday", text: "Monday again tomorrow…" },
+        pl: { label: "Poniedziałek", text: "Jutro poniedziałek…" },
     },
 ];
 

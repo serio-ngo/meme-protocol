@@ -281,43 +281,39 @@
     opacity: 0.6;
   }
   .examples {
+    position: absolute;
+    left: 2.4rem;
+    right: 2.4rem;
+    bottom: 2.4rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
+    gap: 0.4rem;
+  }
+  .pad:is(:has(textarea:not(:placeholder-shown)), [data-phase="hold"], [data-phase="drag"])
+    .examples {
+    display: none;
   }
   .examples button {
-    padding: 0 1rem;
+    padding: 0.25rem 0.75rem;
     border: 1px solid var(--line);
     border-radius: 999px;
-    background: #fff;
+    background: var(--bg);
     color: var(--ink);
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 400;
   }
   @media (min-width: 60rem) {
     #form {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 31rem);
-      grid-template-rows: auto auto;
       column-gap: 4rem;
       align-content: center;
       max-width: 66rem;
     }
     .hero {
-      grid-column: 1;
-      align-self: end;
-      margin: 0 0 1.75rem;
-      text-align: left;
-    }
-    .compose {
-      grid-column: 2;
-      grid-row: 1 / 3;
-    }
-    .examples {
-      grid-column: 1;
-      align-self: start;
+      align-self: center;
       margin: 0;
+      text-align: left;
     }
     .pad {
       width: min(100%, 100dvh - 15rem);

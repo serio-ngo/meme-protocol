@@ -60,6 +60,19 @@ const half = CONFIG.EMOTION_MAX / 2;
                 <p class="visually-hidden" id="text-hint">
                     {copy.limit}: {CONFIG.TEXT_MAX}
                 </p>
+                <div class="examples" role="group" aria-label={copy.examples}>
+                    {samples.map((sample) => (
+                        <button
+                            type="button"
+                            data-example={sample.id}
+                            data-example-mode={sample.mode}
+                            hidden={sample.mode !== mode}
+                            disabled
+                        >
+                            {sample.label}
+                        </button>
+                    ))}
+                </div>
                 <span class="ring" aria-hidden="true"></span>
                 <span class="ripple" aria-hidden="true"></span>
                 <span class="point" aria-hidden="true"></span>
@@ -131,19 +144,6 @@ const half = CONFIG.EMOTION_MAX / 2;
                     <span class="visually-hidden">{copy.submit}</span>
                 </button>
             </div>
-        </div>
-        <div class="examples" role="group" aria-label={copy.examples}>
-            {samples.map((sample) => (
-                <button
-                    type="button"
-                    data-example={sample.id}
-                    data-example-mode={sample.mode}
-                    hidden={sample.mode !== mode}
-                    disabled
-                >
-                    {sample.label}
-                </button>
-            ))}
         </div>
         <noscript>
             <p>{copy.javascript}</p>
