@@ -18,7 +18,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    1.125rem/1.5 system-ui,
+    1.125rem/1.5 "Libre Franklin Variable",
+    system-ui,
     -apple-system,
     "Segoe UI",
     Roboto,
@@ -99,6 +100,15 @@ a {
 }
 .brand .meme {
   color: var(--accent);
+}
+.score {
+  display: inline-block;
+  width: 0.42em;
+  height: 0.14em;
+  margin-inline: 0.05em;
+  overflow: hidden;
+  background: var(--ink);
+  color: transparent;
 }
 .skip {
   position: absolute;

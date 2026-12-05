@@ -38,7 +38,7 @@ export function preferredLanguage(headers: Headers): Language {
     return DEFAULT_LANGUAGE;
 }
 
-type ExampleCopy = { label: string; text: string; reaction?: string };
+type ExampleCopy = { label: string; text: string };
 const exampleData: readonly ({ id: string; mode: Mode } & Record<Language, ExampleCopy>)[] = [
     {
         id: "decline-warmly",
@@ -61,30 +61,14 @@ const exampleData: readonly ({ id: string; mode: Mode } & Record<Language, Examp
     {
         id: "meeting-email",
         mode: "reply",
-        en: {
-            label: "Meeting",
-            text: "Could this meeting have been an email?",
-            reaction: "I want to agree with a wink.",
-        },
-        pl: {
-            label: "Spotkanie",
-            text: "Czy to spotkanie nie mogło być mailem?",
-            reaction: "Chcę się zgodzić z przymrużeniem oka.",
-        },
+        en: { label: "Meeting", text: "Could this meeting have been an email?" },
+        pl: { label: "Spotkanie", text: "Czy to spotkanie nie mogło być mailem?" },
     },
     {
         id: "monday-again",
         mode: "reply",
-        en: {
-            label: "Monday",
-            text: "Tomorrow is Monday again…",
-            reaction: "I want to cheer them up with a joke.",
-        },
-        pl: {
-            label: "Poniedziałek",
-            text: "Jutro znowu poniedziałek…",
-            reaction: "Chcę pocieszyć z humorem.",
-        },
+        en: { label: "Monday", text: "Tomorrow is Monday again…" },
+        pl: { label: "Poniedziałek", text: "Jutro znowu poniedziałek…" },
     },
 ];
 
@@ -93,7 +77,7 @@ export const examples = (language: Language): Example[] =>
     exampleData.map(({ id, mode, [language]: copy }) => ({ id, mode, ...copy }));
 
 const en = {
-    home: "Say it with a meme",
+    home: "Express it with a meme",
     skip: "Skip to content",
     foundation: "SERIO Foundation",
     source: "Code",

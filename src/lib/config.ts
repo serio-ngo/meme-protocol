@@ -1,13 +1,13 @@
 export const MODES = ["intent", "reply"] as const;
 export const EMOTIONS = ["joy", "sadness", "surprise", "calm"] as const;
 export type Mode = (typeof MODES)[number];
-export type Emotion = Record<(typeof EMOTIONS)[number], number>;
+export type Feeling = (typeof EMOTIONS)[number];
+export type Emotion = Record<Feeling, number>;
 
 export const CONFIG = {
     CATALOGUE_LANGUAGE: "en",
     ATYPICAL: ["yes", "no", "unknown"],
     TEXT_MAX: 1_000,
-    REACTION_MAX: 250,
     OPTIONS: 4,
     EMOTION_MAX: 100,
     PAD_HOLD_MS: 350,
@@ -34,13 +34,12 @@ export const CONFIG = {
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-05-emotion-pad",
+    PROMPT_VERSION: "2026-12-05-one-per-emotion",
     EFFORT: "low",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: 8_000,
     ROUND_TTL_MS: 30 * 60_000,
     BODY_MAX: 4_096,
-    EMOTION_POOL: 24,
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
     IMGFLIP: {

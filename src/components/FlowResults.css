@@ -43,14 +43,6 @@
   .said {
     min-width: 0;
   }
-  #asked-reaction {
-    display: block;
-    color: var(--ink-2);
-    font-size: 0.875rem;
-  }
-  #asked-reaction:empty {
-    display: none;
-  }
   .picked .said {
     overflow: hidden;
     white-space: nowrap;

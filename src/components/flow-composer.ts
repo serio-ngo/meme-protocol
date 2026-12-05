@@ -143,7 +143,6 @@ async function requestRound() {
             throw new Error("Invalid round response");
         results.receive(data.token, data.options);
         $("asked-text").textContent = t || feeling(emotion);
-        $("asked-reaction").textContent = selected?.reaction ?? "";
         show(true);
     } catch {
         setError("form", labels.retry, { label: labels.retry, run: requestRound });

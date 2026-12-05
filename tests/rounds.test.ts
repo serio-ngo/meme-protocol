@@ -12,14 +12,15 @@ import { COPY, examples } from "../src/lib/translations.ts";
 const catalogue = checkCatalogue(JSON.parse(readFileSync("fixtures/catalogue.json", "utf8"))) as [Asset, ...Asset[]];
 const [fixture] = catalogue;
 const ids = catalogue.map((asset) => asset.asset_id);
-const selected = ids.slice(0, CONFIG.OPTIONS);
+const selected = EMOTIONS.map((e) => catalogue.find((a) => a.emotion === e)!.asset_id);
 const feeling: Emotion = { joy: 70, sadness: 0, surprise: 40, calm: 0 };
 const SECRET = "test-secret";
 const receipt = async (db: D1Database, token: string, asset_id: string) =>
     ((await choose(db, { token, asset_id }, SECRET)).body as { receipt: string }).receipt;
 const limited = { limit: async () => ({ success: true }) };
 const [intent, reply] = MODES;
-const input: Input = { mode: intent, text: fixture.meaning, reaction: null, example_id: null, emotion: null };
+const input: Input = { mode: intent, text: fixture.meaning, example_id: null, emotion: null };
+const byEmotion = new Map(catalogue.map((a) => [a.asset_id, a.emotion]));
 const origin = new URL(imgflip(fixture).source_url).origin;
 
 function d1(t: TestContext) {
@@ -39,9 +40,9 @@ test("rounds make one AI call that names four memes, best first, with no databas
     const db = d1(t);
     const usage = { input_tokens: 40, cache_creation_input_tokens: 2_000, cache_read_input_tokens: 30_000, output_tokens: 60 };
     const output = (answer: object) => ({ usage, content: [{ type: "text", text: JSON.stringify(answer) }] });
-    const order = ids.slice(5, 9);
+    const order = [selected[1]!, selected[0]!, ...selected.slice(2)];
     const [best] = order as [string];
-    const answer = { status: "OK", ids: order };
+    const answer = { status: "OK", pick: EMOTIONS[1], ...Object.fromEntries(EMOTIONS.map((e, i) => [e, selected[i]])) };
     const calls: ReturnType<typeof request>[] = [];
     const round = await createRound(haiku({ messages: { create: async (sent) => (calls.push(sent), output(answer)) } }), { ...input, emotion: feeling }, SECRET, Date.now(), catalogue);
     assert.equal(calls.length, 1);
@@ -54,9 +55,9 @@ test("rounds make one AI call that names four memes, best first, with no databas
     const message = String(sent.messages[0]?.content);
     assert.doesNotMatch(message, /\{/);
     assert.match(message, /joy 70, sadness 0, surprise 40, calm 0/);
-    const schema = sent.output_config?.format?.schema as { required: string[]; properties: { ids: { items: { enum: string[] } } } };
-    assert.deepEqual(schema.required, ["status", "ids"]);
-    assert.deepEqual(schema.properties.ids.items.enum, ids);
+    const schema = sent.output_config?.format?.schema as { required: string[]; properties: Record<string, { enum: string[] }> };
+    assert.deepEqual(schema.required, ["status", "pick", ...EMOTIONS]);
+    for (const e of EMOTIONS) assert.deepEqual(schema.properties[e]?.enum, catalogue.filter((a) => a.emotion === e).map((a) => a.asset_id));
     assert.doesNotMatch(JSON.stringify(round.options), new RegExp(EMOTIONS.join("|")));
     assert.deepEqual(round.options.map((option) => option.asset_id).sort(), order.toSorted());
     assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 0);
@@ -70,7 +71,7 @@ test("rounds make one AI call that names four memes, best first, with no databas
     const stub = (value: object) => haiku({ messages: { create: async () => output(value) } });
     for (const [reason, pick] of [
         ["blocked", stub({ ...answer, status: "BLOCKED" })], ["blocked", haiku({ messages: { create: async () => ({ stop_reason: "refusal", usage, content: [] }) } })], ["timeout", timeout],
-        ["invalid", stub({ ...answer, ids: order.slice(1) })], ["invalid", stub({ ...answer, ids: [best, best, ...order.slice(2)] })], ["invalid", stub({ ...answer, ids: [crypto.randomUUID(), ...order.slice(1)] })],
+        ["invalid", stub({ ...answer, pick: "anger" })], ["invalid", stub({ ...answer, joy: selected[1] })], ["invalid", stub({ ...answer, joy: crypto.randomUUID() })],
     ] as const) {
         const timer = reason === "timeout" ? t.mock.method(AbortSignal, "timeout", (ms: number) => {
             assert.equal(ms, SERVER.TIMEOUT_MS);
@@ -78,37 +79,25 @@ test("rounds make one AI call that names four memes, best first, with no databas
         }) : null;
         const { token, options } = await createRound(pick, input, SECRET, Date.now(), catalogue);
         timer?.mock.restore();
-        assert.equal(new Set(options.map((option) => option.asset_id)).size, CONFIG.OPTIONS);
+        assert.deepEqual(options.map((option) => byEmotion.get(option.asset_id)).sort(), [...EMOTIONS].sort());
         await save(db, { receipt: await receipt(db, token, "none") }, SECRET);
         const stored = db.raw.prepare("SELECT fallback, ai_pick FROM rounds ORDER BY rowid DESC").get();
         assert.deepEqual([stored?.fallback, stored?.ai_pick], [reason, null]);
     }
 });
 
-test("a fallback round with an emotion draws from the memes nearest to it", async () => {
-    const bundled = JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[];
-    const distance = (a: Emotion) => Math.hypot(...EMOTIONS.map((e) => a[e] - feeling[e]));
-    const limit = bundled.map((asset) => distance(asset.emotion)).sort((a, b) => a - b)[SERVER.EMOTION_POOL - 1]!;
-    const byId = new Map(bundled.map((asset) => [asset.asset_id, asset]));
-    for (let i = 0; i < 5; i++) {
-        const { options } = await createRound(async () => "BLOCKED", { ...input, emotion: feeling }, SECRET, Date.now(), bundled);
-        assert.ok(options.every((option) => distance(byId.get(option.asset_id)!.emotion) <= limit));
-    }
-});
-
-test("the catalogue derives both Imgflip URLs from one key and carries four emotion values", () => {
+test("the catalogue derives both Imgflip URLs from one key and carries one emotion", () => {
     const bundled = JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[];
     assert.deepEqual(checkCatalogue(bundled), bundled);
     assert.ok(bundled.every((asset) => !("image_url" in asset) && !("source_url" in asset) && !("category" in asset)));
     assert.deepEqual(imgflip({ imgflip: "212409295", mime: "image/png" }), { url: "https://i.imgflip.com/3igo27.png", source_url: "https://imgflip.com/meme/212409295" });
     assert.deepEqual(imgflip({ imgflip: "Advice-Dog", mime: "image/jpeg" }), { url: "https://imgflip.com/s/meme/Advice-Dog.jpg", source_url: "https://imgflip.com/meme/Advice-Dog" });
-    const { emotion } = fixture;
     for (const broken of [
-        { ...fixture, emotion: undefined }, { ...fixture, emotion: { ...emotion, joy: CONFIG.EMOTION_MAX + 1 } }, { ...fixture, emotion: { ...emotion, calm: 1.5 } },
-        { ...fixture, emotion: { ...emotion, anger: 0 } }, { ...fixture, imgflip: "../x" }, { ...fixture, imgflip: "" },
+        { ...fixture, emotion: undefined }, { ...fixture, emotion: "anger" }, { ...fixture, emotion: { joy: 70 } },
+        { ...fixture, imgflip: "../x" }, { ...fixture, imgflip: "" },
     ])
         assert.throws(() => checkCatalogue([broken as unknown as Asset, ...catalogue.slice(1)]), /invalid catalogue record/);
-    assert.throws(() => checkCatalogue(catalogue.slice(0, CONFIG.OPTIONS - 1)), /catalogue_too_small/);
+    assert.throws(() => checkCatalogue(catalogue.filter((a) => a.emotion !== "calm")), /catalogue_too_small/);
 });
 
 
@@ -182,16 +171,15 @@ test("round requests validate, localize, and bound body reads after rate limitin
     const example = examples(DEFAULT_LANGUAGE).find(({ mode }) => mode === intent)!;
     assert.deepEqual(parseInput({ mode: intent, text: `  ${text}  ` }), input);
     assert.deepEqual(parseInput({ mode: intent, example_id: example.id }),
-        { mode: intent, text: example.text, reaction: example.reaction ?? null, example_id: example.id, emotion: null });
+        { mode: intent, text: example.text, example_id: example.id, emotion: null });
     assert.deepEqual(parseInput({ mode: intent, example_id: example.id, emotion: feeling }),
-        { mode: intent, text: example.text, reaction: example.reaction ?? null, example_id: example.id, emotion: feeling });
-    assert.deepEqual(parseInput({ mode: reply, emotion: feeling }), { mode: reply, text: "", reaction: null, example_id: null, emotion: feeling });
+        { mode: intent, text: example.text, example_id: example.id, emotion: feeling });
+    assert.deepEqual(parseInput({ mode: reply, emotion: feeling }), { mode: reply, text: "", example_id: null, emotion: feeling });
     assert.deepEqual(parseInput({ mode: intent, text, emotion: null }), input);
     for (const [body, field] of [
         [{ mode: intent, text: "" }, "text"], [{ mode: intent, text: "", emotion: null }, "text"],
         [{ mode: intent, text: text.charAt(0).repeat(CONFIG.TEXT_MAX + 1) }, "text"],
-        [{ mode: reply, text, reaction: text.charAt(0).repeat(CONFIG.REACTION_MAX + 1) }, "reaction"],
-        [{ mode: intent, text, reaction: text }, "form"], [{ mode: fixture.asset_id, text }, "form"],
+        [{ mode: fixture.asset_id, text }, "form"],
         [{ mode: intent, example_id: example.id, text }, "form"], [{ mode: reply, example_id: example.id }, "form"],
         [{ mode: intent, emotion: { ...feeling, joy: CONFIG.EMOTION_MAX + 1 } }, "form"],
         [{ mode: intent, emotion: { ...feeling, joy: -1 } }, "form"], [{ mode: intent, emotion: { ...feeling, joy: "70" } }, "form"],

@@ -1,5 +1,5 @@
 export const pl = {
-    home: "Powiedz to memem",
+    home: "Wyraź to memem",
     skip: "Przejdź do treści",
     foundation: "Fundacja SERIO",
     source: "Kod",
