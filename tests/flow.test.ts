@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { statText } from "../src/components/flow-browser.ts";
-import { emotionAt, strongest } from "../src/components/flow-pad.ts";
+import { emotionAt, mood } from "../src/components/flow-pad.ts";
 import { marks } from "../src/components/flow-results.ts";
 import { hasStt, stitch } from "../src/components/flow-voice.ts";
 
@@ -33,6 +33,7 @@ test("the pad maps a point to the four emotions: right joy, left sadness, top su
     assert.deepEqual(emotionAt(0.5, 0.5), { joy: 0, sadness: 0, surprise: 0, calm: 0 });
     assert.deepEqual(emotionAt(1, 0), { joy: 100, sadness: 0, surprise: 100, calm: 0 });
     assert.deepEqual(emotionAt(0.25, 0.9), { joy: 0, sadness: 50, surprise: 0, calm: 80 });
-    assert.equal(strongest(emotionAt(0.78, 0.24)), "joy");
-    assert.equal(strongest(emotionAt(0.1, 0.45)), "sadness");
+    assert.equal(mood(emotionAt(0.78, 0.24)), "joy");
+    assert.equal(mood(emotionAt(0.52, 0.49)), null);
+    assert.equal(mood(emotionAt(0.1, 0.45)), "sadness");
 });

@@ -1,7 +1,7 @@
 import { CONFIG, EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import { $, clearErrors, hide, post, setError } from "./flow-browser.ts";
-import { bindPad, strongest } from "./flow-pad.ts";
+import { bindPad, mood } from "./flow-pad.ts";
 import { bindResults } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
@@ -96,6 +96,11 @@ for (const chip of exampleButtons) {
     });
 }
 
+const feeling = (emotion: ReturnType<typeof pad.emotion>) => {
+    const top = emotion && mood(emotion);
+    return top ? labels[top] : labels.message;
+};
+
 function loader(on: boolean, emotion: ReturnType<typeof pad.emotion>) {
     $("loader").hidden = !on;
     $("round-status").textContent = on ? labels.loading : "";
@@ -106,7 +111,7 @@ function loader(on: boolean, emotion: ReturnType<typeof pad.emotion>) {
     $("loader-text").toggleAttribute("hidden", Boolean(emotion));
     mini.style.setProperty("--x", String(x));
     mini.style.setProperty("--y", String(y));
-    $("loader-first").textContent = emotion ? labels[strongest(emotion)] : labels.message;
+    $("loader-first").textContent = feeling(emotion);
 }
 
 async function requestRound() {
@@ -151,7 +156,7 @@ async function requestRound() {
         )
             throw new Error("Invalid round response");
         results.receive(data.token, data.options);
-        $("asked-text").textContent = t || (emotion ? labels[strongest(emotion)] : "");
+        $("asked-text").textContent = t || feeling(emotion);
         $("asked-reaction").textContent = r;
         show(true);
     } catch {

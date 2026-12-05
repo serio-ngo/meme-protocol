@@ -31,6 +31,12 @@ export const statText = (value: number | null | undefined, language: string, sha
           );
 
 let timer: ReturnType<typeof setTimeout> | undefined;
+let sticky = false;
+
+function later() {
+    clearTimeout(timer);
+    if (!sticky) timer = setTimeout(hide, CONFIG.SNACKBAR_MS);
+}
 
 export function hide() {
     clearTimeout(timer);
@@ -54,8 +60,13 @@ export function notify(text: string, error = false, action?: Action) {
         };
     }
     bar.classList.add("open");
-    if (!error && !bar.contains(document.activeElement))
-        timer = setTimeout(hide, CONFIG.SNACKBAR_MS);
+    sticky = error;
+    if (!bar.dataset.bound) {
+        bar.dataset.bound = "true";
+        bar.addEventListener("focusin", () => clearTimeout(timer));
+        bar.addEventListener("focusout", later);
+    }
+    if (!bar.contains(document.activeElement)) later();
 }
 
 export function setError(field: "text" | "reaction" | "form", msg: string, action?: Action) {

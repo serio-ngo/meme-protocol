@@ -8,7 +8,7 @@ import {
     LinearScale,
     type Plugin,
 } from "chart.js";
-import type { CONFIG } from "../lib/config.ts";
+import { CONFIG } from "../lib/config.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { statText, type Stats } from "./flow-browser.ts";
 
@@ -62,12 +62,20 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                     ctx,
                     statText(data.votes, language, false),
                     middle.x,
-                    middle.y - 6,
-                    34,
+                    middle.y - CONFIG.CHART.lineGap,
+                    CONFIG.CHART.votes,
                     true,
                     INK,
                 );
-                text(ctx, labels.votes, middle.x, middle.y + 20, 12, false, INK_2);
+                text(
+                    ctx,
+                    labels.votes,
+                    middle.x,
+                    middle.y + CONFIG.CHART.ringGap,
+                    CONFIG.CHART.label,
+                    false,
+                    INK_2,
+                );
             }
             if (!empty)
                 arcs.forEach((arc, i) => {
@@ -79,7 +87,7 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                         "outerRadius",
                     ]) as Record<string, number>;
                     const angle = ((startAngle ?? 0) + (endAngle ?? 0)) / 2;
-                    const r = (outerRadius ?? 0) + 22;
+                    const r = (outerRadius ?? 0) + CONFIG.CHART.ringGap;
                     const lx = (x ?? 0) + Math.cos(angle) * r;
                     const ly = (y ?? 0) + Math.sin(angle) * r;
                     ctx.textAlign =
@@ -88,8 +96,24 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                             : Math.cos(angle) > 0
                               ? "left"
                               : "right";
-                    text(ctx, names[i] ?? "", lx, ly - 9, 12, false, INK_2);
-                    text(ctx, statText(shares[i], language, true), lx, ly + 9, 16, true, INK);
+                    text(
+                        ctx,
+                        names[i] ?? "",
+                        lx,
+                        ly - CONFIG.CHART.lineGap,
+                        CONFIG.CHART.label,
+                        false,
+                        INK_2,
+                    );
+                    text(
+                        ctx,
+                        statText(shares[i], language, true),
+                        lx,
+                        ly + CONFIG.CHART.lineGap,
+                        CONFIG.CHART.value,
+                        true,
+                        INK,
+                    );
                 });
             ctx.restore();
         },
@@ -104,7 +128,15 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
             chart.getDatasetMeta(0).data.forEach((bar, i) => {
                 const { x, y } = bar.getProps(["x", "y"]) as { x: number; y: number };
                 const value = data.differentBy[answers[i] ?? ""] ?? null;
-                text(ctx, statText(value, language, true), x, y - 6, 18, true, INK);
+                text(
+                    ctx,
+                    statText(value, language, true),
+                    x,
+                    y - CONFIG.CHART.lineGap,
+                    CONFIG.CHART.bar,
+                    true,
+                    INK,
+                );
             });
             ctx.restore();
         },
@@ -128,10 +160,10 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
         },
         options: {
             animation,
-            cutout: "70%",
+            cutout: CONFIG.CHART.cutout,
             maintainAspectRatio: false,
             events: [],
-            layout: { padding: 40 },
+            layout: { padding: CONFIG.CHART.padding },
         },
         plugins: [ringLabels],
     });
@@ -144,7 +176,7 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                     data: answers.map((a) => data.differentBy[a] ?? 0),
                     backgroundColor: colors,
                     borderRadius: 4,
-                    maxBarThickness: 56,
+                    maxBarThickness: CONFIG.CHART.barMax,
                 },
             ],
         },
@@ -152,13 +184,13 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
             animation,
             maintainAspectRatio: false,
             events: [],
-            layout: { padding: { top: 28 } },
+            layout: { padding: { top: CONFIG.CHART.barTop } },
             scales: {
                 y: { display: false, min: 0, max: 100 },
                 x: {
                     grid: { display: false },
                     border: { color: LINE },
-                    ticks: { color: INK_2, font: { family: font, size: 13 } },
+                    ticks: { color: INK_2, font: { family: font, size: CONFIG.CHART.tick } },
                 },
             },
         },

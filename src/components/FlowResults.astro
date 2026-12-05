@@ -74,7 +74,9 @@ const icon = {
         </p>
     </fieldset>
     <section id="stats" aria-labelledby="stats-title" hidden>
-        <h2 id="stats-title">{copy.stats}</h2>
+        <h2 id="stats-title" tabindex="-1">
+            {copy.stats}
+        </h2>
         <dl class="numbers">
             <div>
                 <dt>{copy.rounds}</dt>

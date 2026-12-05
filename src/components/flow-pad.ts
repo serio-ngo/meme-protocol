@@ -13,8 +13,10 @@ export const emotionAt = (x: number, y: number): Emotion => {
     };
 };
 
-export const strongest = (e: Emotion) =>
-    EMOTIONS.reduce((best, key) => (e[key] > e[best] ? key : best), EMOTIONS[0]);
+export const mood = (e: Emotion) => {
+    const top = EMOTIONS.reduce((best, key) => (e[key] > e[best] ? key : best), EMOTIONS[0]);
+    return e[top] > CONFIG.MOOD_MIN ? top : null;
+};
 
 export function bindPad(onRelease: () => void, busy: () => boolean) {
     const pad = $("pad");
@@ -39,8 +41,10 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         const e = emotionAt(x, y);
         for (const label of labels) {
             const v = e[label.dataset.emotion as keyof Emotion];
-            label.style.opacity = active ? String(Math.min(1, 0.45 + v / 160)) : "";
-            label.classList.toggle("strong", active && v > 35);
+            label.style.opacity = active
+                ? String(Math.min(1, CONFIG.PAD_LABEL.base + v / CONFIG.PAD_LABEL.scale))
+                : "";
+            label.classList.toggle("strong", active && v > CONFIG.PAD_LABEL.strong);
         }
     }
     const at = (e: PointerEvent) => {
