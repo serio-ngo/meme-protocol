@@ -1,6 +1,6 @@
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { notify } from "./flow-browser.ts";
+import { hide, notify } from "./flow-browser.ts";
 
 export function createClipboard(labels: FlowCopy) {
     const pngs = new Map<string, Promise<Blob>>();
@@ -29,6 +29,7 @@ export function createClipboard(labels: FlowCopy) {
 
     async function copy(option: Option) {
         const current = ++attempt;
+        hide();
         try {
             await navigator.clipboard.write([
                 new ClipboardItem({ "image/png": imageForCopy(option) }),

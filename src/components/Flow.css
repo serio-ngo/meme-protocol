@@ -124,6 +124,9 @@
     line-height: 1.4;
     transition: opacity 0.2s;
   }
+  .pad textarea:is(:focus, :not(:placeholder-shown)) {
+    touch-action: pan-y;
+  }
   .pad textarea::placeholder {
     color: #6b6258;
   }

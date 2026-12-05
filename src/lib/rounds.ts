@@ -1,4 +1,12 @@
-import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, MODES, type Emotion, type Mode } from "./config.ts";
+import {
+    CONFIG,
+    DEFAULT_LANGUAGE,
+    EMOTIONS,
+    MODES,
+    type Emotion,
+    type Mode,
+    SERVER,
+} from "./config.ts";
 import { stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
@@ -54,7 +62,7 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
 }
 
 export function imgflip(a: Pick<Asset, "imgflip" | "mime">) {
-    const { image, slugImage, page } = CONFIG.IMGFLIP;
+    const { image, slugImage, page } = SERVER.IMGFLIP;
     const numeric = /^\d+$/.test(a.imgflip);
     const name = numeric ? Number(a.imgflip).toString(36) : a.imgflip;
     return {
@@ -185,7 +193,7 @@ export async function createRound(
     const cost_usd = usage
         ? costUsd(usage)
         : fallback === "timeout" || fallback === "network"
-          ? CONFIG.UNMETERED_COST_USD
+          ? SERVER.UNMETERED_COST_USD
           : 0;
     console.log(
         JSON.stringify({ event: "round", mode: input.mode, fallback, latency_ms, cost_usd, usage }),
@@ -194,7 +202,7 @@ export async function createRound(
         ? assets
               .map((a) => ({ a, d: distance(a.emotion, input.emotion as Emotion) }))
               .sort((x, y) => x.d - y.d)
-              .slice(0, CONFIG.EMOTION_POOL)
+              .slice(0, SERVER.EMOTION_POOL)
               .map(({ a }) => a)
         : assets;
     const ids =
@@ -203,7 +211,7 @@ export async function createRound(
             .slice(0, CONFIG.OPTIONS)
             .map((a) => a.asset_id);
     const order = shuffle(ids);
-    const expires_at = now + CONFIG.ROUND_TTL_MS;
+    const expires_at = now + SERVER.ROUND_TTL_MS;
     const byId = new Map(assets.map((a) => [a.asset_id, a]));
     const token = await seal(
         {
@@ -214,8 +222,8 @@ export async function createRound(
             display_order: order,
             ai_pick: ai?.[0] ?? null,
             fallback,
-            model: CONFIG.MODEL,
-            prompt_version: CONFIG.PROMPT_VERSION,
+            model: SERVER.MODEL,
+            prompt_version: SERVER.PROMPT_VERSION,
             created_at: now,
             expires_at,
             cost_usd,

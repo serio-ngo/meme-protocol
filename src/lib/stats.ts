@@ -1,10 +1,10 @@
-import { CONFIG } from "./config.ts";
+import { CONFIG, SERVER } from "./config.ts";
 
 type Answer = (typeof CONFIG.ATYPICAL)[number];
 type Group = { atypical: string; n: number; eligible: number; differ: number };
 
 const share = (part: number, whole: number) =>
-    whole < CONFIG.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole);
+    whole < SERVER.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole);
 
 export async function stats(db: D1Database) {
     const { results } = await db

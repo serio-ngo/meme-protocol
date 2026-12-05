@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { CONFIG, EMOTIONS, type Emotion, type Mode } from "./config.ts";
+import { CONFIG, EMOTIONS, type Emotion, type Mode, SERVER } from "./config.ts";
 
 export type Asset = {
     asset_id: string;
@@ -26,7 +26,7 @@ export type Picker = (
 ) => Promise<string[] | "BLOCKED">;
 
 export function costUsd(usage: Anthropic.Usage) {
-    const price = CONFIG.USD_PER_MTOK;
+    const price = SERVER.USD_PER_MTOK;
     return (
         (usage.input_tokens * price.input +
             (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite +
@@ -75,15 +75,15 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
         .filter(Boolean)
         .join("\n");
     return {
-        model: CONFIG.MODEL,
-        max_tokens: CONFIG.MAX_TOKENS,
+        model: SERVER.MODEL,
+        max_tokens: SERVER.MAX_TOKENS,
         system: [
             { type: "text", text: SYSTEM },
             { type: "text", text: catalogue, cache_control: { type: "ephemeral", ttl: "1h" } },
         ],
         messages: [{ role: "user", content: user }],
         output_config: {
-            effort: CONFIG.EFFORT,
+            effort: SERVER.EFFORT,
             format: {
                 type: "json_schema",
                 schema: {
@@ -115,7 +115,7 @@ type Client = {
 };
 
 export const haiku =
-    (client: Client | null, timeoutMs: number = CONFIG.TIMEOUT_MS): Picker =>
+    (client: Client | null, timeoutMs: number = SERVER.TIMEOUT_MS): Picker =>
     async (input, assets, meter) => {
         if (!client) throw new Fallback("no_key");
         const signal = AbortSignal.timeout(timeoutMs);

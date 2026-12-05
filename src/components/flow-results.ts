@@ -1,7 +1,7 @@
 import { CONFIG, ROUTES } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, notify, post, statText, type Stats } from "./flow-browser.ts";
+import { $, hide, notify, post, statText, type Stats } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
 
 export type Mark = "human" | "ai" | "same" | "dim";
@@ -92,6 +92,7 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
     function choose(o: Option | null) {
         if (sending || ended || $("choices").hidden) return;
         picked = o;
+        hide();
         if (o) void clipboard.copy(o);
         void submitChoice(o?.asset_id ?? "none");
     }
@@ -168,6 +169,7 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
     for (const b of document.querySelectorAll<HTMLButtonElement>("[data-atypical]"))
         b.addEventListener("click", async () => {
             const roundToken = token;
+            hide();
             const status = await persist(b.dataset.atypical ?? null);
             if (roundToken !== token || $("choices").hidden || !ended) return;
             if (status === 200) {

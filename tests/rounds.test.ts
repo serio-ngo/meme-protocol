@@ -4,7 +4,7 @@ import { constants as HTTP } from "node:http2";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
-import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, LANGUAGES, MODES, ROUTES, type Emotion } from "../src/lib/config.ts";
+import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, LANGUAGES, MODES, ROUTES, type Emotion, SERVER } from "../src/lib/config.ts";
 import { checkCatalogue, choose, createRound, ext, haiku, imgflip, parseInput, request, save, type Asset, type Input } from "../src/lib/rounds.ts";
 import { stats } from "../src/lib/stats.ts";
 import { COPY, examples } from "../src/lib/translations.ts";
@@ -64,7 +64,7 @@ test("rounds make one AI call that names four memes, best first, with no databas
     assert.equal((await save(db, { receipt: await receipt(db, round.token, best) }, SECRET)).status, HTTP.HTTP_STATUS_OK);
     assert.deepEqual({ ...row.get(best) }, {
         ai_pick: best, fallback: null, asset_ids: JSON.stringify(order),
-        model: CONFIG.MODEL, prompt_version: CONFIG.PROMPT_VERSION, cost_usd: 0.000734,
+        model: SERVER.MODEL, prompt_version: SERVER.PROMPT_VERSION, cost_usd: 0.000734,
     });
     const timeout = haiku({ messages: { create: async (_request, { signal }) => signal.throwIfAborted() } });
     const stub = (value: object) => haiku({ messages: { create: async () => output(value) } });
@@ -73,7 +73,7 @@ test("rounds make one AI call that names four memes, best first, with no databas
         ["invalid", stub({ ...answer, ids: order.slice(1) })], ["invalid", stub({ ...answer, ids: [best, best, ...order.slice(2)] })], ["invalid", stub({ ...answer, ids: [crypto.randomUUID(), ...order.slice(1)] })],
     ] as const) {
         const timer = reason === "timeout" ? t.mock.method(AbortSignal, "timeout", (ms: number) => {
-            assert.equal(ms, CONFIG.TIMEOUT_MS);
+            assert.equal(ms, SERVER.TIMEOUT_MS);
             return AbortSignal.abort();
         }) : null;
         const { token, options } = await createRound(pick, input, SECRET, Date.now(), catalogue);
@@ -88,7 +88,7 @@ test("rounds make one AI call that names four memes, best first, with no databas
 test("a fallback round with an emotion draws from the memes nearest to it", async () => {
     const bundled = JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[];
     const distance = (a: Emotion) => Math.hypot(...EMOTIONS.map((e) => a[e] - feeling[e]));
-    const limit = bundled.map((asset) => distance(asset.emotion)).sort((a, b) => a - b)[CONFIG.EMOTION_POOL - 1]!;
+    const limit = bundled.map((asset) => distance(asset.emotion)).sort((a, b) => a - b)[SERVER.EMOTION_POOL - 1]!;
     const byId = new Map(bundled.map((asset) => [asset.asset_id, asset]));
     for (let i = 0; i < 5; i++) {
         const { options } = await createRound(async () => "BLOCKED", { ...input, emotion: feeling }, SECRET, Date.now(), bundled);
@@ -123,7 +123,7 @@ test("statistics come from one read at the reveal and each round is written once
     ];
     for (const [ai, human, atypical, count] of seed) for (let i = 0; i < count; i++) insert.run(crypto.randomUUID(), ai, human, atypical);
     const rows = seed.flatMap(([ai, human, atypical, count]) => Array.from({ length: count }, () => ({ ai, human, atypical })));
-    const pct = (part: number, whole: number) => (whole < CONFIG.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole));
+    const pct = (part: number, whole: number) => (whole < SERVER.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole));
     const eligible = (r: (typeof rows)[number]) => r.ai !== null && r.human !== "none";
     const differ = (group: typeof rows) => pct(group.filter((r) => eligible(r) && r.human !== r.ai).length, group.filter(eligible).length);
     const votes = rows.filter((r) => r.atypical !== null);
@@ -163,7 +163,7 @@ test("reveals and saves accept only a sealed, shown pick and reject stale or for
     const { receipt: sealed, ...revealed } = (await choose(db, { token, asset_id: pick.asset_id }, SECRET, now)).body as { receipt: string };
     assert.deepEqual(revealed, { ai_pick: "random", match: false, stats: await stats(db) });
     assert.notEqual(sealed, token);
-    assert.equal((await choose(db, { token, asset_id: "none" }, SECRET, now + CONFIG.ROUND_TTL_MS)).status, HTTP.HTTP_STATUS_GONE);
+    assert.equal((await choose(db, { token, asset_id: "none" }, SECRET, now + SERVER.ROUND_TTL_MS)).status, HTTP.HTTP_STATUS_GONE);
     assert.equal((await choose(db, { token, asset_id: "none" }, crypto.randomUUID(), now)).status, HTTP.HTTP_STATUS_GONE);
     assert.equal((await choose(db, { token: `${token}x`, asset_id: "none" }, SECRET, now)).status, HTTP.HTTP_STATUS_GONE);
     const unseen = ids.find((id) => !options.some(({ asset_id }) => asset_id === id));
@@ -216,11 +216,11 @@ test("round requests validate, localize, and bound body reads after rate limitin
     const keyed = { RL_ROUNDS: { limit: async ({ key }: { key: string }) => (keys.push(key), { success: false }) } } as unknown as Env;
     for (const ip of ["2001:db8:1:2:3:4:5:6", "2001:DB8:1:2::9", "203.0.113.7", "::ffff:198.51.100.1"]) await api(post("{", { "cf-connecting-ip": ip }), keyed, catalogue);
     assert.deepEqual(keys, ["2001:0db8:0001:0002", "2001:0db8:0001:0002", "203.0.113.7", "::ffff:198.51.100.1"]);
-    assert.equal((await api(post("{", { "content-length": String(CONFIG.BODY_MAX + 1) }), binding(false), catalogue)).status, HTTP.HTTP_STATUS_PAYLOAD_TOO_LARGE);
+    assert.equal((await api(post("{", { "content-length": String(SERVER.BODY_MAX + 1) }), binding(false), catalogue)).status, HTTP.HTTP_STATUS_PAYLOAD_TOO_LARGE);
     assert.equal((await api(post(stream(encoder.encode("{"))), binding(false), catalogue)).status, HTTP.HTTP_STATUS_TOO_MANY_REQUESTS);
     assert.equal(pulls, 0);
     const multibyte = examples(pl).flatMap(({ text }) => Array.from(text)).find((char) => encoder.encode(char).length > 1)!;
-    const oversized = encoder.encode(multibyte.repeat(Math.floor(CONFIG.BODY_MAX / encoder.encode(multibyte).length) + 1));
+    const oversized = encoder.encode(multibyte.repeat(Math.floor(SERVER.BODY_MAX / encoder.encode(multibyte).length) + 1));
     const midpoint = Math.floor(oversized.length / 2);
     const chunks = [oversized.subarray(0, midpoint), oversized.subarray(midpoint)];
     assert.equal((await api(post(stream(...chunks, encoder.encode(text))), binding(true), catalogue)).status, HTTP.HTTP_STATUS_PAYLOAD_TOO_LARGE);

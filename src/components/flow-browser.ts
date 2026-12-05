@@ -32,6 +32,7 @@ export const statText = (value: number | null | undefined, language: string, sha
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let sticky = false;
+let shown = 0;
 
 function later() {
     clearTimeout(timer);
@@ -40,6 +41,7 @@ function later() {
 
 export function hide() {
     clearTimeout(timer);
+    shown++;
     $("snackbar").classList.remove("open", "error");
     $("snackbar-status").textContent = $("snackbar-alert").textContent = "";
     $("snackbar-button").hidden = true;
@@ -51,8 +53,11 @@ export function notify(text: string, error = false, action?: Action) {
     if (!error && bar.classList.contains("error")) return;
     clearTimeout(timer);
     bar.classList.toggle("error", error);
-    $(error ? "snackbar-status" : "snackbar-alert").textContent = "";
-    $(error ? "snackbar-alert" : "snackbar-status").textContent = text;
+    $("snackbar-status").textContent = $("snackbar-alert").textContent = "";
+    const current = ++shown;
+    requestAnimationFrame(() => {
+        if (current === shown) $(error ? "snackbar-alert" : "snackbar-status").textContent = text;
+    });
     button.hidden = !action;
     if (action) {
         button.textContent = action.label;

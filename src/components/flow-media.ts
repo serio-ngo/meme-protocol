@@ -50,5 +50,8 @@ export function openViewer(
     source.href = o.source_url;
     source.textContent = new URL(o.source_url).hostname;
     source.setAttribute("aria-label", `${labels.source}: ${source.textContent}`);
-    $<HTMLDialogElement>("viewer").showModal();
+    const viewer = $<HTMLDialogElement>("viewer");
+    viewer.appendChild($("snackbar"));
+    viewer.addEventListener("close", () => $("flow").appendChild($("snackbar")), { once: true });
+    viewer.showModal();
 }

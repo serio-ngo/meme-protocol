@@ -110,7 +110,9 @@ const icon = {
         </div>
         <div class="visually-hidden">
             <table>
-                <caption>{copy.stats}</caption>
+                <caption>
+                    {copy.stats}·{copy.votes}:<span data-count="votes"></span>
+                </caption>
                 <thead>
                     <tr>
                         <th scope="col">{copy.atypical}</th>
