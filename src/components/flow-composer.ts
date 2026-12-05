@@ -61,7 +61,7 @@ for (const button of modeButtons) {
     button.disabled = false;
     button.addEventListener("click", () => {
         const next = button.dataset.mode as Mode;
-        if (next === mode || loading) return;
+        if (next === mode || loading || $("pad").dataset.phase === "sent") return;
         stopListening();
         mode = next;
         restoreDraft();

@@ -29,6 +29,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     let saved = [x, y] as const;
     let start: { x: number; y: number; id: number } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let release: ReturnType<typeof setTimeout> | undefined;
 
     const phase = (value: string) => (pad.dataset.phase = value);
     function place(nx: number, ny: number, active: boolean) {
@@ -64,7 +65,11 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     }
 
     pad.addEventListener("pointerdown", (e) => {
-        if (busy() || e.button !== 0 || pad.dataset.phase === "sent") return;
+        const typing =
+            e.pointerType !== "mouse" &&
+            e.target instanceof HTMLTextAreaElement &&
+            e.target === document.activeElement;
+        if (busy() || e.button !== 0 || pad.dataset.phase === "sent" || typing) return;
         clearTimeout(timer);
         saved = [x, y];
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -97,7 +102,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         chosen = true;
         place(x, y, false);
         phase("sent");
-        setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
+        release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
     });
     pad.addEventListener("pointercancel", () => start && cancel());
     pad.addEventListener(
@@ -128,6 +133,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         emotion: () => (chosen ? emotionAt(x, y) : null),
         settle: () => phase(chosen ? "set" : "idle"),
         reset() {
+            clearTimeout(release);
             chosen = false;
             place(0.5, 0.5, false);
             phase("idle");
