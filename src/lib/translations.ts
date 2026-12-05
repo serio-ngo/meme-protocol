@@ -103,7 +103,7 @@ const en = {
         reply: "Reply",
         examples: "Examples",
         message: "Message",
-        reaction: "Reaction",
+        cue: "Type or drag",
         optional: "Optional",
         limit: "Limit",
         submit: "Show memes",

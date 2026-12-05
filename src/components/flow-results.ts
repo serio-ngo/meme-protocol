@@ -104,7 +104,7 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
         try {
             const { status, data } = await post(ROUTES.choices, { token, asset_id: id });
             if (status === 410) {
-                notify(labels.expired, true, { label: labels.again, run: restart });
+                notify(labels.expired, true, { label: labels.again, run: restart }, "restart");
                 return;
             }
             if (status !== 200 || typeof data.ai_pick !== "string" || !data.stats || !data.receipt)

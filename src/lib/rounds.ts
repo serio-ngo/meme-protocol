@@ -42,13 +42,13 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
         return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
         const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
-        if (!ex || text || reaction || emotion) return { error: errors.invalid, field: "form" };
+        if (!ex || text || reaction) return { error: errors.invalid, field: "form" };
         return {
             mode: ex.mode,
             text: ex.text,
             reaction: ex.reaction ?? null,
             example_id: ex.id,
-            emotion: null,
+            emotion,
         };
     }
     if (!text && !emotion) return { error: flow.required, field: "text" };

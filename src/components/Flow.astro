@@ -8,7 +8,6 @@ type Props = { mode: Mode; language: Language };
 const { mode, language } = Astro.props;
 const { home, flow: copy } = COPY[language];
 const samples = examples(language);
-const reply = mode === "reply";
 const cut = home.lastIndexOf(" ") + 1;
 const icons: Record<Mode, string> = {
     intent: "M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5",
@@ -29,11 +28,17 @@ const half = CONFIG.EMOTION_MAX / 2;
             <span>{home.slice(cut)}</span>
         </h1>
         <div class="compose">
+            <p class="cue" id="pad-cue">
+                {copy.cue}
+            </p>
             <div
                 class="pad"
                 id="pad"
                 data-phase="idle"
-                style={{ "--hold": `${CONFIG.PAD_HOLD_MS}ms` }}
+                style={{
+                    "--hold": `${CONFIG.PAD_HOLD_MS}ms`,
+                    "--pulse": `${CONFIG.PAD_PULSE_MS}ms`,
+                }}
             >
                 <span class="axis" aria-hidden="true"></span>
                 <span class="glow" aria-hidden="true"></span>
@@ -50,7 +55,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                     id="text"
                     placeholder={copy.message}
                     autofocus={Astro.url.pathname !== localPath(language, "/")}
-                    aria-describedby="text-hint"
+                    aria-describedby="pad-cue text-hint"
                 ></textarea>
                 <p class="visually-hidden" id="text-hint">
                     {copy.limit}: {CONFIG.TEXT_MAX}
@@ -81,21 +86,6 @@ const half = CONFIG.EMOTION_MAX / 2;
                     value={half}
                 />
             </label>
-            <div id="reply-extra" hidden={!reply}>
-                <label for="reaction" class="visually-hidden">
-                    {copy.reaction} ({copy.optional})
-                </label>
-                <input
-                    type="text"
-                    id="reaction"
-                    placeholder={`${copy.reaction} (${copy.optional})`}
-                    aria-describedby="reaction-hint"
-                    disabled={!reply}
-                />
-                <p class="visually-hidden" id="reaction-hint">
-                    {copy.limit}: {CONFIG.REACTION_MAX}
-                </p>
-            </div>
             <div class="bar">
                 <div class="modes" role="group" aria-label={copy.mode}>
                     {MODES.map((value) => (
@@ -213,6 +203,14 @@ const half = CONFIG.EMOTION_MAX / 2;
             </svg>
             <svg class="bad" viewBox="0 0 24 24">
                 <path d="M12 6v8M12 18v.5"></path>
+            </svg>
+            <svg class="clock" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="8"></circle>
+                <path d="M12 8v4l3 2"></path>
+            </svg>
+            <svg class="restart" viewBox="0 0 24 24">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                <path d="M3 3v5h5"></path>
             </svg>
         </span>
         <span class="text" id="snackbar-status" role="status"></span>

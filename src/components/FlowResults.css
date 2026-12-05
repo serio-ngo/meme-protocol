@@ -4,6 +4,9 @@
     max-width: 47.5rem;
     margin-inline: auto;
   }
+  #choices.picked {
+    max-width: 60rem;
+  }
   .asked {
     display: flex;
     align-items: center;
@@ -16,15 +19,29 @@
     white-space: nowrap;
   }
   .bubble {
+    gap: 0.5rem;
     min-width: 0;
     max-width: min(28rem, 70vw);
     margin: 0;
-    padding: 0.7rem 1rem;
+    padding: 0.6rem 0.75rem 0.6rem 1rem;
+    border: 0;
     border-radius: 1.25rem 1.25rem 0.4rem 1.25rem;
     background: var(--surface);
+    color: var(--ink);
     font-size: 1rem;
+    font-weight: 400;
     line-height: 1.4;
+    text-align: left;
     overflow-wrap: anywhere;
+  }
+  .bubble svg {
+    flex: none;
+    width: 0.95rem;
+    height: 0.95rem;
+    stroke: var(--ink-2);
+  }
+  .said {
+    min-width: 0;
   }
   #asked-reaction {
     display: block;
@@ -34,13 +51,10 @@
   #asked-reaction:empty {
     display: none;
   }
-  .picked .bubble {
+  .picked .said {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  .quiet {
-    color: var(--ink-2);
   }
   #random {
     margin: 0.75rem 0 0;
@@ -157,7 +171,8 @@
   }
   .cell[data-mark="human"] .chip[data-mark="human"],
   .cell[data-mark="ai"] .chip[data-mark="ai"],
-  .cell[data-mark="same"] .chip[data-mark="same"] {
+  .cell[data-mark="same"] .chip[data-mark="same"],
+  #viewer .chip {
     display: inline-flex;
   }
   .cell[data-mark="human"] .tile,
@@ -345,6 +360,10 @@
   .charts .card {
     margin: 0.75rem 0 0;
   }
+  #atypical {
+    max-width: 35rem;
+    margin-inline: auto;
+  }
   figcaption {
     font-size: 0.875rem;
     font-weight: 600;
@@ -360,6 +379,12 @@
     position: relative;
     height: 16rem;
     margin-top: 0.5rem;
+  }
+  .canvas:has(#chart-different) {
+    height: 12.5rem;
+  }
+  .canvas canvas {
+    max-width: 100%;
   }
   #chart-fallback-labels:not(:empty) {
     display: flex;
@@ -378,6 +403,16 @@
     border-radius: 50%;
     background: var(--slice-color);
     content: "";
+  }
+  @media (width < 46rem) {
+    #choices:not(.picked) .tile {
+      grid-template-rows: minmax(0, 1fr);
+      height: 9.375rem;
+    }
+    #choices:not(.picked) .tile img {
+      max-height: 100%;
+      min-height: 0;
+    }
   }
   @media (min-width: 46rem) {
     .grid {
@@ -455,14 +490,9 @@
   border-radius: 999px;
 }
 #viewer-download {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   border: 1px solid #ffffff47;
   background: transparent;
   color: #fff;
-  font-weight: 600;
-  text-decoration: none;
 }
 #viewer-download:not([download]) svg {
   display: none;
@@ -475,4 +505,15 @@
   color: #d9ccd2;
   font-size: 0.75rem;
   text-decoration: none;
+}
+@media (width < 46rem) {
+  #viewer {
+    padding-inline: 0;
+  }
+  .viewer-top {
+    padding-inline: 1rem;
+  }
+  .viewer-actions {
+    max-width: calc(100% - 2rem);
+  }
 }

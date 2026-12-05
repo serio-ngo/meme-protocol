@@ -9,7 +9,7 @@ export const pl = {
         reply: "Odpowiedź",
         examples: "Przykłady",
         message: "Wiadomość",
-        reaction: "Reakcja",
+        cue: "Napisz albo przeciągnij",
         optional: "Opcjonalnie",
         limit: "Limit",
         submit: "Pokaż memy",

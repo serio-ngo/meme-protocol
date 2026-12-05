@@ -183,6 +183,8 @@ test("round requests validate, localize, and bound body reads after rate limitin
     assert.deepEqual(parseInput({ mode: intent, text: `  ${text}  ` }), input);
     assert.deepEqual(parseInput({ mode: intent, example_id: example.id }),
         { mode: intent, text: example.text, reaction: example.reaction ?? null, example_id: example.id, emotion: null });
+    assert.deepEqual(parseInput({ mode: intent, example_id: example.id, emotion: feeling }),
+        { mode: intent, text: example.text, reaction: example.reaction ?? null, example_id: example.id, emotion: feeling });
     assert.deepEqual(parseInput({ mode: reply, emotion: feeling }), { mode: reply, text: "", reaction: null, example_id: null, emotion: feeling });
     assert.deepEqual(parseInput({ mode: intent, text, emotion: null }), input);
     for (const [body, field] of [
@@ -191,7 +193,7 @@ test("round requests validate, localize, and bound body reads after rate limitin
         [{ mode: reply, text, reaction: text.charAt(0).repeat(CONFIG.REACTION_MAX + 1) }, "reaction"],
         [{ mode: intent, text, reaction: text }, "form"], [{ mode: fixture.asset_id, text }, "form"],
         [{ mode: intent, example_id: example.id, text }, "form"], [{ mode: reply, example_id: example.id }, "form"],
-        [{ mode: intent, example_id: example.id, emotion: feeling }, "form"], [{ mode: intent, emotion: { ...feeling, joy: CONFIG.EMOTION_MAX + 1 } }, "form"],
+        [{ mode: intent, emotion: { ...feeling, joy: CONFIG.EMOTION_MAX + 1 } }, "form"],
         [{ mode: intent, emotion: { ...feeling, joy: -1 } }, "form"], [{ mode: intent, emotion: { ...feeling, joy: "70" } }, "form"],
         [{ mode: intent, emotion: { joy: 1, sadness: 0, surprise: 0 } }, "form"], [{ mode: intent, emotion: { ...feeling, anger: 0 } }, "form"], [{ mode: intent, text, emotion: [] }, "form"],
     ] as const) assert.equal((parseInput(body) as { field: string }).field, field);

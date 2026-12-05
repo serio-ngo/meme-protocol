@@ -64,9 +64,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     }
 
     pad.addEventListener("pointerdown", (e) => {
-        const text = e.target instanceof HTMLTextAreaElement ? e.target : null;
-        if (busy() || e.button !== 0 || (text && (text.value || document.activeElement === text)))
-            return;
+        if (busy() || e.button !== 0 || pad.dataset.phase === "sent") return;
         clearTimeout(timer);
         saved = [x, y];
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -99,9 +97,16 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         chosen = true;
         place(x, y, false);
         phase("sent");
-        onRelease();
+        setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
     });
     pad.addEventListener("pointercancel", () => start && cancel());
+    pad.addEventListener(
+        "touchmove",
+        (e) => {
+            if (pad.dataset.phase === "drag") e.preventDefault();
+        },
+        { passive: false },
+    );
     pad.addEventListener("contextmenu", (e) => {
         if (start) e.preventDefault();
     });

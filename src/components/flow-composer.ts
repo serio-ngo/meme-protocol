@@ -14,10 +14,9 @@ let example = samples.find((sample) => sample.id === asked && sample.mode === mo
 const form = $<HTMLFormElement>("form");
 const submit = $<HTMLButtonElement>("submit");
 const text = $<HTMLTextAreaElement>("text");
-const reaction = $<HTMLInputElement>("reaction");
 const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
 const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]");
-type Draft = { text: string; reaction: string; exampleId?: string };
+type Draft = { text: string; exampleId?: string };
 const drafts: Partial<Record<Mode, Draft | null>> = {};
 function restoreDraft() {
     let draft = drafts[mode];
@@ -29,16 +28,9 @@ function restoreDraft() {
         }
     }
     text.value = draft?.text ?? "";
-    reaction.value = mode === "reply" ? (draft?.reaction ?? "") : "";
     example = samples.find((sample) => sample.mode === mode && sample.id === draft?.exampleId);
 }
-function saveDraft(
-    draft: Draft | null = {
-        text: text.value,
-        reaction: reaction.value,
-        exampleId: example?.id,
-    },
-) {
+function saveDraft(draft: Draft | null = { text: text.value, exampleId: example?.id }) {
     drafts[mode] = draft;
     try {
         const key = `draft:${mode}`;
@@ -48,10 +40,8 @@ function saveDraft(
         return;
     }
 }
-if (example) {
-    text.value = example.text;
-    reaction.value = example.reaction ?? "";
-} else restoreDraft();
+if (example) text.value = example.text;
+else restoreDraft();
 
 let loading = false;
 
@@ -79,7 +69,6 @@ for (const button of modeButtons) {
         for (const control of modeButtons)
             control.setAttribute("aria-pressed", String(control === button));
         for (const chip of exampleButtons) chip.hidden = chip.dataset.exampleMode !== mode;
-        $("reply-extra").hidden = reaction.disabled = mode !== "reply";
     });
 }
 for (const chip of exampleButtons) {
@@ -89,7 +78,6 @@ for (const chip of exampleButtons) {
         if (!sample || sample.mode !== mode || loading) return;
         example = sample;
         text.value = sample.text;
-        reaction.value = sample.reaction ?? "";
         clearErrors();
         saveDraft();
         text.focus();
@@ -120,34 +108,31 @@ async function requestRound() {
     stopListening();
     clearErrors();
     const t = text.value.trim();
-    const r = mode === "reply" ? reaction.value.trim() : "";
     const emotion = pad.emotion();
     pad.settle();
     if (!t && !emotion) return (setError("text", labels.required), text.focus());
     if (t.length > CONFIG.TEXT_MAX)
         return (setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`), text.focus());
-    if (r.length > CONFIG.REACTION_MAX)
-        return (setError("reaction", `${labels.limit}: ${CONFIG.REACTION_MAX}`), reaction.focus());
-    const selected =
-        !emotion && example && t === example.text && r === (example.reaction ?? "")
-            ? example
-            : null;
-    const body = selected
-        ? { mode, example_id: selected.id }
-        : { mode, text: t, ...(r && { reaction: r }), ...(emotion && { emotion }) };
+    const selected = example && t === example.text ? example : null;
+    const body = selected ? { mode, example_id: selected.id, emotion } : { mode, text: t, emotion };
     saveDraft();
     results.reset();
     if (form.hidden) show(false);
     loading = true;
     submit.setAttribute("aria-disabled", "true");
     loader(true, emotion);
-    text.readOnly = reaction.readOnly = true;
+    text.readOnly = true;
     try {
         const { status, data } = await post(ROUTES.rounds, body);
         if (status !== 200) {
-            const field = data.field === "text" || data.field === "reaction" ? data.field : "form";
-            setError(field, data.error ?? labels.retry);
-            if (field !== "form") $(field).focus();
+            const field = data.field === "text" ? "text" : "form";
+            setError(
+                field,
+                data.error ?? labels.retry,
+                undefined,
+                status === 429 ? "clock" : undefined,
+            );
+            if (field === "text") text.focus();
             return;
         }
         if (
@@ -158,7 +143,7 @@ async function requestRound() {
             throw new Error("Invalid round response");
         results.receive(data.token, data.options);
         $("asked-text").textContent = t || feeling(emotion);
-        $("asked-reaction").textContent = r;
+        $("asked-reaction").textContent = selected?.reaction ?? "";
         show(true);
     } catch {
         setError("form", labels.retry, { label: labels.retry, run: requestRound });
@@ -166,7 +151,7 @@ async function requestRound() {
         loading = false;
         submit.removeAttribute("aria-disabled");
         loader(false, null);
-        text.readOnly = reaction.readOnly = false;
+        text.readOnly = false;
     }
 }
 
@@ -181,14 +166,12 @@ text.addEventListener("keydown", (e) => {
 });
 if (hasStt()) {
     const dictate = $<HTMLButtonElement>("dictate");
-    let field: HTMLTextAreaElement | HTMLInputElement = text;
     let listening = false;
     const toggle = (on: boolean) => {
         listening = on;
         dictate.setAttribute("aria-pressed", String(on));
         dictate.setAttribute("aria-label", on ? labels.listening : labels.dictate);
     };
-    for (const f of [text, reaction]) f.addEventListener("focus", () => (field = f));
     dictate.hidden = false;
     dictate.addEventListener("click", () => {
         if (listening) {
@@ -197,24 +180,18 @@ if (hasStt()) {
             return;
         }
         if (loading) return;
-        const target = reaction.disabled ? text : field;
-        const base = target.value;
-        const cap = target === text ? CONFIG.TEXT_MAX : CONFIG.REACTION_MAX;
+        const base = text.value;
         clearErrors();
         toggle(true);
         listen(
             document.documentElement.lang,
             (said) => {
-                if (target.disabled) return;
-                target.value = stitch([base, said]).slice(0, cap);
-                target.dispatchEvent(new Event("input", { bubbles: true }));
+                text.value = stitch([base, said]).slice(0, CONFIG.TEXT_MAX);
+                text.dispatchEvent(new Event("input", { bubbles: true }));
             },
             () => toggle(false),
             (reason) => {
-                setError(
-                    target === text ? "text" : "reaction",
-                    DENIED.has(reason) ? labels.voiceDenied : labels.voiceFailed,
-                );
+                setError("text", DENIED.has(reason) ? labels.voiceDenied : labels.voiceFailed);
                 toggle(false);
             },
         );
@@ -224,7 +201,6 @@ if (hasStt()) {
 const results = bindResults(labels, (restart) => {
     if (restart) {
         text.value = "";
-        reaction.value = "";
         example = undefined;
         saveDraft(null);
         pad.reset();

@@ -12,6 +12,7 @@ export const CONFIG = {
     EMOTION_MAX: 100,
     PAD_HOLD_MS: 350,
     PAD_SLOP_PX: 12,
+    PAD_PULSE_MS: 300,
     SNACKBAR_MS: 6_000,
     DOWNLOAD_REVOKE_MS: 60_000,
     MOOD_MIN: 10,
