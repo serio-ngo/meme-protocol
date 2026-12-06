@@ -15,6 +15,7 @@ export function createClipboard(labels: FlowCopy) {
                 const png = import("./flow-media.ts").then((m) =>
                     m.mediaBlob(option).then(m.toPng),
                 );
+                void png.catch(() => {});
                 await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
             }
             if (current === attempt) notify(labels.copied);
