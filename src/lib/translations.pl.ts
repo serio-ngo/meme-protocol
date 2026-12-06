@@ -70,7 +70,7 @@ export const pl = {
 export const plTerms = {
     title: "Regulamin",
     description: "Zasady korzystania z Meme Protocol, pochodzenie memów i dane.",
-    effective: "Obowiązuje od 4 grudnia 2026 r.",
+    effective: "Obowiązuje od 6 grudnia 2026 r.",
     publisherTitle: "Wydawca i kontakt",
     publisher:
         "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
@@ -78,7 +78,7 @@ export const plTerms = {
     service:
         "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje cztery memy. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta.",
     imagesTitle: "Źródła i prawa do obrazów",
-    images: "Obrazy to szablony memów opublikowane w serwisie Imgflip. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
+    images: "Obrazy to szablony memów opublikowane w serwisie Imgflip, a animowane GIF-y – w serwisie GIPHY. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip lub GIPHY, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
     takedown: "Usuniemy go.",
     textTitle: "Twój tekst",
     textBeforeLink:
@@ -94,7 +94,7 @@ export const plTerms = {
         "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.",
     anthropic: "Anthropic przetwarza tekst rundy, żeby dobrać memy.",
     imgflip:
-        "Imgflip dostarcza obrazy memów do Twojej przeglądarki i przy tym otrzymuje Twój adres IP.",
+        "Imgflip i GIPHY dostarczają obrazy memów do Twojej przeglądarki i przy tym otrzymują Twój adres IP.",
     transfers:
         "Te firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
     cookiesTitle: "Ciasteczka",
