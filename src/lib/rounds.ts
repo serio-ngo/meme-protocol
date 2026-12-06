@@ -52,7 +52,8 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
 const media = (u: string) => {
     const url = URL.parse(u);
     return (
-        !!url &&
+        url?.href === u &&
+        !url.username &&
         (SERVER.MEDIA_ORIGINS as readonly string[]).includes(url.origin) &&
         SERVER.MEDIA_TYPES.test(url.pathname)
     );
