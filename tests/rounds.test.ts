@@ -93,10 +93,9 @@ test("the catalogue derives both Imgflip URLs from one key and carries one emoti
     assert.deepEqual(checkCatalogue(bundled), bundled);
     assert.ok(bundled.every((asset) => !("image_url" in asset) && !("source_url" in asset) && !("category" in asset)));
     assert.deepEqual(imgflip({ imgflip: "212409295", mime: "image/png" }), { url: "https://i.imgflip.com/3igo27.png", source_url: "https://imgflip.com/meme/212409295" });
-    assert.deepEqual(imgflip({ imgflip: "Advice-Dog", mime: "image/jpeg" }), { url: "https://imgflip.com/s/meme/Advice-Dog.jpg", source_url: "https://imgflip.com/meme/Advice-Dog" });
     for (const broken of [
         { ...fixture, emotion: undefined }, { ...fixture, emotion: "anger" }, { ...fixture, emotion: { joy: 70 } },
-        { ...fixture, imgflip: "../x" }, { ...fixture, imgflip: "" },
+        { ...fixture, imgflip: "../x" }, { ...fixture, imgflip: "" }, { ...fixture, imgflip: "Advice-Dog" },
     ])
         assert.throws(() => checkCatalogue([broken as unknown as Asset, ...catalogue.slice(1)]), /invalid catalogue record/);
     assert.throws(() => checkCatalogue(catalogue.filter((a) => a.emotion !== "calm")), /catalogue_too_small/);

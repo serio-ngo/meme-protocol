@@ -52,11 +52,9 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
 }
 
 export function imgflip(a: Pick<Asset, "imgflip" | "mime">) {
-    const { image, slugImage, page } = SERVER.IMGFLIP;
-    const numeric = /^\d+$/.test(a.imgflip);
-    const name = numeric ? Number(a.imgflip).toString(36) : a.imgflip;
+    const { image, page } = SERVER.IMGFLIP;
     return {
-        url: `${numeric ? image : slugImage}${name}.${ext(a.mime)}`,
+        url: `${image}${Number(a.imgflip).toString(36)}.${ext(a.mime)}`,
         source_url: `${page}${a.imgflip}`,
     };
 }
@@ -69,7 +67,7 @@ export function checkCatalogue(records: Asset[]) {
             ids.has(r.asset_id) ||
             r.asset_id === "none" ||
             r.asset_id === "random" ||
-            !/^[A-Za-z0-9-]+$/.test(r.imgflip) ||
+            !/^\d+$/.test(r.imgflip) ||
             !["image/png", "image/jpeg"].includes(r.mime) ||
             !EMOTIONS.includes(r.emotion as Feeling) ||
             ![r.keywords.length, r.meaning, r.alt].every(Boolean)

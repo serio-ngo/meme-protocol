@@ -44,7 +44,6 @@ export const SERVER = {
     RATE_LIMIT_IPV6_GROUPS: 4,
     IMGFLIP: {
         image: "https://i.imgflip.com/",
-        slugImage: "https://imgflip.com/s/meme/",
         page: "https://imgflip.com/meme/",
     },
     UNMETERED_COST_USD: 0.006,
