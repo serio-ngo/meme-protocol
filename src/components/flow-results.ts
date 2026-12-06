@@ -37,7 +37,7 @@ function showStats(data: Stats, labels: FlowCopy) {
 }
 
 export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolean) => void) {
-    const clipboard = createClipboard(labels);
+    const copy = createClipboard(labels);
     let token = "";
     let options: Option[] = [];
     let picked: Option | null = null;
@@ -63,12 +63,11 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
                 const pick = cell.querySelector(".tile")!;
                 pick.setAttribute("aria-label", `${labels.humanPick}: ${o.alt}`);
                 pick.addEventListener("click", () => choose(o));
-                cell.querySelector("[data-tool=copy]")!.addEventListener("click", () =>
-                    clipboard.copy(o),
-                );
-                cell.querySelector("[data-tool=full]")!.addEventListener("click", () =>
-                    import("./flow-media.ts").then((m) => m.openViewer(o, cell, labels, clipboard)),
-                );
+                cell.querySelector<HTMLButtonElement>("[data-tool=copy]")!.onclick = () => copy(o);
+                cell.querySelector<HTMLButtonElement>("[data-tool=download]")!.onclick = () =>
+                    void import("./flow-media.ts").then((m) => m.download(o, labels));
+                cell.querySelector<HTMLButtonElement>("[data-tool=full]")!.onclick = () =>
+                    void import("./flow-media.ts").then((m) => m.openViewer(o, cell, labels, copy));
                 setSource(cell.querySelector("a")!, o.url, labels.source);
                 return cell;
             }),
@@ -83,7 +82,7 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
         if (sending || ended || $("choices").hidden) return;
         picked = o;
         hide();
-        if (o) void clipboard.copy(o);
+        if (o) void copy(o);
         void submitChoice(o?.asset_id ?? "none");
     }
 
@@ -119,8 +118,6 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
             tile.setAttribute("aria-disabled", "true");
             tile.removeAttribute("aria-label");
             tile.tabIndex = -1;
-            for (const tool of cell.querySelectorAll<HTMLElement>("[data-tool]"))
-                tool.hidden = false;
         });
         const ai = options.find((o) => o.asset_id === aiPick);
         const lead = picked ?? ai ?? options[0];

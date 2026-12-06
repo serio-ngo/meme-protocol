@@ -108,6 +108,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     pad.addEventListener("pointerleave", () => pad.dataset.phase === "hover" && cancel());
     pad.addEventListener("pointerup", () => {
         if (!held) return;
+        if (pad.dataset.phase !== "drag") return cancel();
         clearTimeout(timer);
         held = false;
         chosen = true;

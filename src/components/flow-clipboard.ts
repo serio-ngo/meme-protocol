@@ -1,43 +1,32 @@
+import { GIF_MIME } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { hide, notify } from "./flow-browser.ts";
 
 export function createClipboard(labels: FlowCopy) {
-    const pngs = new Map<string, Promise<Blob>>();
     let attempt = 0;
-
-    function pngFor(option: Option) {
-        const existing = pngs.get(option.url);
-        if (existing) return existing;
-        const image = fetch(option.url, { mode: "cors" })
-            .then((res) => {
-                if (!res.ok) throw new Error(String(res.status));
-                return res.blob();
-            })
-            .then(async (blob) => (await import("./flow-media.ts")).toPng(blob));
-        pngs.set(option.url, image);
-        image.catch(() => {
-            if (pngs.get(option.url) === image) pngs.delete(option.url);
-        });
-        return image;
-    }
-
-    async function copy(option: Option) {
+    return async (option: Option) => {
         const current = ++attempt;
+        const gif = option.mime === GIF_MIME;
         hide();
         try {
-            const png = pngFor(option);
-            await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-            if (current !== attempt) return;
-            notify(labels.copied, false, {
-                label: labels.download,
-                run: async () => (await import("./flow-media.ts")).save(await png),
-            });
+            if (gif) await navigator.clipboard.writeText(option.url);
+            else {
+                const png = import("./flow-media.ts").then((m) =>
+                    m.mediaBlob(option).then(m.toPng),
+                );
+                void png.catch(() => {});
+                await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+            }
+            if (current === attempt) notify(labels.copied);
         } catch {
-            if (current !== attempt) return;
-            notify(labels.copyFailed, true, { label: labels.retry, run: () => copy(option) });
+            if (current === attempt)
+                notify(labels.copyFailed, true, {
+                    label: labels.open,
+                    run: () => {
+                        window.open(option.url, "_blank", "noopener");
+                    },
+                });
         }
-    }
-
-    return { copy, pngFor };
+    };
 }

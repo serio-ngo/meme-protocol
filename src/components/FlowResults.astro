@@ -100,12 +100,12 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
     <div class="viewer-actions">
         <button type="button" class="primary" id="viewer-copy">
             <Pixel name="copy" />
-            {copy.copyImage}
+            {copy.copy}
         </button>
-        <a class="button" id="viewer-download" target="_blank" rel="noopener">
+        <button type="button" id="viewer-download">
             <Pixel name="download" />
-            <span>{copy.openImage}</span>
-        </a>
+            {copy.download}
+        </button>
     </div>
     <a class="viewer-source" id="viewer-source" target="_blank" rel="noopener">
         {copy.source}
@@ -136,26 +136,17 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
             <a class="watermark" target="_blank" rel="noopener">
                 {copy.source}
             </a>
-            <span class="tools">
-                <button
-                    type="button"
-                    class="icon"
-                    data-tool="copy"
-                    aria-label={copy.copyImage}
-                    hidden
-                >
-                    <Pixel name="copy" />
-                </button>
-                <button
-                    type="button"
-                    class="icon"
-                    data-tool="full"
-                    aria-label={copy.fullscreen}
-                    hidden
-                >
-                    <Pixel name="full" />
-                </button>
-            </span>
+        </div>
+        <div class="tools">
+            <button type="button" class="icon" data-tool="download" aria-label={copy.download}>
+                <Pixel name="download" />
+            </button>
+            <button type="button" class="icon" data-tool="copy" aria-label={copy.copy}>
+                <Pixel name="copy" />
+            </button>
+            <button type="button" class="icon" data-tool="full" aria-label={copy.fullscreen}>
+                <Pixel name="full" />
+            </button>
         </div>
     </div>
 </template>

@@ -61,6 +61,8 @@ export const DECOR = {
     ],
 } as const;
 
+export const GIF_MIME = "image/gif";
+
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
     PROMPT_VERSION: "2026-12-06-reply-answers",
@@ -72,7 +74,7 @@ export const SERVER = {
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
     MEDIA_ORIGINS: ["https://i.imgflip.com", CONFIG.GIPHY.origin],
-    GIF_MIME: "image/gif",
+    GIF_MIME,
     MEDIA_TYPES: ["image/png", "image/jpeg", "image/gif"],
     UNMETERED_COST_USD: 0.006,
     STATS_MIN_ROUNDS: 20,

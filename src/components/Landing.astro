@@ -63,15 +63,9 @@ const research: [IconName, string][] = [
     </section>
     <section class="research" aria-labelledby="research-title">
         <div class="versus" aria-hidden="true">
-            <span>
-                <Pixel name="person" />
-                {copy.you}
-            </span>
+            <Pixel name="person" />
             <span class="vs">≟</span>
-            <span class="ai">
-                <Pixel name="robot" />
-                {flow.aiPick}
-            </span>
+            <Pixel name="robot" class="ai" />
         </div>
         <h2 id="research-title">{copy.research}</h2>
         <ul class="perks">
@@ -147,11 +141,15 @@ const research: [IconName, string][] = [
     }
     h2 {
         margin: 0 auto;
-        font-size: clamp(3rem, 8vw, 6.5rem);
-        line-height: 0.95;
+        max-width: 17ch;
+        font-size: clamp(2.125rem, 7vw, 5rem);
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: 0.015em;
+        text-wrap: balance;
     }
-    .band h2 {
-        max-width: 11ch;
+    .band .meme {
+        color: var(--accent-text);
     }
     .perks {
         display: flex;
@@ -217,7 +215,7 @@ const research: [IconName, string][] = [
         color: var(--night-muted);
     }
     .research .perks :global(.px),
-    .ai,
+    .versus :global(.ai),
     .vs {
         color: var(--night-accent);
     }
@@ -226,20 +224,12 @@ const research: [IconName, string][] = [
         align-items: center;
         gap: 3.5rem;
         margin-bottom: 4.5rem;
-        font-size: 1.25rem;
-    }
-    .versus > span:not(.vs) {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 1rem;
     }
     .versus :global(.px) {
         width: 7.5rem;
         height: 7.5rem;
     }
     .vs {
-        padding-bottom: 2.5rem;
         font-size: 4.5rem;
     }
     .research .button {
