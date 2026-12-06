@@ -170,6 +170,7 @@ async function requestRound() {
         const cell = Math.min(n - 1, Math.floor(y * n)) * n + Math.min(n - 1, Math.floor(x * n));
         glyph.hidden = !emotion;
         glyph.ariaLabel = feeling(emotion);
+        glyph.setAttribute("aria-hidden", String(!t));
         [...glyph.children].forEach((dot, i) => dot.classList.toggle("on", i === cell));
         show(true);
     } catch {

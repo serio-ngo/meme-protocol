@@ -46,7 +46,7 @@
   .glyph {
     flex: none;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     gap: 2px;
     width: 28px;
     height: 28px;
@@ -120,6 +120,9 @@
     border: 0;
     border-radius: 0;
     background: transparent;
+  }
+  .cell :focus-visible {
+    outline-offset: -3px;
   }
   .tile[aria-disabled="true"] {
     cursor: default;
@@ -279,6 +282,9 @@
       bottom: 6px;
       padding: 2px 5px;
       font-size: 0.5rem;
+    }
+    .watermark::after {
+      inset: -18px -12px;
     }
   }
   .row {

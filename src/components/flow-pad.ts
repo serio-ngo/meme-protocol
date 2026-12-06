@@ -122,13 +122,13 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     for (const range of [rangeX, rangeY])
         range.addEventListener("input", () => {
             chosen = true;
+            phase("set");
             place(
                 Number(rangeX.value) / CONFIG.EMOTION_MAX,
                 1 - Number(rangeY.value) / CONFIG.EMOTION_MAX,
                 true,
             );
             saved = [x, y];
-            phase("set");
         });
 
     function reset() {

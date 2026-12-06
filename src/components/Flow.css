@@ -134,13 +134,11 @@
   .media {
     display: flex;
     margin-left: auto;
-    padding: 2px;
     border-radius: 10px;
     background: var(--surface);
   }
   .media button {
     min-width: 0;
-    min-height: 40px;
     padding: 0 10px;
     border: 0;
     border-radius: 8px;

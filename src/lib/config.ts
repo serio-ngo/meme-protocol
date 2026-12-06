@@ -90,7 +90,7 @@ export const BRAND = {
     onAccent: "#ffffff",
     border: "#e7d8de",
     grid: "#f1e8ec",
-    muted: "#857a67",
+    muted: "#6b6258",
     night: "#111111",
     nightText: "#fcfafb",
     nightAccent: "#f08fb5",
