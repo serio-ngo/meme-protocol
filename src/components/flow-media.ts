@@ -1,7 +1,7 @@
-import { CONFIG } from "../lib/config.ts";
+import { CONFIG, GIF_MIME } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, setSource } from "./flow-browser.ts";
+import { $, notify, setSource } from "./flow-browser.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
 
 export const toPng = async (blob: Blob): Promise<Blob> => {
@@ -22,38 +22,35 @@ export const toPng = async (blob: Blob): Promise<Blob> => {
     );
 };
 
-function setDownload(link: HTMLAnchorElement, png: Blob) {
-    link.href = URL.createObjectURL(png);
-    link.download = "meme.png";
-    return link.href;
+export async function mediaBlob(o: Option) {
+    const response = await fetch(o.url, { mode: "cors" });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.blob();
 }
 
-function revokeLater(url: string) {
-    setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
+export async function download(o: Option, labels: FlowCopy) {
+    try {
+        const blob = await mediaBlob(o);
+        const gif = o.mime === GIF_MIME;
+        if (gif && blob.type !== GIF_MIME) throw new Error("mime");
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = gif ? "meme.gif" : blob.type === "image/png" ? "meme.png" : "meme.jpg";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
+    } catch {
+        notify(labels.downloadFailed, true);
+    }
 }
-
-function releaseDownload(link: HTMLAnchorElement) {
-    if (!link.download) return;
-    revokeLater(link.href);
-    link.removeAttribute("download");
-}
-
-export function save(png: Blob) {
-    const link = document.createElement("a");
-    const url = setDownload(link, png);
-    link.click();
-    revokeLater(url);
-}
-
-let opening = 0;
 
 export function openViewer(
     o: Option,
     cell: HTMLElement,
     labels: FlowCopy,
-    clipboard: ReturnType<typeof createClipboard>,
+    copy: ReturnType<typeof createClipboard>,
 ) {
-    const current = ++opening;
+    const trigger = cell.querySelector<HTMLButtonElement>("[data-tool=full]");
     const image = $<HTMLImageElement>("viewer-image");
     image.src = o.url;
     image.alt = o.alt;
@@ -62,29 +59,15 @@ export function openViewer(
             .filter((chip) => chip.dataset.mark === cell.dataset.mark)
             .map((chip) => chip.cloneNode(true)),
     );
-    $("viewer-copy").onclick = () => clipboard.copy(o);
-    const action = $<HTMLAnchorElement>("viewer-download");
-    const actionLabel = action.querySelector("span")!;
-    releaseDownload(action);
-    action.href = o.url;
-    action.target = "_blank";
-    actionLabel.textContent = labels.openImage;
+    $("viewer-copy").onclick = () => copy(o);
+    $("viewer-download").onclick = () => download(o, labels);
     setSource($<HTMLAnchorElement>("viewer-source"), o.url, labels.source);
     const viewer = $<HTMLDialogElement>("viewer");
     viewer.appendChild($("snackbar"));
     viewer.onclose = () => {
         if (viewer.open) return;
-        releaseDownload(action);
         $("flow").appendChild($("snackbar"));
+        trigger?.focus();
     };
     viewer.showModal();
-    void clipboard.pngFor(o).then(
-        (png) => {
-            if (!viewer.open || current !== opening) return;
-            setDownload(action, png);
-            action.removeAttribute("target");
-            actionLabel.textContent = labels.download;
-        },
-        () => {},
-    );
 }

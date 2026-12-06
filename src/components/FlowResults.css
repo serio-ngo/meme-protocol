@@ -187,30 +187,17 @@
     text-decoration: underline;
   }
   .tools {
-    position: absolute;
-    top: 2px;
-    right: 2px;
     display: flex;
+    justify-content: flex-end;
+    border-top: 1px solid var(--line);
   }
-  .tools .icon {
-    color: var(--ink);
+  .tools .icon:hover {
+    background: var(--tint);
   }
-  .tools svg {
-    width: 34px;
-    height: 34px;
-    padding: 3.5px;
-    border: 1.5px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    box-shadow: 0 1px 3px color-mix(in srgb, var(--night) 20%, transparent);
-  }
-  @media (hover: hover) {
-    .cell:not(:hover, :focus-within) .tools {
-      opacity: 0;
+  @media (width >= 32rem) {
+    .picked .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-  }
-  .picked .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .picked .cell:first-child {
     grid-column: 1 / -1;
@@ -219,11 +206,6 @@
     .chips {
       top: auto;
       bottom: 14px;
-    }
-    .tools svg {
-      width: 28px;
-      height: 28px;
-      padding: 4.5px;
     }
     .chip {
       min-height: 1.4rem;
@@ -454,9 +436,6 @@
   border: 1px solid color-mix(in srgb, var(--on-accent) 28%, transparent);
   background: transparent;
   color: var(--on-accent);
-}
-#viewer-download:not([download]) svg {
-  display: none;
 }
 .viewer-source {
   align-self: center;
