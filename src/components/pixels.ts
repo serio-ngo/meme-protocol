@@ -340,6 +340,21 @@ const memes = [
         "....X.X.X.X.X....",
         "....X.X.X.X.X....",
     ],
+    [
+        "....XXXXX...",
+        "...XXXXXXX..",
+        "..XXXXXXXXX.",
+        ".XXXXXXXXXXX",
+        ".XX..XXX..XX",
+        "XXX..XXX..XX",
+        "XXXXXXXXXXXX",
+        "XXXXX..XXXXX",
+        "XXXXX..XXXXX",
+        "XXXXXXXXXXX.",
+        "XXX..XXXXX..",
+        "XX....XX....",
+        "X...........",
+    ],
 ];
 
 const noise = (n: number) => {
