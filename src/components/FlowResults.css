@@ -203,6 +203,11 @@
     background: color-mix(in srgb, var(--card) 95%, transparent);
     box-shadow: 0 1px 3px color-mix(in srgb, var(--night) 20%, transparent);
   }
+  @media (hover: hover) {
+    .cell:not(:hover, :focus-within) .tools {
+      opacity: 0;
+    }
+  }
   .picked .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
