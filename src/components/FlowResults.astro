@@ -11,7 +11,6 @@ interface Props {
 }
 const { copy, language, imageRights } = Astro.props;
 const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
-const download = "M12 4v11m-5-5 5 5 5-5M5 20h14";
 ---
 
 <div id="choices" hidden>
@@ -141,9 +140,7 @@ const download = "M12 4v11m-5-5 5 5 5-5M5 20h14";
             {copy.copyImage}
         </button>
         <a class="button" id="viewer-download" target="_blank" rel="noopener">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d={download}></path>
-            </svg>
+            <Pixel name="download" />
             <span>{copy.openImage}</span>
         </a>
     </div>

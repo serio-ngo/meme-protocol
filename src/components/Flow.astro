@@ -27,7 +27,6 @@ const axes: [Feeling, Feeling, string][] = [
     ["sadness", "joy", "pad-x"],
     ["calm", "surprise", "pad-y"],
 ];
-const intentIcon = "M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5";
 const half = CONFIG.EMOTION_MAX / 2;
 ---
 
@@ -202,36 +201,25 @@ const half = CONFIG.EMOTION_MAX / 2;
         <div class="stages" aria-hidden="true">
             <div class="stage">
                 <span class="tile">
-                    <svg id="loader-text" viewBox="0 0 24 24">
-                        <path d={intentIcon}></path>
-                    </svg>
+                    <Pixel name="intent" id="loader-text" />
                     <span class="mini" id="loader-pad">
                         <span></span>
                     </span>
                     <span class="check">
-                        <svg viewBox="0 0 24 24">
-                            <path d="m5 12 5 5 9-10"></path>
-                        </svg>
+                        <Pixel name="tick" />
                     </span>
                 </span>
                 <span id="loader-first">{copy.message}</span>
             </div>
             <div class="stage wave">
                 <span class="tile">
-                    <svg viewBox="0 0 24 24">
-                        <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"></path>
-                    </svg>
+                    <Pixel name="robot" />
                 </span>
                 <span>{copy.aiPick}</span>
             </div>
             <div class="stage wave">
                 <span class="tile">
-                    <svg viewBox="0 0 24 24">
-                        <rect x="4" y="4" width="7" height="7" rx="1.5"></rect>
-                        <rect x="13" y="4" width="7" height="7" rx="1.5"></rect>
-                        <rect x="4" y="13" width="7" height="7" rx="1.5"></rect>
-                        <rect x="13" y="13" width="7" height="7" rx="1.5"></rect>
-                    </svg>
+                    <Pixel name="memes" />
                 </span>
                 <span>{copy.memes}</span>
             </div>
@@ -243,20 +231,10 @@ const half = CONFIG.EMOTION_MAX / 2;
 
     <div class="snackbar" id="snackbar">
         <span class="mark" aria-hidden="true">
-            <svg class="ok" viewBox="0 0 24 24">
-                <path d="m5 12 5 5 9-10"></path>
-            </svg>
-            <svg class="bad" viewBox="0 0 24 24">
-                <path d="M12 6v8M12 18v.5"></path>
-            </svg>
-            <svg class="clock" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="8"></circle>
-                <path d="M12 8v4l3 2"></path>
-            </svg>
-            <svg class="restart" viewBox="0 0 24 24">
-                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-                <path d="M3 3v5h5"></path>
-            </svg>
+            <Pixel name="tick" class="ok" />
+            <Pixel name="alert" class="bad" />
+            <Pixel name="clock" class="clock" />
+            <Pixel name="restart" class="restart" />
         </span>
         <span class="text" id="snackbar-status" role="status"></span>
         <span class="text" id="snackbar-alert" role="alert"></span>

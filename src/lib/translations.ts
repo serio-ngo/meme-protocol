@@ -95,7 +95,6 @@ const en = {
         copyImage: "Copy",
         none: "None",
         retry: "Try again",
-        fresh: "New memes",
         humanPick: "Your pick",
         aiPick: "AI",
         download: "Download",

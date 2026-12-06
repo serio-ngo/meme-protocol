@@ -72,7 +72,7 @@
   }
   .modes button[aria-pressed="true"] {
     background: var(--night);
-    color: #fff;
+    color: var(--on-accent);
   }
   .modes button:not([aria-pressed="true"]):hover {
     color: var(--ink);
@@ -84,7 +84,7 @@
     padding: 14px 10px 10px 16px;
     border: 1.5px solid var(--line);
     border-radius: 16px;
-    background: #fff;
+    background: var(--card);
     transition: border-color 200ms var(--ease);
   }
   .field-box:focus-within {
@@ -93,14 +93,16 @@
   .field-box textarea {
     display: block;
     field-sizing: content;
+    width: 100%;
     min-height: 2.8em;
     max-height: 30vh;
     padding: 0;
     border: 0;
-    border-radius: 0;
     outline: none;
     resize: none;
     background: transparent;
+    color: var(--ink);
+    font: inherit;
     font-size: 1.125rem;
     line-height: 1.4;
   }
@@ -123,7 +125,7 @@
     padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #fff;
+    background: var(--card);
     color: var(--ink-2);
     font-size: 0.9375rem;
     font-weight: 400;
@@ -149,12 +151,11 @@
     font-weight: 700;
   }
   .media button[aria-pressed="true"] {
-    background: #fff;
+    background: var(--card);
     color: var(--ink);
-    box-shadow: 0 1px 2px #1111111f;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--night) 12%, transparent);
   }
   .field-box .icon {
-    border-radius: 10px;
     color: var(--ink-2);
   }
   .field-box .icon svg {
@@ -197,7 +198,7 @@
     aspect-ratio: 1;
     border: 1.5px solid var(--line);
     border-radius: 14px;
-    background: #fff;
+    background: var(--card);
     cursor: crosshair;
     touch-action: none;
     user-select: none;
@@ -255,7 +256,7 @@
     display: none;
     width: 22px;
     height: 22px;
-    border: 3px solid #fff;
+    border: 3px solid var(--card);
     background: var(--accent);
     box-shadow:
       0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent),
@@ -288,7 +289,7 @@
     animation: pad-ripple 1.4s ease-out infinite;
   }
   .pad:is([data-phase="hover"], [data-phase="hold"], [data-phase="drag"]) {
-    border-color: #f3c3d5;
+    border-color: color-mix(in srgb, var(--accent) 25%, var(--card));
   }
   .pad[data-phase="hold"] .ring,
   .pad[data-phase="drag"] .ripple {
@@ -339,7 +340,7 @@
     padding: 0 14px;
     border: 1.5px solid var(--line);
     border-radius: 10px;
-    background: #fff;
+    background: var(--card);
     color: var(--ink-2);
     font-size: 0.875rem;
     font-weight: 400;
@@ -373,7 +374,8 @@
     align-items: center;
     gap: 0.5rem;
     color: var(--ink-2);
-    font-size: 0.75rem;
+    font-family: var(--display);
+    font-size: 0.875rem;
   }
   .stage .tile {
     position: relative;
@@ -382,17 +384,13 @@
     width: 3.5rem;
     height: 3.5rem;
     overflow: visible;
-    border-radius: 1rem;
+    border-radius: 12px;
     background: var(--surface);
   }
   .stage svg {
     width: 1.5rem;
     height: 1.5rem;
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    color: var(--ink);
   }
   .stage:first-child .tile > svg,
   .mini {
@@ -403,7 +401,7 @@
     width: 1.5rem;
     height: 1.5rem;
     border: 2px solid var(--ink-2);
-    border-radius: 6px;
+    border-radius: 3px;
   }
   .mini span {
     position: absolute;
@@ -412,7 +410,6 @@
     width: 6px;
     height: 6px;
     margin: -3px 0 0 -3px;
-    border-radius: 50%;
     background: var(--accent);
   }
   .check {
@@ -424,14 +421,13 @@
     width: 22px;
     height: 22px;
     border: 2px solid var(--accent-text);
-    border-radius: 50%;
+    border-radius: 4px;
     background: var(--bg);
   }
   .check svg {
     width: 11px;
     height: 11px;
-    stroke: var(--accent-text);
-    stroke-width: 4;
+    color: var(--accent-text);
   }
   .wave .tile {
     animation: wave 1.6s ease-in-out infinite;
@@ -450,9 +446,9 @@
     width: min(26rem, calc(100% - 2rem));
     min-height: 3.75rem;
     padding: 0.4rem 0.4rem 0.4rem 0.9rem;
-    border-radius: 1rem;
-    background: var(--ink);
-    color: #fff;
+    border-radius: 12px;
+    background: var(--night);
+    color: var(--on-accent);
     box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 35%, transparent);
     transform: translate(-50%, 0);
     transition:
@@ -470,20 +466,15 @@
     flex: none;
     width: 2rem;
     height: 2rem;
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--accent);
   }
   .snackbar svg {
-    width: 1.05rem;
-    height: 1.05rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    width: 1rem;
+    height: 1rem;
   }
   .snackbar.error .mark {
-    background: #f2b8b5;
+    background: var(--danger-tint);
     color: var(--danger);
   }
   .snackbar:not([data-icon="ok"]) .ok,
@@ -504,16 +495,16 @@
     min-height: 44px;
     padding: 0 0.5rem;
     border: 0;
-    border-radius: 0.6rem;
+    border-radius: 10px;
     background: transparent;
-    color: #f7a8c4;
+    color: var(--night-accent);
     font-family: var(--body);
     font-size: 0.9375rem;
     font-weight: 700;
     text-decoration: none;
   }
   .snackbar .action:hover {
-    color: #fff;
+    color: var(--on-accent);
   }
 }
 @keyframes pad-hold {

@@ -15,7 +15,7 @@
     padding: 8px;
     border: 1.5px solid var(--line);
     border-radius: 14px;
-    background: #fff;
+    background: var(--card);
   }
   .mode-chip {
     flex: none;
@@ -26,7 +26,7 @@
     padding: 0 12px;
     border-radius: 10px;
     background: var(--night);
-    color: #fff;
+    color: var(--on-accent);
     font-family: var(--display);
     font-size: 1rem;
   }
@@ -64,7 +64,7 @@
     padding: 0 16px;
     border: 1.5px solid var(--line);
     border-radius: 10px;
-    background: #fff;
+    background: var(--card);
     color: var(--ink);
     font-size: 1rem;
   }
@@ -82,7 +82,7 @@
     overflow: hidden;
     border: 1.5px solid var(--line);
     border-radius: 12px;
-    background: #fff;
+    background: var(--card);
   }
   .cell:has(.tile:not([aria-disabled="true"]):hover) {
     border-color: var(--accent);
@@ -166,9 +166,6 @@
     background: var(--surface);
     color: var(--ink);
   }
-  .chip.neutral[hidden] {
-    display: none;
-  }
   .cell[data-mark="ai"] .chip[data-mark="ai"],
   .cell[data-mark="same"] .chip[data-mark="same"],
   #viewer .chip {
@@ -180,8 +177,8 @@
     bottom: 10px;
     padding: 3px 8px;
     border-radius: 6px;
-    background: #111111d9;
-    color: #fff;
+    background: color-mix(in srgb, var(--night) 85%, transparent);
+    color: var(--on-accent);
     font-size: 0.6875rem;
     font-weight: 800;
     letter-spacing: 0.04em;
@@ -190,11 +187,11 @@
   }
   .watermark:not(.giphy) {
     background: none;
-    color: #ffffffd9;
+    color: color-mix(in srgb, var(--on-accent) 85%, transparent);
     font-size: 0.625rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    text-shadow: 0 1px 2px #11111199;
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--night) 60%, transparent);
   }
   .watermark::after {
     content: "";
@@ -234,8 +231,8 @@
     height: 20px;
     border: 2px solid var(--border);
     border-radius: 3px;
-    background: #fff;
-    color: #fff;
+    background: var(--card);
+    color: var(--on-accent);
   }
   .box svg {
     width: 12px;
@@ -255,7 +252,6 @@
     margin-left: auto;
   }
   .tools .icon {
-    border-radius: 10px;
     color: var(--ink-2);
   }
   .tools svg {
@@ -304,7 +300,7 @@
   .row .dark {
     border-color: var(--night);
     background: var(--night);
-    color: #fff;
+    color: var(--on-accent);
   }
   .rights {
     flex-basis: 100%;
@@ -312,24 +308,25 @@
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    color: #6b6258;
+    color: var(--muted);
     font-size: 0.75rem;
   }
   .card {
     min-width: 0;
     margin: 0.9rem 0 0;
     padding: 1rem;
-    border: 1px solid var(--line);
-    border-radius: 1.25rem;
-    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
   }
   legend {
     float: left;
     width: 100%;
     margin-bottom: 0.75rem;
     padding: 0;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 500;
   }
   .answers {
     clear: both;
@@ -339,9 +336,9 @@
   }
   .answers button {
     padding-inline: 0.4rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
     color: var(--ink);
     font-size: 0.9375rem;
   }
@@ -356,8 +353,7 @@
   }
   #stats h2 {
     margin: 0;
-    font-size: 1.375rem;
-    letter-spacing: -0.02em;
+    font-size: 2rem;
   }
   .numbers {
     display: grid;
@@ -371,31 +367,31 @@
     justify-content: flex-end;
     gap: 0.15rem;
     padding: 0.85rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 1.1rem;
-    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
   }
   .numbers .dark {
     border-color: var(--ink);
     background: var(--ink);
-    color: #fff;
+    color: var(--on-accent);
   }
   .numbers dt {
     color: var(--ink-2);
     font-size: 0.8125rem;
   }
   .numbers .dark dt {
-    color: #d9ccd2;
+    color: var(--night-muted);
   }
   .numbers dd {
     margin: 0;
+    font-family: var(--display);
     font-size: clamp(1.6rem, 7vw, 2.5rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .numbers .dark dd {
-    color: #f7a8c4;
+    color: var(--night-accent);
   }
   .charts .card {
     margin: 0.75rem 0 0;
@@ -405,8 +401,9 @@
     margin-inline: auto;
   }
   figcaption {
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 500;
   }
   figcaption span {
     display: block;
@@ -440,12 +437,8 @@
     width: 0.5rem;
     height: 0.5rem;
     margin-inline-end: 0.25rem;
-    border-radius: 50%;
     background: var(--slice-color);
     content: "";
-  }
-  legend {
-    font-family: var(--display);
   }
   @media (min-width: 46rem) {
     .grid {
@@ -479,15 +472,15 @@
   margin: 0;
   padding: 0 1rem 1.75rem;
   border: 0;
-  background: #0e0c0d;
-  color: #fff;
+  background: var(--night);
+  color: var(--on-accent);
 }
 #viewer[open] {
   display: flex;
   flex-direction: column;
 }
 #viewer::backdrop {
-  background: #0e0c0d;
+  background: var(--night);
 }
 .viewer-top {
   display: flex;
@@ -499,8 +492,8 @@
   position: static;
 }
 #viewer-close {
-  background: #ffffff1f;
-  color: #fff;
+  background: color-mix(in srgb, var(--on-accent) 12%, transparent);
+  color: var(--on-accent);
 }
 #viewer-image {
   flex: 1;
@@ -518,12 +511,12 @@
   flex: 1;
   gap: 0.5rem;
   min-height: 3.25rem;
-  border-radius: 999px;
+  border-radius: 12px;
 }
 #viewer-download {
-  border: 1px solid #ffffff47;
+  border: 1px solid color-mix(in srgb, var(--on-accent) 28%, transparent);
   background: transparent;
-  color: #fff;
+  color: var(--on-accent);
 }
 #viewer-download:not([download]) svg {
   display: none;
@@ -533,7 +526,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #d9ccd2;
+  color: var(--night-muted);
   font-size: 0.75rem;
   text-decoration: none;
 }

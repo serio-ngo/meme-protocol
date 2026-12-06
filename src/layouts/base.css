@@ -1,8 +1,5 @@
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ink-2: #4a423a;
-  --border: #857a67;
-  --danger: #8e3b3b;
   color-scheme: light;
 }
 * {
@@ -31,17 +28,16 @@ body {
   margin-inline: auto;
 }
 .header {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   min-height: 5.5rem;
 }
-.px,
-button svg.px,
-.button svg.px {
+.px {
   fill: currentColor;
-  stroke: none;
 }
 .serio {
   position: relative;
@@ -194,7 +190,7 @@ button {
   min-width: 44px;
   padding: 0.6rem 1.1rem;
   border: 2px solid var(--accent);
-  border-radius: 0.5rem;
+  border-radius: 10px;
   background: var(--bg);
   color: var(--accent-text);
   font: inherit;
@@ -214,72 +210,28 @@ button:not(:disabled):active {
 .primary:hover {
   background: var(--accent-hover);
 }
-.pill {
-  gap: 0.4rem;
-  padding: 0 1rem 0 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--ink);
-  font-size: 0.875rem;
-}
-.pill.strong {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
-}
 .icon {
   width: 44px;
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ink);
 }
 button svg,
-.button svg,
-.pill svg {
+.button svg {
   width: 1.15rem;
   height: 1.15rem;
   flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .icon svg {
   width: 1.35rem;
   height: 1.35rem;
 }
-label {
-  display: block;
-  font-weight: 600;
-  margin: 1rem 0 0.25rem;
-}
-textarea,
-input[type="text"] {
-  width: 100%;
-  font: inherit;
-  padding: 0.75rem;
-  border: 2px solid var(--border);
-  border-radius: 0.5rem;
-  background: #fff;
-  color: var(--ink);
-}
-textarea {
-  min-height: 8rem;
-  resize: vertical;
-}
 .hint {
   color: var(--ink-2);
   font-size: 1rem;
-  margin: 0.25rem 0 0;
-}
-.error {
-  color: var(--danger);
-  font-weight: 600;
   margin: 0.25rem 0 0;
 }
 article {
@@ -293,7 +245,6 @@ article {
 .languages {
   display: flex;
   align-items: center;
-  color: #c6b9a8;
   font-family: var(--display);
   font-size: 1.0625rem;
 }

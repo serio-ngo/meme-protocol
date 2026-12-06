@@ -57,6 +57,7 @@ let loading = false;
 const show = (results: boolean) => {
     form.hidden = results;
     $("choices").hidden = !results;
+    document.querySelector(".landing")?.toggleAttribute("hidden", results);
     (results ? $("options").querySelector("button") : text)?.focus();
 };
 

@@ -108,7 +108,8 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         phase("sent");
         release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
     });
-    pad.addEventListener("pointercancel", () => held && cancel());
+    for (const type of ["pointercancel", "lostpointercapture"])
+        pad.addEventListener(type, () => held && cancel());
     pad.addEventListener(
         "touchmove",
         (e) => {

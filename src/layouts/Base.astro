@@ -29,6 +29,11 @@ const { description = copy.home } = Astro.props;
         "--tint": BRAND.tint,
         "--on-accent": BRAND.onAccent,
         "--line": BRAND.border,
+        "--card": BRAND.card,
+        "--ink-2": BRAND.inkSoft,
+        "--border": BRAND.control,
+        "--danger": BRAND.danger,
+        "--danger-tint": BRAND.dangerTint,
         "--grid": BRAND.grid,
         "--muted": BRAND.muted,
         "--night": BRAND.night,
@@ -66,7 +71,7 @@ const { description = copy.home } = Astro.props;
             <div class="header-end">
                 <a
                     class="stats-link"
-                    href={`${localPath(language, "/")}#research`}
+                    href={localPath(language, ROUTES.research)}
                     aria-label={copy.flow.stats}
                 >
                     <Pixel name="chart" />

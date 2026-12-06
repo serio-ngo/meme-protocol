@@ -23,7 +23,6 @@ export const pl = {
         copyImage: "Skopiuj",
         none: "Żaden",
         retry: "Spróbuj ponownie",
-        fresh: "Nowe memy",
         humanPick: "Twój wybór",
         aiPick: "AI",
         download: "Pobierz",
