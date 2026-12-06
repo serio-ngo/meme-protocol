@@ -47,6 +47,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    min-width: 0;
     max-width: 30rem;
   }
   .modes {
@@ -60,11 +61,13 @@
   .modes button {
     gap: 10px;
     min-height: 52px;
+    padding-inline: 8px;
     border: 0;
     border-radius: 10px;
     background: transparent;
     color: var(--ink-2);
-    font-size: 1.1875rem;
+    font-family: var(--display);
+    font-size: clamp(0.9375rem, 4.5vw, 1.1875rem);
   }
   .modes svg {
     width: 18px;
@@ -111,23 +114,26 @@
   }
   .bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
   }
   .examples {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .examples button {
+    flex: none;
     min-width: 0;
-    padding: 0 12px;
+    min-height: 32px;
+    padding: 0 8px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 8px;
     background: var(--card);
     color: var(--ink-2);
-    font-size: 0.9375rem;
+    font-size: 0.75rem;
     font-weight: 400;
   }
   .examples button:hover:not(:disabled) {
@@ -135,18 +141,20 @@
   }
   .media {
     display: flex;
+    flex: none;
     margin-left: auto;
     border-radius: 10px;
     background: var(--surface);
   }
   .media button {
     min-width: 0;
-    padding: 0 10px;
+    min-height: 32px;
+    padding: 0 8px;
     border: 0;
     border-radius: 8px;
     background: transparent;
     color: var(--ink-2);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 700;
   }
   .media button[aria-pressed="true"] {
@@ -327,11 +335,6 @@
     width: 100%;
     margin: 0;
     accent-color: var(--accent);
-  }
-  @media (width < 46rem) {
-    .examples {
-      flex-basis: 100%;
-    }
   }
   .neutral {
     align-self: flex-start;
