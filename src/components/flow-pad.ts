@@ -65,18 +65,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     }
 
     pad.addEventListener("pointerdown", (e) => {
-        const typing =
-            e.pointerType !== "mouse" &&
-            e.target instanceof HTMLTextAreaElement &&
-            e.target === document.activeElement;
-        if (
-            busy() ||
-            e.button !== 0 ||
-            pad.dataset.phase === "sent" ||
-            typing ||
-            (e.target as Element).closest("button")
-        )
-            return;
+        if (busy() || e.button !== 0 || pad.dataset.phase === "sent") return;
         clearTimeout(timer);
         saved = [x, y];
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };

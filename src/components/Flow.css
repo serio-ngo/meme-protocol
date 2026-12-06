@@ -19,15 +19,25 @@
     font-weight: 700;
     text-align: center;
   }
-  .hero span,
+  .hero .accent,
   .meme {
     color: var(--accent);
+  }
+  .hero .word {
+    display: inline-block;
+    animation: rise 500ms var(--ease) both;
+    animation-delay: calc(var(--i) * 60ms);
+  }
+  .compose {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
   .pad {
     --x: 0.5;
     --y: 0.5;
     position: relative;
-    width: min(100%, 100dvh - 19rem);
+    width: min(100%, 100dvh - 33rem);
     min-width: min(100%, 17rem);
     margin-inline: auto;
     aspect-ratio: 1;
@@ -41,7 +51,7 @@
     box-shadow:
       0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent),
       0 14px 36px color-mix(in srgb, var(--accent-text) 8%, transparent);
-    transition: border-color 0.2s;
+    transition: border-color 200ms var(--ease);
   }
   .pad:focus-within,
   .compose:has(.range:focus-visible) .pad {
@@ -77,8 +87,8 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
     transition:
-      color 0.2s,
-      opacity 0.2s;
+      color 200ms var(--ease),
+      opacity 200ms var(--ease);
   }
   .label.strong {
     color: var(--accent-text);
@@ -109,34 +119,6 @@
     right: 0.75rem;
     transform: translateY(-50%);
   }
-  .pad textarea {
-    position: absolute;
-    inset: 2.6rem 2.4rem;
-    width: auto;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    outline: none;
-    resize: none;
-    background: transparent;
-    font-size: 1.3rem;
-    line-height: 1.4;
-    transition: opacity 0.2s;
-  }
-  .pad textarea:is(:focus, :not(:placeholder-shown)) {
-    touch-action: pan-y;
-  }
-  .cue {
-    margin: 0 0 0.5rem;
-    color: var(--ink-2);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-align: center;
-  }
-  .pad textarea::placeholder {
-    color: #6b6258;
-  }
   .glow,
   .lens,
   .ring,
@@ -149,7 +131,7 @@
   .lens {
     inset: 0;
     opacity: 0;
-    transition: opacity 0.2s;
+    transition: opacity 200ms var(--ease);
   }
   .glow {
     background: radial-gradient(
@@ -185,8 +167,8 @@
     border: 2px solid var(--accent);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
     transition:
-      width 0.2s,
-      height 0.2s;
+      width 200ms var(--ease),
+      height 200ms var(--ease);
   }
   .ring,
   .ripple {
@@ -196,7 +178,7 @@
   .ring {
     width: 64px;
     height: 64px;
-    animation: pad-hold var(--hold) ease-out forwards;
+    animation: pad-hold var(--hold) var(--ease) forwards;
   }
   .ripple {
     width: 56px;
@@ -210,10 +192,6 @@
     .lens {
       opacity: 1;
     }
-  }
-  .pad[data-phase="drag"] textarea {
-    opacity: 0.12;
-    pointer-events: none;
   }
   .pad:is([data-phase="hold"], [data-phase="drag"], [data-phase="set"]) .point {
     width: 34px;
@@ -233,30 +211,45 @@
     display: block;
   }
   .pad[data-phase="sent"] {
-    animation: pad-pulse var(--pulse) ease-out;
+    animation: pad-pulse var(--pulse) var(--ease);
   }
   .bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem;
-    margin-top: 0.75rem;
+    gap: 8px;
+    padding-top: 8px;
   }
-  .modes {
+  .modes,
+  .media {
     display: flex;
-    gap: 0.15rem;
-    margin-right: auto;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 12px;
+    background: var(--line);
   }
-  .modes button {
+  #dictate {
+    margin-left: auto;
+  }
+  .field-box :is(.examples, .modes, .media) button,
+  .field-box .icon {
+    border-radius: 12px;
+  }
+  .field-box :is(.modes, .media) button {
+    border-radius: 10px;
+  }
+  .modes button,
+  .media button {
     gap: 0.4rem;
-    padding: 0 0.75rem 0 0.6rem;
+    min-height: 36px;
+    padding: 4px 12px;
     border: 0;
-    border-radius: 999px;
     background: transparent;
     color: var(--ink-2);
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
   }
-  .modes button[aria-pressed="true"] {
+  :is(.modes, .media) button[aria-pressed="true"] {
     background: var(--tint);
     color: var(--accent-text);
     font-weight: 600;
@@ -280,28 +273,61 @@
     cursor: wait;
     opacity: 0.6;
   }
-  .examples {
-    position: absolute;
-    left: 0.6rem;
-    bottom: 0.6rem;
+  .field {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.3rem;
+    gap: 8px;
   }
-  .pad:is(:has(textarea:not(:placeholder-shown)), [data-phase="hold"], [data-phase="drag"])
-    .examples {
-    display: none;
+  .field-box {
+    padding: 12px 16px 8px;
+    border: 2px solid var(--border);
+    border-radius: 24px;
+    background: #fff;
+    transition: border-color 200ms var(--ease);
+  }
+  .field-box:focus-within {
+    border-color: var(--accent-text);
+  }
+  .field label {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .field textarea {
+    display: block;
+    field-sizing: content;
+    width: 100%;
+    min-height: 6rem;
+    max-height: 40vh;
+    padding: 0;
+    border: 0;
+    outline: none;
+    resize: none;
+    background: transparent;
+    font: inherit;
+  }
+  .field textarea::placeholder {
+    color: #6b6258;
+  }
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
   }
   .examples button {
     gap: 0.35rem;
-    padding: 0.25rem 0.75rem 0.25rem 0.6rem;
-    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
-    border-radius: 999px;
-    background: var(--tint);
-    color: var(--accent-text);
-    font-size: 0.8125rem;
-    font-weight: 600;
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px dashed var(--border);
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+  }
+  .examples button:hover:not(:disabled) {
+    border-style: solid;
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
   }
   .examples svg {
     width: 0.9rem;
@@ -321,7 +347,7 @@
       text-align: left;
     }
     .pad {
-      width: min(100%, 100dvh - 15rem);
+      width: min(100%, 100dvh - 28rem);
       border-radius: 2rem;
     }
   }
@@ -335,7 +361,7 @@
     justify-content: center;
     gap: 2.75rem;
     background: var(--bg);
-    animation: pop 0.3s ease-out;
+    animation: pop 300ms var(--ease);
   }
   .logo {
     font-size: 2.6rem;
@@ -437,8 +463,8 @@
     box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 35%, transparent);
     transform: translate(-50%, 0);
     transition:
-      opacity 0.2s,
-      transform 0.2s;
+      opacity 200ms var(--ease),
+      transform 200ms var(--ease);
   }
   .snackbar:not(.open) {
     opacity: 0;
@@ -525,6 +551,12 @@
   50% {
     transform: translateY(-6px);
     background: var(--tint);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0.3;
+    transform: translateY(8px);
   }
 }
 @keyframes pop {

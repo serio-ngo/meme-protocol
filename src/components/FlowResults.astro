@@ -157,6 +157,9 @@ const icon = {
             <span>{copy.openImage}</span>
         </a>
     </div>
+    <span class="viewer-giphy" id="viewer-giphy" hidden>
+        {CONFIG.GIPHY.mark}
+    </span>
     <a class="viewer-source" id="viewer-source" target="_blank" rel="noopener">
         {copy.source}
     </a>
@@ -210,6 +213,9 @@ const icon = {
                     <path d={icon.full}></path>
                 </svg>
             </button>
+        </span>
+        <span class="giphy" hidden>
+            {CONFIG.GIPHY.mark}
         </span>
         <a class="watermark" target="_blank" rel="noopener">
             {copy.source}

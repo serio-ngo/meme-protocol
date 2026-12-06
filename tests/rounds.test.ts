@@ -4,8 +4,8 @@ import { constants as HTTP } from "node:http2";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
-import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, LANGUAGES, MODES, ROUTES, type Emotion, SERVER } from "../src/lib/config.ts";
-import { checkCatalogue, choose, createRound, haiku, parseInput, request, save, type Asset, type Input } from "../src/lib/rounds.ts";
+import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, LANGUAGES, MEDIA_FILTERS, MODES, ROUTES, type Emotion, SERVER } from "../src/lib/config.ts";
+import { byMedia, checkCatalogue, choose, createRound, haiku, parseInput, request, save, type Asset, type Input } from "../src/lib/rounds.ts";
 import { stats } from "../src/lib/stats.ts";
 import { COPY, examples } from "../src/lib/translations.ts";
 
@@ -19,7 +19,7 @@ const receipt = async (db: D1Database, token: string, asset_id: string) =>
     ((await choose(db, { token, asset_id }, SECRET)).body as { receipt: string }).receipt;
 const limited = { limit: async () => ({ success: true }) };
 const [intent, reply] = MODES;
-const input: Input = { mode: intent, text: fixture.meaning, example_id: null, emotion: null };
+const input: Input = { mode: intent, text: fixture.meaning, example_id: null, emotion: null, media: "all" };
 const byEmotion = new Map(catalogue.map((a) => [a.asset_id, a.emotion]));
 const origin = new URL(fixture.url).origin;
 
@@ -103,6 +103,30 @@ test("the catalogue derives both Imgflip URLs from one key and carries one emoti
 });
 
 
+test("a media filter narrows the prompt, the fallback and the API call to that kind of asset", async () => {
+    const isGif = (a: Asset) => a.mime === SERVER.GIF_MIME;
+    const gifOnly = (id: string) => isGif(catalogue.find((a) => a.asset_id === id)!);
+    for (const records of [catalogue, JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[]])
+        for (const media of MEDIA_FILTERS) {
+            const kept = byMedia(records, media);
+            assert.ok(EMOTIONS.every((e) => kept.some((a) => a.emotion === e)));
+            assert.ok(media === "all" ? kept === records : kept.every((a) => isGif(a) === (media === "gif")));
+        }
+    for (const media of ["gif", "image"] as const) {
+        const kept = byMedia(catalogue, media);
+        const gone = catalogue.filter((a) => !kept.includes(a)).map((a) => a.asset_id);
+        const sent = JSON.stringify(request({ ...input, media }, kept));
+        assert.ok(gone.length && gone.every((id) => !sent.includes(id)));
+        const { options } = await createRound(async () => { throw new Error("down"); }, { ...input, media }, SECRET, Date.now(), kept);
+        assert.deepEqual(options.map((o) => gifOnly(o.asset_id)), EMOTIONS.map(() => media === "gif"));
+    }
+    const post = new Request(origin + ROUTES.rounds, { method: "POST", body: JSON.stringify({ mode: intent, text: "hi", media: "gif" }) });
+    const response = await api(post, { RL_ROUNDS: limited } as unknown as Env, catalogue);
+    assert.equal(response.status, HTTP.HTTP_STATUS_OK);
+    const { options } = await response.json() as { options: { asset_id: string }[] };
+    assert.ok(options.every((o) => gifOnly(o.asset_id)));
+});
+
 test("statistics come from one read at the reveal and each round is written once", async (t) => {
     const db = d1(t);
     const insert = db.raw.prepare("INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, fallback, model, prompt_version, human_pick, atypical, created_at, expires_at) VALUES (?, 'intent', '[]', '[]', ?, NULL, 'm', 'p', ?, ?, 0, 0)");
@@ -173,15 +197,16 @@ test("round requests validate, localize, and bound body reads after rate limitin
     const example = examples(DEFAULT_LANGUAGE).find(({ mode }) => mode === intent)!;
     assert.deepEqual(parseInput({ mode: intent, text: `  ${text}  ` }), input);
     assert.deepEqual(parseInput({ mode: intent, example_id: example.id }),
-        { mode: intent, text: example.text, example_id: example.id, emotion: null });
+        { mode: intent, text: example.text, example_id: example.id, emotion: null, media: "all" });
     assert.deepEqual(parseInput({ mode: intent, example_id: example.id, emotion: feeling }),
-        { mode: intent, text: example.text, example_id: example.id, emotion: feeling });
-    assert.deepEqual(parseInput({ mode: reply, emotion: feeling }), { mode: reply, text: "", example_id: null, emotion: feeling });
+        { mode: intent, text: example.text, example_id: example.id, emotion: feeling, media: "all" });
+    assert.deepEqual(parseInput({ mode: reply, emotion: feeling }), { mode: reply, text: "", example_id: null, emotion: feeling, media: "all" });
     assert.deepEqual(parseInput({ mode: intent, text, emotion: null }), input);
+    for (const media of ["gif", "image"] as const) assert.equal((parseInput({ mode: intent, text, media }) as Input).media, media);
     for (const [body, field] of [
         [{ mode: intent, text: "" }, "text"], [{ mode: intent, text: "", emotion: null }, "text"],
         [{ mode: intent, text: text.charAt(0).repeat(CONFIG.TEXT_MAX + 1) }, "text"],
-        [{ mode: fixture.asset_id, text }, "form"],
+        [{ mode: fixture.asset_id, text }, "form"], [{ mode: intent, text, media: "video" }, "form"], [{ mode: intent, text, media: 5 }, "form"],
         [{ mode: intent, example_id: example.id, text }, "form"], [{ mode: reply, example_id: example.id }, "form"],
         [{ mode: intent, emotion: { ...feeling, joy: CONFIG.EMOTION_MAX + 1 } }, "form"],
         [{ mode: intent, emotion: { ...feeling, joy: -1 } }, "form"], [{ mode: intent, emotion: { ...feeling, joy: "70" } }, "form"],

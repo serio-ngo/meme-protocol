@@ -2,9 +2,11 @@ import {
     CONFIG,
     DEFAULT_LANGUAGE,
     EMOTIONS,
+    MEDIA_FILTERS,
     MODES,
     type Emotion,
     type Feeling,
+    type MediaFilter,
     type Mode,
     SERVER,
 } from "./config.ts";
@@ -28,12 +30,15 @@ const isEmotion = (v: unknown): v is Emotion =>
         const n = (v as Record<string, unknown>)[e];
         return Number.isInteger(n) && (n as number) >= 0 && (n as number) <= CONFIG.EMOTION_MAX;
     });
+const isMedia = (v: unknown): v is MediaFilter => MEDIA_FILTERS.includes(v as MediaFilter);
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : null);
 
 export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE): Input | Invalid {
     const { errors, flow } = COPY[language];
     const b = (body ?? {}) as Record<string, unknown>;
     if (!isMode(b.mode)) return { error: errors.invalid, field: "form" };
+    const media = b.media ?? "all";
+    if (!isMedia(media)) return { error: errors.invalid, field: "form" };
     const text = str(b.text);
     const emotion = b.emotion ?? null;
     if (text === null || (emotion !== null && !isEmotion(emotion)))
@@ -41,15 +46,15 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     if (b.example_id !== undefined) {
         const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
         if (!ex || text) return { error: errors.invalid, field: "form" };
-        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion };
+        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media };
     }
     if (!text && !emotion) return { error: flow.required, field: "text" };
     if (text.length > CONFIG.TEXT_MAX)
         return { error: `${flow.limit}: ${CONFIG.TEXT_MAX}`, field: "text" };
-    return { mode: b.mode, text, example_id: null, emotion };
+    return { mode: b.mode, text, example_id: null, emotion, media };
 }
 
-const media = (u: string) => {
+const mediaUrl = (u: string) => {
     const url = URL.parse(u);
     return (
         url?.href === u &&
@@ -57,6 +62,11 @@ const media = (u: string) => {
         (SERVER.MEDIA_ORIGINS as readonly string[]).includes(url.origin)
     );
 };
+
+export const byMedia = (assets: Asset[], media: MediaFilter) =>
+    media === "all"
+        ? assets
+        : assets.filter((a) => (a.mime === SERVER.GIF_MIME) === (media === "gif"));
 
 export function checkCatalogue(records: Asset[]) {
     const ids = new Set<string>();
@@ -66,7 +76,7 @@ export function checkCatalogue(records: Asset[]) {
             ids.has(r.asset_id) ||
             r.asset_id === "none" ||
             r.asset_id === "random" ||
-            !media(r.url) ||
+            !mediaUrl(r.url) ||
             !(SERVER.MEDIA_TYPES as readonly string[]).includes(r.mime) ||
             !EMOTIONS.includes(r.emotion as Feeling) ||
             ![r.keywords.length, r.meaning, r.alt].every(Boolean)
@@ -74,7 +84,11 @@ export function checkCatalogue(records: Asset[]) {
             throw new Error(`invalid catalogue record: ${r.asset_id}`);
         ids.add(r.asset_id);
     }
-    if (EMOTIONS.some((e) => !records.some((r) => r.emotion === e)))
+    if (
+        MEDIA_FILTERS.some((m) =>
+            EMOTIONS.some((e) => !byMedia(records, m).some((r) => r.emotion === e)),
+        )
+    )
         throw new Error("catalogue_too_small");
     return records;
 }

@@ -73,6 +73,7 @@ export function openViewer(
     source.href = o.url;
     source.textContent = new URL(o.url).hostname;
     source.setAttribute("aria-label", `${labels.source}: ${source.textContent}`);
+    $("viewer-giphy").hidden = new URL(o.url).origin !== CONFIG.GIPHY.origin;
     const viewer = $<HTMLDialogElement>("viewer");
     viewer.appendChild($("snackbar"));
     viewer.onclose = () => {

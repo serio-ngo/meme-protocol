@@ -196,6 +196,17 @@
     color: #fff;
     text-decoration: underline;
   }
+  .giphy {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 2rem;
+    color: #ffffffd9;
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 2px #11111199;
+    pointer-events: none;
+  }
   .picked .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.5rem;
@@ -250,6 +261,12 @@
       right: 0;
       font-size: 0.5rem;
       padding: 0 0.45rem 0.35rem;
+    }
+    .giphy {
+      left: auto;
+      right: 0.45rem;
+      bottom: 1.5rem;
+      font-size: 0.5rem;
     }
   }
   .row {
@@ -488,6 +505,12 @@
 }
 #viewer-download:not([download]) svg {
   display: none;
+}
+.viewer-giphy {
+  align-self: center;
+  margin-top: 0.5rem;
+  color: #d9ccd2;
+  font-size: 0.75rem;
 }
 .viewer-source {
   align-self: center;

@@ -1,5 +1,13 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { CONFIG, EMOTIONS, type Emotion, type Feeling, type Mode, SERVER } from "./config.ts";
+import {
+    CONFIG,
+    EMOTIONS,
+    type Emotion,
+    type Feeling,
+    type MediaFilter,
+    type Mode,
+    SERVER,
+} from "./config.ts";
 
 export type Asset = {
     asset_id: string;
@@ -16,6 +24,7 @@ export type Input = {
     text: string;
     example_id: string | null;
     emotion: Emotion | null;
+    media: MediaFilter;
 };
 
 export type Picker = (

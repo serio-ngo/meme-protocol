@@ -1,4 +1,4 @@
-import { CONFIG, EXAMPLE_QUERY, ROUTES, type Mode } from "../lib/config.ts";
+import { CONFIG, EXAMPLE_QUERY, ROUTES, type MediaFilter, type Mode } from "../lib/config.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import { $, clearErrors, hide, post, setError } from "./flow-browser.ts";
 import { bindPad, mood } from "./flow-pad.ts";
@@ -7,6 +7,7 @@ import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
 const flow = $("flow");
 let mode = flow.dataset.mode as Mode;
+let media: MediaFilter = "all";
 const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
 const samples: Example[] = JSON.parse(flow.dataset.examples as string);
 const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);
@@ -15,6 +16,7 @@ const form = $<HTMLFormElement>("form");
 const submit = $<HTMLButtonElement>("submit");
 const text = $<HTMLTextAreaElement>("text");
 const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
+const mediaButtons = form.querySelectorAll<HTMLButtonElement>("[data-media]");
 const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]");
 type Draft = { text: string; exampleId?: string };
 const drafts: Partial<Record<Mode, Draft | null>> = {};
@@ -71,6 +73,14 @@ for (const button of modeButtons) {
         for (const chip of exampleButtons) chip.hidden = chip.dataset.exampleMode !== mode;
     });
 }
+for (const button of mediaButtons) {
+    button.disabled = false;
+    button.addEventListener("click", () => {
+        media = button.dataset.media as MediaFilter;
+        for (const control of mediaButtons)
+            control.setAttribute("aria-pressed", String(control === button));
+    });
+}
 for (const chip of exampleButtons) {
     chip.disabled = false;
     chip.addEventListener("click", () => {
@@ -114,7 +124,9 @@ async function requestRound() {
     if (t.length > CONFIG.TEXT_MAX)
         return (setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`), text.focus());
     const selected = example && t === example.text ? example : null;
-    const body = selected ? { mode, example_id: selected.id, emotion } : { mode, text: t, emotion };
+    const body = selected
+        ? { mode, example_id: selected.id, emotion, media }
+        : { mode, text: t, emotion, media };
     saveDraft();
     results.reset();
     if (form.hidden) show(false);

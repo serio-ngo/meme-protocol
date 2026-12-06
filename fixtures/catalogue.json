@@ -310,5 +310,53 @@
     "alt": "A face with crossed-out eyes on a pink circle.",
     "emotion": "sadness",
     "mime": "image/png"
+  },
+  {
+    "asset_id": "fixture-gif-joy",
+    "url": "https://i.giphy.com/fixture0.gif",
+    "keywords": [
+      "moving",
+      "joy"
+    ],
+    "meaning": "A moving picture that feels joy.",
+    "alt": "An invented moving picture of joy.",
+    "emotion": "joy",
+    "mime": "image/gif"
+  },
+  {
+    "asset_id": "fixture-gif-sadness",
+    "url": "https://i.giphy.com/fixture1.gif",
+    "keywords": [
+      "moving",
+      "sadness"
+    ],
+    "meaning": "A moving picture that feels sadness.",
+    "alt": "An invented moving picture of sadness.",
+    "emotion": "sadness",
+    "mime": "image/gif"
+  },
+  {
+    "asset_id": "fixture-gif-surprise",
+    "url": "https://i.giphy.com/fixture2.gif",
+    "keywords": [
+      "moving",
+      "surprise"
+    ],
+    "meaning": "A moving picture that feels surprise.",
+    "alt": "An invented moving picture of surprise.",
+    "emotion": "surprise",
+    "mime": "image/gif"
+  },
+  {
+    "asset_id": "fixture-gif-calm",
+    "url": "https://i.giphy.com/fixture3.gif",
+    "keywords": [
+      "moving",
+      "calm"
+    ],
+    "meaning": "A moving picture that feels calm.",
+    "alt": "An invented moving picture of calm.",
+    "emotion": "calm",
+    "mime": "image/gif"
   }
 ]

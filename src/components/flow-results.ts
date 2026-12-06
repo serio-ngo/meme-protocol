@@ -75,6 +75,8 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
                 cell.querySelector("[data-tool=full]")!.addEventListener("click", () =>
                     import("./flow-media.ts").then((m) => m.openViewer(o, cell, labels, clipboard)),
                 );
+                cell.querySelector<HTMLElement>(".giphy")!.hidden =
+                    new URL(o.url).origin !== CONFIG.GIPHY.origin;
                 const source = cell.querySelector("a")!;
                 const host = new URL(o.url).hostname;
                 source.href = o.url;
