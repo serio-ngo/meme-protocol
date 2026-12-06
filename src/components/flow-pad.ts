@@ -46,6 +46,11 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         y = py;
         rangeX.value = String(Math.round(x * CONFIG.EMOTION_MAX));
         rangeY.value = String(Math.round((1 - y) * CONFIG.EMOTION_MAX));
+        for (const range of [rangeX, rangeY])
+            range.style.setProperty(
+                "--fill",
+                `${(Number(range.value) / CONFIG.EMOTION_MAX) * 100}%`,
+            );
         rangeX.ariaValueText = rangeY.ariaValueText = null;
         const e = emotionAt(x, y);
         for (const label of labels) {

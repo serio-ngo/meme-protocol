@@ -21,6 +21,7 @@ const keyframes = [...Array(steps).keys()]
 <div
     class="sprites"
     aria-hidden="true"
+    data-spots={JSON.stringify(spots)}
     style={{
         "--bleed": bleed,
         "--sprite-opacity": DECOR.spriteOpacity,
@@ -44,13 +45,37 @@ const keyframes = [...Array(steps).keys()]
                     d={d}
                     style={{
                         "animation-name": `sprite${k}`,
-                        "animation-delay": `${i * DECOR.spriteCycleMs + k * step}ms`,
+                        "animation-delay": `calc(var(--slot, ${i}) * ${DECOR.spriteCycleMs}ms + ${k * step}ms)`,
                     }}
                 />
             ))}
         </svg>
     ))}
 </div>
+
+<script>
+    for (const box of document.querySelectorAll<HTMLElement>(".sprites")) {
+        const spots: [number, number][] = JSON.parse(box.dataset.spots!);
+        const svgs = [...box.querySelectorAll("svg")];
+        let last = "";
+        const move = (svg: SVGSVGElement) => {
+            const free = spots.filter((spot) => String(spot) !== last);
+            const spot = free[Math.floor(Math.random() * free.length)] ?? spots[0]!;
+            last = String(spot);
+            svg.style.left = `${spot[0]}%`;
+            svg.style.top = `${spot[1]}%`;
+        };
+        const order = svgs
+            .map((svg) => [Math.random(), svg] as const)
+            .sort((a, b) => a[0] - b[0])
+            .map(([, svg]) => svg);
+        order.forEach((svg, slot) => {
+            svg.style.setProperty("--slot", String(slot));
+            move(svg);
+            svg.firstElementChild!.addEventListener("animationiteration", () => move(svg));
+        });
+    }
+</script>
 
 <style>
     .sprites {

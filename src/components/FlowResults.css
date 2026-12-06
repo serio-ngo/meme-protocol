@@ -198,9 +198,10 @@
   .tools svg {
     width: 34px;
     height: 34px;
-    padding: 7px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--card) 95%, transparent);
+    padding: 3.5px;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
     box-shadow: 0 1px 3px color-mix(in srgb, var(--night) 20%, transparent);
   }
   @media (hover: hover) {
@@ -222,7 +223,7 @@
     .tools svg {
       width: 28px;
       height: 28px;
-      padding: 4px;
+      padding: 4.5px;
     }
     .chip {
       min-height: 1.4rem;
