@@ -14,12 +14,13 @@ export const CONFIG = {
     OPTIONS: 4,
     EMOTION_MAX: 100,
     PAD_HOLD_MS: 350,
-    PAD_SLOP_PX: 12,
     PAD_PULSE_MS: 300,
     SNACKBAR_MS: 6_000,
     DOWNLOAD_REVOKE_MS: 60_000,
     MOOD_MIN: 10,
-    PAD_LABEL: { base: 0.45, scale: 160, strong: 35 },
+    PAD_LABEL: { strong: 35 },
+    PAD_INSET_PX: 10,
+    GLYPH_CELLS: 5,
     CHART: {
         cutout: "70%",
         padding: 40,
@@ -33,6 +34,28 @@ export const CONFIG = {
         barMax: 56,
         tick: 13,
     },
+} as const;
+
+export const DECOR = {
+    padCells: 12,
+    spriteCycleMs: 10_000,
+    spriteRevealMs: 3_000,
+    spriteHoldMs: 3_200,
+    spriteFadeMs: 2_800,
+    spriteOpacity: 0.16,
+    spriteCell: 16,
+    spriteSteps: 5,
+    spriteGap: 0.1,
+    spots: [
+        [5, 12],
+        [34, 6],
+        [8, 70],
+        [40, 76],
+        [84, 5],
+        [86, 84],
+        [26, 42],
+        [58, 3],
+    ],
 } as const;
 
 export const SERVER = {
@@ -66,6 +89,18 @@ export const BRAND = {
     surface: "#f3eef0",
     onAccent: "#ffffff",
     border: "#e7d8de",
+    card: "#ffffff",
+    inkSoft: "#4a423a",
+    control: "#857a67",
+    danger: "#8e3b3b",
+    dangerTint: "#f2b8b5",
+    grid: "#f1e8ec",
+    muted: "#6b6258",
+    night: "#111111",
+    nightText: "#fcfafb",
+    nightAccent: "#f08fb5",
+    nightMuted: "#d9cfd3",
+    fonts: { display: "Pixelify Sans Variable", body: "Libre Franklin Variable" },
     answers: { yes: "#d81b60", no: "#2f6fdb", unknown: "#d98b0f" },
 } as const;
 

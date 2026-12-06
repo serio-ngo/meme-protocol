@@ -57,6 +57,7 @@ let loading = false;
 const show = (results: boolean) => {
     form.hidden = results;
     $("choices").hidden = !results;
+    document.querySelector(".landing")?.toggleAttribute("hidden", results);
     (results ? $("options").querySelector("button") : text)?.focus();
 };
 
@@ -162,6 +163,16 @@ async function requestRound() {
             throw new Error("Invalid round response");
         results.receive(data.token, data.options);
         $("asked-text").textContent = t || feeling(emotion);
+        for (const chip of document.querySelectorAll<HTMLElement>("[data-asked]"))
+            chip.hidden = chip.dataset.asked !== mode;
+        const glyph = $("asked-glyph");
+        const [x, y] = pad.point;
+        const n = CONFIG.GLYPH_CELLS;
+        const cell = Math.min(n - 1, Math.floor(y * n)) * n + Math.min(n - 1, Math.floor(x * n));
+        glyph.hidden = !emotion;
+        glyph.ariaLabel = feeling(emotion);
+        glyph.setAttribute("aria-hidden", String(!t));
+        [...glyph.children].forEach((dot, i) => dot.classList.toggle("on", i === cell));
         show(true);
     } catch {
         setError("form", labels.retry, { label: labels.retry, run: requestRound });

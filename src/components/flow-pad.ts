@@ -22,47 +22,51 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     const pad = $("pad");
     const rangeX = $<HTMLInputElement>("pad-x");
     const rangeY = $<HTMLInputElement>("pad-y");
-    const labels = pad.querySelectorAll<HTMLElement>("[data-emotion]");
+    const labels = pad.parentElement!.querySelectorAll<HTMLElement>("[data-emotion]");
     let x = 0.5;
     let y = 0.5;
     let chosen = false;
     let saved: readonly [number, number] = [x, y];
-    let start: { x: number; y: number; id: number } | null = null;
+    let held = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let release: ReturnType<typeof setTimeout> | undefined;
 
-    const phase = (value: string) => (pad.dataset.phase = value);
+    const phase = (value: string) => {
+        pad.dataset.phase = value;
+        pad.toggleAttribute("data-chosen", chosen);
+    };
     function place(nx: number, ny: number, active: boolean) {
-        x = clamp(nx);
-        y = clamp(ny);
-        pad.style.setProperty("--x", String(x));
-        pad.style.setProperty("--y", String(y));
         const sync = pad.dataset.phase !== "hover";
-        if (sync) {
-            rangeX.value = String(Math.round(x * CONFIG.EMOTION_MAX));
-            rangeY.value = String(Math.round((1 - y) * CONFIG.EMOTION_MAX));
-            rangeX.ariaValueText = rangeY.ariaValueText = null;
-        }
+        const [px, py] = [clamp(nx), clamp(ny)];
+        pad.style.setProperty(sync ? "--x" : "--hx", String(px));
+        pad.style.setProperty(sync ? "--y" : "--hy", String(py));
+        if (!sync) return;
+        x = px;
+        y = py;
+        rangeX.value = String(Math.round(x * CONFIG.EMOTION_MAX));
+        rangeY.value = String(Math.round((1 - y) * CONFIG.EMOTION_MAX));
+        rangeX.ariaValueText = rangeY.ariaValueText = null;
         const e = emotionAt(x, y);
         for (const label of labels) {
             const key = label.dataset.emotion as keyof Emotion;
             const v = e[key];
-            if (v && sync)
+            if (v)
                 (key === "joy" || key === "sadness" ? rangeX : rangeY).ariaValueText =
                     `${label.textContent} ${v}`;
-            label.style.opacity = active
-                ? String(Math.min(1, CONFIG.PAD_LABEL.base + v / CONFIG.PAD_LABEL.scale))
-                : "";
             label.classList.toggle("strong", active && v > CONFIG.PAD_LABEL.strong);
         }
     }
     const at = (e: PointerEvent) => {
         const r = pad.getBoundingClientRect();
-        return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height] as const;
+        const p = CONFIG.PAD_INSET_PX;
+        return [
+            (e.clientX - r.left - p) / (r.width - 2 * p),
+            (e.clientY - r.top - p) / (r.height - 2 * p),
+        ] as const;
     };
     function cancel() {
         clearTimeout(timer);
-        start = null;
+        held = false;
         phase(chosen ? "set" : "idle");
         place(...saved, false);
     }
@@ -70,31 +74,21 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     pad.addEventListener("pointerdown", (e) => {
         if (busy() || e.button !== 0 || pad.dataset.phase === "sent") return;
         clearTimeout(timer);
-        start = { x: e.clientX, y: e.clientY, id: e.pointerId };
-        place(...at(e), true);
+        try {
+            pad.setPointerCapture(e.pointerId);
+        } catch {
+            return;
+        }
+        (document.activeElement as HTMLElement | null)?.blur();
+        held = true;
         phase("hold");
-        timer = setTimeout(() => {
-            if (!start) return;
-            try {
-                pad.setPointerCapture(start.id);
-            } catch {
-                return cancel();
-            }
-            (document.activeElement as HTMLElement | null)?.blur();
-            phase("drag");
-        }, CONFIG.PAD_HOLD_MS);
+        place(...at(e), true);
+        timer = setTimeout(() => held && phase("drag"), CONFIG.PAD_HOLD_MS);
     });
     pad.addEventListener("pointermove", (e) => {
-        if (pad.dataset.phase === "drag") place(...at(e), true);
-        else if (
-            pad.dataset.phase === "hold" &&
-            start &&
-            Math.hypot(e.clientX - start.x, e.clientY - start.y) > CONFIG.PAD_SLOP_PX
-        )
-            cancel();
+        if (held) place(...at(e), true);
         else if (
             e.buttons === 0 &&
-            !start &&
             e.pointerType !== "touch" &&
             !busy() &&
             pad.dataset.phase !== "sent"
@@ -105,37 +99,46 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     });
     pad.addEventListener("pointerleave", () => pad.dataset.phase === "hover" && cancel());
     pad.addEventListener("pointerup", () => {
-        if (pad.dataset.phase !== "drag") return start && cancel();
+        if (!held) return;
         clearTimeout(timer);
-        start = null;
+        held = false;
         chosen = true;
         saved = [x, y];
         place(x, y, false);
         phase("sent");
         release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
     });
-    pad.addEventListener("pointercancel", () => start && cancel());
+    for (const type of ["pointercancel", "lostpointercapture"])
+        pad.addEventListener(type, () => held && cancel());
     pad.addEventListener(
         "touchmove",
         (e) => {
-            if (pad.dataset.phase === "drag") e.preventDefault();
+            if (held) e.preventDefault();
         },
         { passive: false },
     );
     pad.addEventListener("contextmenu", (e) => {
-        if (start) e.preventDefault();
+        if (held) e.preventDefault();
     });
     for (const range of [rangeX, rangeY])
         range.addEventListener("input", () => {
             chosen = true;
+            phase("set");
             place(
                 Number(rangeX.value) / CONFIG.EMOTION_MAX,
                 1 - Number(rangeY.value) / CONFIG.EMOTION_MAX,
                 true,
             );
             saved = [x, y];
-            phase("set");
         });
+
+    function reset() {
+        clearTimeout(release);
+        chosen = false;
+        saved = [0.5, 0.5];
+        cancel();
+    }
+    $("pad-reset").addEventListener("click", () => !busy() && reset());
 
     return {
         get point() {
@@ -146,11 +149,6 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             clearTimeout(release);
             cancel();
         },
-        reset() {
-            clearTimeout(release);
-            chosen = false;
-            saved = [0.5, 0.5];
-            cancel();
-        },
+        reset,
     };
 }

@@ -1,15 +1,32 @@
 ---
-import { CONFIG, EMOTIONS, MEDIA_FILTERS, MODES, type Mode } from "../lib/config.ts";
+import { CONFIG, MEDIA_FILTERS, MODES, DECOR, type Feeling, type Mode } from "../lib/config.ts";
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import FlowResults from "./FlowResults.astro";
+import Pixel from "./Pixel.astro";
+import { SPRITES } from "./pixels.ts";
 import "./Flow.css";
 
 type Props = { mode: Mode; language: Language };
 const { mode, language } = Astro.props;
-const { home, flow: copy } = COPY[language];
+const { hero, flow: copy } = COPY[language];
 const samples = examples(language);
-const words = home.split(" ");
-const intentIcon = "M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5";
+const total = DECOR.spriteCycleMs * SPRITES.length;
+const share = (ms: number) => `${(ms / total) * 100}%`;
+const steps = SPRITES[0]!.parts.length;
+const step = DECOR.spriteRevealMs / steps;
+const shown = DECOR.spriteRevealMs + DECOR.spriteHoldMs;
+const keyframes = [...Array(steps).keys()]
+    .map(
+        (k) =>
+            `@keyframes sprite${k}{0%,${share(shown + DECOR.spriteFadeMs - k * step)},to{opacity:0}` +
+            `${share(step)},${share(shown - k * step)}{opacity:${DECOR.spriteOpacity}}}`,
+    )
+    .join("");
+const cells = [...Array(DECOR.padCells ** 2).keys()];
+const axes: [Feeling, Feeling, string][] = [
+    ["sadness", "joy", "pad-x"],
+    ["calm", "surprise", "pad-y"],
+];
 const half = CONFIG.EMOTION_MAX / 2;
 ---
 
@@ -18,149 +35,158 @@ const half = CONFIG.EMOTION_MAX / 2;
     data-mode={mode}
     data-copy={JSON.stringify(copy)}
     data-examples={JSON.stringify(samples)}
+    style={{
+        "--sprite-opacity": DECOR.spriteOpacity,
+        "--sprite-total": `${total}ms`,
+    }}
 >
     <form id="form" method="post" novalidate>
+        <style is:inline set:html={keyframes}></style>
+        <div class="sprites" aria-hidden="true">
+            {SPRITES.map((sprite, i) => (
+                <svg
+                    style={{
+                        left: `${DECOR.spots[(i * 3) % DECOR.spots.length]![0]}%`,
+                        top: `${DECOR.spots[(i * 3) % DECOR.spots.length]![1]}%`,
+                    }}
+                    viewBox={`0 0 ${sprite.w} ${sprite.h}`}
+                    width={sprite.w * DECOR.spriteCell}
+                    height={sprite.h * DECOR.spriteCell}
+                    shape-rendering="crispEdges"
+                >
+                    {sprite.parts.map((d, k) => (
+                        <path
+                            d={d}
+                            style={{
+                                "animation-name": `sprite${k}`,
+                                "animation-delay": `${i * DECOR.spriteCycleMs + k * step}ms`,
+                            }}
+                        />
+                    ))}
+                </svg>
+            ))}
+        </div>
         <h1 class="hero">
-            {words.map((w, i) => (
-                <Fragment>
-                    <span
-                        class:list={["word", { accent: i === words.length - 1 }]}
-                        style={{ "--i": i }}
-                    >
-                        {w}
-                    </span>{" "}
-                </Fragment>
+            {hero.map((line, i) => (
+                <span class:list={["line", { accent: i === hero.length - 1 }]}>{line}</span>
             ))}
         </h1>
         <div class="compose">
-            <div class="field">
-                <label for="text">{copy.cue}</label>
-                <div class="field-box">
-                    <textarea
-                        id="text"
-                        placeholder={copy.message}
-                        autofocus={Astro.url.pathname !== localPath(language, "/")}
-                        aria-describedby="text-hint"
-                    ></textarea>
-                    <p class="visually-hidden" id="text-hint">
-                        {copy.limit}: {CONFIG.TEXT_MAX}
-                    </p>
-                    <div class="top">
-                        <div class="examples" role="group" aria-label={copy.examples}>
-                            {samples.map((sample) => (
-                                <button
-                                    type="button"
-                                    data-example={sample.id}
-                                    data-example-mode={sample.mode}
-                                    hidden={sample.mode !== mode}
-                                    disabled
-                                >
-                                    {sample.label}
-                                </button>
-                            ))}
-                        </div>
-                        <div class="actions">
+            <div class="modes" role="group" aria-label={copy.mode}>
+                {MODES.map((value) => (
+                    <button type="button" data-mode={value} aria-pressed={value === mode} disabled>
+                        <Pixel name={value} />
+                        {copy[value]}
+                    </button>
+                ))}
+            </div>
+            <div class="field-box">
+                <label for="text" class="visually-hidden">
+                    {copy.message}
+                </label>
+                <textarea
+                    id="text"
+                    rows="3"
+                    placeholder={copy.prompt}
+                    autofocus={Astro.url.pathname !== localPath(language, "/")}
+                    aria-describedby="text-hint"
+                ></textarea>
+                <p class="visually-hidden" id="text-hint">
+                    {copy.limit}: {CONFIG.TEXT_MAX}
+                </p>
+                <div class="bar">
+                    <div class="examples" role="group" aria-label={copy.examples}>
+                        {samples.map((sample) => (
                             <button
                                 type="button"
-                                class="icon"
-                                id="dictate"
-                                aria-label={copy.dictate}
-                                aria-pressed="false"
-                                hidden
+                                data-example={sample.id}
+                                data-example-mode={sample.mode}
+                                hidden={sample.mode !== mode}
+                                disabled
                             >
-                                <svg class="mic" aria-hidden="true" viewBox="0 0 24 24">
-                                    <path d="M12 19v3"></path>
-                                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                                    <rect x="9" y="2" width="6" height="13" rx="3"></rect>
-                                </svg>
-                                <svg class="mic-off" aria-hidden="true" viewBox="0 0 24 24">
-                                    <path d="M12 19v3"></path>
-                                    <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path>
-                                    <path d="M16.95 16.95A7 7 0 0 1 5 12v-2"></path>
-                                    <path d="M18.89 13.23A7 7 0 0 0 19 12v-2"></path>
-                                    <path d="m2 2 20 20"></path>
-                                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path>
-                                </svg>
+                                {sample.label}
                             </button>
-                            <button class="icon send" type="submit" id="submit" disabled>
-                                <svg aria-hidden="true" viewBox="0 0 24 24">
-                                    <path d="M12 19V5m-6 6 6-6 6 6"></path>
-                                </svg>
-                                <span class="visually-hidden">{copy.submit}</span>
+                        ))}
+                    </div>
+                    <div class="media" role="group" aria-label={copy.media}>
+                        {MEDIA_FILTERS.map((value) => (
+                            <button
+                                type="button"
+                                data-media={value}
+                                aria-pressed={value === MEDIA_FILTERS[0]}
+                                disabled
+                            >
+                                {copy[value]}
                             </button>
-                        </div>
+                        ))}
                     </div>
-                    <div class="bar">
-                        <div class="modes" role="group" aria-label={copy.mode}>
-                            {MODES.map((value) => (
-                                <button
-                                    type="button"
-                                    data-mode={value}
-                                    aria-pressed={value === mode}
-                                    disabled
-                                >
-                                    {copy[value]}
-                                </button>
-                            ))}
-                        </div>
-                        <div class="media" role="group" aria-label={copy.media}>
-                            {MEDIA_FILTERS.map((value) => (
-                                <button
-                                    type="button"
-                                    data-media={value}
-                                    aria-pressed={value === MEDIA_FILTERS[0]}
-                                    disabled
-                                >
-                                    {copy[value]}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
+                    <button
+                        type="button"
+                        class="icon"
+                        id="dictate"
+                        aria-label={copy.dictate}
+                        aria-pressed="false"
+                        hidden
+                    >
+                        <Pixel name="mic" class="mic" />
+                        <Pixel name="micOff" class="mic-off" />
+                    </button>
+                    <button class="icon send" type="submit" id="submit" disabled>
+                        <Pixel name="up" />
+                        <span class="visually-hidden">{copy.submit}</span>
+                    </button>
                 </div>
             </div>
-            <div
-                class="pad"
-                id="pad"
-                data-phase="idle"
-                style={{
-                    "--hold": `${CONFIG.PAD_HOLD_MS}ms`,
-                    "--pulse": `${CONFIG.PAD_PULSE_MS}ms`,
-                }}
-            >
-                <span class="axis" aria-hidden="true"></span>
-                <span class="glow" aria-hidden="true"></span>
-                <span class="lens" aria-hidden="true"></span>
-                {EMOTIONS.map((emotion) => (
-                    <span class="label" data-emotion={emotion} aria-hidden="true">
-                        {copy[emotion]}
+            <div class="feel">
+                <div
+                    class="pad"
+                    id="pad"
+                    data-phase="idle"
+                    style={{
+                        "--hold": `${CONFIG.PAD_HOLD_MS}ms`,
+                        "--pulse": `${CONFIG.PAD_PULSE_MS}ms`,
+                        "--n": DECOR.padCells,
+                        "--inset": `${CONFIG.PAD_INSET_PX}px`,
+                    }}
+                >
+                    <span class="dots" aria-hidden="true">
+                        {cells.map((i) => (
+                            <span
+                                class="dot"
+                                style={{
+                                    "--c": i % DECOR.padCells,
+                                    "--r": Math.floor(i / DECOR.padCells),
+                                }}
+                            />
+                        ))}
+                        <span class="ring"></span>
+                        <span class="ripple"></span>
+                        <span class="point"></span>
                     </span>
-                ))}
-                <span class="ring" aria-hidden="true"></span>
-                <span class="ripple" aria-hidden="true"></span>
-                <span class="point" aria-hidden="true"></span>
+                </div>
+                <div class="sliders">
+                    {axes.map(([low, high, id]) => (
+                        <div class="axis">
+                            <span class="ends" aria-hidden="true">
+                                <span data-emotion={low}>{copy[low]}</span>
+                                <span data-emotion={high}>{copy[high]}</span>
+                            </span>
+                            <input
+                                class="range"
+                                type="range"
+                                id={id}
+                                min="0"
+                                max={CONFIG.EMOTION_MAX}
+                                value={half}
+                                aria-label={`${copy[low]} – ${copy[high]}`}
+                            />
+                        </div>
+                    ))}
+                    <button type="button" class="neutral" id="pad-reset">
+                        {copy.neutral}
+                    </button>
+                </div>
             </div>
-            <label class="visually-hidden">
-                {copy.sadness} – {copy.joy}
-                <input
-                    class="range"
-                    type="range"
-                    id="pad-x"
-                    min="0"
-                    max={CONFIG.EMOTION_MAX}
-                    value={half}
-                />
-            </label>
-            <label class="visually-hidden">
-                {copy.calm} – {copy.surprise}
-                <input
-                    class="range"
-                    type="range"
-                    id="pad-y"
-                    min="0"
-                    max={CONFIG.EMOTION_MAX}
-                    value={half}
-                />
-            </label>
         </div>
         <noscript>
             <p>{copy.javascript}</p>
@@ -175,36 +201,25 @@ const half = CONFIG.EMOTION_MAX / 2;
         <div class="stages" aria-hidden="true">
             <div class="stage">
                 <span class="tile">
-                    <svg id="loader-text" viewBox="0 0 24 24">
-                        <path d={intentIcon}></path>
-                    </svg>
+                    <Pixel name="intent" id="loader-text" />
                     <span class="mini" id="loader-pad">
                         <span></span>
                     </span>
                     <span class="check">
-                        <svg viewBox="0 0 24 24">
-                            <path d="m5 12 5 5 9-10"></path>
-                        </svg>
+                        <Pixel name="tick" />
                     </span>
                 </span>
                 <span id="loader-first">{copy.message}</span>
             </div>
             <div class="stage wave">
                 <span class="tile">
-                    <svg viewBox="0 0 24 24">
-                        <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"></path>
-                    </svg>
+                    <Pixel name="robot" />
                 </span>
                 <span>{copy.aiPick}</span>
             </div>
             <div class="stage wave">
                 <span class="tile">
-                    <svg viewBox="0 0 24 24">
-                        <rect x="4" y="4" width="7" height="7" rx="1.5"></rect>
-                        <rect x="13" y="4" width="7" height="7" rx="1.5"></rect>
-                        <rect x="4" y="13" width="7" height="7" rx="1.5"></rect>
-                        <rect x="13" y="13" width="7" height="7" rx="1.5"></rect>
-                    </svg>
+                    <Pixel name="memes" />
                 </span>
                 <span>{copy.memes}</span>
             </div>
@@ -216,20 +231,10 @@ const half = CONFIG.EMOTION_MAX / 2;
 
     <div class="snackbar" id="snackbar">
         <span class="mark" aria-hidden="true">
-            <svg class="ok" viewBox="0 0 24 24">
-                <path d="m5 12 5 5 9-10"></path>
-            </svg>
-            <svg class="bad" viewBox="0 0 24 24">
-                <path d="M12 6v8M12 18v.5"></path>
-            </svg>
-            <svg class="clock" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="8"></circle>
-                <path d="M12 8v4l3 2"></path>
-            </svg>
-            <svg class="restart" viewBox="0 0 24 24">
-                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-                <path d="M3 3v5h5"></path>
-            </svg>
+            <Pixel name="tick" class="ok" />
+            <Pixel name="alert" class="bad" />
+            <Pixel name="clock" class="clock" />
+            <Pixel name="restart" class="restart" />
         </span>
         <span class="text" id="snackbar-status" role="status"></span>
         <span class="text" id="snackbar-alert" role="alert"></span>
