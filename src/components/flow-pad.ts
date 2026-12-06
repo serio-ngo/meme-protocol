@@ -26,7 +26,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     let x = 0.5;
     let y = 0.5;
     let chosen = false;
-    let saved = [x, y] as const;
+    let saved: readonly [number, number] = [x, y];
     let start: { x: number; y: number; id: number } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let release: ReturnType<typeof setTimeout> | undefined;
@@ -37,14 +37,17 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         y = clamp(ny);
         pad.style.setProperty("--x", String(x));
         pad.style.setProperty("--y", String(y));
-        rangeX.value = String(Math.round(x * CONFIG.EMOTION_MAX));
-        rangeY.value = String(Math.round((1 - y) * CONFIG.EMOTION_MAX));
+        const sync = pad.dataset.phase !== "hover";
+        if (sync) {
+            rangeX.value = String(Math.round(x * CONFIG.EMOTION_MAX));
+            rangeY.value = String(Math.round((1 - y) * CONFIG.EMOTION_MAX));
+            rangeX.ariaValueText = rangeY.ariaValueText = null;
+        }
         const e = emotionAt(x, y);
-        rangeX.ariaValueText = rangeY.ariaValueText = null;
         for (const label of labels) {
             const key = label.dataset.emotion as keyof Emotion;
             const v = e[key];
-            if (v)
+            if (v && sync)
                 (key === "joy" || key === "sadness" ? rangeX : rangeY).ariaValueText =
                     `${label.textContent} ${v}`;
             label.style.opacity = active
@@ -60,25 +63,13 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     function cancel() {
         clearTimeout(timer);
         start = null;
-        place(...saved, false);
         phase(chosen ? "set" : "idle");
+        place(...saved, false);
     }
 
     pad.addEventListener("pointerdown", (e) => {
-        const typing =
-            e.pointerType !== "mouse" &&
-            e.target instanceof HTMLTextAreaElement &&
-            e.target === document.activeElement;
-        if (
-            busy() ||
-            e.button !== 0 ||
-            pad.dataset.phase === "sent" ||
-            typing ||
-            (e.target as Element).closest("button")
-        )
-            return;
+        if (busy() || e.button !== 0 || pad.dataset.phase === "sent") return;
         clearTimeout(timer);
-        saved = [x, y];
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };
         place(...at(e), true);
         phase("hold");
@@ -101,12 +92,24 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             Math.hypot(e.clientX - start.x, e.clientY - start.y) > CONFIG.PAD_SLOP_PX
         )
             cancel();
+        else if (
+            e.buttons === 0 &&
+            !start &&
+            e.pointerType !== "touch" &&
+            !busy() &&
+            pad.dataset.phase !== "sent"
+        ) {
+            phase("hover");
+            place(...at(e), true);
+        }
     });
+    pad.addEventListener("pointerleave", () => pad.dataset.phase === "hover" && cancel());
     pad.addEventListener("pointerup", () => {
         if (pad.dataset.phase !== "drag") return start && cancel();
         clearTimeout(timer);
         start = null;
         chosen = true;
+        saved = [x, y];
         place(x, y, false);
         phase("sent");
         release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
@@ -130,23 +133,24 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
                 1 - Number(rangeY.value) / CONFIG.EMOTION_MAX,
                 true,
             );
+            saved = [x, y];
             phase("set");
         });
 
     return {
         get point() {
-            return [x, y] as const;
+            return saved;
         },
-        emotion: () => (chosen ? emotionAt(x, y) : null),
+        emotion: () => (chosen ? emotionAt(...saved) : null),
         settle() {
             clearTimeout(release);
-            phase(chosen ? "set" : "idle");
+            cancel();
         },
         reset() {
             clearTimeout(release);
             chosen = false;
-            place(0.5, 0.5, false);
-            phase("idle");
+            saved = [0.5, 0.5];
+            cancel();
         },
     };
 }

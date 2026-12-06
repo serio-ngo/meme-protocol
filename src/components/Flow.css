@@ -19,17 +19,27 @@
     font-weight: 700;
     text-align: center;
   }
-  .hero span,
+  .hero .accent,
   .meme {
     color: var(--accent);
+  }
+  .hero .word {
+    display: inline-block;
+    animation: rise 500ms var(--ease) both;
+    animation-delay: calc(var(--i) * 60ms);
+  }
+  .compose {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(100%, 100dvh - 33rem);
+    min-width: min(100%, 17rem);
+    margin-inline: auto;
   }
   .pad {
     --x: 0.5;
     --y: 0.5;
     position: relative;
-    width: min(100%, 100dvh - 19rem);
-    min-width: min(100%, 17rem);
-    margin-inline: auto;
     aspect-ratio: 1;
     border: 1px solid var(--line);
     border-radius: 1.75rem;
@@ -41,13 +51,10 @@
     box-shadow:
       0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent),
       0 14px 36px color-mix(in srgb, var(--accent-text) 8%, transparent);
-    transition: border-color 0.2s;
+    transition: border-color 200ms var(--ease);
   }
-  .pad:focus-within,
   .compose:has(.range:focus-visible) .pad {
     border-color: var(--accent-text);
-  }
-  .compose:has(.range:focus-visible) .pad {
     outline: 3px solid var(--accent-text);
     outline-offset: 3px;
   }
@@ -77,8 +84,8 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
     transition:
-      color 0.2s,
-      opacity 0.2s;
+      color 200ms var(--ease),
+      opacity 200ms var(--ease);
   }
   .label.strong {
     color: var(--accent-text);
@@ -109,34 +116,6 @@
     right: 0.75rem;
     transform: translateY(-50%);
   }
-  .pad textarea {
-    position: absolute;
-    inset: 2.6rem 2.4rem;
-    width: auto;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    outline: none;
-    resize: none;
-    background: transparent;
-    font-size: 1.3rem;
-    line-height: 1.4;
-    transition: opacity 0.2s;
-  }
-  .pad textarea:is(:focus, :not(:placeholder-shown)) {
-    touch-action: pan-y;
-  }
-  .cue {
-    margin: 0 0 0.5rem;
-    color: var(--ink-2);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-align: center;
-  }
-  .pad textarea::placeholder {
-    color: #6b6258;
-  }
   .glow,
   .lens,
   .ring,
@@ -149,7 +128,7 @@
   .lens {
     inset: 0;
     opacity: 0;
-    transition: opacity 0.2s;
+    transition: opacity 200ms var(--ease);
   }
   .glow {
     background: radial-gradient(
@@ -185,8 +164,8 @@
     border: 2px solid var(--accent);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
     transition:
-      width 0.2s,
-      height 0.2s;
+      width 200ms var(--ease),
+      height 200ms var(--ease);
   }
   .ring,
   .ripple {
@@ -196,7 +175,7 @@
   .ring {
     width: 64px;
     height: 64px;
-    animation: pad-hold var(--hold) ease-out forwards;
+    animation: pad-hold var(--hold) var(--ease) forwards;
   }
   .ripple {
     width: 56px;
@@ -204,16 +183,12 @@
     border-width: 2px;
     animation: pad-ripple 1.4s ease-out infinite;
   }
-  .pad:is([data-phase="hold"], [data-phase="drag"]) {
+  .pad:is([data-phase="hover"], [data-phase="hold"], [data-phase="drag"]) {
     border-color: #f3c3d5;
     .glow,
     .lens {
       opacity: 1;
     }
-  }
-  .pad[data-phase="drag"] textarea {
-    opacity: 0.12;
-    pointer-events: none;
   }
   .pad:is([data-phase="hold"], [data-phase="drag"], [data-phase="set"]) .point {
     width: 34px;
@@ -233,33 +208,52 @@
     display: block;
   }
   .pad[data-phase="sent"] {
-    animation: pad-pulse var(--pulse) ease-out;
+    animation: pad-pulse var(--pulse) var(--ease);
   }
+  .top,
   .bar {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    margin-top: 0.75rem;
+    justify-content: space-between;
+    gap: 8px;
   }
-  .modes {
+  .actions {
     display: flex;
-    gap: 0.15rem;
-    margin-right: auto;
+    gap: 8px;
   }
-  .modes button {
-    gap: 0.4rem;
-    padding: 0 0.75rem 0 0.6rem;
+  .modes,
+  .media {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 12px;
+    background: var(--line);
+  }
+  .field-box .icon {
+    width: 36px;
+    height: 36px;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 12px;
+  }
+  .modes button,
+  .media button {
+    min-height: 32px;
+    min-width: 0;
+    padding: 4px 8px;
     border: 0;
-    border-radius: 999px;
+    border-radius: 10px;
     background: transparent;
     color: var(--ink-2);
-    font-size: 0.875rem;
-    font-weight: 500;
+    font-size: 0.8125rem;
+    font-weight: 600;
   }
-  .modes button[aria-pressed="true"] {
+  :is(.modes, .media) button:not([aria-pressed="true"]):hover {
+    color: var(--ink);
+  }
+  :is(.modes, .media) button[aria-pressed="true"] {
     background: var(--tint);
     color: var(--accent-text);
-    font-weight: 600;
   }
   #dictate[aria-pressed="false"] .mic-off,
   #dictate[aria-pressed="true"] .mic {
@@ -280,32 +274,66 @@
     cursor: wait;
     opacity: 0.6;
   }
-  .examples {
-    position: absolute;
-    left: 0.6rem;
-    bottom: 0.6rem;
+  .field {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.3rem;
+    gap: 8px;
   }
-  .pad:is(:has(textarea:not(:placeholder-shown)), [data-phase="hold"], [data-phase="drag"])
-    .examples {
-    display: none;
+  .field-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 2px solid var(--border);
+    border-radius: 24px;
+    background: #fff;
+    transition: border-color 200ms var(--ease);
   }
-  .examples button {
-    gap: 0.35rem;
-    padding: 0.25rem 0.75rem 0.25rem 0.6rem;
-    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
-    border-radius: 999px;
-    background: var(--tint);
-    color: var(--accent-text);
-    font-size: 0.8125rem;
+  .field-box:focus-within {
+    border-color: var(--accent-text);
+  }
+  .field label {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 0.875rem;
     font-weight: 600;
   }
-  .examples svg {
-    width: 0.9rem;
-    height: 0.9rem;
+  .field textarea {
+    display: block;
+    field-sizing: content;
+    width: 100%;
+    min-height: 3rem;
+    max-height: 30vh;
+    padding: 0;
+    border: 0;
+    outline: none;
+    resize: none;
+    background: transparent;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .field textarea::placeholder {
+    color: #6b6258;
+  }
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .examples button {
+    min-height: 32px;
+    min-width: 0;
+    padding: 4px 8px;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 0.8125rem;
+  }
+  .examples button:hover:not(:disabled) {
+    border-style: solid;
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
   }
   @media (min-width: 60rem) {
     #form {
@@ -320,8 +348,10 @@
       margin: 0;
       text-align: left;
     }
+    .compose {
+      width: min(100%, 100dvh - 28rem);
+    }
     .pad {
-      width: min(100%, 100dvh - 15rem);
       border-radius: 2rem;
     }
   }
@@ -335,7 +365,7 @@
     justify-content: center;
     gap: 2.75rem;
     background: var(--bg);
-    animation: pop 0.3s ease-out;
+    animation: pop 300ms var(--ease);
   }
   .logo {
     font-size: 2.6rem;
@@ -437,8 +467,8 @@
     box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 35%, transparent);
     transform: translate(-50%, 0);
     transition:
-      opacity 0.2s,
-      transform 0.2s;
+      opacity 200ms var(--ease),
+      transform 200ms var(--ease);
   }
   .snackbar:not(.open) {
     opacity: 0;
@@ -525,6 +555,12 @@
   50% {
     transform: translateY(-6px);
     background: var(--tint);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0.3;
+    transform: translateY(8px);
   }
 }
 @keyframes pop {

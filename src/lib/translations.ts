@@ -76,6 +76,9 @@ const en = {
     foundation: "SERIO Foundation",
     source: "Code",
     flow: {
+        media: "Media",
+        image: "Image",
+        gif: "GIF",
         mode: "Mode",
         intent: "Intent",
         reply: "Reply",
@@ -150,7 +153,7 @@ const enTerms = {
     service:
         "Enter what you want to say or a message you want to reply to. The service shows four memes. Copy your choice and send it in your messaging app. You can use the service without an account.",
     imagesTitle: "Image sources and rights",
-    images: "The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source page. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
+    images: "The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source page. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
     takedown: "We will remove it.",
     textTitle: "Your text",
     textBeforeLink:

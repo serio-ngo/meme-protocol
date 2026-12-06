@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ROUTES, SERVER } from "./config.ts";
-import { catalogue, choose, createRound, parseInput, save } from "./rounds.ts";
+import { byMedia, catalogue, choose, createRound, parseInput, save } from "./rounds.ts";
 import { haiku } from "./selection.ts";
 import { COPY, preferredLanguage } from "./translations.ts";
 
@@ -93,7 +93,16 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
         : null;
     try {
-        return json(200, await createRound(haiku(client), input, secret, Date.now(), assets));
+        return json(
+            200,
+            await createRound(
+                haiku(client),
+                input,
+                secret,
+                Date.now(),
+                byMedia(assets, input.media),
+            ),
+        );
     } catch (e) {
         console.log(
             JSON.stringify({

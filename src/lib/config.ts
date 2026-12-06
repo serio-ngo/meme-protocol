@@ -1,11 +1,14 @@
 export const MODES = ["intent", "reply"] as const;
 export const EMOTIONS = ["joy", "sadness", "surprise", "calm"] as const;
+export const MEDIA_FILTERS = ["image", "gif"] as const;
 export type Mode = (typeof MODES)[number];
 export type Feeling = (typeof EMOTIONS)[number];
 export type Emotion = Record<Feeling, number>;
+export type MediaFilter = (typeof MEDIA_FILTERS)[number];
 
 export const CONFIG = {
     CATALOGUE_LANGUAGE: "en",
+    GIPHY: { origin: "https://i.giphy.com", mark: "Powered By GIPHY" },
     ATYPICAL: ["yes", "no", "unknown"],
     TEXT_MAX: 1_000,
     OPTIONS: 4,
@@ -42,7 +45,8 @@ export const SERVER = {
     BODY_MAX: 4_096,
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
-    MEDIA_ORIGINS: ["https://i.imgflip.com", "https://i.giphy.com"],
+    MEDIA_ORIGINS: ["https://i.imgflip.com", CONFIG.GIPHY.origin],
+    GIF_MIME: "image/gif",
     MEDIA_TYPES: ["image/png", "image/jpeg", "image/gif"],
     UNMETERED_COST_USD: 0.006,
     STATS_MIN_ROUNDS: 20,

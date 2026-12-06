@@ -1,4 +1,5 @@
 :root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ink-2: #4a423a;
   --border: #857a67;
   --danger: #8e3b3b;
@@ -133,6 +134,13 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+h1,
+h2 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
 h1 {
   font-size: 1.75rem;
   line-height: 1.2;
@@ -161,6 +169,10 @@ button {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition: transform 200ms var(--ease);
+}
+button:not(:disabled):active {
+  transform: scale(0.98);
 }
 .primary {
   background: var(--accent);

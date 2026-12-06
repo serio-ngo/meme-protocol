@@ -1,7 +1,7 @@
 import { CONFIG } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $ } from "./flow-browser.ts";
+import { $, setSource } from "./flow-browser.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
 
 export const toPng = async (blob: Blob): Promise<Blob> => {
@@ -69,10 +69,7 @@ export function openViewer(
     action.href = o.url;
     action.target = "_blank";
     actionLabel.textContent = labels.openImage;
-    const source = $<HTMLAnchorElement>("viewer-source");
-    source.href = o.url;
-    source.textContent = new URL(o.url).hostname;
-    source.setAttribute("aria-label", `${labels.source}: ${source.textContent}`);
+    setSource($<HTMLAnchorElement>("viewer-source"), o.url, labels.source);
     const viewer = $<HTMLDialogElement>("viewer");
     viewer.appendChild($("snackbar"));
     viewer.onclose = () => {
