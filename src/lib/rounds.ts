@@ -19,8 +19,6 @@ export { haiku, request, type Asset, type Input } from "./selection.ts";
 
 export type Invalid = { error: string; field: "text" | "form" };
 
-export const ext = (mime: string) => (mime === "image/png" ? "png" : "jpg");
-
 const isMode = (v: unknown): v is Mode => MODES.includes(v as Mode);
 const isEmotion = (v: unknown): v is Emotion =>
     typeof v === "object" &&
@@ -51,13 +49,14 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     return { mode: b.mode, text, example_id: null, emotion };
 }
 
-export function imgflip(a: Pick<Asset, "imgflip" | "mime">) {
-    const { image, page } = SERVER.IMGFLIP;
-    return {
-        url: `${image}${Number(a.imgflip).toString(36)}.${ext(a.mime)}`,
-        source_url: `${page}${a.imgflip}`,
-    };
-}
+const media = (u: string) => {
+    const url = URL.parse(u);
+    return (
+        !!url &&
+        (SERVER.MEDIA_ORIGINS as readonly string[]).includes(url.origin) &&
+        SERVER.MEDIA_TYPES.test(url.pathname)
+    );
+};
 
 export function checkCatalogue(records: Asset[]) {
     const ids = new Set<string>();
@@ -67,8 +66,8 @@ export function checkCatalogue(records: Asset[]) {
             ids.has(r.asset_id) ||
             r.asset_id === "none" ||
             r.asset_id === "random" ||
-            !/^\d+$/.test(r.imgflip) ||
-            !["image/png", "image/jpeg"].includes(r.mime) ||
+            !media(r.url) ||
+            URL.parse(r.source_url)?.protocol !== "https:" ||
             !EMOTIONS.includes(r.emotion as Feeling) ||
             ![r.keywords.length, r.meaning, r.alt].every(Boolean)
         )
@@ -95,7 +94,6 @@ export type Option = {
     asset_id: string;
     url: string;
     alt: string;
-    mime: string;
     source_url: string;
 };
 
@@ -211,7 +209,7 @@ export async function createRound(
     );
     const options: Option[] = order.map((id) => {
         const a = byId.get(id) as Asset;
-        return { asset_id: id, alt: a.alt, mime: a.mime, ...imgflip(a) };
+        return { asset_id: id, alt: a.alt, url: a.url, source_url: a.source_url };
     });
     return { token, options, expires_at };
 }

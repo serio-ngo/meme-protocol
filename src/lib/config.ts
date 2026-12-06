@@ -42,10 +42,8 @@ export const SERVER = {
     BODY_MAX: 4_096,
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
-    IMGFLIP: {
-        image: "https://i.imgflip.com/",
-        page: "https://imgflip.com/meme/",
-    },
+    MEDIA_ORIGINS: ["https://i.imgflip.com"],
+    MEDIA_TYPES: /\.(png|jpg|gif)$/,
     UNMETERED_COST_USD: 0.006,
     STATS_MIN_ROUNDS: 20,
 } as const;

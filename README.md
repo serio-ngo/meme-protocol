@@ -31,10 +31,11 @@ Workers Builds runs `npm run deploy` on `main` and `npm run deploy:preview` on o
 
 ## Catalogue
 
-`catalogue/catalogue.json` holds 571 uncaptioned Imgflip templates. Each record has `asset_id`, `imgflip`,
-`keywords`, `meaning`, `alt`, `emotion` and `mime`. Catalogue text is in English. `imgflip` is the Imgflip
-numeric template ID, never a slug: `imgflip.com/s/meme/` sends no CORS header, so Copy fails. The app derives
-the image and source URLs from it. `emotion` is one of `joy`, `sadness`, `surprise` or `calm`, a hint for Haiku
+`catalogue/catalogue.json` holds 571 uncaptioned Imgflip templates. Each record has `asset_id`, `url`,
+`source_url`, `keywords`, `meaning`, `alt` and `emotion`. Catalogue text is in English. `asset_id` is the only
+ID and the one the prompt uses. `url` is the PNG, JPEG or GIF file; its origin must be in `MEDIA_ORIGINS` in
+`src/lib/config.ts`, which lists only hosts that send CORS, or Copy fails. `source_url` is the attribution
+page. `emotion` is one of `joy`, `sadness`, `surprise` or `calm`, a hint for Haiku
 and the fallback; the app never shows it. The Worker bundles the file, so a catalogue change ships with a deploy.
 
 ## Licence

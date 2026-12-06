@@ -1,7 +1,8 @@
 [
   {
     "asset_id": "fixture-smile-yellow",
-    "imgflip": "900000001",
+    "url": "https://i.imgflip.com/evu4g1.png",
+    "source_url": "https://imgflip.com/meme/900000001",
     "keywords": [
       "happy",
       "yes",
@@ -9,12 +10,12 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a yellow circle.",
-    "emotion": "joy",
-    "mime": "image/png"
+    "emotion": "joy"
   },
   {
     "asset_id": "fixture-smile-blue",
-    "imgflip": "900000002",
+    "url": "https://i.imgflip.com/evu4g2.png",
+    "source_url": "https://imgflip.com/meme/900000002",
     "keywords": [
       "happy",
       "yes",
@@ -22,12 +23,12 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a blue circle.",
-    "emotion": "joy",
-    "mime": "image/png"
+    "emotion": "joy"
   },
   {
     "asset_id": "fixture-smile-green",
-    "imgflip": "900000003",
+    "url": "https://i.imgflip.com/evu4g3.png",
+    "source_url": "https://imgflip.com/meme/900000003",
     "keywords": [
       "happy",
       "yes",
@@ -35,12 +36,12 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a green circle.",
-    "emotion": "joy",
-    "mime": "image/png"
+    "emotion": "joy"
   },
   {
     "asset_id": "fixture-smile-pink",
-    "imgflip": "900000004",
+    "url": "https://i.imgflip.com/evu4g4.png",
+    "source_url": "https://imgflip.com/meme/900000004",
     "keywords": [
       "happy",
       "yes",
@@ -48,12 +49,12 @@
     ],
     "meaning": "I am happy about this.",
     "alt": "A smiling face on a pink circle.",
-    "emotion": "joy",
-    "mime": "image/png"
+    "emotion": "joy"
   },
   {
     "asset_id": "fixture-frown-yellow",
-    "imgflip": "900000005",
+    "url": "https://i.imgflip.com/evu4g5.png",
+    "source_url": "https://imgflip.com/meme/900000005",
     "keywords": [
       "sad",
       "sorry",
@@ -61,12 +62,12 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a yellow circle.",
-    "emotion": "sadness",
-    "mime": "image/png"
+    "emotion": "sadness"
   },
   {
     "asset_id": "fixture-frown-blue",
-    "imgflip": "900000006",
+    "url": "https://i.imgflip.com/evu4g6.png",
+    "source_url": "https://imgflip.com/meme/900000006",
     "keywords": [
       "sad",
       "sorry",
@@ -74,12 +75,12 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a blue circle.",
-    "emotion": "sadness",
-    "mime": "image/png"
+    "emotion": "sadness"
   },
   {
     "asset_id": "fixture-frown-green",
-    "imgflip": "900000007",
+    "url": "https://i.imgflip.com/evu4g7.png",
+    "source_url": "https://imgflip.com/meme/900000007",
     "keywords": [
       "sad",
       "sorry",
@@ -87,12 +88,12 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a green circle.",
-    "emotion": "sadness",
-    "mime": "image/png"
+    "emotion": "sadness"
   },
   {
     "asset_id": "fixture-frown-pink",
-    "imgflip": "900000008",
+    "url": "https://i.imgflip.com/evu4g8.png",
+    "source_url": "https://imgflip.com/meme/900000008",
     "keywords": [
       "sad",
       "sorry",
@@ -100,12 +101,12 @@
     ],
     "meaning": "This makes me sad.",
     "alt": "A frowning face on a pink circle.",
-    "emotion": "sadness",
-    "mime": "image/png"
+    "emotion": "sadness"
   },
   {
     "asset_id": "fixture-flat-yellow",
-    "imgflip": "900000009",
+    "url": "https://i.imgflip.com/evu4g9.png",
+    "source_url": "https://imgflip.com/meme/900000009",
     "keywords": [
       "meh",
       "whatever",
@@ -113,12 +114,12 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a yellow circle.",
-    "emotion": "calm",
-    "mime": "image/png"
+    "emotion": "calm"
   },
   {
     "asset_id": "fixture-flat-blue",
-    "imgflip": "900000010",
+    "url": "https://i.imgflip.com/evu4ga.png",
+    "source_url": "https://imgflip.com/meme/900000010",
     "keywords": [
       "meh",
       "whatever",
@@ -126,12 +127,12 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a blue circle.",
-    "emotion": "calm",
-    "mime": "image/png"
+    "emotion": "calm"
   },
   {
     "asset_id": "fixture-flat-green",
-    "imgflip": "900000011",
+    "url": "https://i.imgflip.com/evu4gb.png",
+    "source_url": "https://imgflip.com/meme/900000011",
     "keywords": [
       "meh",
       "whatever",
@@ -139,12 +140,12 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a green circle.",
-    "emotion": "calm",
-    "mime": "image/png"
+    "emotion": "calm"
   },
   {
     "asset_id": "fixture-flat-pink",
-    "imgflip": "900000012",
+    "url": "https://i.imgflip.com/evu4gc.png",
+    "source_url": "https://imgflip.com/meme/900000012",
     "keywords": [
       "meh",
       "whatever",
@@ -152,12 +153,12 @@
     ],
     "meaning": "I have no strong feelings about it.",
     "alt": "A face with a flat mouth on a pink circle.",
-    "emotion": "calm",
-    "mime": "image/png"
+    "emotion": "calm"
   },
   {
     "asset_id": "fixture-open-yellow",
-    "imgflip": "900000013",
+    "url": "https://i.imgflip.com/evu4gd.png",
+    "source_url": "https://imgflip.com/meme/900000013",
     "keywords": [
       "wow",
       "shock",
@@ -165,12 +166,12 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a yellow circle.",
-    "emotion": "surprise",
-    "mime": "image/png"
+    "emotion": "surprise"
   },
   {
     "asset_id": "fixture-open-blue",
-    "imgflip": "900000014",
+    "url": "https://i.imgflip.com/evu4ge.png",
+    "source_url": "https://imgflip.com/meme/900000014",
     "keywords": [
       "wow",
       "shock",
@@ -178,12 +179,12 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a blue circle.",
-    "emotion": "surprise",
-    "mime": "image/png"
+    "emotion": "surprise"
   },
   {
     "asset_id": "fixture-open-green",
-    "imgflip": "900000015",
+    "url": "https://i.imgflip.com/evu4gf.png",
+    "source_url": "https://imgflip.com/meme/900000015",
     "keywords": [
       "wow",
       "shock",
@@ -191,12 +192,12 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a green circle.",
-    "emotion": "surprise",
-    "mime": "image/png"
+    "emotion": "surprise"
   },
   {
     "asset_id": "fixture-open-pink",
-    "imgflip": "900000016",
+    "url": "https://i.imgflip.com/evu4gg.png",
+    "source_url": "https://imgflip.com/meme/900000016",
     "keywords": [
       "wow",
       "shock",
@@ -204,12 +205,12 @@
     ],
     "meaning": "I did not expect that.",
     "alt": "A face with an open round mouth on a pink circle.",
-    "emotion": "surprise",
-    "mime": "image/png"
+    "emotion": "surprise"
   },
   {
     "asset_id": "fixture-wink-yellow",
-    "imgflip": "900000017",
+    "url": "https://i.imgflip.com/evu4gh.png",
+    "source_url": "https://imgflip.com/meme/900000017",
     "keywords": [
       "joke",
       "irony",
@@ -217,12 +218,12 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a yellow circle.",
-    "emotion": "joy",
-    "mime": "image/png"
+    "emotion": "joy"
   },
   {
     "asset_id": "fixture-wink-blue",
-    "imgflip": "900000018",
+    "url": "https://i.imgflip.com/evu4gi.png",
+    "source_url": "https://imgflip.com/meme/900000018",
     "keywords": [
       "joke",
       "irony",
@@ -230,12 +231,12 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a blue circle.",
-    "emotion": "joy",
-    "mime": "image/png"
+    "emotion": "joy"
   },
   {
     "asset_id": "fixture-wink-green",
-    "imgflip": "900000019",
+    "url": "https://i.imgflip.com/evu4gj.png",
+    "source_url": "https://imgflip.com/meme/900000019",
     "keywords": [
       "joke",
       "irony",
@@ -243,12 +244,12 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a green circle.",
-    "emotion": "joy",
-    "mime": "image/png"
+    "emotion": "joy"
   },
   {
     "asset_id": "fixture-wink-pink",
-    "imgflip": "900000020",
+    "url": "https://i.imgflip.com/evu4gk.png",
+    "source_url": "https://imgflip.com/meme/900000020",
     "keywords": [
       "joke",
       "irony",
@@ -256,12 +257,12 @@
     ],
     "meaning": "I am joking, do not take it literally.",
     "alt": "A winking face on a pink circle.",
-    "emotion": "joy",
-    "mime": "image/png"
+    "emotion": "joy"
   },
   {
     "asset_id": "fixture-cross-yellow",
-    "imgflip": "900000021",
+    "url": "https://i.imgflip.com/evu4gl.png",
+    "source_url": "https://imgflip.com/meme/900000021",
     "keywords": [
       "no",
       "decline",
@@ -269,12 +270,12 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a yellow circle.",
-    "emotion": "sadness",
-    "mime": "image/png"
+    "emotion": "sadness"
   },
   {
     "asset_id": "fixture-cross-blue",
-    "imgflip": "900000022",
+    "url": "https://i.imgflip.com/evu4gm.png",
+    "source_url": "https://imgflip.com/meme/900000022",
     "keywords": [
       "no",
       "decline",
@@ -282,12 +283,12 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a blue circle.",
-    "emotion": "sadness",
-    "mime": "image/png"
+    "emotion": "sadness"
   },
   {
     "asset_id": "fixture-cross-green",
-    "imgflip": "900000023",
+    "url": "https://i.imgflip.com/evu4gn.png",
+    "source_url": "https://imgflip.com/meme/900000023",
     "keywords": [
       "no",
       "decline",
@@ -295,12 +296,12 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a green circle.",
-    "emotion": "sadness",
-    "mime": "image/png"
+    "emotion": "sadness"
   },
   {
     "asset_id": "fixture-cross-pink",
-    "imgflip": "900000024",
+    "url": "https://i.imgflip.com/evu4go.png",
+    "source_url": "https://imgflip.com/meme/900000024",
     "keywords": [
       "no",
       "decline",
@@ -308,7 +309,6 @@
     ],
     "meaning": "I want to say no politely.",
     "alt": "A face with crossed-out eyes on a pink circle.",
-    "emotion": "sadness",
-    "mime": "image/png"
+    "emotion": "sadness"
   }
 ]
