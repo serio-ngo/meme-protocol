@@ -2,7 +2,7 @@
 import "@fontsource-variable/libre-franklin";
 import "@fontsource-variable/pixelify-sans";
 import Pixel from "../components/Pixel.astro";
-import { BRAND, LANGUAGE_NAMES, LANGUAGES, PREF, ROUTES } from "../lib/config.ts";
+import { BRAND, LANGUAGE_NAMES, LANGUAGES, ROUTES } from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
 interface Props {
@@ -19,7 +19,6 @@ const { description = copy.home } = Astro.props;
 <!doctype html>
 <html
     lang={language}
-    data-language-key={PREF.language}
     data-en-home={localPath("en", "/")}
     style={{
         "--bg": BRAND.background,
@@ -126,19 +125,14 @@ const { description = copy.home } = Astro.props;
 </style>
 
 <script>
-    const { languageKey, enHome } = document.documentElement.dataset;
-    const keep = (value: string) => {
-        try {
-            if (value) localStorage.setItem(languageKey!, value);
-            return localStorage.getItem(languageKey!);
-        } catch {
-            return null;
-        }
-    };
-    if (location.pathname === "/" && keep("") === "en")
-        location.replace(enHome! + location.search + location.hash);
+    import { LANGUAGES, PREF } from "../lib/config.ts";
+    import { recall, remember } from "../lib/preferences.ts";
+    if (location.pathname === "/" && recall(PREF.language, LANGUAGES) === "en")
+        location.replace(
+            document.documentElement.dataset.enHome! + location.search + location.hash,
+        );
     for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-language]"))
         link.onclick = () => {
-            keep(link.hreflang);
+            remember(PREF.language, link.hreflang);
         };
 </script>

@@ -4,6 +4,7 @@ import { statText } from "../src/components/flow-browser.ts";
 import { emotionAt, mood } from "../src/components/flow-pad.ts";
 import { marks } from "../src/components/flow-results.ts";
 import { hasStt, stitch } from "../src/components/flow-voice.ts";
+import { recall, remember } from "../src/lib/preferences.ts";
 
 test("dictation is offered only with speech recognition and stitches overlapping results", () => {
     assert.equal(hasStt(), false);
@@ -36,4 +37,24 @@ test("the pad maps a point to the four emotions: right joy, left sadness, top su
     assert.equal(mood(emotionAt(0.78, 0.24)), "joy");
     assert.equal(mood(emotionAt(0.52, 0.49)), null);
     assert.equal(mood(emotionAt(0.1, 0.45)), "sadness");
+});
+
+test("remembered preferences accept only allowed values and survive missing storage", () => {
+    assert.equal(remember("k", "a"), false);
+    assert.equal(recall("k", ["a"]), undefined);
+    const store = new Map<string, string>();
+    Object.assign(globalThis, {
+        localStorage: {
+            getItem: (k: string) => store.get(k) ?? null,
+            setItem: (k: string, v: string) => store.set(k, v),
+            removeItem: (k: string) => store.delete(k),
+        },
+    });
+    assert.equal(remember("k", "b"), true);
+    assert.equal(recall("k", ["a"]), undefined);
+    remember("k", "a");
+    assert.equal(recall("k", ["a"]), "a");
+    remember("k", null);
+    assert.equal(recall("k", ["a"]), undefined);
+    Reflect.deleteProperty(globalThis, "localStorage");
 });

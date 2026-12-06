@@ -4,7 +4,7 @@ import {
     MEDIA_FILTERS,
     MODES,
     PREF,
-    ROUND_ROUTES,
+    ROUTES,
     type MediaFilter,
     type Mode,
 } from "../lib/config.ts";
@@ -153,7 +153,7 @@ async function requestRound() {
     loader(true);
     text.readOnly = true;
     try {
-        const { status, data } = await post(ROUND_ROUTES.rounds, body);
+        const { status, data } = await post(ROUTES.rounds, body);
         if (status !== 200) {
             const field = data.field === "text" ? "text" : "form";
             setError(

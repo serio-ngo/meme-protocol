@@ -133,12 +133,12 @@ export const TERMS_LINKS = {
     dataRetention:
         "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 } as const;
-export const ROUND_ROUTES = { rounds: "/api/rounds", choices: "/api/choices" } as const;
 export const ROUTES = {
-    ...ROUND_ROUTES,
     terms: "/terms",
     imageRights: "/terms#images",
     research: "/terms#research",
     api: "/api/",
+    rounds: "/api/rounds",
+    choices: "/api/choices",
     answers: "/api/answers",
 } as const;
