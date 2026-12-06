@@ -50,7 +50,13 @@ const half = CONFIG.EMOTION_MAX / 2;
             </div>
             {description &&
                 MODES.map((value) => (
-                    <p class="mode-description" data-show-mode={value} hidden={value !== mode}>
+                    <p
+                        id={value}
+                        data-title={`${copy[value]} · Meme Protocol`}
+                        class="mode-description"
+                        data-show-mode={value}
+                        hidden={value !== mode}
+                    >
                         {COPY[language].modeDescription[value]}
                     </p>
                 ))}

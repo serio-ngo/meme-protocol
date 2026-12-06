@@ -60,7 +60,7 @@ const { description = copy.home } = Astro.props;
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
-        <meta name="description" content={description} />
+        <meta id="description" name="description" content={description} />
         <link rel="icon" href={BRAND.icon} type="image/svg+xml" />
         <link rel="manifest" href={MANIFEST} />
         <link rel="apple-touch-icon" href={BRAND.installIcons[0]} />

@@ -16,8 +16,7 @@ import { bindResults } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
 const flow = $("flow");
-const modePath = /\/(intent|reply)\/?$/;
-const home = !modePath.test(location.pathname);
+const home = !$("intent");
 let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
 let media: MediaFilter = recall(PREF.media, MEDIA_FILTERS) ?? MEDIA_FILTERS[0];
 const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
@@ -101,11 +100,16 @@ for (const button of modeButtons) {
         restoreDraft();
         clearErrors();
         remember(PREF.mode, mode);
-        if (!home) {
-            const path = "/" + mode;
-            history.replaceState(null, "", location.pathname.replace(modePath, path));
-            for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-language]"))
-                link.pathname = link.pathname.replace(modePath, path);
+        const detail = $(mode);
+        if (detail) {
+            const path = (url: string) => url.replace(/\/(intent|reply)\/?$/, "/" + mode);
+            history.replaceState(null, "", path(location.pathname));
+            document.title = detail.dataset.title!;
+            $<HTMLMetaElement>("description").content = detail.textContent.trim();
+            for (const link of document.querySelectorAll<HTMLLinkElement | HTMLAnchorElement>(
+                "[rel=canonical],[hreflang]",
+            ))
+                link.href = path(link.href);
         }
         syncMode();
     });
@@ -207,12 +211,13 @@ async function requestRound() {
     }
 }
 
+submit.onclick = (event) => event.detail < 2;
 form.addEventListener("submit", (e) => {
     e.preventDefault();
     void requestRound();
 });
 text.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+    if (manual || e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
     e.preventDefault();
     form.requestSubmit();
 });
