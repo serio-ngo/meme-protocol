@@ -16,7 +16,6 @@ export const pl = {
         examples: "Przykłady",
         message: "Wiadomość",
         prompt: "Napisz, co chcesz przekazać memem.",
-        memeEmotions: "Emocje mema",
         limit: "Limit",
         submit: "Pokaż memy",
         loading: "Wczytywanie…",
@@ -65,7 +64,7 @@ export const pl = {
     },
     landing: {
         write: "Napisz",
-        show: "Pokaż emocję",
+        show: "Wyraź emocje",
         pick: "Wybierz mem",
         says: "Mem powie to za Ciebie.",
         everyone: "Dla każdego",

@@ -88,7 +88,6 @@ const en = {
         examples: "Examples",
         message: "Message",
         prompt: "Write what you want to say with a meme.",
-        memeEmotions: "Meme emotions",
         limit: "Limit",
         submit: "Show memes",
         loading: "Loading…",
@@ -137,7 +136,7 @@ const en = {
     },
     landing: {
         write: "Write",
-        show: "Show a feeling",
+        show: "Express emotions",
         pick: "Pick a meme",
         says: "A meme says it for you.",
         everyone: "For everyone",

@@ -148,7 +148,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                     </button>
                 </div>
                 <div class="sliders">
-                    <h2 class="feel-title">{copy.memeEmotions}</h2>
+                    <h2 class="feel-title">{COPY[language].landing.show}</h2>
                     {axes.map(([low, high, id]) => (
                         <div class="axis">
                             <span class="ends" aria-hidden="true">
@@ -171,11 +171,11 @@ const half = CONFIG.EMOTION_MAX / 2;
                     ))}
                 </div>
             </div>
+            <p id="terms-note">
+                {copy.termsNotice}{" "}
+                <a href={localPath(language, ROUTES.terms)}>{TERMS[language].title}</a>.
+            </p>
         </div>
-        <p id="terms-note">
-            {copy.termsNotice}{" "}
-            <a href={localPath(language, ROUTES.terms)}>{TERMS[language].title}</a>.
-        </p>
         <noscript>
             <p>{copy.javascript}</p>
         </noscript>
