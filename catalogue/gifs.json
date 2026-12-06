@@ -4,12 +4,12 @@
     "url": "https://i.giphy.com/2HONNTJbRhzKE.gif",
     "keywords": [
       "cool-cool-cool",
-      "fine",
-      "sure",
+      "acknowledgment",
+      "nod",
       "okay"
     ],
-    "meaning": "Cool. Cool cool cool.",
-    "alt": "Danny Pudi as Abed in Community smiles and says Cool. Cool cool cool.",
+    "meaning": "Got it. Cool, cool, cool.",
+    "alt": "Abed looks at someone and nods as the caption repeats \"Cool cool cool.\"",
     "emotion": "calm",
     "mime": "image/gif"
   },
@@ -248,7 +248,7 @@
     ],
     "meaning": "That is the most exciting thing I have ever heard.",
     "alt": "Andy from Parks and Recreation sits at a table and his eyes go huge as he hears something exciting.",
-    "emotion": "joy",
+    "emotion": "surprise",
     "mime": "image/gif"
   },
   {
@@ -1193,13 +1193,13 @@
     "asset_id": "cat-box-sunglasses-gif",
     "url": "https://i.giphy.com/3oz8xQQP4ahKiyuxHy.gif",
     "keywords": [
-      "cool",
-      "chill",
-      "too-cool",
-      "unbothered"
+      "sounds-good",
+      "agreement",
+      "approve",
+      "sunglasses"
     ],
-    "meaning": "I am too cool to be bothered.",
-    "alt": "A white and orange cat sitting in a cardboard box calmly pushes a pair of black sunglasses onto its face with a paw.",
+    "meaning": "That works for me.",
+    "alt": "An orange-and-white cat in a box puts on sunglasses above the caption \"Sounds good to me!\"",
     "emotion": "calm",
     "mime": "image/gif"
   },
@@ -1305,13 +1305,13 @@
     "asset_id": "charlie-day-blank-thumbs-up-gif",
     "url": "https://i.giphy.com/mgqefqwSbToPe.gif",
     "keywords": [
-      "cool",
+      "deadpan",
       "thumbs-up",
-      "okay",
-      "fine"
+      "acknowledgment",
+      "unenthusiastic"
     ],
-    "meaning": "Cool, fine, okay.",
-    "alt": "Charlie Day in a brown jacket stares blankly, gives a thumbs up and walks out of the frame.",
+    "meaning": "Okay. A thumbs-up without much enthusiasm.",
+    "alt": "A man in a suit and tie looks sideways and gives a straight-faced thumbs-up.",
     "emotion": "calm",
     "mime": "image/gif"
   },
@@ -1767,12 +1767,12 @@
     "asset_id": "desus-falls-back-laughing-gif",
     "url": "https://i.giphy.com/DyvyiFFXF1Yli.gif",
     "keywords": [
-      "surprised",
-      "no-way",
-      "cannot-believe",
-      "ha"
+      "amused",
+      "caught-off-guard",
+      "disbelief",
+      "laughing"
     ],
-    "meaning": "No way, I did not expect that at all.",
+    "meaning": "That caught me off guard and made me laugh.",
     "alt": "Desus Nice in a Yankees cap falls back into a leather chair in amused surprise.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -2207,7 +2207,7 @@
       "thrilled"
     ],
     "meaning": "I can barely contain how excited I am.",
-    "alt": "Elsa from Frozen glances left and right and shivers all over with eager excitement.",
+    "alt": "Anna from Frozen clasps her hands and shivers with excitement.",
     "emotion": "joy",
     "mime": "image/gif"
   },
@@ -3424,7 +3424,7 @@
       "bored",
       "unimpressed"
     ],
-    "meaning": "Cool. I am clearly very impressed.",
+    "meaning": "I say \"cool\" because I am unimpressed, not because I approve.",
     "alt": "John Oliver sits at his desk, stares into the camera with a bored face and says cool sarcastically.",
     "emotion": "calm",
     "mime": "image/gif"
@@ -3923,14 +3923,14 @@
     "asset_id": "kitten-paw-over-eye-gif",
     "url": "https://i.giphy.com/xT0GqtpF1NWd9VbstO.gif",
     "keywords": [
-      "facepalm",
       "disbelief",
+      "incredulous",
       "kidding-me",
-      "ugh"
+      "cat-pun"
     ],
     "meaning": "You have got to be kidding me.",
-    "alt": "A kitten covers one eye with its paw while its mouth hangs open, with a pun about kidding.",
-    "emotion": "sadness",
+    "alt": "An orange kitten raises a paw below its eye. The caption reads \"You have got to be kitten me.\"",
+    "emotion": "surprise",
     "mime": "image/gif"
   },
   {
@@ -4231,13 +4231,13 @@
     "asset_id": "man-moved-to-tears-gif",
     "url": "https://i.giphy.com/TW8Ma1a8ZsZ8I.gif",
     "keywords": [
-      "touched",
-      "emotional",
-      "choked-up",
-      "tearful"
+      "crying",
+      "overwhelmed",
+      "breaking-down",
+      "sobbing"
     ],
-    "meaning": "I am trying not to cry, but I am getting emotional.",
-    "alt": "A man on a couch smiles, then scrunches his face and shuts his eyes with emotion as someone pats his shoulder.",
+    "meaning": "I cannot hold back the tears anymore.",
+    "alt": "A man on a sofa turns his head and breaks into sobs as someone reaches toward him.",
     "emotion": "sadness",
     "mime": "image/gif"
   },
@@ -6500,12 +6500,12 @@
     "url": "https://i.giphy.com/cLLkqzdxu9Rgk.gif",
     "keywords": [
       "really",
-      "excited",
-      "no-way",
-      "surprised"
+      "delighted",
+      "hopeful",
+      "excited"
     ],
-    "meaning": "Really? No way!",
-    "alt": "SpongeBob holds his hands to his wide-open mouth with gleaming eyes, asking really.",
+    "meaning": "Really? I am thrilled to hear it!",
+    "alt": "SpongeBob beams with sparkling eyes and lifts his hands to his cheeks above the caption \"really?\"",
     "emotion": "surprise",
     "mime": "image/gif"
   },
@@ -7033,10 +7033,10 @@
     "keywords": [
       "this-is-fine",
       "denial",
-      "everything-burning",
-      "staying-calm"
+      "chaos",
+      "ironic-reassurance"
     ],
-    "meaning": "Everything is falling apart, and I am staying calm anyway.",
+    "meaning": "I am pretending everything is fine while it falls apart around me.",
     "alt": "A cartoon dog in a little hat sits calmly at a table with a coffee mug while the room around him is on fire.",
     "emotion": "calm",
     "mime": "image/gif"
@@ -7171,13 +7171,13 @@
     "asset_id": "toddler-cracker-thumbs-up-gif",
     "url": "https://i.giphy.com/BYoRqTmcgzHcL9TCy1.gif",
     "keywords": [
+      "thank-you",
+      "grateful",
       "thumbs-up",
-      "approve",
-      "yum",
       "love-it"
     ],
-    "meaning": "I approve, big thumbs up.",
-    "alt": "A toddler holding a cracker gives us a big excited smile and then a thumbs up.",
+    "meaning": "Thank you! I really liked it.",
+    "alt": "A toddler holds a cracker and gives a thumbs-up as the caption \"Thank you!\" appears.",
     "emotion": "joy",
     "mime": "image/gif"
   },
@@ -7718,13 +7718,13 @@
     "url": "https://i.giphy.com/lRpD28vbtrqq2zpaKS.gif",
     "keywords": [
       "omg",
-      "slow",
+      "slow-smile",
       "delighted",
-      "surprised"
+      "amused"
     ],
-    "meaning": "Oh my god, finally.",
+    "meaning": "It took a moment, but I am delighted.",
     "alt": "The sloth from Zootopia slowly widens into an open-mouthed smile above the text OMG.",
-    "emotion": "surprise",
+    "emotion": "joy",
     "mime": "image/gif"
   },
   {

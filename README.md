@@ -42,6 +42,8 @@ and the one the prompt uses. `url` is the one link to the file, also shown as it
 `image/png`, `image/jpeg` or `image/gif`. `emotion` is one of `joy`, `sadness`, `surprise` or `calm`, a hint for
 Haiku and the fallback; the app never shows it. The Worker bundles the file, so a catalogue change ships with a deploy.
 
+Run `npm run eval -- --dry-run` to check the GIF and image fixtures offline. To compare the baseline and working tree on Workers AI (not production Haiku), first confirm the account is on Workers Free. Then run `npm run eval -- --live --structured --free-plan-confirmed --day=YYYY-MM-DD --until-quota` with today's UTC date. Use `--base=<ref>`, `--fixtures=pad,conflict`, or `--phase=<name>` to pin the baseline, select cases, or separate a retest. Results resume from `.wrangler/semantic-eval/`; no app or production database is contacted.
+
 ## Licence
 
 Code is MIT licensed. See `/terms` for image rights.
