@@ -5,12 +5,11 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, LANGUAGES, MEDIA_FILTERS, MODES, ROUTES, type Emotion, SERVER } from "../src/lib/config.ts";
-import { byMedia, checkCatalogue, choose, createRound, haiku, parseInput, request, save, type Asset, type Input } from "../src/lib/rounds.ts";
+import { byMedia, catalogue, checkCatalogue, choose, createRound, haiku, parseInput, request, save, type Asset, type Input } from "../src/lib/rounds.ts";
 import { stats } from "../src/lib/stats.ts";
 import { COPY, examples } from "../src/lib/translations.ts";
 
-const catalogue = checkCatalogue(JSON.parse(readFileSync("fixtures/catalogue.json", "utf8"))) as [Asset, ...Asset[]];
-const [fixture] = catalogue;
+const [fixture] = catalogue as [Asset, ...Asset[]];
 const ids = catalogue.map((asset) => asset.asset_id);
 const selected = EMOTIONS.map((e) => catalogue.find((a) => a.emotion === e)!.asset_id);
 const feeling: Emotion = { joy: 70, sadness: 0, surprise: 40, calm: 0 };
@@ -89,9 +88,8 @@ test("rounds make one AI call that names four memes, best first, with no databas
 });
 
 test("the catalogue derives both Imgflip URLs from one key and carries one emotion", () => {
-    const bundled = JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[];
-    assert.deepEqual(checkCatalogue(bundled), bundled);
-    assert.ok(bundled.every((asset) => !("imgflip" in asset) && !("source_url" in asset) && !("category" in asset)));
+    assert.deepEqual(checkCatalogue(catalogue), catalogue);
+    assert.ok(catalogue.every((asset) => !("imgflip" in asset) && !("source_url" in asset) && !("category" in asset)));
     assert.doesNotThrow(() => checkCatalogue([{ ...fixture, url: "https://i.imgflip.com/1a2b.gif", mime: "image/gif" }, ...catalogue.slice(1)]));
     for (const broken of [
         { ...fixture, emotion: undefined }, { ...fixture, emotion: "anger" }, { ...fixture, emotion: { joy: 70 } },
@@ -99,6 +97,7 @@ test("the catalogue derives both Imgflip URLs from one key and carries one emoti
         { ...fixture, url: "../x.png" }, { ...fixture, url: "" }, { ...fixture, mime: undefined }, { ...fixture, url: "https://u:p@i.imgflip.com/1a2b.png" },
     ])
         assert.throws(() => checkCatalogue([broken as unknown as Asset, ...catalogue.slice(1)]), /invalid catalogue record/);
+    assert.throws(() => checkCatalogue([...catalogue, { ...fixture, asset_id: "same-url" }]), /invalid catalogue record/);
     assert.throws(() => checkCatalogue(catalogue.filter((a) => a.emotion !== "calm")), /catalogue_too_small/);
 });
 
@@ -106,17 +105,16 @@ test("the catalogue derives both Imgflip URLs from one key and carries one emoti
 test("a media filter narrows the prompt, the fallback and the API call to that kind of asset", async () => {
     const isGif = (a: Asset) => a.mime === SERVER.GIF_MIME;
     const gifOnly = (id: string) => isGif(catalogue.find((a) => a.asset_id === id)!);
-    for (const records of [catalogue, JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[]])
-        for (const media of MEDIA_FILTERS) {
-            const kept = byMedia(records, media);
-            assert.ok(EMOTIONS.every((e) => kept.some((a) => a.emotion === e)));
-            assert.ok(kept.every((a) => isGif(a) === (media === "gif")));
-        }
+    for (const media of MEDIA_FILTERS) {
+        const kept = byMedia(catalogue, media);
+        assert.ok(EMOTIONS.every((e) => kept.some((a) => a.emotion === e)));
+        assert.ok(kept.every((a) => isGif(a) === (media === "gif")));
+    }
     for (const media of ["gif", "image"] as const) {
         const kept = byMedia(catalogue, media);
         const gone = catalogue.filter((a) => !kept.includes(a)).map((a) => a.asset_id);
         const sent = JSON.stringify(request({ ...input, media }, kept));
-        assert.ok(gone.length && gone.every((id) => !sent.includes(id)));
+        assert.ok(gone.length && gone.every((id) => !sent.includes(`"${id}"`) && !sent.includes(`\\n${id}: `)));
         const { options } = await createRound(async () => { throw new Error("down"); }, { ...input, media }, SECRET, Date.now(), kept);
         assert.deepEqual(options.map((o) => gifOnly(o.asset_id)), EMOTIONS.map(() => media === "gif"));
     }

@@ -14,7 +14,8 @@ import { stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
 import type Anthropic from "@anthropic-ai/sdk";
-import CATALOGUE from "../../catalogue/catalogue.json" with { type: "json" };
+import GIFS from "../../catalogue/gifs.json" with { type: "json" };
+import IMAGES from "../../catalogue/images.json" with { type: "json" };
 import { costUsd, Fallback, validPick, type Asset, type Input, type Picker } from "./selection.ts";
 
 export { haiku, request, type Asset, type Input } from "./selection.ts";
@@ -67,11 +68,12 @@ export const byMedia = (assets: Asset[], media: MediaFilter) =>
     assets.filter((a) => (a.mime === SERVER.GIF_MIME) === (media === "gif"));
 
 export function checkCatalogue(records: Asset[]) {
-    const ids = new Set<string>();
+    const seen = new Set<string>();
     for (const r of records) {
         if (
             !/^[a-z0-9-]+$/.test(r.asset_id) ||
-            ids.has(r.asset_id) ||
+            seen.has(r.asset_id) ||
+            seen.has(r.url) ||
             r.asset_id === "none" ||
             r.asset_id === "random" ||
             !mediaUrl(r.url) ||
@@ -80,7 +82,7 @@ export function checkCatalogue(records: Asset[]) {
             ![r.keywords.length, r.meaning, r.alt].every(Boolean)
         )
             throw new Error(`invalid catalogue record: ${r.asset_id}`);
-        ids.add(r.asset_id);
+        seen.add(r.asset_id).add(r.url);
     }
     if (
         MEDIA_FILTERS.some((m) =>
@@ -91,7 +93,7 @@ export function checkCatalogue(records: Asset[]) {
     return records;
 }
 
-export const catalogue = checkCatalogue(CATALOGUE as Asset[]);
+export const catalogue = checkCatalogue([...IMAGES, ...GIFS] as Asset[]);
 
 const shuffle = <T>(xs: T[]): T[] => {
     const a = [...xs];

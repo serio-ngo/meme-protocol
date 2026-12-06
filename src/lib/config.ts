@@ -60,7 +60,7 @@ export const DECOR = {
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-05-sections",
+    PROMPT_VERSION: "2026-12-06-gif-catalogue",
     EFFORT: "low",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: 8_000,

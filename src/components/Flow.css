@@ -47,6 +47,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    min-width: 0;
     max-width: 30rem;
   }
   .modes {
@@ -60,11 +61,13 @@
   .modes button {
     gap: 10px;
     min-height: 52px;
+    padding-inline: 8px;
     border: 0;
     border-radius: 10px;
     background: transparent;
     color: var(--ink-2);
-    font-size: 1.1875rem;
+    font-family: var(--display);
+    font-size: clamp(0.9375rem, 4.5vw, 1.1875rem);
   }
   .modes svg {
     width: 18px;
@@ -81,7 +84,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 14px 10px 10px 16px;
+    padding: 14px 10px 10px 12px;
     border: 1.5px solid var(--line);
     border-radius: 16px;
     background: var(--card);
@@ -111,43 +114,50 @@
   }
   .bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
   }
   .examples {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
   .examples button {
+    flex: none;
     min-width: 0;
-    padding: 0 12px;
+    min-height: 32px;
+    padding: 0 8px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 8px;
     background: var(--card);
     color: var(--ink-2);
-    font-size: 0.9375rem;
+    font-size: 0.75rem;
     font-weight: 400;
+  }
+  .examples button:focus-visible {
+    outline-offset: -3px;
   }
   .examples button:hover:not(:disabled) {
     border-color: var(--accent);
   }
   .media {
     display: flex;
+    flex: none;
     margin-left: auto;
     border-radius: 10px;
     background: var(--surface);
   }
   .media button {
     min-width: 0;
-    padding: 0 10px;
+    min-height: 32px;
+    padding: 0 8px;
     border: 0;
     border-radius: 8px;
     background: transparent;
     color: var(--ink-2);
-    font-family: var(--body);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 700;
   }
   .media button[aria-pressed="true"] {
@@ -318,7 +328,6 @@
     justify-content: space-between;
     gap: 6px;
     color: var(--ink-2);
-    font-family: var(--display);
     font-size: 0.875rem;
     font-weight: 400;
   }
@@ -329,11 +338,6 @@
     width: 100%;
     margin: 0;
     accent-color: var(--accent);
-  }
-  @media (width < 46rem) {
-    .examples {
-      flex-basis: 100%;
-    }
   }
   .neutral {
     align-self: flex-start;
@@ -358,6 +362,7 @@
     animation: pop 300ms var(--ease);
   }
   .logo {
+    font-family: var(--display);
     font-size: 2.6rem;
     font-weight: 800;
     letter-spacing: -0.04em;
@@ -374,7 +379,6 @@
     align-items: center;
     gap: 0.5rem;
     color: var(--ink-2);
-    font-family: var(--display);
     font-size: 0.875rem;
   }
   .stage .tile {
@@ -498,7 +502,6 @@
     border-radius: 10px;
     background: transparent;
     color: var(--night-accent);
-    font-family: var(--body);
     font-size: 0.9375rem;
     font-weight: 700;
     text-decoration: none;

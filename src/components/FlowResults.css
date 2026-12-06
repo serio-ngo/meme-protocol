@@ -27,7 +27,6 @@
     border-radius: 10px;
     background: var(--night);
     color: var(--on-accent);
-    font-family: var(--display);
     font-size: 1rem;
   }
   .mode-chip svg {
@@ -150,7 +149,6 @@
     border-radius: 6px;
     background: var(--accent);
     color: var(--on-accent);
-    font-family: var(--display);
     font-size: 0.875rem;
   }
   .chip svg {
@@ -173,90 +171,42 @@
   }
   .watermark {
     position: absolute;
-    right: 10px;
-    bottom: 10px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--night) 85%, transparent);
-    color: var(--on-accent);
-    font-size: 0.6875rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
+    right: 8px;
+    bottom: 0;
+    color: color-mix(in srgb, var(--on-accent) 40%, transparent);
+    font-size: 0.625rem;
     white-space: nowrap;
     text-decoration: none;
-  }
-  .watermark:not(.giphy) {
-    background: none;
-    color: color-mix(in srgb, var(--on-accent) 85%, transparent);
-    font-size: 0.625rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-shadow: 0 1px 2px color-mix(in srgb, var(--night) 60%, transparent);
   }
   .watermark::after {
     content: "";
     position: absolute;
-    inset: -12px -10px -10px;
+    inset: -16px -16px -14px;
   }
   .watermark:hover {
     text-decoration: underline;
   }
-  .foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 4px;
-  }
-  .pick {
-    gap: 10px;
-    min-width: 0;
-    padding: 0 8px;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--ink);
-    font-size: 1.0625rem;
-    font-weight: 400;
-    white-space: nowrap;
-  }
-  .pick:disabled {
-    cursor: default;
-  }
-  .box {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 20px;
-    height: 20px;
-    border: 2px solid var(--border);
-    border-radius: 3px;
-    background: var(--card);
-    color: var(--on-accent);
-  }
-  .box svg {
-    width: 12px;
-    height: 12px;
-    visibility: hidden;
-  }
-  .pick[aria-pressed="true"] .box {
-    border-color: var(--accent);
-    background: var(--accent);
-  }
-  .pick[aria-pressed="true"] svg {
-    visibility: visible;
-  }
   .tools {
+    position: absolute;
+    top: 2px;
+    right: 2px;
     display: flex;
-    gap: 2px;
-    margin-left: auto;
   }
   .tools .icon {
-    color: var(--ink-2);
+    color: var(--ink);
   }
   .tools svg {
-    width: 20px;
-    height: 20px;
+    width: 34px;
+    height: 34px;
+    padding: 7px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--card) 95%, transparent);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--night) 20%, transparent);
+  }
+  @media (hover: hover) {
+    .cell:not(:hover, :focus-within) .tools {
+      opacity: 0;
+    }
   }
   .picked .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -265,8 +215,14 @@
     grid-column: 1 / -1;
   }
   .picked .cell:not(:first-child) {
-    .pick {
-      display: none;
+    .chips {
+      top: auto;
+      bottom: 14px;
+    }
+    .tools svg {
+      width: 28px;
+      height: 28px;
+      padding: 4px;
     }
     .chip {
       min-height: 1.4rem;
@@ -274,9 +230,6 @@
       font-size: 0.75rem;
     }
     .watermark {
-      right: 6px;
-      bottom: 6px;
-      padding: 2px 5px;
       font-size: 0.5rem;
     }
     .watermark::after {
@@ -324,7 +277,6 @@
     width: 100%;
     margin-bottom: 0.75rem;
     padding: 0;
-    font-family: var(--display);
     font-size: 1rem;
     font-weight: 500;
   }
@@ -401,7 +353,6 @@
     margin-inline: auto;
   }
   figcaption {
-    font-family: var(--display);
     font-size: 1rem;
     font-weight: 500;
   }
@@ -457,10 +408,6 @@
     .mode-chip {
       font-size: 0;
       gap: 0;
-    }
-    .pick {
-      padding-inline: 4px;
-      font-size: 0.9375rem;
     }
   }
 }

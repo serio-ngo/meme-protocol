@@ -973,20 +973,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "boo-crying-gif",
-    "url": "https://i.giphy.com/3o6wrvdHFbwBrUFenu.gif",
-    "keywords": [
-      "crying",
-      "upset",
-      "hurt",
-      "tears"
-    ],
-    "meaning": "That hurt me and I am about to burst into tears.",
-    "alt": "Boo, the little girl with pigtails from Monsters, Inc., squeezes her eyes shut and bawls as tears roll down her face.",
-    "emotion": "sadness",
-    "mime": "image/gif"
-  },
-  {
     "asset_id": "boss-baby-crying",
     "url": "https://i.imgflip.com/5u4yyw.png",
     "keywords": [
@@ -1208,20 +1194,6 @@
     "alt": "A bald man in a maroon uniform sits in a chair with his hand covering his face.",
     "emotion": "sadness",
     "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "carlton-dance-gif",
-    "url": "https://i.giphy.com/pa37AAGzKXoek.gif",
-    "keywords": [
-      "celebrate",
-      "dance",
-      "victory",
-      "so-happy"
-    ],
-    "meaning": "I am so happy that I have to dance about it.",
-    "alt": "Carlton from The Fresh Prince of Bel-Air in a cream cardigan swings his arms and hips side to side in his signature dance on stage.",
-    "emotion": "joy",
-    "mime": "image/gif"
   },
   {
     "asset_id": "castaway-fire",
@@ -2674,20 +2646,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "farley-lifts-sunglasses-gif",
-    "url": "https://i.giphy.com/oYtVHSxngR3lC.gif",
-    "keywords": [
-      "shocked",
-      "double-take",
-      "cannot-believe",
-      "what-did-i-see"
-    ],
-    "meaning": "I cannot believe what I just saw and need a second look.",
-    "alt": "Chris Farley in a flowered shirt flips up the dark lenses of his double sunglasses and stares in stunned surprise.",
-    "emotion": "surprise",
-    "mime": "image/gif"
-  },
-  {
     "asset_id": "farquaad-pointing",
     "url": "https://i.imgflip.com/3wxq2e.png",
     "keywords": [
@@ -3168,7 +3126,7 @@
       "unimpressed",
       "no"
     ],
-    "meaning": "I am annoyed and not impressed at all.",
+    "meaning": "I am grumpy and nothing will cheer me up.",
     "alt": "A cat with a permanent frown, brown and white fur and wide blue eyes looks unhappily at the camera.",
     "emotion": "sadness",
     "mime": "image/jpeg"
@@ -4082,20 +4040,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "jerry-and-quacker-dance-gif",
-    "url": "https://i.giphy.com/10UeedrT5MIfPG.gif",
-    "keywords": [
-      "celebrate",
-      "friends",
-      "together",
-      "dance"
-    ],
-    "meaning": "We are celebrating this together, arm in arm.",
-    "alt": "Jerry the mouse and Quacker, a small yellow duckling, link arms and kick their legs as they spin around in a dance.",
-    "emotion": "joy",
-    "mime": "image/gif"
-  },
-  {
     "asset_id": "john-cena-happy-sad",
     "url": "https://i.imgflip.com/180jzg.jpg",
     "keywords": [
@@ -4164,20 +4108,6 @@
     "alt": "Kermit the Frog sips tea from a glass cup with a tea bag label in a blurred window setting.",
     "emotion": "calm",
     "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "kermit-sipping-tea-gif",
-    "url": "https://i.giphy.com/3o85xGocUH8RYoDKKs.gif",
-    "keywords": [
-      "none-of-my-business",
-      "sipping-tea",
-      "unbothered",
-      "just-saying"
-    ],
-    "meaning": "I am just sipping my tea; it is none of my business.",
-    "alt": "Kermit the Frog lifts a glass mug of tea to his mouth, takes a calm sip and lowers it with a satisfied look.",
-    "emotion": "calm",
-    "mime": "image/gif"
   },
   {
     "asset_id": "kermit-thinking",
@@ -4903,20 +4833,6 @@
     "alt": "Two identical frames of a puppet monkey glancing sideways with a nervous, flat expression.",
     "emotion": "calm",
     "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "monkey-puppet-side-eye-gif",
-    "url": "https://i.giphy.com/3o72F8t9TDi2xVnxOE.gif",
-    "keywords": [
-      "awkward",
-      "caught",
-      "side-eye",
-      "uh-oh"
-    ],
-    "meaning": "I heard that, and now things are awkward.",
-    "alt": "A monkey puppet glances to the side, then turns its head towards the camera with wide, startled eyes.",
-    "emotion": "surprise",
-    "mime": "image/gif"
   },
   {
     "asset_id": "morpheus-matrix-blue-pill-red-pill",
@@ -6021,20 +5937,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "sadness-wailing-gif",
-    "url": "https://i.giphy.com/10tIjpzIu8fe0.gif",
-    "keywords": [
-      "crying",
-      "devastated",
-      "heartbroken",
-      "sob"
-    ],
-    "meaning": "I am completely devastated and cannot stop crying.",
-    "alt": "Sadness from Inside Out throws her head back and wails while tears spray from her eyes like a fountain.",
-    "emotion": "sadness",
-    "mime": "image/gif"
-  },
-  {
     "asset_id": "salt-bae",
     "url": "https://i.imgflip.com/1hj6i2.jpg",
     "keywords": [
@@ -6295,7 +6197,7 @@
       "hands-on-cheeks",
       "alarmed"
     ],
-    "meaning": "I am shocked and want to scream.",
+    "meaning": "This is a total panic moment.",
     "alt": "A blond boy presses both hands to his cheeks and screams with his mouth wide open.",
     "emotion": "surprise",
     "mime": "image/jpeg"
@@ -6533,7 +6435,7 @@
       "excited",
       "cute"
     ],
-    "meaning": "I am so happy and excited about this.",
+    "meaning": "This makes me smile from ear to ear.",
     "alt": "A cat with big shiny eyes and a wide happy smile looks into the camera.",
     "emotion": "joy",
     "mime": "image/jpeg"
@@ -6915,20 +6817,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "success-kid",
-    "url": "https://i.imgflip.com/1bhk.jpg",
-    "keywords": [
-      "success",
-      "triumph",
-      "determined",
-      "victory"
-    ],
-    "meaning": "I did it and I am proud of myself.",
-    "alt": "A baby in a green and white shirt clenches a fist with a determined face against a blue and purple background.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "success-kid-original",
     "url": "https://i.imgflip.com/7bk2.jpg",
     "keywords": [
@@ -7007,7 +6895,7 @@
       "stunned",
       "wow"
     ],
-    "meaning": "I am stunned by what I just heard.",
+    "meaning": "Wait, that cannot be right, and now I am worried.",
     "alt": "Anime character Vegeta stares with wide eyes and a worried look against a blue sky.",
     "emotion": "surprise",
     "mime": "image/jpeg"
@@ -7291,20 +7179,6 @@
     "alt": "Two comic panels: a cartoon dog in a hat sits at a table in a burning room, then smiles and says it is fine.",
     "emotion": "sadness",
     "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "this-is-fine-gif",
-    "url": "https://i.giphy.com/QMHoU66sBXqqLqYvGO.gif",
-    "keywords": [
-      "this-is-fine",
-      "denial",
-      "everything-burning",
-      "staying-calm"
-    ],
-    "meaning": "Everything is falling apart, and I am staying calm anyway.",
-    "alt": "Cartoon dog in a hat sits at a table with a coffee mug, smiling and saying \"This is fine\" while flames spread across the room around him.",
-    "emotion": "calm",
-    "mime": "image/gif"
   },
   {
     "asset_id": "three-stooges-thinking",
