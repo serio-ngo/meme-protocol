@@ -65,10 +65,10 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
             ...options.map((o) => {
                 const cell = tile.cloneNode(true) as HTMLElement;
                 cell.dataset.id = o.asset_id;
-                const img = cell.querySelector("img")!;
-                img.src = o.url;
-                img.alt = o.alt;
-                cell.querySelector(".tile")!.addEventListener("click", () => choose(o));
+                for (const img of cell.querySelectorAll("img")) img.src = o.url;
+                cell.querySelector<HTMLImageElement>(".tile img")!.alt = o.alt;
+                for (const button of cell.querySelectorAll(".tile, .pick"))
+                    button.addEventListener("click", () => choose(o));
                 cell.querySelector("[data-tool=copy]")!.addEventListener("click", () =>
                     clipboard.copy(o),
                 );
@@ -127,6 +127,12 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
             const tile = cell.querySelector("button")!;
             tile.setAttribute("aria-disabled", "true");
             tile.tabIndex = -1;
+            const pick = cell.querySelector<HTMLButtonElement>(".pick")!;
+            pick.setAttribute(
+                "aria-pressed",
+                String(cell.dataset.mark === "human" || cell.dataset.mark === "same"),
+            );
+            pick.disabled = true;
             for (const tool of cell.querySelectorAll<HTMLElement>("[data-tool]"))
                 tool.hidden = false;
         });

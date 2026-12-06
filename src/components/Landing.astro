@@ -1,0 +1,248 @@
+---
+import { ROUTES } from "../lib/config.ts";
+import { COPY, localPath, type Language } from "../lib/translations.ts";
+import Pixel from "./Pixel.astro";
+import type { IconName } from "./pixels.ts";
+
+type Props = { language: Language };
+const { language } = Astro.props;
+const { landing: copy, flow } = COPY[language];
+const steps: [IconName, string][] = [
+    ["write", copy.write],
+    ["pad", copy.show],
+    ["up", copy.send],
+];
+const perks: [IconName, string][] = [
+    ["people", copy.everyone],
+    ["noAds", copy.noAds],
+    ["code", copy.open],
+];
+const research: [IconName, string][] = [
+    ["mask", flow.anonymous],
+    ["check", copy.voluntary],
+    ["shield", copy.safe],
+];
+---
+
+<div class="landing">
+    <ol class="steps">
+        {steps.map(([icon, label]) => (
+            <li>
+                <Pixel name={icon} />
+                <span>{label}</span>
+                <Pixel name="arrow" class="next" />
+            </li>
+        ))}
+    </ol>
+    <section class="band" aria-labelledby="band-title">
+        <h2 id="band-title">{copy.says}</h2>
+        <ul class="perks">
+            {perks.map(([icon, label]) => (
+                <li>
+                    <Pixel name={icon} />
+                    {label}
+                </li>
+            ))}
+        </ul>
+    </section>
+    <section class="research" id="research" aria-labelledby="research-title">
+        <div class="versus" aria-hidden="true">
+            <span>
+                <Pixel name="person" />
+                {copy.you}
+            </span>
+            <span class="vs">≟</span>
+            <span class="ai">
+                <Pixel name="robot" />
+                {flow.aiPick}
+            </span>
+        </div>
+        <h2 id="research-title">{copy.research}</h2>
+        <ul class="perks">
+            {research.map(([icon, label]) => (
+                <li>
+                    <Pixel name={icon} />
+                    {label}
+                </li>
+            ))}
+        </ul>
+        <a class="button primary" href={localPath(language, ROUTES.research)}>
+            {flow.stats}
+            <Pixel name="arrow" />
+        </a>
+    </section>
+</div>
+
+<style>
+    .landing {
+        --gap: clamp(5rem, 14vw, 12.5rem);
+    }
+    :global(main:has(#choices:not([hidden]))) .landing {
+        display: none;
+    }
+    .landing > * {
+        margin: 0;
+        padding-block: var(--gap);
+        background: var(--bg);
+        box-shadow: 0 0 0 100vmax var(--bg);
+        clip-path: inset(0 -100vmax);
+    }
+    .steps {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4rem;
+        padding-inline: 0;
+        list-style: none;
+    }
+    .steps li {
+        position: relative;
+        flex: 1 1 12rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.75rem;
+        font-family: var(--display);
+        font-size: 2rem;
+        font-weight: 600;
+    }
+    .steps :global(.px:not(.next)) {
+        width: 7.5rem;
+        height: 7.5rem;
+        color: var(--accent);
+    }
+    .steps :global(.next) {
+        position: absolute;
+        top: 2.25rem;
+        right: -3.5rem;
+        width: 3rem;
+        height: 3rem;
+        color: var(--line);
+    }
+    .steps li:last-child :global(.next) {
+        display: none;
+    }
+    .band {
+        --bg: var(--surface);
+        text-align: center;
+    }
+    h2 {
+        margin: 0 auto;
+        font-size: clamp(3rem, 8vw, 6.5rem);
+        line-height: 0.95;
+    }
+    .band h2 {
+        max-width: 11ch;
+    }
+    .perks {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 2.5rem 5.5rem;
+        margin: 5.5rem 0 0;
+        padding: 0;
+        list-style: none;
+        color: var(--ink-2);
+        font-family: var(--display);
+        font-size: 1.25rem;
+    }
+    .perks li {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.1rem;
+    }
+    .perks :global(.px) {
+        width: 3.5rem;
+        height: 3.5rem;
+        color: var(--accent);
+    }
+    .research {
+        --bg: var(--night);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: var(--night-text);
+        text-align: center;
+    }
+    .research .perks {
+        color: var(--night-muted);
+    }
+    .research .perks :global(.px),
+    .ai,
+    .vs {
+        color: var(--night-accent);
+    }
+    .versus {
+        display: flex;
+        align-items: center;
+        gap: 3.5rem;
+        margin-bottom: 4.5rem;
+        font-family: var(--display);
+        font-size: 1.25rem;
+    }
+    .versus > span:not(.vs) {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+    .versus :global(.px) {
+        width: 7.5rem;
+        height: 7.5rem;
+    }
+    .vs {
+        padding-bottom: 2.5rem;
+        font-size: 4.5rem;
+    }
+    .research .button {
+        gap: 0.75rem;
+        min-height: 52px;
+        margin-top: 5.5rem;
+        padding: 0 1.5rem;
+        border: 0;
+        border-radius: 12px;
+        font-size: 1.125rem;
+    }
+    @media (width < 46rem) {
+        .steps {
+            flex-direction: column;
+            align-items: center;
+        }
+        .steps {
+            gap: 3rem;
+        }
+        .steps li {
+            flex: none;
+            gap: 1rem;
+            font-size: 1.5rem;
+        }
+        .steps :global(.px:not(.next)) {
+            width: 4.5rem;
+            height: 4.5rem;
+        }
+        .perks {
+            gap: 1.5rem;
+            margin-top: 3.5rem;
+            font-size: 1rem;
+        }
+        .perks li {
+            flex: 1;
+        }
+        .steps :global(.next) {
+            top: auto;
+            right: auto;
+            bottom: -2.75rem;
+            width: 2rem;
+            height: 2rem;
+            transform: rotate(90deg);
+        }
+        .versus {
+            gap: 1.5rem;
+        }
+        .versus :global(.px) {
+            width: 5rem;
+            height: 5rem;
+        }
+    }
+</style>

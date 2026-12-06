@@ -1,0 +1,14 @@
+---
+import { ICONS, type IconName } from "./pixels.ts";
+
+interface Props {
+    name: IconName;
+    class?: string;
+}
+const { name, class: className } = Astro.props;
+const { d, vb } = ICONS[name];
+---
+
+<svg class:list={["px", className]} aria-hidden="true" viewBox={vb} shape-rendering="crispEdges">
+    <path d={d}></path>
+</svg>

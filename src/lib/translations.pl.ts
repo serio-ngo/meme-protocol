@@ -1,7 +1,9 @@
 export const pl = {
     home: "Wyraź to memem",
+    hero: ["Wyraź", "to", "memem"],
     skip: "Przejdź do treści",
     foundation: "Fundacja SERIO",
+    foundationWord: "fundacja",
     source: "Kod",
     flow: {
         media: "Typ",
@@ -12,7 +14,7 @@ export const pl = {
         reply: "Odpowiedź",
         examples: "Przykłady",
         message: "Wiadomość",
-        cue: "Napisz albo przeciągnij",
+        prompt: "Napisz lub pokaż, co chcesz przekazać memem.",
         optional: "Opcjonalnie",
         limit: "Limit",
         submit: "Pokaż memy",
@@ -60,6 +62,19 @@ export const pl = {
         fullscreen: "Pełny ekran",
         close: "Zamknij",
         language: "Język",
+    },
+    landing: {
+        write: "Napisz",
+        show: "Pokaż emocję",
+        send: "Wyślij mem",
+        says: "Mem powie to za Ciebie.",
+        everyone: "Dla każdego",
+        noAds: "Bez reklam",
+        open: "Otwarty kod",
+        you: "Ty",
+        research: "Część badań",
+        voluntary: "Dobrowolnie",
+        safe: "Bezpiecznie",
     },
     errors: {
         missing: "Nie znaleziono",

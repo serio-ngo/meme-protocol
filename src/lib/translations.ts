@@ -72,8 +72,10 @@ export const examples = (language: Language): Example[] =>
 
 const en = {
     home: "Express it with a meme",
+    hero: ["Express", "it with", "a meme"],
     skip: "Skip to content",
     foundation: "SERIO Foundation",
+    foundationWord: "foundation",
     source: "Code",
     flow: {
         media: "Media",
@@ -84,7 +86,7 @@ const en = {
         reply: "Reply",
         examples: "Examples",
         message: "Message",
-        cue: "Type or drag",
+        prompt: "Type or show what you want to say with a meme.",
         optional: "Optional",
         limit: "Limit",
         submit: "Show memes",
@@ -132,6 +134,19 @@ const en = {
         fullscreen: "Full screen",
         close: "Close",
         language: "Language",
+    },
+    landing: {
+        write: "Write",
+        show: "Show a feeling",
+        send: "Send a meme",
+        says: "A meme says it for you.",
+        everyone: "For everyone",
+        noAds: "No ads",
+        open: "Open code",
+        you: "You",
+        research: "Part of research",
+        voluntary: "Voluntary",
+        safe: "Safe",
     },
     errors: {
         missing: "Not found",

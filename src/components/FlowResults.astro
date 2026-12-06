@@ -1,6 +1,7 @@
 ---
-import { BRAND, CONFIG, ROUTES } from "../lib/config.ts";
+import { BRAND, CONFIG, MODES, ROUTES } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
+import Pixel from "./Pixel.astro";
 import "./FlowResults.css";
 
 interface Props {
@@ -9,31 +10,26 @@ interface Props {
     imageRights: string;
 }
 const { copy, language, imageRights } = Astro.props;
-const icon = {
-    copy: "M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2",
-    full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
-    human: "M5 19v-1a7 5 0 0 1 14 0v1",
-    ai: "m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z",
-    download: "M12 4v11m-5-5 5 5 5-5M5 20h14",
-};
+const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
+const download = "M12 4v11m-5-5 5 5 5-5M5 20h14";
 ---
 
 <div id="choices" hidden>
     <div class="asked">
-        <button type="button" class="pill strong" id="again" hidden>
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-                <path d="M3 3v5h5"></path>
-            </svg>
-            {copy.again}
-        </button>
-        <button type="button" class="bubble" id="edit">
-            <span class="visually-hidden">{copy.edit}:</span>
-            <span class="said" id="asked-text"></span>
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M4 20h4L19 9l-4-4L4 16v4Z"></path>
-                <path d="m13 7 4 4"></path>
-            </svg>
+        {MODES.map((mode) => (
+            <span class="mode-chip" data-asked={mode}>
+                <Pixel name={mode} />
+                {copy[mode]}
+            </span>
+        ))}
+        <p class="said" id="asked-text"></p>
+        <span class="glyph" id="asked-glyph" role="img">
+            {glyph.map(() => (
+                <span />
+            ))}
+        </span>
+        <button type="button" class="edit" id="edit">
+            {copy.edit}
         </button>
     </div>
     <h2 class="visually-hidden" tabindex="-1" id="end-title" aria-describedby="summary">
@@ -45,12 +41,11 @@ const icon = {
     </p>
     <div class="grid" id="options"></div>
     <div class="row" id="pick-row">
-        <button type="button" class="pill" id="none">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="9"></circle>
-                <path d="m9 9 6 6m0-6-6 6"></path>
-            </svg>
+        <button type="button" class="outline" id="none">
             {copy.none}
+        </button>
+        <button type="button" class="dark" id="again" hidden>
+            {copy.again}
         </button>
         <a class="rights" href={localPath(language, ROUTES.imageRights)}>
             {imageRights}
@@ -136,23 +131,18 @@ const icon = {
     <div class="viewer-top">
         <span class="chips" id="viewer-chip"></span>
         <button type="button" class="icon" id="viewer-close" aria-label={copy.close}>
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="m6 6 12 12M18 6 6 18"></path>
-            </svg>
+            <Pixel name="close" />
         </button>
     </div>
     <img id="viewer-image" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
     <div class="viewer-actions">
         <button type="button" class="primary" id="viewer-copy">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-                <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                <path d={icon.copy}></path>
-            </svg>
+            <Pixel name="copy" />
             {copy.copyImage}
         </button>
         <a class="button" id="viewer-download" target="_blank" rel="noopener">
             <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d={icon.download}></path>
+                <path d={download}></path>
             </svg>
             <span>{copy.openImage}</span>
         </a>
@@ -164,55 +154,56 @@ const icon = {
 
 <template id="tile">
     <div class="cell">
-        <button type="button" class="tile">
-            <img alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
-            <span class="copy-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                    <path d={icon.copy}></path>
-                </svg>
+        <div class="frame">
+            <img class="backdrop" alt="" aria-hidden="true" />
+            <button type="button" class="tile">
+                <img alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
+            </button>
+            <span class="chips">
+                <span class="chip human" data-mark="human">
+                    <Pixel name="tick" />
+                    {copy.humanPick}
+                </span>
+                <span class="chip ai" data-mark="ai">
+                    <Pixel name="robot" />
+                    {copy.aiPick}
+                </span>
+                <span class="chip human" data-mark="same">
+                    <Pixel name="robot" />
+                    {copy.match}
+                </span>
             </span>
-        </button>
-        <span class="chips">
-            <span class="chip human" data-mark="human">
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <circle cx="12" cy="8" r="3"></circle>
-                    <path d={icon.human}></path>
-                </svg>
+            <a class="watermark" target="_blank" rel="noopener">
+                {copy.source}
+            </a>
+        </div>
+        <div class="foot">
+            <button type="button" class="pick" aria-pressed="false">
+                <span class="box">
+                    <Pixel name="tick" />
+                </span>
                 {copy.humanPick}
-            </span>
-            <span class="chip ai" data-mark="ai">
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d={icon.ai}></path>
-                </svg>
-                {copy.aiPick}
-            </span>
-            <span class="chip human" data-mark="same">
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <circle cx="12" cy="8" r="3"></circle>
-                    <path d={icon.human}></path>
-                </svg>
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d={icon.ai}></path>
-                </svg>
-                {copy.match}
-            </span>
-        </span>
-        <span class="tools">
-            <button type="button" class="icon" data-tool="copy" aria-label={copy.copyImage} hidden>
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                    <path d={icon.copy}></path>
-                </svg>
             </button>
-            <button type="button" class="icon" data-tool="full" aria-label={copy.fullscreen} hidden>
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d={icon.full}></path>
-                </svg>
-            </button>
-        </span>
-        <a class="watermark" target="_blank" rel="noopener">
-            {copy.source}
-        </a>
+            <span class="tools">
+                <button
+                    type="button"
+                    class="icon"
+                    data-tool="copy"
+                    aria-label={copy.copyImage}
+                    hidden
+                >
+                    <Pixel name="copy" />
+                </button>
+                <button
+                    type="button"
+                    class="icon"
+                    data-tool="full"
+                    aria-label={copy.fullscreen}
+                    hidden
+                >
+                    <Pixel name="full" />
+                </button>
+            </span>
+        </div>
     </div>
 </template>

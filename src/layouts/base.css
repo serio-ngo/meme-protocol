@@ -16,18 +16,18 @@ body {
   flex-direction: column;
   min-height: 100dvh;
   margin: 0;
-  background: var(--bg);
+  overflow-x: clip;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size: 32px 32px;
   color: var(--ink);
-  font:
-    1.125rem/1.5 "Libre Franklin Variable",
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font: 1.125rem/1.5 var(--body);
 }
 .shell {
-  width: min(70rem, calc(100% - 2rem));
+  width: min(78rem, calc(100% - 2rem));
   margin-inline: auto;
 }
 .header {
@@ -35,7 +35,26 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 3.5rem;
+  min-height: 5.5rem;
+}
+.px,
+button svg.px,
+.button svg.px {
+  fill: currentColor;
+  stroke: none;
+}
+.serio {
+  position: relative;
+  top: 0.02em;
+  display: block;
+  width: auto;
+  height: 0.81em;
+}
+.divider {
+  align-self: center;
+  width: 1.5px;
+  height: 1.1em;
+  background: var(--line);
 }
 main {
   flex: 1;
@@ -48,13 +67,15 @@ main:focus {
 }
 footer {
   border-top: 1px solid var(--line);
+  background: var(--bg);
 }
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 4rem;
+  gap: 0.5rem 1rem;
+  min-height: 6rem;
 }
 footer nav {
   display: flex;
@@ -81,23 +102,32 @@ a {
 .brand,
 .foundation {
   display: inline-flex;
-  align-items: center;
-  min-width: 44px;
+  align-items: baseline;
   min-height: 44px;
-}
-.foundation img {
-  display: block;
-  width: auto;
-  height: 1.4rem;
+  color: var(--ink);
+  text-decoration: none;
 }
 .brand {
-  color: var(--ink);
-  font-size: 1.2rem;
+  gap: 0.6em;
+  padding-block: 0.7rem;
+  font-size: 1.375rem;
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
+}
+.foundation {
+  gap: 0.3em;
+  padding-block: 0.4rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+@media (width < 30rem) {
+  .brand {
+    gap: 0.45em;
+    font-size: 1.125rem;
+  }
 }
 .brand .meme {
   color: var(--accent);
@@ -136,6 +166,8 @@ a {
 }
 h1,
 h2 {
+  font-family: var(--display);
+  font-weight: 600;
   text-wrap: balance;
 }
 p {
@@ -166,7 +198,8 @@ button {
   background: var(--bg);
   color: var(--accent-text);
   font: inherit;
-  font-weight: 600;
+  font-family: var(--display);
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   transition: transform 200ms var(--ease);
@@ -257,10 +290,18 @@ article {
   align-items: center;
   margin-right: -0.4rem;
   color: #c6b9a8;
-  font-size: 0.8125rem;
+  font-family: var(--display);
+  font-size: 1.0625rem;
 }
-.languages a,
-.languages [aria-current] {
+.stats-link svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.languages .stats-link {
+  min-width: 44px;
+  margin-right: 0.25rem;
+}
+.languages a {
   display: inline-flex;
   align-items: center;
   min-width: 44px;
@@ -268,10 +309,6 @@ article {
   justify-content: center;
   color: var(--ink-2);
   text-decoration: none;
-}
-.languages [aria-current] {
-  color: var(--accent-text);
-  font-weight: 700;
 }
 .languages a:hover {
   color: var(--accent-text);
