@@ -1,4 +1,11 @@
-import { CONFIG, EXAMPLE_QUERY, ROUTES, type MediaFilter, type Mode } from "../lib/config.ts";
+import {
+    CONFIG,
+    EXAMPLE_QUERY,
+    MEDIA_FILTERS,
+    ROUTES,
+    type MediaFilter,
+    type Mode,
+} from "../lib/config.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import { $, clearErrors, hide, post, setError } from "./flow-browser.ts";
 import { bindPad, mood } from "./flow-pad.ts";
@@ -7,7 +14,7 @@ import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
 const flow = $("flow");
 let mode = flow.dataset.mode as Mode;
-let media: MediaFilter = "image";
+let media: MediaFilter = MEDIA_FILTERS[0];
 const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
 const samples: Example[] = JSON.parse(flow.dataset.examples as string);
 const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);

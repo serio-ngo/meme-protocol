@@ -63,8 +63,8 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     function cancel() {
         clearTimeout(timer);
         start = null;
-        place(...saved, false);
         phase(chosen ? "set" : "idle");
+        place(...saved, false);
     }
 
     pad.addEventListener("pointerdown", (e) => {
@@ -94,6 +94,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             cancel();
         else if (
             e.buttons === 0 &&
+            !start &&
             e.pointerType !== "touch" &&
             !busy() &&
             pad.dataset.phase !== "sent"

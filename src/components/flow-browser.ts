@@ -13,7 +13,7 @@ export function setSource(link: HTMLAnchorElement, url: string, label: string) {
     const { hostname, origin } = new URL(url);
     link.href = url;
     link.textContent = origin === CONFIG.GIPHY.origin ? CONFIG.GIPHY.mark : hostname;
-    link.setAttribute("aria-label", `${label}: ${hostname}`);
+    link.setAttribute("aria-label", `${label}: ${link.textContent}`);
 }
 
 type ResponseData = {

@@ -203,6 +203,7 @@ test("round requests validate, localize, and bound body reads after rate limitin
     assert.deepEqual(parseInput({ mode: reply, emotion: feeling }), { mode: reply, text: "", example_id: null, emotion: feeling, media: "image" });
     assert.deepEqual(parseInput({ mode: intent, text, emotion: null }), input);
     for (const media of ["gif", "image"] as const) assert.equal((parseInput({ mode: intent, text, media }) as Input).media, media);
+    assert.equal((parseInput({ mode: intent, text, media: null }) as Input).media, "image");
     for (const [body, field] of [
         [{ mode: intent, text: "" }, "text"], [{ mode: intent, text: "", emotion: null }, "text"],
         [{ mode: intent, text: text.charAt(0).repeat(CONFIG.TEXT_MAX + 1) }, "text"],

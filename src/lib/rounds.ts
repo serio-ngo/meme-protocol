@@ -37,7 +37,7 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     const { errors, flow } = COPY[language];
     const b = (body ?? {}) as Record<string, unknown>;
     if (!isMode(b.mode)) return { error: errors.invalid, field: "form" };
-    const media = b.media ?? "image";
+    const media = b.media ?? MEDIA_FILTERS[0];
     if (!isMedia(media)) return { error: errors.invalid, field: "form" };
     const text = str(b.text);
     const emotion = b.emotion ?? null;

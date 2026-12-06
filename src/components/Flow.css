@@ -248,6 +248,9 @@
     font-size: 0.8125rem;
     font-weight: 600;
   }
+  :is(.modes, .media) button:not([aria-pressed="true"]):hover {
+    color: var(--ink);
+  }
   :is(.modes, .media) button[aria-pressed="true"] {
     background: var(--tint);
     color: var(--accent-text);
