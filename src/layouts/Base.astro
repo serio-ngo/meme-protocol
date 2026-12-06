@@ -2,7 +2,7 @@
 import "@fontsource-variable/libre-franklin";
 import "@fontsource-variable/pixelify-sans";
 import Pixel from "../components/Pixel.astro";
-import { BRAND, LANGUAGE_NAMES, LANGUAGES, ROUTES } from "../lib/config.ts";
+import { BRAND, LANGUAGE_NAMES, LANGUAGES, PREF, ROUTES } from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
 interface Props {
@@ -19,6 +19,8 @@ const { description = copy.home } = Astro.props;
 <!doctype html>
 <html
     lang={language}
+    data-language-key={PREF.language}
+    data-en-home={localPath("en", "/")}
     style={{
         "--bg": BRAND.background,
         "--surface": BRAND.surface,
@@ -78,6 +80,7 @@ const { description = copy.home } = Astro.props;
                     {LANGUAGES.filter((l) => l !== language).map((l) => (
                         <a
                             href={localPath(l, path)}
+                            data-language={l}
                             lang={l}
                             hreflang={l}
                             rel="alternate"
@@ -104,6 +107,7 @@ const { description = copy.home } = Astro.props;
                     {LANGUAGES.filter((l) => l !== language).map((l) => (
                         <a
                             href={localPath(l, path)}
+                            data-language={l}
                             lang={l}
                             hreflang={l}
                             aria-label={`${l.toUpperCase()} ${LANGUAGE_NAMES[l]}`}
@@ -120,3 +124,21 @@ const { description = copy.home } = Astro.props;
 <style is:global>
     @import "./base.css";
 </style>
+
+<script>
+    const { languageKey, enHome } = document.documentElement.dataset;
+    const keep = (value: string) => {
+        try {
+            if (value) localStorage.setItem(languageKey!, value);
+            return localStorage.getItem(languageKey!);
+        } catch {
+            return null;
+        }
+    };
+    if (location.pathname === "/" && keep("") === "en")
+        location.replace(enHome! + location.search + location.hash);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-language]"))
+        link.onclick = () => {
+            keep(link.hreflang);
+        };
+</script>

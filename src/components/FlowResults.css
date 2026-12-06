@@ -350,7 +350,15 @@
   }
   #atypical {
     max-width: 35rem;
-    margin-inline: auto;
+    margin: 2rem auto 0;
+    box-shadow: 0 0.6rem 1.5rem var(--line);
+  }
+  .answers button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--tint);
+  }
+  #forget-answer {
+    margin-top: 0.5rem;
   }
   figcaption {
     font-size: 1rem;

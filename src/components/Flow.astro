@@ -1,5 +1,13 @@
 ---
-import { CONFIG, MEDIA_FILTERS, MODES, DECOR, type Feeling, type Mode } from "../lib/config.ts";
+import {
+    CONFIG,
+    MEDIA_FILTERS,
+    MODES,
+    ROUTES,
+    DECOR,
+    type Feeling,
+    type Mode,
+} from "../lib/config.ts";
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import Backdrop from "./Backdrop.astro";
 import FlowResults from "./FlowResults.astro";
@@ -91,7 +99,13 @@ const half = CONFIG.EMOTION_MAX / 2;
                         <Pixel name="mic" class="mic" />
                         <Pixel name="micOff" class="mic-off" />
                     </button>
-                    <button class="icon send" type="submit" id="submit" disabled>
+                    <button
+                        class="icon send"
+                        type="submit"
+                        id="submit"
+                        aria-describedby="terms-note"
+                        disabled
+                    >
                         <Pixel name="up" />
                         <span class="visually-hidden">{copy.submit}</span>
                     </button>
@@ -157,6 +171,10 @@ const half = CONFIG.EMOTION_MAX / 2;
                 </div>
             </div>
         </div>
+        <p id="terms-note" class="terms-note">
+            {copy.termsNotice}{" "}
+            <a href={localPath(language, ROUTES.terms)}>{TERMS[language].title}</a>.
+        </p>
         <noscript>
             <p>{copy.javascript}</p>
         </noscript>

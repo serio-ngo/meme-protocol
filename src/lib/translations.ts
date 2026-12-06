@@ -78,6 +78,7 @@ const en = {
     foundationWord: "foundation",
     source: "Code",
     flow: {
+        termsNotice: "By using the app, you accept the",
         media: "Media",
         image: "Image",
         gif: "GIF",
@@ -103,6 +104,8 @@ const en = {
         edit: "Edit",
         again: "Restart",
         atypical: "Are you neurodivergent?",
+        localAnswer: "If you answer, we save your consent and answer only in this browser.",
+        forgetAnswer: "Delete answer",
         yes: "Yes",
         no: "No",
         unknown: "Not sure",
@@ -164,7 +167,7 @@ const enTerms = {
         "Meme Protocol is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at",
     serviceTitle: "What the service does",
     service:
-        "Enter what you want to say or a message you want to reply to. The service shows four memes. Copy your choice and send it in your messaging app. You can use the service without an account.",
+        "Enter what you want to say or a message you want to reply to. The service shows four memes. Copy your choice and send it in your messaging app. You can use the service without an account. By using the app, you accept these terms.",
     imagesTitle: "Image sources and rights",
     images: "The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source page. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
     takedown: "We will remove it.",
@@ -176,7 +179,7 @@ const enTerms = {
         "We do not store your text. Please leave out personal or confidential information.",
     researchTitle: "What we record",
     research:
-        "For each round, we record the mode, example (if used), memes shown and their order, AI's choice, your choice, time, and technical details such as the model and prompt versions and the reason for any random selection. We do not record your IP address or a personal identifier. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
+        "For each round, we record the mode, example (if used), memes shown and their order, AI's choice, your choice, time, and technical details such as the model and prompt versions and the reason for any random selection. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. If you choose to answer, your consent and answer stay in this browser and are not sent to the server. Use “Delete answer” to remove them.",
     recipientsTitle: "Data recipients",
     cloudflare: "Cloudflare processes data on our behalf to host the service and store round data.",
     anthropic: "Anthropic processes the text from each round to select memes.",
@@ -186,7 +189,7 @@ const enTerms = {
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",
     cookies:
-        "The service uses no cookies, analytics or advertising. Your draft stays in your browser until you close the tab.",
+        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. Your draft stays in the tab. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
         "The service comes without a guarantee. When meme selection is unavailable, we show four random memes and tell you.",

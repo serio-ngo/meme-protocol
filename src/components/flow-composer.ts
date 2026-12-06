@@ -2,10 +2,13 @@ import {
     CONFIG,
     EXAMPLE_QUERY,
     MEDIA_FILTERS,
-    ROUTES,
+    MODES,
+    PREF,
+    ROUND_ROUTES,
     type MediaFilter,
     type Mode,
 } from "../lib/config.ts";
+import { recall, remember } from "../lib/preferences.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import { $, clearErrors, hide, post, setError } from "./flow-browser.ts";
 import { bindPad, mood } from "./flow-pad.ts";
@@ -13,12 +16,15 @@ import { bindResults } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
 const flow = $("flow");
-let mode = flow.dataset.mode as Mode;
-let media: MediaFilter = MEDIA_FILTERS[0];
+const modePath = /\/(intent|reply)\/?$/;
+const home = !modePath.test(location.pathname);
+let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
+let media: MediaFilter = recall(PREF.media, MEDIA_FILTERS) ?? MEDIA_FILTERS[0];
 const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
 const samples: Example[] = JSON.parse(flow.dataset.examples as string);
 const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);
-let example = samples.find((sample) => sample.id === asked && sample.mode === mode);
+let example = samples.find((sample) => sample.id === asked && (home || sample.mode === mode));
+if (example) mode = example.mode;
 const form = $<HTMLFormElement>("form");
 const submit = $<HTMLButtonElement>("submit");
 const text = $<HTMLTextAreaElement>("text");
@@ -67,6 +73,12 @@ const pad = bindPad(
 );
 
 form.addEventListener("input", () => saveDraft());
+function syncMode() {
+    for (const control of modeButtons)
+        control.setAttribute("aria-pressed", String(control.dataset.mode === mode));
+    for (const chip of exampleButtons) chip.hidden = chip.dataset.exampleMode !== mode;
+}
+syncMode();
 for (const button of modeButtons) {
     button.disabled = false;
     button.addEventListener("click", () => {
@@ -76,15 +88,22 @@ for (const button of modeButtons) {
         mode = next;
         restoreDraft();
         clearErrors();
-        for (const control of modeButtons)
-            control.setAttribute("aria-pressed", String(control === button));
-        for (const chip of exampleButtons) chip.hidden = chip.dataset.exampleMode !== mode;
+        remember(PREF.mode, mode);
+        if (!home) {
+            const path = "/" + mode;
+            history.replaceState(null, "", location.pathname.replace(modePath, path));
+            for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-language]"))
+                link.pathname = link.pathname.replace(modePath, path);
+        }
+        syncMode();
     });
 }
 for (const button of mediaButtons) {
     button.disabled = false;
+    button.setAttribute("aria-pressed", String(button.dataset.media === media));
     button.addEventListener("click", () => {
         media = button.dataset.media as MediaFilter;
+        remember(PREF.media, media);
         for (const control of mediaButtons)
             control.setAttribute("aria-pressed", String(control === button));
     });
@@ -128,14 +147,13 @@ async function requestRound() {
         ? { mode, example_id: selected.id, emotion, media }
         : { mode, text: t, emotion, media };
     saveDraft();
-    results.reset();
     if (form.hidden) show(false);
     loading = true;
     submit.setAttribute("aria-disabled", "true");
     loader(true);
     text.readOnly = true;
     try {
-        const { status, data } = await post(ROUTES.rounds, body);
+        const { status, data } = await post(ROUND_ROUTES.rounds, body);
         if (status !== 200) {
             const field = data.field === "text" ? "text" : "form";
             setError(
@@ -208,7 +226,7 @@ if (hasStt()) {
             document.documentElement.lang,
             (said) => {
                 text.value = stitch([base, said]).slice(0, CONFIG.TEXT_MAX);
-                text.dispatchEvent(new Event("input", { bubbles: true }));
+                saveDraft();
             },
             () => toggle(false),
             (reason) => {

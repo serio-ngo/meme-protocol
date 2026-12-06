@@ -1,4 +1,5 @@
-import { CONFIG, ROUTES } from "../lib/config.ts";
+import { CONFIG, PREF, ROUND_ROUTES } from "../lib/config.ts";
+import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, post, setSource, statText, type Stats } from "./flow-browser.ts";
@@ -19,10 +20,12 @@ function showStats(data: Stats, labels: FlowCopy) {
             .reduce<unknown>((o, k) => (o as Record<string, unknown> | null)?.[k], data) as
             number | null;
     const language = document.documentElement.lang;
-    for (const el of section.querySelectorAll<HTMLElement>("[data-count]"))
-        el.textContent = statText(value(el.dataset.count), language, false);
-    for (const el of section.querySelectorAll<HTMLElement>("[data-share]"))
-        el.textContent = statText(value(el.dataset.share), language, true);
+    for (const el of section.querySelectorAll<HTMLElement>("[data-count], [data-share]"))
+        el.textContent = statText(
+            value(el.dataset.count ?? el.dataset.share),
+            language,
+            Boolean(el.dataset.share),
+        );
     section.hidden = false;
     charts?.disconnect();
     charts = new IntersectionObserver((entries, observer) => {
@@ -40,24 +43,14 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
     let picked: Option | null = null;
     let sending = false;
     let ended = false;
-    let receipt = "";
-    let saved = false;
-
-    async function persist(atypical: string | null, beacon = false) {
-        if (!receipt || saved) return 0;
-        saved = true;
-        const body = { receipt, atypical };
-        if (beacon) {
-            navigator.sendBeacon(
-                ROUTES.answers,
-                new Blob([JSON.stringify(body)], { type: "application/json" }),
-            );
-            return 0;
-        }
-        const { status } = await post(ROUTES.answers, body).catch(() => ({ status: 0 }));
-        if (status !== 200) saved = false;
-        return status;
-    }
+    const answerButtons = document.querySelectorAll<HTMLButtonElement>("[data-atypical]");
+    const forget = $("forget-answer");
+    const showAnswer = () => {
+        const answer = recall(PREF.answer, CONFIG.ATYPICAL);
+        for (const button of answerButtons)
+            button.setAttribute("aria-pressed", String(button.dataset.atypical === answer));
+        forget.hidden = answer === undefined;
+    };
 
     function renderOptions() {
         const tile = $<HTMLTemplateElement>("tile").content.firstElementChild!;
@@ -99,15 +92,12 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
         const edit = $<HTMLButtonElement>("edit");
         edit.disabled = true;
         try {
-            const { status, data } = await post(ROUTES.choices, { token, asset_id: id });
+            const { status, data } = await post(ROUND_ROUTES.choices, { token, asset_id: id });
             if (status === 410) {
                 notify(labels.expired, true, { label: labels.again, run: restart }, "restart");
                 return;
             }
-            if (status !== 200 || typeof data.ai_pick !== "string" || !data.stats || !data.receipt)
-                throw new Error(String(status));
-            receipt = data.receipt;
-            saved = false;
+            if (status !== 200 || !data.ai_pick || !data.stats) throw new Error();
             renderEnd(data.ai_pick, data.stats);
         } catch {
             notify(labels.retry, true);
@@ -147,49 +137,38 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
         } else summary.textContent = ai ? labels.match : labels.random;
         $("none").hidden = true;
         $("again").hidden = $("atypical").hidden = false;
+        showAnswer();
         $("end-title").focus();
         showStats(data, labels);
     }
 
-    function leave(restartFlow: boolean) {
-        if (sending) return;
-        void persist(null);
-        picked = null;
-        returnToComposer(restartFlow);
-    }
+    const leave = (restart: boolean) => {
+        if (!sending) returnToComposer(restart);
+    };
     const restart = () => leave(true);
 
     $("none").addEventListener("click", () => choose(null));
     $("viewer-close").addEventListener("click", () => $<HTMLDialogElement>("viewer").close());
-    addEventListener("pagehide", () => persist(null, true));
     $("edit").addEventListener("click", () => leave(false));
     $("again").addEventListener("click", restart);
-    for (const b of document.querySelectorAll<HTMLButtonElement>("[data-atypical]"))
-        b.addEventListener("click", async () => {
-            const roundToken = token;
-            hide();
-            const status = await persist(b.dataset.atypical ?? null);
-            if (roundToken !== token || $("choices").hidden || !ended) return;
-            if (status === 200) {
-                const hadFocus = $("atypical").contains(document.activeElement);
-                $("atypical").hidden = true;
-                if (hadFocus) $("stats-title").focus();
-                notify(labels.saved);
-            } else notify(labels.retry, true);
-        });
+    const setAnswer = (answer: string | null) => {
+        if (remember(PREF.answer, answer)) showAnswer();
+        else notify(labels.retry, true);
+    };
+    for (const button of answerButtons) button.onclick = () => setAnswer(button.dataset.atypical!);
+    forget.onclick = () => {
+        setAnswer(null);
+        answerButtons[0]?.focus();
+    };
 
     return {
         get busy() {
             return sending;
         },
-        reset() {
-            void persist(null);
-            picked = null;
-        },
         receive(roundToken: string, roundOptions: Option[]) {
             token = roundToken;
+            picked = null;
             options = roundOptions;
-            receipt = "";
             renderOptions();
         },
     };

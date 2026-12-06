@@ -50,20 +50,6 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
             {imageRights}
         </a>
     </div>
-    <fieldset class="card" id="atypical" hidden>
-        <legend>{copy.atypical}</legend>
-        <div class="answers">
-            {CONFIG.ATYPICAL.map((answer) => (
-                <button type="button" data-atypical={answer}>
-                    {copy[answer]}
-                </button>
-            ))}
-        </div>
-        <p class="hint">
-            {copy.optional} · {copy.anonymous} ·{" "}
-            <a href={localPath(language, ROUTES.research)}>{copy.details}</a>
-        </p>
-    </fieldset>
     <section id="stats" aria-labelledby="stats-title" hidden>
         <h2 id="stats-title" tabindex="-1">
             {copy.stats}
@@ -124,6 +110,22 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
             </table>
         </div>
     </section>
+    <fieldset class="card" id="atypical" hidden>
+        <legend>{copy.atypical}</legend>
+        <div class="answers">
+            {CONFIG.ATYPICAL.map((answer) => (
+                <button type="button" data-atypical={answer} aria-pressed="false">
+                    {copy[answer]}
+                </button>
+            ))}
+        </div>
+        <p class="hint">
+            {copy.localAnswer} <a href={localPath(language, ROUTES.research)}>{copy.details}</a>
+        </p>
+        <button type="button" class="outline" id="forget-answer" hidden>
+            {copy.forgetAnswer}
+        </button>
+    </fieldset>
 </div>
 
 <dialog id="viewer" aria-label={copy.fullscreen}>

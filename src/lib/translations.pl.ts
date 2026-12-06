@@ -6,6 +6,7 @@ export const pl = {
     foundationWord: "fundacja",
     source: "Kod",
     flow: {
+        termsNotice: "Korzystając z aplikacji, akceptujesz",
         media: "Typ",
         image: "Obraz",
         gif: "GIF",
@@ -31,6 +32,8 @@ export const pl = {
         edit: "Edytuj",
         again: "Od nowa",
         atypical: "Czy jesteś osobą neuroatypową?",
+        localAnswer: "Jeśli odpowiesz, zapiszemy zgodę i odpowiedź tylko w tej przeglądarce.",
+        forgetAnswer: "Usuń odpowiedź",
         yes: "Tak",
         no: "Nie",
         unknown: "Nie wiem",
@@ -92,7 +95,7 @@ export const plTerms = {
         "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
     serviceTitle: "Co robi serwis",
     service:
-        "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje cztery memy. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta.",
+        "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje cztery memy. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta. Korzystając z aplikacji, akceptujesz regulamin.",
     imagesTitle: "Źródła i prawa do obrazów",
     images: "Obrazy to szablony memów opublikowane w serwisie Imgflip, a animowane GIF-y – w serwisie GIPHY. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip lub GIPHY, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. GIF-y z GIPHY mają znak Powered By GIPHY. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
     takedown: "Usuniemy go.",
@@ -104,7 +107,7 @@ export const plTerms = {
         "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
     researchTitle: "Co zapisujemy",
     research:
-        "Przy każdej rundzie zapisujemy: tryb, użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, wybór AI, Twój wybór, czas oraz dane techniczne: wersję modelu i instrukcji oraz powód, dla którego memy były losowe. Nie zapisujemy adresu IP ani identyfikatora osoby. Na końcu możesz odpowiedzieć, czy jesteś osobą neuroatypową. Odpowiedź jest dobrowolna: kliknięcie przycisku oznacza zgodę na zapisanie jej razem z rundą. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później wskazać ani usunąć na prośbę.",
+        "Przy każdej rundzie zapisujemy: tryb, użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, wybór AI, Twój wybór, czas oraz dane techniczne: wersję modelu i instrukcji oraz powód, dla którego memy były losowe. Nie zapisujemy adresu IP ani identyfikatora osoby. Wynik rundy zapisujemy też wtedy, gdy pominiesz pytanie na końcu. Jeśli dobrowolnie odpowiesz, zgoda i odpowiedź zostaną tylko w tej przeglądarce i nie trafią na serwer. Możesz je usunąć przyciskiem „Usuń odpowiedź”.",
     recipientsTitle: "Odbiorcy danych",
     cloudflare:
         "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.",
@@ -115,7 +118,7 @@ export const plTerms = {
         "Te firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
     cookiesTitle: "Ciasteczka",
     cookies:
-        "Serwis nie używa ciasteczek, analityki ani reklam. Szkic tekstu zostaje tylko w Twojej przeglądarce, do zamknięcia karty.",
+        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, tryb i format. Szkic zostaje w karcie. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
     availabilityTitle: "Dostępność serwisu",
     availability:
         "Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny, pokazujemy cztery losowe memy i mówimy o tym.",

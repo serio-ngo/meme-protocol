@@ -113,6 +113,12 @@ export const BRAND = {
 
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
 export const EXAMPLE_QUERY = "example";
+export const PREF = {
+    language: "meme:language",
+    mode: "meme:mode",
+    media: "meme:media",
+    answer: "meme:local-answer",
+} as const;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
@@ -127,12 +133,12 @@ export const TERMS_LINKS = {
     dataRetention:
         "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 } as const;
+export const ROUND_ROUTES = { rounds: "/api/rounds", choices: "/api/choices" } as const;
 export const ROUTES = {
+    ...ROUND_ROUTES,
     terms: "/terms",
     imageRights: "/terms#images",
     research: "/terms#research",
     api: "/api/",
-    rounds: "/api/rounds",
-    choices: "/api/choices",
     answers: "/api/answers",
 } as const;
