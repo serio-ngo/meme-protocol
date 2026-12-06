@@ -215,6 +215,10 @@
     grid-column: 1 / -1;
   }
   .picked .cell:not(:first-child) {
+    .chips {
+      top: auto;
+      bottom: 14px;
+    }
     .tools svg {
       width: 28px;
       height: 28px;

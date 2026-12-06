@@ -70,20 +70,6 @@
     "mime": "image/gif"
   },
   {
-    "asset_id": "alex-keaton-oh-no-gif",
-    "url": "https://i.giphy.com/eMnBloiTokBZC.gif",
-    "keywords": [
-      "oh-no",
-      "regret",
-      "uh-oh",
-      "what-did-i-do"
-    ],
-    "meaning": "Oh no, what did I do?",
-    "alt": "Michael J. Fox as Alex P. Keaton in Family Ties covers his mouth in shock.",
-    "emotion": "sadness",
-    "mime": "image/gif"
-  },
-  {
     "asset_id": "alexis-wow-wowee-gif",
     "url": "https://i.giphy.com/l1J9MiuwOJKmPZzos.gif",
     "keywords": [
@@ -192,20 +178,6 @@
     ],
     "meaning": "I need a tissue for this.",
     "alt": "Alyssa from Married at First Sight cries and dabs at her eyes with a tissue.",
-    "emotion": "sadness",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "alyssa-fake-tears-gif",
-    "url": "https://i.giphy.com/X3zJUXUgaCTNPLZ1wJ.gif",
-    "keywords": [
-      "fake-tears",
-      "dramatic",
-      "crocodile-tears",
-      "sarcastic"
-    ],
-    "meaning": "I am pretending to be very sad.",
-    "alt": "Alyssa Ellman from Married at First Sight dramatically dabs her apparently dry eyes with a tissue.",
     "emotion": "sadness",
     "mime": "image/gif"
   },
@@ -556,20 +528,6 @@
     ],
     "meaning": "Please forgive me.",
     "alt": "In black and white, Balto takes a deep breath and looks down in shame, with the words please forgive me.",
-    "emotion": "sadness",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "balto-sad-eyes-gif",
-    "url": "https://i.giphy.com/xT0BKFyZt9MMx9xkpW.gif",
-    "keywords": [
-      "sorry",
-      "guilty",
-      "let-you-down",
-      "ashamed"
-    ],
-    "meaning": "I know I let you down.",
-    "alt": "Black-and-white cartoon Balto looks up with big sad eyes, then looks down and frowns.",
     "emotion": "sadness",
     "mime": "image/gif"
   },
@@ -960,7 +918,7 @@
       "omg",
       "jaw-drop"
     ],
-    "meaning": "Can you believe this?",
+    "meaning": "Oh my, did everyone just see that?",
     "alt": "Britney Spears opens her mouth wide in surprise, then looks around as if asking can you believe this.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -1260,20 +1218,6 @@
     "mime": "image/gif"
   },
   {
-    "asset_id": "cat-jaw-dropped-gif",
-    "url": "https://i.giphy.com/PUBxelwT57jsQ.gif",
-    "keywords": [
-      "shocked",
-      "jaw-drop",
-      "wide-eyed",
-      "omg"
-    ],
-    "meaning": "I am shocked.",
-    "alt": "A gray and white cat looks around with wide eyes and its jaw hanging open.",
-    "emotion": "surprise",
-    "mime": "image/gif"
-  },
-  {
     "asset_id": "cat-wait-what-gif",
     "url": "https://i.giphy.com/rN2EZm3CSXHY1QoGrq.gif",
     "keywords": [
@@ -1492,7 +1436,7 @@
       "what",
       "squint"
     ],
-    "meaning": "Huh?",
+    "meaning": "Come again? That made no sense.",
     "alt": "Chris Rock squints with his mouth wide open as if saying huh.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -1702,7 +1646,7 @@
       "huh",
       "what"
     ],
-    "meaning": "Wait, what?",
+    "meaning": "Hold on, what are you talking about?",
     "alt": "Jack Nicholson in One Flew Over the Cuckoo's Nest looks up, then narrows his brows with his mouth open in confusion.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -1736,20 +1680,6 @@
     "mime": "image/gif"
   },
   {
-    "asset_id": "darnell-horrified-gif",
-    "url": "https://i.giphy.com/sR2YaENch4sog.gif",
-    "keywords": [
-      "horrified",
-      "shocked",
-      "yikes",
-      "omg"
-    ],
-    "meaning": "I am horrified by what I just saw.",
-    "alt": "Eddie Steeples as Darnell in My Name Is Earl looks on with a horrified expression.",
-    "emotion": "surprise",
-    "mime": "image/gif"
-  },
-  {
     "asset_id": "dave-chappelle-huh-gif",
     "url": "https://i.giphy.com/KFt2DA9T82paOA1Yci.gif",
     "keywords": [
@@ -1758,7 +1688,7 @@
       "what",
       "raised-eyebrow"
     ],
-    "meaning": "Huh?",
+    "meaning": "Huh, I have no idea what you mean.",
     "alt": "Dave Chappelle on a witness stand raises one eyebrow in confusion and says huh.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -2038,7 +1968,7 @@
       "jaw-drop",
       "omg"
     ],
-    "meaning": "I am shook.",
+    "meaning": "I am completely shook by that.",
     "alt": "A queen from RuPaul's Drag Race, out of drag, stares through large glasses with wide eyes and an open mouth.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -2262,7 +2192,7 @@
       "what",
       "omg"
     ],
-    "meaning": "Wait, what?",
+    "meaning": "Wait, is this for real?",
     "alt": "Elmo turns toward the camera with his mouth wide open in shock or confusion.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -2655,7 +2585,7 @@
       "oops"
     ],
     "meaning": "I have made a huge mistake.",
-    "alt": "GOB Bluth from Arrested Development, in a hospital gown, realizes he has made a huge mistake.",
+    "alt": "GOB Bluth from Arrested Development stares ahead with a blank, uneasy look as the words I have made a huge mistake appear beside him.",
     "emotion": "sadness",
     "mime": "image/gif"
   },
@@ -2822,23 +2752,9 @@
       "huh",
       "what"
     ],
-    "meaning": "Huh?",
+    "meaning": "I am not following you at all.",
     "alt": "Helena Bonham Carter stares quizzically with her mouth slightly open, blinking slowly.",
     "emotion": "surprise",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "hide-the-pain-harold-gif",
-    "url": "https://i.giphy.com/Y3Kisq5VsAXt1FAmlX.gif",
-    "keywords": [
-      "its-fine",
-      "hide-the-pain",
-      "fake-smile",
-      "im-fine"
-    ],
-    "meaning": "It is fine. Everything is fine.",
-    "alt": "Hide the Pain Harold, an older man with grey hair, holds a strained, polite smile.",
-    "emotion": "calm",
     "mime": "image/gif"
   },
   {
@@ -2949,7 +2865,7 @@
       "oh-no"
     ],
     "meaning": "What have I done?",
-    "alt": "Homer Simpson sits on the couch looking worried and guilty.",
+    "alt": "Homer Simpson stands in his living room holding a small device and says Oh, what have I done?",
     "emotion": "sadness",
     "mime": "image/gif"
   },
@@ -3284,7 +3200,7 @@
       "huh",
       "excuse-me"
     ],
-    "meaning": "What?",
+    "meaning": "What?! Are you kidding me?",
     "alt": "Aaron Paul as Jesse in Breaking Bad, behind the wheel with his arm out the window, exclaims what.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -3298,7 +3214,7 @@
       "what",
       "stunned"
     ],
-    "meaning": "Wait, what did I just hear?",
+    "meaning": "Hold on, did I hear that right?",
     "alt": "Jim Belushi in According to Jim, leaning on a tree, whips his head around with eyes wide and jaw dropped.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -3438,7 +3354,7 @@
       "surprised",
       "omg"
     ],
-    "meaning": "Oh my god.",
+    "meaning": "I was smiling until I realized what happened.",
     "alt": "Matt LeBlanc as Joey smiles softly, then his face shifts to shock as his mouth drops open.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -3788,7 +3704,7 @@
       "what",
       "disbelief"
     ],
-    "meaning": "I cannot believe that answer.",
+    "meaning": "That answer left me totally speechless.",
     "alt": "Kenan Thompson dressed as Steve Harvey pulls the host's famous stunned face on SNL.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -3914,7 +3830,7 @@
       "lol",
       "amused"
     ],
-    "meaning": "That cracks me up.",
+    "meaning": "I am quietly giggling to myself about this.",
     "alt": "Kevin from The Office giggles heartily to himself in a talking-head interview.",
     "emotion": "joy",
     "mime": "image/gif"
@@ -4032,16 +3948,16 @@
     "mime": "image/gif"
   },
   {
-    "asset_id": "kitten-uh-oh-gasp-gif",
-    "url": "https://i.giphy.com/vSSdLSLbGIXio.gif",
+    "asset_id": "kramer-blew-my-mind-gif",
+    "url": "https://i.giphy.com/LpLd2NGvpaiys.gif",
     "keywords": [
-      "gasp",
-      "uh-oh",
-      "shocked",
-      "oops"
+      "mind-blown",
+      "amazed",
+      "whoa",
+      "no-way"
     ],
-    "meaning": "Uh oh.",
-    "alt": "A wide-eyed, shocked kitten brings its paw to its mouth.",
+    "meaning": "You just blew my mind.",
+    "alt": "Kramer from Seinfeld, in a patterned shirt, points at a woman and tells her she just blew his mind.",
     "emotion": "surprise",
     "mime": "image/gif"
   },
@@ -4057,20 +3973,6 @@
     "meaning": "Giddy up, let's do this.",
     "alt": "Kramer from Seinfeld gives Jerry a jittery thumbs up in the kitchen and says giddy up.",
     "emotion": "joy",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "kramer-shocked-gif",
-    "url": "https://i.giphy.com/LpLd2NGvpaiys.gif",
-    "keywords": [
-      "shocked",
-      "whoa",
-      "startled",
-      "what"
-    ],
-    "meaning": "Whoa, that caught me off guard.",
-    "alt": "Michael Richards as Kramer in Seinfeld jolts back in a startled, shocked reaction.",
-    "emotion": "surprise",
     "mime": "image/gif"
   },
   {
@@ -4726,7 +4628,7 @@
       "huh",
       "excuse-me"
     ],
-    "meaning": "What?",
+    "meaning": "What? That is not okay.",
     "alt": "Steve Carell as Michael Scott purses his lips and raises his eyebrows as he says what.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -4796,22 +4698,8 @@
       "shocked",
       "huh"
     ],
-    "meaning": "What?!",
+    "meaning": "WHAT?! No way!",
     "alt": "A surprised Minion from Despicable Me turns, drops its arms and shouts What.",
-    "emotion": "surprise",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "minion-turns-what-gif",
-    "url": "https://i.giphy.com/xlqFxnsFeyuu2pDp4j.gif",
-    "keywords": [
-      "what",
-      "shocked",
-      "surprised",
-      "huh"
-    ],
-    "meaning": "What?!",
-    "alt": "A Minion turns around with a shocked, surprised face and the word What.",
     "emotion": "surprise",
     "mime": "image/gif"
   },
@@ -4826,20 +4714,6 @@
     ],
     "meaning": "We are cheering wholeheartedly for this.",
     "alt": "Minions sitting on folding chairs cheer and wave their arms excitedly.",
-    "emotion": "joy",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "minions-cheering-gif",
-    "url": "https://i.giphy.com/11sBLVxNs7v6WA.gif",
-    "keywords": [
-      "cheering",
-      "excited",
-      "hooray",
-      "wild"
-    ],
-    "meaning": "We are going wild with excitement over this.",
-    "alt": "A crowd of Minions in an audience leap on their seats, cheering and waving their arms.",
     "emotion": "joy",
     "mime": "image/gif"
   },
@@ -4978,7 +4852,7 @@
       "what",
       "seriously"
     ],
-    "meaning": "What is going on here?",
+    "meaning": "I have no clue what is happening, and I give up.",
     "alt": "Sierra Capri as Monse in On My Block shakes her head and throws her hands up in confusion.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -5342,7 +5216,7 @@
       "cannot-believe",
       "shocked"
     ],
-    "meaning": "I cannot believe what I am hearing.",
+    "meaning": "This news is too much for me to process.",
     "alt": "Oprah Winfrey presses her hands to the sides of her head, mouth open, eyes searching in disbelief.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -5356,7 +5230,7 @@
       "omg",
       "oh-no"
     ],
-    "meaning": "Oh no, I am shocked.",
+    "meaning": "Oh no, this does not look good.",
     "alt": "Oscar Nunez as Oscar in The Office covers his mouth with a shocked, worried look.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -5415,20 +5289,6 @@
     "meaning": "Nice one, high five.",
     "alt": "Pam in a cat costume at the reception desk high-fives Jim in The Office.",
     "emotion": "joy",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "panda-covering-face-gif",
-    "url": "https://i.giphy.com/47CvsUWHvbmgg.gif",
-    "keywords": [
-      "embarrassed",
-      "regret",
-      "what-have-i-done",
-      "oh-god"
-    ],
-    "meaning": "Oh god, what have I done?",
-    "alt": "A panda covers its face with its paws as if embarrassed.",
-    "emotion": "sadness",
     "mime": "image/gif"
   },
   {
@@ -5526,20 +5386,6 @@
     ],
     "meaning": "I am doing my silly happy dance.",
     "alt": "Two Peanuts kids from A Charlie Brown Christmas dance with odd little moves.",
-    "emotion": "joy",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "peanuts-wild-dance-gif",
-    "url": "https://i.giphy.com/EbaEWv3icphQI.gif",
-    "keywords": [
-      "dance",
-      "party",
-      "fun",
-      "wild"
-    ],
-    "meaning": "We are dancing like nobody is watching.",
-    "alt": "Two Peanuts kids dance around wildly.",
     "emotion": "joy",
     "mime": "image/gif"
   },
@@ -5706,14 +5552,14 @@
       "huh",
       "head-tilt"
     ],
-    "meaning": "What?",
+    "meaning": "What do you mean? I do not get it.",
     "alt": "A black and white pit bull leans back, then tilts its head with a perplexed look and the word What.",
     "emotion": "surprise",
     "mime": "image/gif"
   },
   {
-    "asset_id": "po-inner-peace-gif",
-    "url": "https://i.giphy.com/jXtdnZlhK7Fbfo4Ioc.gif",
+    "asset_id": "po-meditating-gif",
+    "url": "https://i.giphy.com/YAYZh6hELIivibOJWH.gif",
     "keywords": [
       "inner-peace",
       "meditate",
@@ -5721,7 +5567,7 @@
       "serene"
     ],
     "meaning": "I have found my inner peace and nothing can shake it.",
-    "alt": "Po the panda from Kung Fu Panda meditates cross-legged under a blossoming cherry tree, eyes closed and smiling, with the words inner peace.",
+    "alt": "Po from Kung Fu Panda sits under a cherry blossom tree meditating with eyes closed, happily breathing in the air.",
     "emotion": "calm",
     "mime": "image/gif"
   },
@@ -5796,20 +5642,6 @@
     "mime": "image/gif"
   },
   {
-    "asset_id": "proud-kid-thumbs-up-gif",
-    "url": "https://i.giphy.com/l49JHLpRSLhecYEmI.gif",
-    "keywords": [
-      "proud-of-you",
-      "thumbs-up",
-      "well-done",
-      "congrats"
-    ],
-    "meaning": "I am proud of you.",
-    "alt": "A young boy at a computer looks up, nods with a proud half smile and gives a thumbs up.",
-    "emotion": "joy",
-    "mime": "image/gif"
-  },
-  {
     "asset_id": "pug-appalled-couch-gif",
     "url": "https://i.giphy.com/fpXxIjftmkk9y.gif",
     "keywords": [
@@ -5874,7 +5706,7 @@
       "huh",
       "what"
     ],
-    "meaning": "I am puzzled.",
+    "meaning": "This is way over my head.",
     "alt": "A little girl stares ahead with a puzzled, confused expression.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -5972,7 +5804,7 @@
       "excuse-me",
       "annoyed"
     ],
-    "meaning": "What?!",
+    "meaning": "Excuse me, what did you just do?",
     "alt": "Rihanna turns around, stunned and irritated, and says what.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -6042,7 +5874,7 @@
       "seriously",
       "surprised"
     ],
-    "meaning": "Really?",
+    "meaning": "Seriously? I do not know what to make of that.",
     "alt": "Will Ferrell as Ron Burgundy raises his eyebrows, tilts his head and asks really, then looks away lost.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -6084,7 +5916,7 @@
       "confused",
       "did-you-say"
     ],
-    "meaning": "What did you just say?",
+    "meaning": "Excuse me, say that again to my face.",
     "alt": "Will Ferrell as Ron Burgundy looks at the camera in angry confusion and asks what did you say.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -6230,20 +6062,6 @@
     "mime": "image/gif"
   },
   {
-    "asset_id": "ryan-reynolds-puzzled-gif",
-    "url": "https://i.giphy.com/521JLj0YGzz6AEWsZ5.gif",
-    "keywords": [
-      "puzzled",
-      "confused",
-      "huh",
-      "what"
-    ],
-    "meaning": "I am puzzled by this.",
-    "alt": "Ryan Reynolds slowly looks around with a puzzled expression.",
-    "emotion": "surprise",
-    "mime": "image/gif"
-  },
-  {
     "asset_id": "sad-pablo-escobar-gif",
     "url": "https://i.giphy.com/H6cmWzp6LGFvqjidB7.gif",
     "keywords": [
@@ -6254,20 +6072,6 @@
     ],
     "meaning": "I am sitting here alone and nobody came.",
     "alt": "Pablo Escobar from Narcos sits glumly on a backyard swing with his hands in his lap, looking down.",
-    "emotion": "sadness",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "sad-tantrum-girl-gif",
-    "url": "https://i.giphy.com/13AXYJh2jDt2IE.gif",
-    "keywords": [
-      "tantrum",
-      "crying",
-      "meltdown",
-      "not-fair"
-    ],
-    "meaning": "This is not fair and I am having a meltdown.",
-    "alt": "A toddler in a parka lies on the ground crying, kicking and wailing in a tantrum.",
     "emotion": "sadness",
     "mime": "image/gif"
   },
@@ -6448,7 +6252,7 @@
       "whoa",
       "what"
     ],
-    "meaning": "Whoa, I did not expect that.",
+    "meaning": "Whoa, that knocked me back in my seat.",
     "alt": "Simon Cowell on America's Got Talent leans far back in his chair with wide eyes.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -6490,7 +6294,7 @@
       "shrug",
       "oh-well"
     ],
-    "meaning": "It is what it is.",
+    "meaning": "Oh well, there is nothing I can do about it.",
     "alt": "Halle Bailey as Sky in Grown-ish shrugs her shoulders and says It is what it is.",
     "emotion": "calm",
     "mime": "image/gif"
@@ -6910,7 +6714,7 @@
       "stunned",
       "no-way"
     ],
-    "meaning": "I cannot believe this.",
+    "meaning": "I just cannot with this.",
     "alt": "Steve Harvey shakes his head in disbelief with raised eyebrows and his hand at his lip.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -6941,20 +6745,6 @@
     "meaning": "I am puzzled by what I just heard.",
     "alt": "A slow zoom on Steve Harvey looking profoundly puzzled.",
     "emotion": "surprise",
-    "mime": "image/gif"
-  },
-  {
-    "asset_id": "stevie-j-facepalm-gif",
-    "url": "https://i.giphy.com/kLGEjXf6yEMog.gif",
-    "keywords": [
-      "facepalm",
-      "disappointed",
-      "cant-believe",
-      "ashamed"
-    ],
-    "meaning": "I am so disappointed I cannot look.",
-    "alt": "Stevie J from Love and Hip Hop: Atlanta buries his face in his hand and shakes his head.",
-    "emotion": "sadness",
     "mime": "image/gif"
   },
   {
@@ -7120,7 +6910,7 @@
       "surprised",
       "really"
     ],
-    "meaning": "Wow, I did not expect that.",
+    "meaning": "Wow, color me impressed.",
     "alt": "Ted the teddy bear in a red work apron raises his eyebrows and says wow.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -7239,7 +7029,7 @@
   },
   {
     "asset_id": "this-is-fine-gif",
-    "url": "https://i.giphy.com/QMHoU66sBXqqLqYvGO.gif",
+    "url": "https://i.giphy.com/UKF08uKqWch0Y.gif",
     "keywords": [
       "this-is-fine",
       "denial",
@@ -7247,7 +7037,7 @@
       "staying-calm"
     ],
     "meaning": "Everything is falling apart, and I am staying calm anyway.",
-    "alt": "Cartoon dog in a hat sits at a table with a coffee mug, smiling and saying \"This is fine\" while flames spread across the room around him.",
+    "alt": "A cartoon dog in a little hat sits calmly at a table with a coffee mug while the room around him is on fire.",
     "emotion": "calm",
     "mime": "image/gif"
   },
@@ -7289,7 +7079,7 @@
       "boom"
     ],
     "meaning": "My mind is blown.",
-    "alt": "Eric Wareheim from Tim and Eric makes an exploding gesture from his head in amazement.",
+    "alt": "A man's face glows inside a bright burst of light that spreads across a dark, starry background as his mind is blown.",
     "emotion": "surprise",
     "mime": "image/gif"
   },
@@ -7316,7 +7106,7 @@
       "confused",
       "huh"
     ],
-    "meaning": "WHAT?",
+    "meaning": "What? I am completely lost for words.",
     "alt": "Tim Robinson in I Think You Should Leave staggers, searching for words, before shouting what.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -7330,7 +7120,7 @@
       "stunned",
       "speechless"
     ],
-    "meaning": "I am frozen in shock.",
+    "meaning": "I am standing here speechless.",
     "alt": "Wrestler Titus O'Neil stands frozen with his hand on his head and his mouth open.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -7456,7 +7246,7 @@
       "confused",
       "huh"
     ],
-    "meaning": "What?",
+    "meaning": "What? None of this makes sense to me.",
     "alt": "Tom Cruise in Oblivion stares bewildered and shakes his head as he says what.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -7526,7 +7316,7 @@
       "victory",
       "nailed-it"
     ],
-    "meaning": "We nailed it, high five.",
+    "meaning": "Great teamwork, we crushed it.",
     "alt": "Maverick and Iceman from Top Gun walk with other pilots and high five.",
     "emotion": "joy",
     "mime": "image/gif"
@@ -7540,7 +7330,7 @@
       "seriously",
       "surprised"
     ],
-    "meaning": "Really?",
+    "meaning": "You cannot be serious right now.",
     "alt": "Traci Braxton tilts her head in wide-eyed disbelief and asks really.",
     "emotion": "surprise",
     "mime": "image/gif"
@@ -7812,6 +7602,20 @@
     "mime": "image/gif"
   },
   {
+    "asset_id": "woman-hand-over-mouth-stairs-gif",
+    "url": "https://i.giphy.com/eMnBloiTokBZC.gif",
+    "keywords": [
+      "oh-no",
+      "regret",
+      "uh-oh",
+      "what-did-i-do"
+    ],
+    "meaning": "Oh no, what did I do?",
+    "alt": "A woman in a brown cardigan at the foot of a staircase claps a hand over her mouth in alarm.",
+    "emotion": "sadness",
+    "mime": "image/gif"
+  },
+  {
     "asset_id": "woman-jaw-drop-concerned-gif",
     "url": "https://i.giphy.com/E4ZJGQgaPqoD0jdJrT.gif",
     "keywords": [
@@ -7904,7 +7708,7 @@
       "cannot-believe",
       "shocked"
     ],
-    "meaning": "I cannot believe what I just saw.",
+    "meaning": "I am stunned and staring in silence.",
     "alt": "Jane Levy as Zoey stares with her mouth wide open, blinking, then turns away still stunned.",
     "emotion": "surprise",
     "mime": "image/gif"

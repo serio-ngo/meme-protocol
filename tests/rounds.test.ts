@@ -97,6 +97,7 @@ test("the catalogue derives both Imgflip URLs from one key and carries one emoti
         { ...fixture, url: "../x.png" }, { ...fixture, url: "" }, { ...fixture, mime: undefined }, { ...fixture, url: "https://u:p@i.imgflip.com/1a2b.png" },
     ])
         assert.throws(() => checkCatalogue([broken as unknown as Asset, ...catalogue.slice(1)]), /invalid catalogue record/);
+    assert.throws(() => checkCatalogue([...catalogue, { ...fixture, asset_id: "same-url" }]), /invalid catalogue record/);
     assert.throws(() => checkCatalogue(catalogue.filter((a) => a.emotion !== "calm")), /catalogue_too_small/);
 });
 

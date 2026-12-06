@@ -68,11 +68,12 @@ export const byMedia = (assets: Asset[], media: MediaFilter) =>
     assets.filter((a) => (a.mime === SERVER.GIF_MIME) === (media === "gif"));
 
 export function checkCatalogue(records: Asset[]) {
-    const ids = new Set<string>();
+    const seen = new Set<string>();
     for (const r of records) {
         if (
             !/^[a-z0-9-]+$/.test(r.asset_id) ||
-            ids.has(r.asset_id) ||
+            seen.has(r.asset_id) ||
+            seen.has(r.url) ||
             r.asset_id === "none" ||
             r.asset_id === "random" ||
             !mediaUrl(r.url) ||
@@ -81,7 +82,7 @@ export function checkCatalogue(records: Asset[]) {
             ![r.keywords.length, r.meaning, r.alt].every(Boolean)
         )
             throw new Error(`invalid catalogue record: ${r.asset_id}`);
-        ids.add(r.asset_id);
+        seen.add(r.asset_id).add(r.url);
     }
     if (
         MEDIA_FILTERS.some((m) =>

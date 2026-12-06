@@ -3126,7 +3126,7 @@
       "unimpressed",
       "no"
     ],
-    "meaning": "I am annoyed and not impressed at all.",
+    "meaning": "I am grumpy and nothing will cheer me up.",
     "alt": "A cat with a permanent frown, brown and white fur and wide blue eyes looks unhappily at the camera.",
     "emotion": "sadness",
     "mime": "image/jpeg"
@@ -6197,7 +6197,7 @@
       "hands-on-cheeks",
       "alarmed"
     ],
-    "meaning": "I am shocked and want to scream.",
+    "meaning": "This is a total panic moment.",
     "alt": "A blond boy presses both hands to his cheeks and screams with his mouth wide open.",
     "emotion": "surprise",
     "mime": "image/jpeg"
@@ -6435,7 +6435,7 @@
       "excited",
       "cute"
     ],
-    "meaning": "I am so happy and excited about this.",
+    "meaning": "This makes me smile from ear to ear.",
     "alt": "A cat with big shiny eyes and a wide happy smile looks into the camera.",
     "emotion": "joy",
     "mime": "image/jpeg"
@@ -6817,20 +6817,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "success-kid",
-    "url": "https://i.imgflip.com/1bhk.jpg",
-    "keywords": [
-      "success",
-      "triumph",
-      "determined",
-      "victory"
-    ],
-    "meaning": "I did it and I am proud of myself.",
-    "alt": "A baby in a green and white shirt clenches a fist with a determined face against a blue and purple background.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "success-kid-original",
     "url": "https://i.imgflip.com/7bk2.jpg",
     "keywords": [
@@ -6909,7 +6895,7 @@
       "stunned",
       "wow"
     ],
-    "meaning": "I am stunned by what I just heard.",
+    "meaning": "Wait, that cannot be right, and now I am worried.",
     "alt": "Anime character Vegeta stares with wide eyes and a worried look against a blue sky.",
     "emotion": "surprise",
     "mime": "image/jpeg"
