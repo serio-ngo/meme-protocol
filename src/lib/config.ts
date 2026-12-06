@@ -63,7 +63,7 @@ export const DECOR = {
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-06-gif-catalogue",
+    PROMPT_VERSION: "2026-12-06-reply-answers",
     EFFORT: "low",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: 8_000,
@@ -109,7 +109,6 @@ export const BRAND = {
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
 export const EXAMPLE_QUERY = "example";
 export const PREF = {
-    language: "meme:language",
     mode: "meme:mode",
     media: "meme:media",
     answer: "meme:local-answer",
