@@ -1094,7 +1094,7 @@
     ],
     "meaning": "I am sulking and feeling dejected.",
     "alt": "A bulldog sitting upright on a couch with its head bowed and eyes closed, looking dejected.",
-    "emotion": "calm",
+    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
@@ -2754,7 +2754,7 @@
     ],
     "meaning": "I feel a bit down, even over something small.",
     "alt": "A fluffy white kitten with blue eyes rests its chin on a ledge and looks sadly sideways.",
-    "emotion": "calm",
+    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
@@ -4162,7 +4162,7 @@
     ],
     "meaning": "I am sobbing in an over-the-top, dramatic way.",
     "alt": "A woman with a tight ponytail crying loudly with her mouth wide open.",
-    "emotion": "surprise",
+    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
@@ -5181,7 +5181,7 @@
     ],
     "meaning": "I say it is okay, but I am actually sad and resigned.",
     "alt": "A black and white rage comic face with sad drooping eyes and a weak smile.",
-    "emotion": "calm",
+    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
