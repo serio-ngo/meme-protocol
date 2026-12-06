@@ -2,7 +2,17 @@
 import "@fontsource-variable/libre-franklin";
 import "@fontsource-variable/pixelify-sans";
 import Pixel from "../components/Pixel.astro";
-import { BRAND, LANGUAGE_NAMES, LANGUAGES, PREF, ROUTES } from "../lib/config.ts";
+import {
+    BRAND,
+    CONFIG,
+    LANGUAGE_NAMES,
+    LANGUAGES,
+    MANIFEST,
+    PATHS,
+    PREF,
+    REPLY_FRAGMENT,
+    ROUTES,
+} from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
 interface Props {
@@ -52,7 +62,26 @@ const { description = copy.home } = Astro.props;
         <title>{title}</title>
         <meta name="description" content={description} />
         <link rel="icon" href={BRAND.icon} type="image/svg+xml" />
+        <link rel="manifest" href={MANIFEST} />
+        <link rel="apple-touch-icon" href={BRAND.installIcons[0]} />
+        <link rel="canonical" href={new URL(localPath(language, path), Astro.site)} />
         <meta name="theme-color" content={BRAND.accent} />
+        {path === PATHS.reply && <script
+            define:vars={{ prefix: REPLY_FRAGMENT, limit: CONFIG.TEXT_MAX }}
+        >
+            if (location.hash.startsWith(prefix)) {
+                const encoded = location.hash.slice(prefix.length);
+                history.replaceState(null, "", location.pathname + location.search);
+                try {
+                    const value = decodeURIComponent(encoded);
+                    if (encoded === "+" || value.length > limit)
+                        document.documentElement.dataset.replyLimit = "";
+                    else if (value.trim()) document.documentElement.dataset.reply = value;
+                } catch {
+                    delete document.documentElement.dataset.reply;
+                }
+            }
+        </script>}
         {LANGUAGES.map((l) => (
             <link rel="alternate" hreflang={l} href={new URL(localPath(l, path), Astro.site)} />
         ))}
@@ -72,7 +101,8 @@ const { description = copy.home } = Astro.props;
                 <a
                     class="stats-link"
                     href={localPath(language, ROUTES.research)}
-                    aria-label={copy.flow.stats}
+                    aria-label={TERMS[language].researchTitle}
+                    title={TERMS[language].researchTitle}
                 >
                     <Pixel name="chart" />
                 </a>

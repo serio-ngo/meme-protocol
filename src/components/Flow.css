@@ -64,6 +64,10 @@
   .modes button:not([aria-pressed="true"]):hover {
     color: var(--ink);
   }
+  .mode-description {
+    margin: 0;
+    font-size: 0.875rem;
+  }
   .field-box {
     display: flex;
     flex-direction: column;

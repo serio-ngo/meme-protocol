@@ -21,15 +21,16 @@ export const CONFIG = {
     PAD_LABEL: { strong: 35 },
     PAD_INSET_PX: 10,
     GLYPH_CELLS: 5,
-    CHART: {
-        cutout: "70%",
-        padding: 40,
-        ringGap: 22,
-        lineGap: 9,
-        votes: 34,
-        label: 12,
-        value: 16,
-    },
+} as const;
+
+export const CHART = {
+    cutout: "70%",
+    padding: 40,
+    ringGap: 22,
+    lineGap: 9,
+    votes: 34,
+    label: 12,
+    value: 16,
 } as const;
 
 export const DECOR = {
@@ -85,6 +86,8 @@ export const BRAND = {
     source: "https://github.com/serio-ngo/meme-protocol",
     icon: "/favicon.svg",
     logo: "/serio-logo.svg",
+    name: "Meme Protocol",
+    installIcons: ["/icon-192.png", "/icon-512.png"],
     accent: "#d81b60",
     accentHover: "#b3154f",
     accentText: "#8f103f",
@@ -110,6 +113,7 @@ export const BRAND = {
 
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
 export const EXAMPLE_QUERY = "example";
+export const REPLY_FRAGMENT = "#meme-reply=";
 export const PREF = {
     language: "meme:language",
     mode: "meme:mode",
@@ -130,12 +134,16 @@ export const TERMS_LINKS = {
     dataRetention:
         "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 } as const;
+export const MANIFEST = "/manifest.webmanifest";
+export const SITEMAP = "/sitemap.xml";
+export const ROUND_URL = "/api/rounds";
+export const CHOICE_URL = "/api/choices";
 export const ROUTES = {
     terms: "/terms",
     imageRights: "/terms#images",
     research: "/terms#research",
     api: "/api/",
-    rounds: "/api/rounds",
-    choices: "/api/choices",
+    rounds: ROUND_URL,
+    choices: CHOICE_URL,
     answers: "/api/answers",
 } as const;

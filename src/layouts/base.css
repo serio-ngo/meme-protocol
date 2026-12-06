@@ -134,6 +134,7 @@ a {
   padding-block: 0.6rem;
 }
 .skip:focus {
+  z-index: 2;
   left: 1rem;
   top: 1rem;
   background: var(--bg);

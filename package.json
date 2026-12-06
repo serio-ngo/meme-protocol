@@ -112,6 +112,9 @@
     ]
   },
   "knip": {
+    "entry": [
+      "extension/background.js"
+    ],
     "ignoreExportsUsedInFile": true
   },
   "cspell": {

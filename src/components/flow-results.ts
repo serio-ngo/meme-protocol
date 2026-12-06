@@ -1,4 +1,4 @@
-import { CONFIG, PREF, ROUTES } from "../lib/config.ts";
+import { CHOICE_URL, CONFIG, PREF } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
@@ -91,7 +91,7 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
         const edit = $<HTMLButtonElement>("edit");
         edit.disabled = true;
         try {
-            const { status, data } = await post(ROUTES.choices, { token, asset_id: id });
+            const { status, data } = await post(CHOICE_URL, { token, asset_id: id });
             if (status === 410) {
                 notify(labels.expired, true, { label: labels.again, run: restart }, "restart");
                 return;

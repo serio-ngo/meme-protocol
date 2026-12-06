@@ -4,7 +4,7 @@ import {
     MEDIA_FILTERS,
     MODES,
     PREF,
-    ROUTES,
+    ROUND_URL,
     type MediaFilter,
     type Mode,
 } from "../lib/config.ts";
@@ -30,8 +30,10 @@ const submit = $<HTMLButtonElement>("submit");
 const text = $<HTMLTextAreaElement>("text");
 const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
 const mediaButtons = form.querySelectorAll<HTMLButtonElement>("[data-media]");
+const modeDetails = form.querySelectorAll<HTMLElement>("[data-show-mode]");
 const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]");
-type Draft = { text: string; exampleId?: string };
+type Draft = { text: string; exampleId?: string; manual?: boolean };
+let manual = false;
 const drafts: Partial<Record<Mode, Draft | null>> = {};
 function restoreDraft() {
     let draft = drafts[mode];
@@ -43,9 +45,10 @@ function restoreDraft() {
         }
     }
     text.value = draft?.text ?? "";
+    manual = !!draft?.manual;
     example = samples.find((sample) => sample.mode === mode && sample.id === draft?.exampleId);
 }
-function saveDraft(draft: Draft | null = { text: text.value, exampleId: example?.id }) {
+function saveDraft(draft: Draft | null = { text: text.value, exampleId: example?.id, manual }) {
     drafts[mode] = draft;
     try {
         const key = `draft:${mode}`;
@@ -55,6 +58,14 @@ function saveDraft(draft: Draft | null = { text: text.value, exampleId: example?
         return;
     }
 }
+const state = document.documentElement.dataset;
+const selection = state.reply;
+delete state.reply;
+if (selection) {
+    drafts.reply = { text: selection, manual: true };
+    example = undefined;
+}
+if (state.replyLimit !== undefined) setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`);
 if (example) text.value = example.text;
 else restoreDraft();
 
@@ -70,13 +81,14 @@ const show = (results: boolean) => {
 const pad = bindPad(
     () => form.requestSubmit(),
     () => loading || results.busy,
+    () => !manual,
 );
 
-form.addEventListener("input", () => saveDraft());
+text.addEventListener("input", () => saveDraft());
 function syncMode() {
     for (const control of modeButtons)
         control.setAttribute("aria-pressed", String(control.dataset.mode === mode));
-    for (const chip of exampleButtons) chip.hidden = chip.dataset.exampleMode !== mode;
+    for (const detail of modeDetails) detail.hidden = detail.dataset.showMode !== mode;
 }
 syncMode();
 for (const button of modeButtons) {
@@ -113,6 +125,7 @@ for (const chip of exampleButtons) {
     chip.addEventListener("click", () => {
         const sample = samples.find((sample) => sample.id === chip.dataset.example);
         if (!sample || sample.mode !== mode || loading) return;
+        manual = false;
         example = sample;
         text.value = sample.text;
         clearErrors();
@@ -153,7 +166,7 @@ async function requestRound() {
     loader(true);
     text.readOnly = true;
     try {
-        const { status, data } = await post(ROUTES.rounds, body);
+        const { status, data } = await post(ROUND_URL, body);
         if (status !== 200) {
             const field = data.field === "text" ? "text" : "form";
             setError(
@@ -239,6 +252,7 @@ if (hasStt()) {
 
 const results = bindResults(labels, (restart) => {
     if (restart) {
+        manual = false;
         text.value = "";
         example = undefined;
         saveDraft(null);

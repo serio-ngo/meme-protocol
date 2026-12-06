@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Meme Protocol",
+  "description": "__MSG_reply__",
+  "version": "0.1.0",
+  "default_locale": "en",
+  "permissions": ["contextMenus"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "128": "icon-128.png"
+  }
+}

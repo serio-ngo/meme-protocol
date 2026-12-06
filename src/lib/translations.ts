@@ -73,6 +73,10 @@ export const examples = (language: Language): Example[] =>
 const en = {
     home: "Express it with a meme",
     hero: ["Say", "it with", "a meme"],
+    modeDescription: {
+        intent: "Describe what you want to say and choose from four memes.",
+        reply: "Paste a message and choose a meme to reply with.",
+    },
     skip: "Skip to content",
     foundation: "SERIO Foundation",
     foundationWord: "foundation",
@@ -187,7 +191,7 @@ const enTerms = {
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",
     cookies:
-        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. Your draft stays in the tab. Clear this site’s data to remove remembered choices.",
+        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. Your draft stays in the tab. The Chrome shortcut opens selected text in Reply and sends it for processing only when you submit. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
         "The service comes without a guarantee. When meme selection is unavailable, we show four random memes and tell you.",
