@@ -88,6 +88,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         timer = setTimeout(() => held && phase("drag"), CONFIG.PAD_HOLD_MS);
     });
     pad.addEventListener("pointermove", (e) => {
+        if (resetButton.contains(e.target as Node)) return;
         if (held) place(...at(e), true);
         else if (
             e.buttons === 0 &&

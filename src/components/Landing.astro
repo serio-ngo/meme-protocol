@@ -19,7 +19,7 @@ const perks: [IconName, string, string][] = [
     ["noAds", copy.noAds, terms],
     ["code", copy.open, BRAND.source],
 ];
-const accent = (text: string) => text.split(/(mem\w*)/i);
+const accent = (text: string) => text.split(/(?<!\p{L})(mem\p{L}*)/iu);
 const research: [IconName, string][] = [
     ["mask", flow.anonymous],
     ["check", copy.voluntary],
