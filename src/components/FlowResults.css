@@ -173,25 +173,12 @@
   }
   .watermark {
     position: absolute;
-    right: 10px;
-    bottom: 10px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--night) 85%, transparent);
-    color: var(--on-accent);
-    font-size: 0.6875rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
+    right: 8px;
+    bottom: 6px;
+    color: color-mix(in srgb, var(--on-accent) 40%, transparent);
+    font-size: 0.625rem;
     white-space: nowrap;
     text-decoration: none;
-  }
-  .watermark:not(.giphy) {
-    background: none;
-    color: color-mix(in srgb, var(--on-accent) 85%, transparent);
-    font-size: 0.625rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-shadow: 0 1px 2px color-mix(in srgb, var(--night) 60%, transparent);
   }
   .watermark::after {
     content: "";
@@ -274,9 +261,6 @@
       font-size: 0.75rem;
     }
     .watermark {
-      right: 6px;
-      bottom: 6px;
-      padding: 2px 5px;
       font-size: 0.5rem;
     }
     .watermark::after {

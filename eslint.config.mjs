@@ -4,7 +4,15 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default [
-    { ignores: [".astro/**", ".wrangler/**", "dist/**", "worker-configuration.d.ts"] },
+    {
+        ignores: [
+            ".astro/**",
+            ".claude/worktrees/**",
+            ".wrangler/**",
+            "dist/**",
+            "worker-configuration.d.ts",
+        ],
+    },
     js.configs.recommended,
     ...tseslint.configs.recommended,
     ...astro.configs.recommended,

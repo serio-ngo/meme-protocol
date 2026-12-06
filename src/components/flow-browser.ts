@@ -12,9 +12,7 @@ export type Stats = {
 export function setSource(link: HTMLAnchorElement, url: string, label: string) {
     const { hostname, origin } = new URL(url);
     link.href = url;
-    const giphy = origin === CONFIG.GIPHY.origin;
-    link.textContent = giphy ? CONFIG.GIPHY.mark : hostname;
-    link.classList.toggle("giphy", giphy);
+    link.textContent = origin === CONFIG.GIPHY.origin ? CONFIG.GIPHY.mark : hostname;
     link.setAttribute("aria-label", `${label}: ${link.textContent}`);
 }
 

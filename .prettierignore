@@ -3,3 +3,4 @@ package-lock.json
 catalogue/catalogue.json
 fixtures/catalogue.json
 tests/rounds.test.ts
+.claude/worktrees/
