@@ -53,7 +53,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             const v = e[key];
             if (v)
                 (key === "joy" || key === "sadness" ? rangeX : rangeY).ariaValueText =
-                    `${label.textContent} ${v}`;
+                    `${label.title} ${v}`;
             label.classList.toggle("strong", active && v > CONFIG.PAD_LABEL.strong);
         }
     }

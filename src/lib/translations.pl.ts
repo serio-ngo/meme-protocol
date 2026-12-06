@@ -57,7 +57,6 @@ export const pl = {
         surprise: "Zaskoczenie",
         calm: "Spokój",
         neutral: "Neutralnie",
-        memes: "Memy",
         fullscreen: "Pełny ekran",
         close: "Zamknij",
         language: "Język",

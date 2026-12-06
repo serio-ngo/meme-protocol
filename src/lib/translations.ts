@@ -129,7 +129,6 @@ const en = {
         surprise: "Surprise",
         calm: "Calm",
         neutral: "Neutral",
-        memes: "Memes",
         fullscreen: "Full screen",
         close: "Close",
         language: "Language",

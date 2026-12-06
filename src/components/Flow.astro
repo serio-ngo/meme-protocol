@@ -123,7 +123,13 @@ const half = CONFIG.EMOTION_MAX / 2;
                         <span class="ripple"></span>
                         <span class="point"></span>
                     </span>
-                    <button type="button" class="reset" id="pad-reset" aria-label={copy.neutral}>
+                    <button
+                        type="button"
+                        class="reset"
+                        id="pad-reset"
+                        aria-label={copy.neutral}
+                        title={copy.neutral}
+                    >
                         <Pixel name="close" />
                     </button>
                 </div>
@@ -134,7 +140,6 @@ const half = CONFIG.EMOTION_MAX / 2;
                                 {[low, high].map((feeling) => (
                                     <span data-emotion={feeling} title={copy[feeling]}>
                                         <Pixel name={feeling} />
-                                        <span class="visually-hidden">{copy[feeling]}</span>
                                     </span>
                                 ))}
                             </span>
@@ -163,27 +168,24 @@ const half = CONFIG.EMOTION_MAX / 2;
             <span class="score">_</span>protocol
         </span>
         <div class="stages" aria-hidden="true">
-            <div class="stage">
-                <span class="tile">
-                    <Pixel name="intent" id="loader-text" />
-                    <span class="mini" id="loader-pad">
-                        <span></span>
+            <span class="tile done">
+                <Pixel name="intent" />
+                <span class="check">
+                    <Pixel name="tick" />
+                </span>
+            </span>
+            {(["robot", "memes"] as const).map((icon, n) => (
+                <Fragment>
+                    <span class="link">
+                        {[0, 1, 2].map((d) => (
+                            <span style={{ "--i": n * 4 + d }} />
+                        ))}
                     </span>
-                    <span class="check">
-                        <Pixel name="tick" />
+                    <span class="tile wave" style={{ "--i": n * 4 + 3 }}>
+                        <Pixel name={icon} />
                     </span>
-                </span>
-            </div>
-            <div class="stage wave">
-                <span class="tile">
-                    <Pixel name="robot" />
-                </span>
-            </div>
-            <div class="stage wave">
-                <span class="tile">
-                    <Pixel name="memes" />
-                </span>
-            </div>
+                </Fragment>
+            ))}
         </div>
         <p id="round-status" class="visually-hidden" role="status"></p>
     </div>
