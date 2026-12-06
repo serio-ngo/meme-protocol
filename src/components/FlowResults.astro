@@ -1,5 +1,5 @@
 ---
-import { BRAND, CONFIG, MODES, ROUTES } from "../lib/config.ts";
+import { CONFIG, MODES, ROUTES } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
 import Pixel from "./Pixel.astro";
 import "./FlowResults.css";
@@ -64,51 +64,12 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
                 <dd data-share="different"></dd>
             </div>
         </dl>
-        <div
-            class="charts"
-            id="charts"
-            data-colors={JSON.stringify(CONFIG.ATYPICAL.map((a) => BRAND.answers[a]))}
-        >
-            <figure class="card">
-                <figcaption>{copy.atypical}</figcaption>
-                <div class="canvas">
-                    <canvas id="chart-answers" aria-hidden="true"></canvas>
-                </div>
-                <div id="chart-fallback-labels" aria-hidden="true"></div>
-            </figure>
-            <figure class="card">
-                <figcaption>
-                    {copy.different}
-                    <span>{copy.atypical}</span>
-                </figcaption>
-                <div class="canvas">
-                    <canvas id="chart-different" aria-hidden="true"></canvas>
-                </div>
-            </figure>
-        </div>
-        <div class="visually-hidden">
-            <table>
-                <caption>
-                    {copy.stats}·{copy.votes}:<span data-count="votes"></span>
-                </caption>
-                <thead>
-                    <tr>
-                        <th scope="col">{copy.atypical}</th>
-                        <th scope="col">{copy.votes}</th>
-                        <th scope="col">{copy.different}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {CONFIG.ATYPICAL.map((answer) => (
-                        <tr>
-                            <th scope="row">{copy[answer]}</th>
-                            <td data-share={`answers.${answer}`} />
-                            <td data-share={`differentBy.${answer}`} />
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+        <figure class="card chart">
+            <div class="canvas">
+                <canvas id="chart" aria-hidden="true"></canvas>
+            </div>
+            <div id="chart-fallback-labels" aria-hidden="true"></div>
+        </figure>
     </section>
     <fieldset class="card" id="atypical" hidden>
         <legend>{copy.atypical}</legend>

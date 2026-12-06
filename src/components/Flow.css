@@ -301,6 +301,11 @@
     gap: 12px;
     padding: 6px 0 2px;
   }
+  .feel-title {
+    margin: 0;
+    font-size: 1.125rem;
+    line-height: 1;
+  }
   .axis {
     display: flex;
     flex-direction: column;

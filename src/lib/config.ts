@@ -29,10 +29,6 @@ export const CONFIG = {
         votes: 34,
         label: 12,
         value: 16,
-        bar: 18,
-        barTop: 28,
-        barMax: 56,
-        tick: 13,
     },
 } as const;
 
@@ -108,7 +104,6 @@ export const BRAND = {
     nightAccent: "#f08fb5",
     nightMuted: "#d9cfd3",
     fonts: { display: "Pixelify Sans Variable", body: "Libre Franklin Variable" },
-    answers: { yes: "#d81b60", no: "#2f6fdb", unknown: "#d98b0f" },
 } as const;
 
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };

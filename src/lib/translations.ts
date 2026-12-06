@@ -41,28 +41,28 @@ export function preferredLanguage(headers: Headers): Language {
 type ExampleCopy = { label: string; text: string };
 const exampleData: readonly ({ id: string; mode: Mode } & Record<Language, ExampleCopy>)[] = [
     {
+        id: "done-early",
+        mode: "intent",
+        en: { label: "Success!", text: "Project done early!" },
+        pl: { label: "Sukces!", text: "Projekt oddany przed czasem!" },
+    },
+    {
         id: "decline-warmly",
         mode: "intent",
         en: { label: "Decline", text: "Can't make it today, next time!" },
         pl: { label: "Odmowa", text: "Dziś nie dam rady, następnym razem!" },
     },
     {
-        id: "done-early",
-        mode: "intent",
-        en: { label: "Good news", text: "Project done early!" },
-        pl: { label: "Sukces", text: "Projekt oddany przed czasem!" },
+        id: "success-received",
+        mode: "reply",
+        en: { label: "Success!", text: "I got the job!" },
+        pl: { label: "Sukces!", text: "Mam tę pracę!" },
     },
     {
-        id: "meeting-email",
+        id: "decline-received",
         mode: "reply",
-        en: { label: "Meeting", text: "This could have been an email." },
-        pl: { label: "Spotkanie", text: "To mogło być mailem." },
-    },
-    {
-        id: "monday-again",
-        mode: "reply",
-        en: { label: "Monday", text: "Monday again tomorrow…" },
-        pl: { label: "Poniedziałek", text: "Jutro poniedziałek…" },
+        en: { label: "Decline", text: "Sorry, I can't make it tonight." },
+        pl: { label: "Odmowa", text: "Niestety, dziś nie dam rady przyjść." },
     },
 ];
 
@@ -87,7 +87,8 @@ const en = {
         reply: "Reply",
         examples: "Examples",
         message: "Message",
-        prompt: "Type or show what you want to say with a meme.",
+        prompt: "Write what you want to say with a meme.",
+        memeEmotions: "Meme emotions",
         limit: "Limit",
         submit: "Show memes",
         loading: "Loading…",

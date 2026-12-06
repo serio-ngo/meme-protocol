@@ -238,7 +238,7 @@ test("round requests validate, localize, and bound body reads after rate limitin
     assert.equal((await api(post("{", { "content-length": String(SERVER.BODY_MAX + 1) }), binding(false), catalogue)).status, HTTP.HTTP_STATUS_PAYLOAD_TOO_LARGE);
     assert.equal((await api(post(stream(encoder.encode("{"))), binding(false), catalogue)).status, HTTP.HTTP_STATUS_TOO_MANY_REQUESTS);
     assert.equal(pulls, 0);
-    const multibyte = examples(pl).flatMap(({ text }) => Array.from(text)).find((char) => encoder.encode(char).length > 1)!;
+    const multibyte = LANGUAGES.flatMap(examples).flatMap(({ text }) => Array.from(text)).find((char) => encoder.encode(char).length > 1)!;
     const oversized = encoder.encode(multibyte.repeat(Math.floor(SERVER.BODY_MAX / encoder.encode(multibyte).length) + 1));
     const midpoint = Math.floor(oversized.length / 2);
     const chunks = [oversized.subarray(0, midpoint), oversized.subarray(midpoint)];
