@@ -72,7 +72,7 @@ export const examples = (language: Language): Example[] =>
 
 const en = {
     home: "Express it with a meme",
-    hero: ["Express", "it with", "a meme"],
+    hero: ["Say", "it with", "a meme"],
     skip: "Skip to content",
     foundation: "SERIO Foundation",
     foundationWord: "foundation",
@@ -137,13 +137,13 @@ const en = {
     landing: {
         write: "Write",
         show: "Show a feeling",
-        send: "Send a meme",
+        pick: "Pick a meme",
         says: "A meme says it for you.",
         everyone: "For everyone",
         noAds: "No ads",
         open: "Open code",
         you: "You",
-        research: "Part of research",
+        research: "SERIO Foundation research",
         voluntary: "Voluntary",
         safe: "Safe",
     },

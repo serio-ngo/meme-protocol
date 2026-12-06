@@ -1,27 +1,15 @@
 ---
 import { CONFIG, MEDIA_FILTERS, MODES, DECOR, type Feeling, type Mode } from "../lib/config.ts";
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
+import Backdrop from "./Backdrop.astro";
 import FlowResults from "./FlowResults.astro";
 import Pixel from "./Pixel.astro";
-import { SPRITES } from "./pixels.ts";
 import "./Flow.css";
 
 type Props = { mode: Mode; language: Language };
 const { mode, language } = Astro.props;
 const { hero, flow: copy } = COPY[language];
 const samples = examples(language);
-const total = DECOR.spriteCycleMs * SPRITES.length;
-const share = (ms: number) => `${(ms / total) * 100}%`;
-const steps = SPRITES[0]!.parts.length;
-const step = DECOR.spriteRevealMs / steps;
-const shown = DECOR.spriteRevealMs + DECOR.spriteHoldMs;
-const keyframes = [...Array(steps).keys()]
-    .map(
-        (k) =>
-            `@keyframes sprite${k}{0%,${share(shown + DECOR.spriteFadeMs - k * step)},to{opacity:0}` +
-            `${share(step)},${share(shown - k * step)}{opacity:${DECOR.spriteOpacity}}}`,
-    )
-    .join("");
 const cells = [...Array(DECOR.padCells ** 2).keys()];
 const axes: [Feeling, Feeling, string][] = [
     ["sadness", "joy", "pad-x"],
@@ -35,37 +23,9 @@ const half = CONFIG.EMOTION_MAX / 2;
     data-mode={mode}
     data-copy={JSON.stringify(copy)}
     data-examples={JSON.stringify(samples)}
-    style={{
-        "--sprite-opacity": DECOR.spriteOpacity,
-        "--sprite-total": `${total}ms`,
-    }}
 >
     <form id="form" method="post" novalidate>
-        <style is:inline set:html={keyframes}></style>
-        <div class="sprites" aria-hidden="true">
-            {SPRITES.map((sprite, i) => (
-                <svg
-                    style={{
-                        left: `${DECOR.spots[(i * 3) % DECOR.spots.length]![0]}%`,
-                        top: `${DECOR.spots[(i * 3) % DECOR.spots.length]![1]}%`,
-                    }}
-                    viewBox={`0 0 ${sprite.w} ${sprite.h}`}
-                    width={sprite.w * DECOR.spriteCell}
-                    height={sprite.h * DECOR.spriteCell}
-                    shape-rendering="crispEdges"
-                >
-                    {sprite.parts.map((d, k) => (
-                        <path
-                            d={d}
-                            style={{
-                                "animation-name": `sprite${k}`,
-                                "animation-delay": `${i * DECOR.spriteCycleMs + k * step}ms`,
-                            }}
-                        />
-                    ))}
-                </svg>
-            ))}
-        </div>
+        <Backdrop spots={DECOR.spots} bleed="5.5rem" />
         <h1 class="hero">
             {hero.map((line, i) => (
                 <span class:list={["line", { accent: i === hero.length - 1 }]}>{line}</span>
@@ -163,13 +123,20 @@ const half = CONFIG.EMOTION_MAX / 2;
                         <span class="ripple"></span>
                         <span class="point"></span>
                     </span>
+                    <button type="button" class="reset" id="pad-reset" aria-label={copy.neutral}>
+                        <Pixel name="close" />
+                    </button>
                 </div>
                 <div class="sliders">
                     {axes.map(([low, high, id]) => (
                         <div class="axis">
                             <span class="ends" aria-hidden="true">
-                                <span data-emotion={low}>{copy[low]}</span>
-                                <span data-emotion={high}>{copy[high]}</span>
+                                {[low, high].map((feeling) => (
+                                    <span data-emotion={feeling} title={copy[feeling]}>
+                                        <Pixel name={feeling} />
+                                        <span class="visually-hidden">{copy[feeling]}</span>
+                                    </span>
+                                ))}
                             </span>
                             <input
                                 class="range"
@@ -182,9 +149,6 @@ const half = CONFIG.EMOTION_MAX / 2;
                             />
                         </div>
                     ))}
-                    <button type="button" class="neutral" id="pad-reset">
-                        {copy.neutral}
-                    </button>
                 </div>
             </div>
         </div>
@@ -209,19 +173,16 @@ const half = CONFIG.EMOTION_MAX / 2;
                         <Pixel name="tick" />
                     </span>
                 </span>
-                <span id="loader-first">{copy.message}</span>
             </div>
             <div class="stage wave">
                 <span class="tile">
                     <Pixel name="robot" />
                 </span>
-                <span>{copy.aiPick}</span>
             </div>
             <div class="stage wave">
                 <span class="tile">
                     <Pixel name="memes" />
                 </span>
-                <span>{copy.memes}</span>
             </div>
         </div>
         <p id="round-status" class="visually-hidden" role="status"></p>

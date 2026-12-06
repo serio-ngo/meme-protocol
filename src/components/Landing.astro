@@ -1,6 +1,7 @@
 ---
-import { ROUTES } from "../lib/config.ts";
 import { COPY, localPath, type Language } from "../lib/translations.ts";
+import { BRAND, DECOR, ROUTES } from "../lib/config.ts";
+import Backdrop from "./Backdrop.astro";
 import Pixel from "./Pixel.astro";
 import type { IconName } from "./pixels.ts";
 
@@ -10,13 +11,15 @@ const { landing: copy, flow } = COPY[language];
 const steps: [IconName, string][] = [
     ["write", copy.write],
     ["pad", copy.show],
-    ["up", copy.send],
+    ["pick", copy.pick],
 ];
-const perks: [IconName, string][] = [
-    ["people", copy.everyone],
-    ["noAds", copy.noAds],
-    ["code", copy.open],
+const terms = localPath(language, ROUTES.terms);
+const perks: [IconName, string, string][] = [
+    ["people", copy.everyone, terms],
+    ["noAds", copy.noAds, terms],
+    ["code", copy.open, BRAND.source],
 ];
+const accent = (text: string) => text.split(/(mem\w*)/i);
 const research: [IconName, string][] = [
     ["mask", flow.anonymous],
     ["check", copy.voluntary],
@@ -25,22 +28,35 @@ const research: [IconName, string][] = [
 ---
 
 <div class="landing">
-    <ol class="steps">
-        {steps.map(([icon, label]) => (
-            <li>
-                <Pixel name={icon} />
-                <span>{label}</span>
-                <Pixel name="arrow" class="next" />
-            </li>
-        ))}
-    </ol>
-    <section class="band" aria-labelledby="band-title">
-        <h2 id="band-title">{copy.says}</h2>
-        <ul class="perks">
-            {perks.map(([icon, label]) => (
+    <div class="how">
+        <Backdrop spots={DECOR.stepSpots} />
+        <ol class="steps">
+            {steps.map(([icon, label]) => (
                 <li>
                     <Pixel name={icon} />
-                    {label}
+                    <span>
+                        {accent(label).map((part, i) =>
+                            i % 2 ? <span class="meme">{part}</span> : part,
+                        )}
+                    </span>
+                    <Pixel name="arrow" class="next" />
+                </li>
+            ))}
+        </ol>
+    </div>
+    <section class="band" aria-labelledby="band-title">
+        <h2 id="band-title">
+            {accent(copy.says).map((part, i) => (i % 2 ? <span class="meme">{part}</span> : part))}
+        </h2>
+        <ul class="perks">
+            {perks.map(([icon, label, href]) => (
+                <li>
+                    <a href={href}>
+                        <span class="tile">
+                            <Pixel name={icon} />
+                        </span>
+                        {label}
+                    </a>
                 </li>
             ))}
         </ul>
@@ -84,7 +100,13 @@ const research: [IconName, string][] = [
         box-shadow: 0 0 0 100vmax var(--bg);
         clip-path: inset(0 -100vmax);
     }
+    .how {
+        --bg: transparent;
+        position: relative;
+        isolation: isolate;
+    }
     .steps {
+        margin: 0;
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
@@ -142,16 +164,46 @@ const research: [IconName, string][] = [
         color: var(--ink-2);
         font-size: 1.25rem;
     }
-    .perks li {
+    .perks li,
+    .perks a {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 1.1rem;
     }
+    .perks a {
+        color: inherit;
+        text-decoration: underline 2px var(--line);
+        text-underline-offset: 6px;
+    }
+    .tile {
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+        border: 2px solid var(--line);
+        border-radius: 14px;
+        background: var(--card);
+        transition:
+            border-color 200ms,
+            transform 200ms;
+    }
+    .perks a:is(:hover, :focus-visible) {
+        color: var(--accent-text);
+        text-decoration-color: currentColor;
+    }
+    .perks a:is(:hover, :focus-visible) .tile {
+        border-color: var(--accent);
+        transform: translateY(-4px);
+    }
     .perks :global(.px) {
         width: 3.5rem;
         height: 3.5rem;
         color: var(--accent);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .tile {
+            transition: none;
+        }
     }
     .research {
         --bg: var(--night);

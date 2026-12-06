@@ -118,7 +118,6 @@ function loader(on: boolean, emotion: ReturnType<typeof pad.emotion>) {
     $("loader-text").toggleAttribute("hidden", Boolean(emotion));
     mini.style.setProperty("--x", String(x));
     mini.style.setProperty("--y", String(y));
-    $("loader-first").textContent = feeling(emotion);
 }
 
 async function requestRound() {

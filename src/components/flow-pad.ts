@@ -23,6 +23,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     const rangeX = $<HTMLInputElement>("pad-x");
     const rangeY = $<HTMLInputElement>("pad-y");
     const labels = pad.parentElement!.querySelectorAll<HTMLElement>("[data-emotion]");
+    const resetButton = $("pad-reset");
     let x = 0.5;
     let y = 0.5;
     let chosen = false;
@@ -73,6 +74,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
 
     pad.addEventListener("pointerdown", (e) => {
         if (busy() || e.button !== 0 || pad.dataset.phase === "sent") return;
+        if (resetButton.contains(e.target as Node)) return;
         clearTimeout(timer);
         try {
             pad.setPointerCapture(e.pointerId);
@@ -138,7 +140,11 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         saved = [0.5, 0.5];
         cancel();
     }
-    $("pad-reset").addEventListener("click", () => !busy() && reset());
+    resetButton.addEventListener("click", () => {
+        if (busy()) return;
+        reset();
+        rangeX.focus();
+    });
 
     return {
         get point() {

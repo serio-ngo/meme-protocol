@@ -14,21 +14,6 @@
     min-height: calc(100dvh - 7rem);
     padding-block: 1rem 3rem;
   }
-  .sprites {
-    position: absolute;
-    z-index: -1;
-    inset: -5.5rem calc(50% - 50vw) 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .sprites svg {
-    position: absolute;
-    fill: var(--accent);
-  }
-  .sprites path {
-    opacity: 0;
-    animation: var(--sprite-total) linear infinite;
-  }
   .hero {
     flex: 999 1 30rem;
     margin: 0;
@@ -38,8 +23,7 @@
   .hero .line {
     display: block;
   }
-  .hero .accent,
-  .meme {
+  .hero .accent {
     color: var(--accent);
   }
   .compose {
@@ -331,6 +315,11 @@
     font-size: 0.875rem;
     font-weight: 400;
   }
+  .ends svg {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
   .ends .strong {
     color: var(--accent-text);
   }
@@ -339,15 +328,28 @@
     margin: 0;
     accent-color: var(--accent);
   }
-  .neutral {
-    align-self: flex-start;
-    padding: 0 14px;
+  .reset {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: none;
+    place-items: center;
+    width: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
     border: 1.5px solid var(--line);
-    border-radius: 10px;
+    border-radius: 8px;
     background: var(--card);
-    color: var(--ink-2);
-    font-size: 0.875rem;
-    font-weight: 400;
+    color: var(--accent-text);
+    cursor: pointer;
+  }
+  .pad[data-chosen] .reset {
+    display: grid;
+  }
+  .reset svg {
+    width: 14px;
+    height: 14px;
   }
   .loader {
     position: fixed;
@@ -361,13 +363,8 @@
     background: var(--bg);
     animation: pop 300ms var(--ease);
   }
-  .logo {
-    font-family: var(--display);
-    font-size: 2.6rem;
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    white-space: nowrap;
+  .loader .logo {
+    font-size: min(5.2rem, 11vw);
   }
   .stages {
     display: flex;
@@ -550,8 +547,5 @@
   :where(#flow) * {
     animation: none !important;
     transition: none !important;
-  }
-  :where(#flow) .sprites svg:first-child path {
-    opacity: var(--sprite-opacity);
   }
 }
