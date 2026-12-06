@@ -37,14 +37,17 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         y = clamp(ny);
         pad.style.setProperty("--x", String(x));
         pad.style.setProperty("--y", String(y));
-        rangeX.value = String(Math.round(x * CONFIG.EMOTION_MAX));
-        rangeY.value = String(Math.round((1 - y) * CONFIG.EMOTION_MAX));
+        const sync = pad.dataset.phase !== "hover";
+        if (sync) {
+            rangeX.value = String(Math.round(x * CONFIG.EMOTION_MAX));
+            rangeY.value = String(Math.round((1 - y) * CONFIG.EMOTION_MAX));
+            rangeX.ariaValueText = rangeY.ariaValueText = null;
+        }
         const e = emotionAt(x, y);
-        rangeX.ariaValueText = rangeY.ariaValueText = null;
         for (const label of labels) {
             const key = label.dataset.emotion as keyof Emotion;
             const v = e[key];
-            if (v)
+            if (v && sync)
                 (key === "joy" || key === "sadness" ? rangeX : rangeY).ariaValueText =
                     `${label.textContent} ${v}`;
             label.style.opacity = active
@@ -95,8 +98,8 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             !busy() &&
             pad.dataset.phase !== "sent"
         ) {
-            place(...at(e), true);
             phase("hover");
+            place(...at(e), true);
         }
     });
     pad.addEventListener("pointerleave", () => pad.dataset.phase === "hover" && cancel());
