@@ -6,7 +6,7 @@
     padding-bottom: 2rem;
   }
   #choices.picked {
-    max-width: min(60rem, calc((100dvh - 17rem) * 4 / 3));
+    max-width: clamp(calc(405px + 1.5rem), calc((100dvh - 17rem) * 4 / 3), 60rem);
   }
   .asked {
     display: flex;
