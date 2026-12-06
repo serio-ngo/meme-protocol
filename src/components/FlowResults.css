@@ -27,7 +27,6 @@
     border-radius: 10px;
     background: var(--night);
     color: var(--on-accent);
-    font-family: var(--display);
     font-size: 1rem;
   }
   .mode-chip svg {
@@ -150,7 +149,6 @@
     border-radius: 6px;
     background: var(--accent);
     color: var(--on-accent);
-    font-family: var(--display);
     font-size: 0.875rem;
   }
   .chip svg {
@@ -174,7 +172,7 @@
   .watermark {
     position: absolute;
     right: 8px;
-    bottom: 6px;
+    bottom: 0;
     color: color-mix(in srgb, var(--on-accent) 40%, transparent);
     font-size: 0.625rem;
     white-space: nowrap;
@@ -308,7 +306,6 @@
     width: 100%;
     margin-bottom: 0.75rem;
     padding: 0;
-    font-family: var(--display);
     font-size: 1rem;
     font-weight: 500;
   }
@@ -385,7 +382,6 @@
     margin-inline: auto;
   }
   figcaption {
-    font-family: var(--display);
     font-size: 1rem;
     font-weight: 500;
   }

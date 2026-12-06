@@ -60,13 +60,11 @@ const { description = copy.home } = Astro.props;
             {copy.skip}
         </a>
         <header class="shell header">
-            <a href={localPath(language, "/")} class="brand" aria-label="Meme Protocol · serio">
+            <a href={localPath(language, "/")} class="brand" aria-label="Meme Protocol">
                 <span aria-hidden="true">
                     <span class="meme">meme</span>
                     <span class="score">_</span>protocol
                 </span>
-                <span class="divider" aria-hidden="true"></span>
-                <img class="serio" src={BRAND.logo} alt="" width="513" height="172" />
             </a>
             <div class="header-end">
                 <a
