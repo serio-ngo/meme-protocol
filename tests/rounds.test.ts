@@ -5,7 +5,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, LANGUAGES, MODES, ROUTES, type Emotion, SERVER } from "../src/lib/config.ts";
-import { checkCatalogue, choose, createRound, ext, haiku, imgflip, parseInput, request, save, type Asset, type Input } from "../src/lib/rounds.ts";
+import { checkCatalogue, choose, createRound, haiku, parseInput, request, save, type Asset, type Input } from "../src/lib/rounds.ts";
 import { stats } from "../src/lib/stats.ts";
 import { COPY, examples } from "../src/lib/translations.ts";
 
@@ -21,7 +21,7 @@ const limited = { limit: async () => ({ success: true }) };
 const [intent, reply] = MODES;
 const input: Input = { mode: intent, text: fixture.meaning, example_id: null, emotion: null };
 const byEmotion = new Map(catalogue.map((a) => [a.asset_id, a.emotion]));
-const origin = new URL(imgflip(fixture).source_url).origin;
+const origin = new URL(fixture.url).origin;
 
 function d1(t: TestContext) {
     const raw = new DatabaseSync(":memory:");
@@ -91,12 +91,12 @@ test("rounds make one AI call that names four memes, best first, with no databas
 test("the catalogue derives both Imgflip URLs from one key and carries one emotion", () => {
     const bundled = JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[];
     assert.deepEqual(checkCatalogue(bundled), bundled);
-    assert.ok(bundled.every((asset) => !("image_url" in asset) && !("source_url" in asset) && !("category" in asset)));
-    assert.deepEqual(imgflip({ imgflip: "212409295", mime: "image/png" }), { url: "https://i.imgflip.com/3igo27.png", source_url: "https://imgflip.com/meme/212409295" });
-    assert.deepEqual(imgflip({ imgflip: "Advice-Dog", mime: "image/jpeg" }), { url: "https://imgflip.com/s/meme/Advice-Dog.jpg", source_url: "https://imgflip.com/meme/Advice-Dog" });
+    assert.ok(bundled.every((asset) => !("imgflip" in asset) && !("source_url" in asset) && !("category" in asset)));
+    assert.doesNotThrow(() => checkCatalogue([{ ...fixture, url: "https://i.imgflip.com/1a2b.gif", mime: "image/gif" }, ...catalogue.slice(1)]));
     for (const broken of [
         { ...fixture, emotion: undefined }, { ...fixture, emotion: "anger" }, { ...fixture, emotion: { joy: 70 } },
-        { ...fixture, imgflip: "../x" }, { ...fixture, imgflip: "" },
+        { ...fixture, url: "https://imgflip.com/s/meme/Advice-Dog.jpg" }, { ...fixture, mime: "image/webp" },
+        { ...fixture, url: "../x.png" }, { ...fixture, url: "" }, { ...fixture, mime: undefined }, { ...fixture, url: "https://u:p@i.imgflip.com/1a2b.png" },
     ])
         assert.throws(() => checkCatalogue([broken as unknown as Asset, ...catalogue.slice(1)]), /invalid catalogue record/);
     assert.throws(() => checkCatalogue(catalogue.filter((a) => a.emotion !== "calm")), /catalogue_too_small/);
@@ -224,8 +224,8 @@ test("round requests validate, localize, and bound body reads after rate limitin
 
 test("meme images load straight from the catalogue source, with no proxy route", async () => {
     const { options } = await createRound(async () => selected, input, SECRET, Date.now(), catalogue);
-    const byId = new Map(catalogue.map((asset) => [asset.asset_id, imgflip(asset).url]));
+    const byId = new Map(catalogue.map((asset) => [asset.asset_id, asset.url]));
     assert.deepEqual(options.map((option) => option.url), options.map((option) => byId.get(option.asset_id)));
-    const proxied = await api(new Request(`${origin}/media/${fixture.asset_id}.${ext(fixture.mime)}`), {} as Env, catalogue);
+    const proxied = await api(new Request(`${origin}/media/${fixture.asset_id}.jpg`), {} as Env, catalogue);
     assert.equal(proxied.status, HTTP.HTTP_STATUS_NOT_FOUND);
 });

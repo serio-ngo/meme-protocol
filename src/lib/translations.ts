@@ -142,7 +142,7 @@ const en = {
 const enTerms = {
     title: "Terms of use",
     description: "Meme Protocol terms of use, image sources and data.",
-    effective: "Effective 4 December 2026.",
+    effective: "Effective 6 December 2026.",
     publisherTitle: "Publisher and contact",
     publisher:
         "Meme Protocol is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at",
@@ -150,7 +150,7 @@ const enTerms = {
     service:
         "Enter what you want to say or a message you want to reply to. The service shows four memes. Copy your choice and send it in your messaging app. You can use the service without an account.",
     imagesTitle: "Image sources and rights",
-    images: "The images are meme templates published on Imgflip. Your browser loads each image directly from Imgflip, and we do not keep copies. Each image links to its source page. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
+    images: "The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source page. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
     takedown: "We will remove it.",
     textTitle: "Your text",
     textBeforeLink:
@@ -165,7 +165,7 @@ const enTerms = {
     cloudflare: "Cloudflare processes data on our behalf to host the service and store round data.",
     anthropic: "Anthropic processes the text from each round to select memes.",
     imgflip:
-        "Imgflip delivers the meme images to your browser and receives your IP address when it does.",
+        "Imgflip and GIPHY deliver the meme images to your browser and receive your IP address when they do.",
     transfers:
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",

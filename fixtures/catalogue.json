@@ -1,7 +1,7 @@
 [
   {
     "asset_id": "fixture-smile-yellow",
-    "imgflip": "fixture-smile-yellow",
+    "url": "https://i.imgflip.com/evu4g1.png",
     "keywords": [
       "happy",
       "yes",
@@ -14,7 +14,7 @@
   },
   {
     "asset_id": "fixture-smile-blue",
-    "imgflip": "fixture-smile-blue",
+    "url": "https://i.imgflip.com/evu4g2.png",
     "keywords": [
       "happy",
       "yes",
@@ -27,7 +27,7 @@
   },
   {
     "asset_id": "fixture-smile-green",
-    "imgflip": "fixture-smile-green",
+    "url": "https://i.imgflip.com/evu4g3.png",
     "keywords": [
       "happy",
       "yes",
@@ -40,7 +40,7 @@
   },
   {
     "asset_id": "fixture-smile-pink",
-    "imgflip": "fixture-smile-pink",
+    "url": "https://i.imgflip.com/evu4g4.png",
     "keywords": [
       "happy",
       "yes",
@@ -53,7 +53,7 @@
   },
   {
     "asset_id": "fixture-frown-yellow",
-    "imgflip": "fixture-frown-yellow",
+    "url": "https://i.imgflip.com/evu4g5.png",
     "keywords": [
       "sad",
       "sorry",
@@ -66,7 +66,7 @@
   },
   {
     "asset_id": "fixture-frown-blue",
-    "imgflip": "fixture-frown-blue",
+    "url": "https://i.imgflip.com/evu4g6.png",
     "keywords": [
       "sad",
       "sorry",
@@ -79,7 +79,7 @@
   },
   {
     "asset_id": "fixture-frown-green",
-    "imgflip": "fixture-frown-green",
+    "url": "https://i.imgflip.com/evu4g7.png",
     "keywords": [
       "sad",
       "sorry",
@@ -92,7 +92,7 @@
   },
   {
     "asset_id": "fixture-frown-pink",
-    "imgflip": "fixture-frown-pink",
+    "url": "https://i.imgflip.com/evu4g8.png",
     "keywords": [
       "sad",
       "sorry",
@@ -105,7 +105,7 @@
   },
   {
     "asset_id": "fixture-flat-yellow",
-    "imgflip": "fixture-flat-yellow",
+    "url": "https://i.imgflip.com/evu4g9.png",
     "keywords": [
       "meh",
       "whatever",
@@ -118,7 +118,7 @@
   },
   {
     "asset_id": "fixture-flat-blue",
-    "imgflip": "fixture-flat-blue",
+    "url": "https://i.imgflip.com/evu4ga.png",
     "keywords": [
       "meh",
       "whatever",
@@ -131,7 +131,7 @@
   },
   {
     "asset_id": "fixture-flat-green",
-    "imgflip": "fixture-flat-green",
+    "url": "https://i.imgflip.com/evu4gb.png",
     "keywords": [
       "meh",
       "whatever",
@@ -144,7 +144,7 @@
   },
   {
     "asset_id": "fixture-flat-pink",
-    "imgflip": "fixture-flat-pink",
+    "url": "https://i.imgflip.com/evu4gc.png",
     "keywords": [
       "meh",
       "whatever",
@@ -157,7 +157,7 @@
   },
   {
     "asset_id": "fixture-open-yellow",
-    "imgflip": "fixture-open-yellow",
+    "url": "https://i.imgflip.com/evu4gd.png",
     "keywords": [
       "wow",
       "shock",
@@ -170,7 +170,7 @@
   },
   {
     "asset_id": "fixture-open-blue",
-    "imgflip": "fixture-open-blue",
+    "url": "https://i.imgflip.com/evu4ge.png",
     "keywords": [
       "wow",
       "shock",
@@ -183,7 +183,7 @@
   },
   {
     "asset_id": "fixture-open-green",
-    "imgflip": "fixture-open-green",
+    "url": "https://i.imgflip.com/evu4gf.png",
     "keywords": [
       "wow",
       "shock",
@@ -196,7 +196,7 @@
   },
   {
     "asset_id": "fixture-open-pink",
-    "imgflip": "fixture-open-pink",
+    "url": "https://i.imgflip.com/evu4gg.png",
     "keywords": [
       "wow",
       "shock",
@@ -209,7 +209,7 @@
   },
   {
     "asset_id": "fixture-wink-yellow",
-    "imgflip": "fixture-wink-yellow",
+    "url": "https://i.imgflip.com/evu4gh.png",
     "keywords": [
       "joke",
       "irony",
@@ -222,7 +222,7 @@
   },
   {
     "asset_id": "fixture-wink-blue",
-    "imgflip": "fixture-wink-blue",
+    "url": "https://i.imgflip.com/evu4gi.png",
     "keywords": [
       "joke",
       "irony",
@@ -235,7 +235,7 @@
   },
   {
     "asset_id": "fixture-wink-green",
-    "imgflip": "fixture-wink-green",
+    "url": "https://i.imgflip.com/evu4gj.png",
     "keywords": [
       "joke",
       "irony",
@@ -248,7 +248,7 @@
   },
   {
     "asset_id": "fixture-wink-pink",
-    "imgflip": "fixture-wink-pink",
+    "url": "https://i.imgflip.com/evu4gk.png",
     "keywords": [
       "joke",
       "irony",
@@ -261,7 +261,7 @@
   },
   {
     "asset_id": "fixture-cross-yellow",
-    "imgflip": "fixture-cross-yellow",
+    "url": "https://i.imgflip.com/evu4gl.png",
     "keywords": [
       "no",
       "decline",
@@ -274,7 +274,7 @@
   },
   {
     "asset_id": "fixture-cross-blue",
-    "imgflip": "fixture-cross-blue",
+    "url": "https://i.imgflip.com/evu4gm.png",
     "keywords": [
       "no",
       "decline",
@@ -287,7 +287,7 @@
   },
   {
     "asset_id": "fixture-cross-green",
-    "imgflip": "fixture-cross-green",
+    "url": "https://i.imgflip.com/evu4gn.png",
     "keywords": [
       "no",
       "decline",
@@ -300,7 +300,7 @@
   },
   {
     "asset_id": "fixture-cross-pink",
-    "imgflip": "fixture-cross-pink",
+    "url": "https://i.imgflip.com/evu4go.png",
     "keywords": [
       "no",
       "decline",

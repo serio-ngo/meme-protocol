@@ -3,7 +3,7 @@ import { CONFIG, EMOTIONS, type Emotion, type Feeling, type Mode, SERVER } from 
 
 export type Asset = {
     asset_id: string;
-    imgflip: string;
+    url: string;
     keywords: string[];
     meaning: string;
     alt: string;
