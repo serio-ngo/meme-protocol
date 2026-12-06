@@ -22,7 +22,6 @@ type ResponseData = {
     token?: string;
     options?: Option[];
     ai_pick?: string;
-    receipt?: string;
     stats?: Stats;
 };
 

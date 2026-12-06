@@ -21,10 +21,10 @@ Pages are static. Polish lives at `/`, English under `/en/`; the PL / EN switch 
   `calm`, 0–100) or both, and makes one Claude Haiku call with the cached catalogue and no database access.
   Haiku names four memes, its best first. Blocked, timed-out or invalid answers fall back to four random
   memes, drawn from the nearest to the emotion when one is given. The round travels in an encrypted token.
-- `POST /api/choices` reveals the AI pick and returns the statistics: one database read.
-- `POST /api/answers` stores the round once, with the optional neurodivergence answer: one database write.
+- `POST /api/choices` stores the round once and returns the AI pick and the statistics.
+- `POST /api/answers` is kept for older pages; it stores the round once and no neurodivergence answer.
 - The browser loads each meme straight from Imgflip. We keep no copies.
-- A stored round holds mode, IDs, order, picks and the optional answer. Message text stays out of storage.
+- A stored round holds mode, IDs, order, and picks. The neurodivergence answer stays in the browser. Message text stays out of storage.
   Spending is capped in the Anthropic console, not in the app.
 
 Workers Builds runs `npm run deploy` on `main` and `npm run deploy:preview` on other branches; both apply D1 migrations first. `npm run dev` uses the preview database and the key in `.dev.vars`.

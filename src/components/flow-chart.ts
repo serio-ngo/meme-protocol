@@ -1,35 +1,17 @@
-import {
-    ArcElement,
-    BarController,
-    BarElement,
-    CategoryScale,
-    Chart,
-    DoughnutController,
-    LinearScale,
-    type Plugin,
-} from "chart.js";
+import { ArcElement, Chart, DoughnutController, type Plugin } from "chart.js";
 import { CONFIG } from "../lib/config.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, statText, type Stats } from "./flow-browser.ts";
 
-Chart.register(
-    ArcElement,
-    BarController,
-    BarElement,
-    CategoryScale,
-    DoughnutController,
-    LinearScale,
-);
+Chart.register(ArcElement, DoughnutController);
 
 export function draw(data: Stats, labels: FlowCopy, language: string) {
-    const answers = Object.keys(data.answers) as (typeof CONFIG.ATYPICAL)[number][];
     const css = getComputedStyle(document.documentElement);
     const INK = css.getPropertyValue("--ink");
     const INK_2 = css.getPropertyValue("--ink-2");
     const SURFACE = css.getPropertyValue("--surface");
-    const LINE = css.getPropertyValue("--line");
-    const names = answers.map((a) => labels[a]);
-    const colors: string[] = JSON.parse(document.getElementById("charts")?.dataset.colors ?? "[]");
+    const names = [labels.match, labels.different];
+    const colors = [INK, css.getPropertyValue("--accent")];
     const font = getComputedStyle(document.body).fontFamily;
     const animation = matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined;
     const canvasFont = (size: number, bold: boolean) => `${bold ? 800 : 400} ${size}px ${font}`;
@@ -46,7 +28,7 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
         ctx.fillStyle = color;
         ctx.fillText(value, x, y);
     };
-    const shares = answers.map((a) => data.answers[a] ?? null);
+    const shares = data.different === null ? [null, null] : [100 - data.different, data.different];
     const empty = shares.every((v) => v === null);
     const percentages = shares.map((share) => statText(share, language, true));
     const labelOrder = shares.map((_, i) => i).sort((a, b) => (shares[b] ?? 0) - (shares[a] ?? 0));
@@ -144,7 +126,7 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                 ctx.textAlign = "center";
                 text(
                     ctx,
-                    statText(data.votes, language, false),
+                    statText(data.rounds, language, false),
                     middle.x,
                     middle.y - CONFIG.CHART.lineGap,
                     CONFIG.CHART.votes,
@@ -153,7 +135,7 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                 );
                 text(
                     ctx,
-                    labels.votes,
+                    labels.rounds,
                     middle.x,
                     middle.y + CONFIG.CHART.ringGap,
                     CONFIG.CHART.label,
@@ -172,35 +154,9 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
             ctx.restore();
         },
     };
-    const barLabels: Plugin<"bar"> = {
-        id: "bar-labels",
-        afterDatasetsDraw(chart) {
-            const { ctx } = chart;
-            ctx.save();
-            ctx.textAlign = "center";
-            ctx.textBaseline = "bottom";
-            chart.getDatasetMeta(0).data.forEach((bar, i) => {
-                const { x, y } = bar.getProps(["x", "y"]) as { x: number; y: number };
-                const value = data.differentBy[answers[i] ?? ""] ?? null;
-                text(
-                    ctx,
-                    statText(value, language, true),
-                    x,
-                    y - CONFIG.CHART.lineGap,
-                    CONFIG.CHART.bar,
-                    true,
-                    INK,
-                );
-            });
-            ctx.restore();
-        },
-    };
-
-    const answersCanvas = document.getElementById("chart-answers") as HTMLCanvasElement;
-    const differentCanvas = document.getElementById("chart-different") as HTMLCanvasElement;
-    Chart.getChart(answersCanvas)?.destroy();
-    Chart.getChart(differentCanvas)?.destroy();
-    new Chart(answersCanvas, {
+    const canvas = document.getElementById("chart") as HTMLCanvasElement;
+    Chart.getChart(canvas)?.destroy();
+    new Chart(canvas, {
         type: "doughnut",
         data: {
             labels: names,
@@ -220,34 +176,5 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
             layout: { padding: CONFIG.CHART.padding },
         },
         plugins: [ringLabels],
-    });
-    new Chart(differentCanvas, {
-        type: "bar",
-        data: {
-            labels: names,
-            datasets: [
-                {
-                    data: answers.map((a) => data.differentBy[a] ?? 0),
-                    backgroundColor: colors,
-                    borderRadius: 4,
-                    maxBarThickness: CONFIG.CHART.barMax,
-                },
-            ],
-        },
-        options: {
-            animation,
-            maintainAspectRatio: false,
-            events: [],
-            layout: { padding: { top: CONFIG.CHART.barTop } },
-            scales: {
-                y: { display: false, min: 0, max: 100 },
-                x: {
-                    grid: { display: false },
-                    border: { color: LINE },
-                    ticks: { color: INK_2, font: { family: font, size: CONFIG.CHART.tick } },
-                },
-            },
-        },
-        plugins: [barLabels],
     });
 }

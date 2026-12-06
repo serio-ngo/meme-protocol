@@ -29,19 +29,15 @@ export const CONFIG = {
         votes: 34,
         label: 12,
         value: 16,
-        bar: 18,
-        barTop: 28,
-        barMax: 56,
-        tick: 13,
     },
 } as const;
 
 export const DECOR = {
     padCells: 12,
-    spriteCycleMs: 10_000,
-    spriteRevealMs: 3_000,
-    spriteHoldMs: 3_200,
-    spriteFadeMs: 2_800,
+    spriteCycleMs: 8_000,
+    spriteRevealMs: 2_400,
+    spriteHoldMs: 2_600,
+    spriteFadeMs: 2_200,
     spriteOpacity: 0.16,
     spriteCell: 16,
     spriteSteps: 5,
@@ -67,7 +63,7 @@ export const DECOR = {
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-06-gif-catalogue",
+    PROMPT_VERSION: "2026-12-06-reply-answers",
     EFFORT: "low",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: 8_000,
@@ -108,11 +104,16 @@ export const BRAND = {
     nightAccent: "#f08fb5",
     nightMuted: "#d9cfd3",
     fonts: { display: "Pixelify Sans Variable", body: "Libre Franklin Variable" },
-    answers: { yes: "#d81b60", no: "#2f6fdb", unknown: "#d98b0f" },
 } as const;
 
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
 export const EXAMPLE_QUERY = "example";
+export const PREF = {
+    language: "meme:language",
+    mode: "meme:mode",
+    media: "meme:media",
+    answer: "meme:local-answer",
+} as const;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];

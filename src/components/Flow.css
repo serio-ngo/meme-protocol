@@ -301,6 +301,11 @@
     gap: 12px;
     padding: 6px 0 2px;
   }
+  .feel-title {
+    margin: 0;
+    font-size: 1.375rem;
+    line-height: 1;
+  }
   .axis {
     display: flex;
     flex-direction: column;
@@ -317,16 +322,54 @@
   }
   .ends svg {
     display: block;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 1.75rem;
+    height: 1.75rem;
   }
   .ends .strong {
     color: var(--accent-text);
   }
   .range {
+    --fill: 50%;
     width: 100%;
+    height: 28px;
     margin: 0;
-    accent-color: var(--accent);
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(to right, var(--accent) var(--fill), var(--line) var(--fill));
+  }
+  .range::-moz-range-track {
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(to right, var(--accent) var(--fill), var(--line) var(--fill));
+  }
+  .range::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -8px;
+    border: 3px solid var(--card);
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1.5px var(--accent);
+    appearance: none;
+  }
+  .range::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--card);
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1.5px var(--accent);
+  }
+  @media (forced-colors: active) {
+    .range {
+      appearance: auto;
+    }
   }
   .reset {
     position: absolute;
@@ -555,4 +598,10 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+#terms-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.75rem;
 }

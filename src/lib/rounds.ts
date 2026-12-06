@@ -243,6 +243,7 @@ export async function choose(
     const round = await unseal(b.token, secret);
     if (!round || round.expires_at <= now) return { status: 410, body: { error: flow.expired } };
     if (!shown(round, b.asset_id)) return { status: 400, body: { error: errors.invalid } };
+    await writeRound(db, round, b.asset_id, now);
     const ai_pick = round.ai_pick ?? "random";
     return {
         status: 200,
@@ -263,15 +264,14 @@ export async function save(
     language: Language = DEFAULT_LANGUAGE,
 ): Promise<{ status: number; body: object }> {
     const b = (body ?? {}) as Record<string, unknown>;
-    const { atypical = null } = b;
     const round = await unseal(b.receipt, secret);
-    const pick = round?.human_pick;
-    if (
-        !round ||
-        !shown(round, pick) ||
-        (atypical !== null && !CONFIG.ATYPICAL.includes(atypical as never))
-    )
+    if (!round || !shown(round, round.human_pick))
         return { status: 400, body: { error: COPY[language].errors.invalid } };
+    await writeRound(db, round, round.human_pick, now);
+    return { status: 200, body: {} };
+}
+
+async function writeRound(db: D1Database, round: Round, pick: string, now: number) {
     await db
         .prepare(
             "INSERT OR IGNORE INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -291,9 +291,8 @@ export async function save(
             round.cost_usd,
             round.latency_ms,
             pick,
-            atypical,
+            null,
             now,
         )
         .run();
-    return { status: 200, body: {} };
 }

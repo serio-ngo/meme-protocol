@@ -125,7 +125,7 @@ test("a media filter narrows the prompt, the fallback and the API call to that k
     assert.ok(options.every((o) => gifOnly(o.asset_id)));
 });
 
-test("statistics come from one read at the reveal and each round is written once", async (t) => {
+test("the reveal stores one round and reads statistics; legacy answers cannot store neurodivergence", async (t) => {
     const db = d1(t);
     const insert = db.raw.prepare("INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, fallback, model, prompt_version, human_pick, atypical, created_at, expires_at) VALUES (?, 'intent', '[]', '[]', ?, NULL, 'm', 'p', ?, ?, 0, 0)");
     const [a, b] = selected as [string, string];
@@ -155,15 +155,15 @@ test("statistics come from one read at the reveal and each round is written once
     const queries = t.mock.method(db, "prepare");
     const reveal = await api(new Request(origin + ROUTES.choices, { method: "POST", body: JSON.stringify({ token, asset_id: b }) }), env, catalogue);
     const { receipt: sealed, ...revealed } = (await reveal.json()) as { receipt: string };
-    assert.deepEqual([reveal.status, revealed, queries.mock.callCount()], [HTTP.HTTP_STATUS_OK, { ai_pick: a, match: false, stats: expected }, 1]);
+    assert.deepEqual([reveal.status, revealed, queries.mock.callCount()], [HTTP.HTTP_STATUS_OK, { ai_pick: a, match: false, stats: { ...expected, rounds: expected.rounds + 1, different: differ([...rows, { ai: a, human: b, atypical: null }]) } }, 2]);
     for (const atypical of ["yes", "no"]) {
         const saved = await api(new Request(origin + ROUTES.answers, { method: "POST", body: JSON.stringify({ receipt: sealed, atypical }) }), env, catalogue);
         assert.equal(saved.status, HTTP.HTTP_STATUS_OK);
     }
-    assert.equal(queries.mock.callCount(), 3);
+    assert.equal(queries.mock.callCount(), 4);
     const after = await stats(db);
-    assert.deepEqual([after.rounds, after.votes], [expected.rounds + 1, expected.votes + 1]);
-    assert.deepEqual({ ...db.raw.prepare("SELECT n FROM stats WHERE atypical = 'yes'").get() }, { n: 27 });
+    assert.deepEqual([after.rounds, after.votes], [expected.rounds + 1, expected.votes]);
+    assert.deepEqual({ ...db.raw.prepare("SELECT n FROM stats WHERE atypical = 'yes'").get() }, { n: 26 });
     assert.deepEqual(await stats(d1(t)), { rounds: 0, votes: 0, answers: { yes: null, no: null, unknown: null }, different: null, differentBy: { yes: null, no: null, unknown: null } });
 });
 
@@ -182,12 +182,12 @@ test("reveals and saves accept only a sealed, shown pick and reject stale or for
     const unseen = ids.find((id) => !options.some(({ asset_id }) => asset_id === id));
     assert.ok(unseen);
     assert.equal((await choose(db, { token, asset_id: unseen }, SECRET, now)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
-    for (const body of [{ receipt: token }, { receipt: sealed, atypical: unseen }, { receipt: crypto.randomUUID() }, { token, asset_id: pick.asset_id }])
+    for (const body of [{ receipt: token }, { receipt: crypto.randomUUID() }, { token, asset_id: pick.asset_id }])
         assert.equal((await save(db, body, SECRET)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
-    assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 0);
+    assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 1);
     const [, , unknown] = CONFIG.ATYPICAL;
     await save(db, { receipt: sealed, atypical: unknown }, SECRET);
-    assert.deepEqual({ ...db.raw.prepare("SELECT human_pick, atypical, ai_pick FROM rounds").get() }, { human_pick: pick.asset_id, atypical: unknown, ai_pick: null });
+    assert.deepEqual({ ...db.raw.prepare("SELECT human_pick, atypical, ai_pick FROM rounds").get() }, { human_pick: pick.asset_id, atypical: null, ai_pick: null });
 });
 
 test("round requests validate, localize, and bound body reads after rate limiting", async () => {
@@ -238,7 +238,7 @@ test("round requests validate, localize, and bound body reads after rate limitin
     assert.equal((await api(post("{", { "content-length": String(SERVER.BODY_MAX + 1) }), binding(false), catalogue)).status, HTTP.HTTP_STATUS_PAYLOAD_TOO_LARGE);
     assert.equal((await api(post(stream(encoder.encode("{"))), binding(false), catalogue)).status, HTTP.HTTP_STATUS_TOO_MANY_REQUESTS);
     assert.equal(pulls, 0);
-    const multibyte = examples(pl).flatMap(({ text }) => Array.from(text)).find((char) => encoder.encode(char).length > 1)!;
+    const multibyte = LANGUAGES.flatMap(examples).flatMap(({ text }) => Array.from(text)).find((char) => encoder.encode(char).length > 1)!;
     const oversized = encoder.encode(multibyte.repeat(Math.floor(SERVER.BODY_MAX / encoder.encode(multibyte).length) + 1));
     const midpoint = Math.floor(oversized.length / 2);
     const chunks = [oversized.subarray(0, midpoint), oversized.subarray(midpoint)];
