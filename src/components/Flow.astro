@@ -217,7 +217,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                 </Fragment>
             ))}
         </div>
-        <p id="round-status" class="visually-hidden" role="status"></p>
+        <p id="round-status" tabindex="-1" class="visually-hidden" role="status"></p>
     </div>
 
     <FlowResults {copy} {language} imageRights={TERMS[language].imagesTitle} />

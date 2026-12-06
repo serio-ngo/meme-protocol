@@ -72,13 +72,14 @@ const { description = copy.home } = Astro.props;
             if (location.hash.startsWith(prefix)) {
                 const encoded = location.hash.slice(prefix.length);
                 history.replaceState(null, "", location.pathname + location.search);
+                const state = document.documentElement.dataset;
+                state.reply = "";
                 try {
                     const value = decodeURIComponent(encoded);
-                    if (encoded === "+" || value.length > limit)
-                        document.documentElement.dataset.replyLimit = "";
-                    else if (value.trim()) document.documentElement.dataset.reply = value;
+                    if (encoded === "+" || value.length > limit) state.replyLimit = "";
+                    else if (value.trim()) state.reply = value;
                 } catch {
-                    delete document.documentElement.dataset.reply;
+                    state.reply = "";
                 }
             }
         </script>}

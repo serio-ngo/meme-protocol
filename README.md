@@ -15,7 +15,9 @@ After code changes run `npm run dev`. Run `npm run check` for the local gates an
 Use `/intent` to express a message, `/reply` to answer one, and `/terms` for terms and rights.
 Pages are static. Polish lives at `/`, English under `/en/`; the PL / EN switch in the header changes language.
 
-Install the online app from Chrome’s install menu. For the selection shortcut, load `extension/` unpacked at `chrome://extensions`. To package it, run `tar -a -cf meme-protocol-chrome.zip -C extension .` (Windows) or run `zip -qr ../meme-protocol-chrome.zip .` from `extension/`.
+Deploy the web app with Reply import support before distributing the extension. To install the web app, use Chrome's install menu. For the selection shortcut, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `extension/`.
+
+To package the committed extension from the repository root, run `git -C extension archive --format=zip -o ../meme-protocol-chrome.zip HEAD`.
 
 ## How it works
 

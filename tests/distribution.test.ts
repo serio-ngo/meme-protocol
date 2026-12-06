@@ -20,6 +20,7 @@ test("the selection shortcut is limited to context menus and bounded Reply links
     let setup: () => void = () => assert.fail("Missing install handler");
     type Click = { menuItemId: string; selectionText?: string; pageUrl?: string };
     let click: (info: Click) => void = () => assert.fail("Missing click handler");
+    let menuItemId: string | undefined;
     let patterns: string[] = [];
     let contexts: string[] = [];
     const tabs: string[] = [];
@@ -33,7 +34,12 @@ test("the selection shortcut is limited to context menus and bounded Reply links
                 },
             },
             contextMenus: {
-                create: (info: { documentUrlPatterns: string[]; contexts: string[] }) => {
+                create: (info: {
+                    id: string;
+                    documentUrlPatterns: string[];
+                    contexts: string[];
+                }) => {
+                    menuItemId = info.id;
                     patterns = [...info.documentUrlPatterns];
                     contexts = [...info.contexts];
                 },
@@ -50,7 +56,7 @@ test("the selection shortcut is limited to context menus and bounded Reply links
     setup();
     assert.deepEqual(patterns, ["http://*/*", "https://*/*"]);
     assert.deepEqual(contexts, ["selection"]);
-    const menuItemId = REPLY_FRAGMENT.slice(1, -1);
+    assert.ok(menuItemId);
     const selectionText = "Zażółć 😀&#?+".padEnd(CONFIG.TEXT_MAX, "x");
     click({ menuItemId, selectionText, pageUrl: "https://example.com/private" });
     const url = new URL(tabs[0]!);

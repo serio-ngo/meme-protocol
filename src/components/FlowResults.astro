@@ -57,11 +57,11 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
         <dl class="numbers">
             <div>
                 <dt>{copy.rounds}</dt>
-                <dd data-count="rounds"></dd>
+                <dd id="rounds" data-count="rounds"></dd>
             </div>
             <div class="dark">
                 <dt>{copy.different}</dt>
-                <dd data-share="different"></dd>
+                <dd id="different" data-share="different"></dd>
             </div>
         </dl>
         <figure class="card chart">
@@ -136,17 +136,17 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
             <a class="watermark" target="_blank" rel="noopener">
                 {copy.source}
             </a>
-        </div>
-        <div class="tools">
-            <button type="button" class="icon" data-tool="download" aria-label={copy.download}>
-                <Pixel name="download" />
-            </button>
-            <button type="button" class="icon" data-tool="copy" aria-label={copy.copy}>
-                <Pixel name="copy" />
-            </button>
-            <button type="button" class="icon" data-tool="full" aria-label={copy.fullscreen}>
-                <Pixel name="full" />
-            </button>
+            <div class="tools">
+                <button type="button" class="icon" data-tool="download" aria-label={copy.download}>
+                    <Pixel name="download" />
+                </button>
+                <button type="button" class="icon" data-tool="copy" aria-label={copy.copy}>
+                    <Pixel name="copy" />
+                </button>
+                <button type="button" class="icon" data-tool="full" aria-label={copy.fullscreen}>
+                    <Pixel name="full" />
+                </button>
+            </div>
         </div>
     </div>
 </template>
