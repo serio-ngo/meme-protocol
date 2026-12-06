@@ -53,9 +53,6 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             if (v)
                 (key === "joy" || key === "sadness" ? rangeX : rangeY).ariaValueText =
                     `${label.textContent} ${v}`;
-            label.style.opacity = active
-                ? String(Math.min(1, CONFIG.PAD_LABEL.base + v / CONFIG.PAD_LABEL.scale))
-                : "";
             label.classList.toggle("strong", active && v > CONFIG.PAD_LABEL.strong);
         }
     }

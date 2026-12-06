@@ -62,11 +62,14 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
     function renderOptions() {
         const tile = $<HTMLTemplateElement>("tile").content.firstElementChild!;
         $("options").replaceChildren(
-            ...options.map((o) => {
+            ...options.map((o, i) => {
                 const cell = tile.cloneNode(true) as HTMLElement;
                 cell.dataset.id = o.asset_id;
                 for (const img of cell.querySelectorAll("img")) img.src = o.url;
-                cell.querySelector<HTMLImageElement>(".tile img")!.alt = o.alt;
+                const image = cell.querySelector<HTMLImageElement>(".tile img")!;
+                image.alt = o.alt;
+                image.id = `option-${i}`;
+                cell.querySelector(".pick")!.setAttribute("aria-describedby", image.id);
                 for (const button of cell.querySelectorAll(".tile, .pick"))
                     button.addEventListener("click", () => choose(o));
                 cell.querySelector("[data-tool=copy]")!.addEventListener("click", () =>

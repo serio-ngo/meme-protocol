@@ -18,7 +18,7 @@ export const CONFIG = {
     SNACKBAR_MS: 6_000,
     DOWNLOAD_REVOKE_MS: 60_000,
     MOOD_MIN: 10,
-    PAD_LABEL: { base: 0.45, scale: 160, strong: 35 },
+    PAD_LABEL: { strong: 35 },
     PAD_INSET_PX: 10,
     GLYPH_CELLS: 5,
     CHART: {
@@ -44,6 +44,8 @@ export const DECOR = {
     spriteFadeMs: 2_800,
     spriteOpacity: 0.16,
     spriteCell: 16,
+    spriteSteps: 5,
+    spriteGap: 0.1,
     spots: [
         [5, 12],
         [34, 6],

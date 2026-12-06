@@ -1,3 +1,5 @@
+import { DECOR } from "../lib/config.ts";
+
 const square = (c: number, r: number, g: number) => {
     const s = 1 - 2 * g;
     return `M${c + g} ${r + g}h${s}v${s}h-${s}Z`;
@@ -270,17 +272,21 @@ const memes = [
     ],
 ];
 
-const STEPS = 5;
 const noise = (n: number) => {
     const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
 };
 
 export const SPRITES = memes.map((bitmap) => {
-    const parts: string[] = Array.from({ length: STEPS }, () => "");
+    const parts: string[] = Array.from({ length: DECOR.spriteSteps }, () => "");
     bitmap.forEach((row, r) =>
         [...row].forEach((x, c) => {
-            if (x === "X") parts[Math.floor(noise(r * 31 + c * 7) * STEPS)] += square(c, r, 0.1);
+            if (x === "X")
+                parts[Math.floor(noise(r * 31 + c * 7) * DECOR.spriteSteps)] += square(
+                    c,
+                    r,
+                    DECOR.spriteGap,
+                );
         }),
     );
     return { w: bitmap[0]!.length, h: bitmap.length, parts };

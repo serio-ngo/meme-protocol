@@ -63,7 +63,7 @@ const { description = copy.home } = Astro.props;
                 <span class="divider" aria-hidden="true"></span>
                 <img class="serio" src={BRAND.logo} alt="" width="513" height="172" />
             </a>
-            <nav class="languages" aria-label={copy.flow.language}>
+            <div class="header-end">
                 <a
                     class="stats-link"
                     href={`${localPath(language, "/")}#research`}
@@ -71,18 +71,20 @@ const { description = copy.home } = Astro.props;
                 >
                     <Pixel name="chart" />
                 </a>
-                {LANGUAGES.filter((l) => l !== language).map((l) => (
-                    <a
-                        href={localPath(l, path)}
-                        lang={l}
-                        hreflang={l}
-                        rel="alternate"
-                        aria-label={`${l.toUpperCase()} ${LANGUAGE_NAMES[l]}`}
-                    >
-                        {l.toUpperCase()}
-                    </a>
-                ))}
-            </nav>
+                <nav class="languages" aria-label={copy.flow.language}>
+                    {LANGUAGES.filter((l) => l !== language).map((l) => (
+                        <a
+                            href={localPath(l, path)}
+                            lang={l}
+                            hreflang={l}
+                            rel="alternate"
+                            aria-label={`${l.toUpperCase()} ${LANGUAGE_NAMES[l]}`}
+                        >
+                            {l.toUpperCase()}
+                        </a>
+                    ))}
+                </nav>
+            </div>
         </header>
         <main class="shell" id="main" tabindex="-1">
             <slot />
