@@ -1,7 +1,7 @@
 import { CONFIG, ROUTES } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, hide, notify, post, statText, type Stats } from "./flow-browser.ts";
+import { $, hide, notify, post, setSource, statText, type Stats } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
 
 export type Mark = "human" | "ai" | "same" | "dim";
@@ -75,11 +75,7 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
                 cell.querySelector("[data-tool=full]")!.addEventListener("click", () =>
                     import("./flow-media.ts").then((m) => m.openViewer(o, cell, labels, clipboard)),
                 );
-                const source = cell.querySelector("a")!;
-                const { hostname: host, origin } = new URL(o.url);
-                source.href = o.url;
-                source.textContent = origin === CONFIG.GIPHY.origin ? CONFIG.GIPHY.mark : host;
-                source.setAttribute("aria-label", `${labels.source}: ${host}`);
+                setSource(cell.querySelector("a")!, o.url, labels.source);
                 return cell;
             }),
         );

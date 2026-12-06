@@ -9,6 +9,13 @@ export type Stats = {
     differentBy: Record<string, number | null>;
 };
 
+export function setSource(link: HTMLAnchorElement, url: string, label: string) {
+    const { hostname, origin } = new URL(url);
+    link.href = url;
+    link.textContent = origin === CONFIG.GIPHY.origin ? CONFIG.GIPHY.mark : hostname;
+    link.setAttribute("aria-label", `${label}: ${hostname}`);
+}
+
 type ResponseData = {
     error?: string;
     field?: string;

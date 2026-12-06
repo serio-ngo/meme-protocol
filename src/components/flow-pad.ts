@@ -26,7 +26,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     let x = 0.5;
     let y = 0.5;
     let chosen = false;
-    let saved = [x, y] as const;
+    let saved: readonly [number, number] = [x, y];
     let start: { x: number; y: number; id: number } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let release: ReturnType<typeof setTimeout> | undefined;
@@ -67,7 +67,6 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     pad.addEventListener("pointerdown", (e) => {
         if (busy() || e.button !== 0 || pad.dataset.phase === "sent") return;
         clearTimeout(timer);
-        saved = [x, y];
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };
         place(...at(e), true);
         phase("hold");
@@ -90,12 +89,23 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             Math.hypot(e.clientX - start.x, e.clientY - start.y) > CONFIG.PAD_SLOP_PX
         )
             cancel();
+        else if (
+            e.buttons === 0 &&
+            e.pointerType !== "touch" &&
+            !busy() &&
+            pad.dataset.phase !== "sent"
+        ) {
+            place(...at(e), true);
+            phase("hover");
+        }
     });
+    pad.addEventListener("pointerleave", () => pad.dataset.phase === "hover" && cancel());
     pad.addEventListener("pointerup", () => {
         if (pad.dataset.phase !== "drag") return start && cancel();
         clearTimeout(timer);
         start = null;
         chosen = true;
+        saved = [x, y];
         place(x, y, false);
         phase("sent");
         release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
@@ -119,23 +129,24 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
                 1 - Number(rangeY.value) / CONFIG.EMOTION_MAX,
                 true,
             );
+            saved = [x, y];
             phase("set");
         });
 
     return {
         get point() {
-            return [x, y] as const;
+            return saved;
         },
-        emotion: () => (chosen ? emotionAt(x, y) : null),
+        emotion: () => (chosen ? emotionAt(...saved) : null),
         settle() {
             clearTimeout(release);
-            phase(chosen ? "set" : "idle");
+            cancel();
         },
         reset() {
             clearTimeout(release);
             chosen = false;
-            place(0.5, 0.5, false);
-            phase("idle");
+            saved = [0.5, 0.5];
+            cancel();
         },
     };
 }

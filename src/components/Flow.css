@@ -53,11 +53,8 @@
       0 14px 36px color-mix(in srgb, var(--accent-text) 8%, transparent);
     transition: border-color 200ms var(--ease);
   }
-  .pad:focus-within,
   .compose:has(.range:focus-visible) .pad {
     border-color: var(--accent-text);
-  }
-  .compose:has(.range:focus-visible) .pad {
     outline: 3px solid var(--accent-text);
     outline-offset: 3px;
   }
@@ -186,7 +183,7 @@
     border-width: 2px;
     animation: pad-ripple 1.4s ease-out infinite;
   }
-  .pad:is([data-phase="hold"], [data-phase="drag"]) {
+  .pad:is([data-phase="hover"], [data-phase="hold"], [data-phase="drag"]) {
     border-color: #f3c3d5;
     .glow,
     .lens {
@@ -237,13 +234,7 @@
     height: 36px;
     min-width: 0;
     min-height: 0;
-  }
-  .field-box :is(.examples, .modes, .media) button,
-  .field-box .icon {
     border-radius: 12px;
-  }
-  .field-box :is(.modes, .media) button {
-    border-radius: 10px;
   }
   .modes button,
   .media button {
@@ -251,6 +242,7 @@
     min-width: 0;
     padding: 4px 8px;
     border: 0;
+    border-radius: 10px;
     background: transparent;
     color: var(--ink-2);
     font-size: 0.8125rem;
@@ -259,7 +251,6 @@
   :is(.modes, .media) button[aria-pressed="true"] {
     background: var(--tint);
     color: var(--accent-text);
-    font-weight: 600;
   }
   #dictate[aria-pressed="false"] .mic-off,
   #dictate[aria-pressed="true"] .mic {
@@ -332,6 +323,7 @@
     min-width: 0;
     padding: 4px 8px;
     border: 1px dashed var(--border);
+    border-radius: 12px;
     background: transparent;
     color: var(--ink-2);
     font-size: 0.8125rem;
