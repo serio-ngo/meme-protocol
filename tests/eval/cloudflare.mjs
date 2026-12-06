@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
@@ -18,9 +18,13 @@ const { values } = parseArgs({
         model: { type: "string", default: "@cf/zai-org/glm-4.7-flash" },
         limit: { type: "string" },
         "until-quota": { type: "boolean" },
+        "budget-neurons": { type: "string" },
     },
 });
 const { live, model, day } = values;
+const budget = Number(values["budget-neurons"] ?? 9000);
+if (!Number.isInteger(budget) || budget <= 0 || budget > 10000)
+    throw Error("Invalid Neuron budget");
 const read = (p) => readFileSync(p, "utf8").replace(/^\uFEFF/, "");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 10_000_000 });
@@ -92,11 +96,28 @@ const count = Object.fromEntries(
 );
 console.log(JSON.stringify({ model, cases: cases.length, count, live: !!live, log }));
 if (!live) process.exit(0);
-if (rows.some((r) => r.status === "quota")) {
+mkdirSync(dir, { recursive: true });
+const dailyRows = readdirSync(dir)
+    .filter((name) => name.startsWith(day) && name.endsWith(".jsonl"))
+    .flatMap((name) =>
+        read(dir + "/" + name)
+            .trim()
+            .split("\n")
+            .filter(Boolean)
+            .map(JSON.parse),
+    );
+if (dailyRows.some((r) => r.status === "quota")) {
     console.log("3036 already recorded for " + day);
     process.exit(0);
 }
-mkdirSync(dir, { recursive: true });
+let used = dailyRows.reduce((n, r) => n + (r.usage?.neurons ?? 0), 0);
+let reserve = Math.max(200, ...dailyRows.map((r) => r.usage?.neurons ?? 0));
+const capped = () => {
+    if (used + reserve <= budget) return false;
+    console.log(JSON.stringify({ status: "local-neuron-budget", used, reserve, budget }));
+    return true;
+};
+if (capped()) process.exit(0);
 const account = read("wrangler.jsonc").match(/"account_id"\s*:\s*"([a-f0-9]{32})"/)?.[1];
 if (!account) throw Error("No account in wrangler config");
 function readToken() {
@@ -171,7 +192,7 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
                 };
                 const key = sha(JSON.stringify([v, hash, options, c.id, cycle]));
                 if (done.has(key)) continue;
-                if (sent >= limit) break outer;
+                if (sent >= limit || capped()) break outer;
                 await sleep(Math.max(0, last + 3200 - Date.now()));
                 if (
                     utc() !== day ||
@@ -233,12 +254,18 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
                 const codes = [...(data.errors ?? []).map((e) => e.code), data.error?.code].filter(
                     (x) => x != null,
                 );
+                const usage = data.result?.usage ?? data.usage ?? null;
+                const metered = Number.isFinite(usage?.neurons);
+                if (metered) {
+                    used += usage.neurons;
+                    reserve = Math.max(reserve, usage.neurons);
+                }
                 const meta = {
                     ...row,
                     http: res.status,
                     codes,
                     latencyMs: Date.now() - last,
-                    usage: data.result?.usage ?? data.usage ?? null,
+                    usage,
                 };
                 if (!res.ok || data.success === false || data.error) {
                     const status = /\b3036\b/.test(raw) ? "quota" : "provider-error";
@@ -280,4 +307,8 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
                     ),
                 });
                 done.add(key);
+                if (!metered) {
+                    console.log("Missing Neuron estimate; stopping");
+                    break outer;
+                }
             }
