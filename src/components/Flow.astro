@@ -9,10 +9,7 @@ const { mode, language } = Astro.props;
 const { home, flow: copy } = COPY[language];
 const samples = examples(language);
 const words = home.split(" ");
-const icons: Record<Mode, string> = {
-    intent: "M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5",
-    reply: "m9 6-5 5 5 5m-5-5h10a6 6 0 0 1 6 6v1",
-};
+const intentIcon = "M4 5h16v12H9l-5 3V5Zm4 4h8m-8 4h5";
 const half = CONFIG.EMOTION_MAX / 2;
 ---
 
@@ -48,21 +45,50 @@ const half = CONFIG.EMOTION_MAX / 2;
                     <p class="visually-hidden" id="text-hint">
                         {copy.limit}: {CONFIG.TEXT_MAX}
                     </p>
-                    <div class="examples" role="group" aria-label={copy.examples}>
-                        {samples.map((sample) => (
+                    <div class="top">
+                        <div class="examples" role="group" aria-label={copy.examples}>
+                            {samples.map((sample) => (
+                                <button
+                                    type="button"
+                                    data-example={sample.id}
+                                    data-example-mode={sample.mode}
+                                    hidden={sample.mode !== mode}
+                                    disabled
+                                >
+                                    {sample.label}
+                                </button>
+                            ))}
+                        </div>
+                        <div class="actions">
                             <button
                                 type="button"
-                                data-example={sample.id}
-                                data-example-mode={sample.mode}
-                                hidden={sample.mode !== mode}
-                                disabled
+                                class="icon"
+                                id="dictate"
+                                aria-label={copy.dictate}
+                                aria-pressed="false"
+                                hidden
                             >
-                                <svg aria-hidden="true" viewBox="0 0 24 24">
-                                    <path d="M4 6h16M4 12h10M4 18h7"></path>
+                                <svg class="mic" aria-hidden="true" viewBox="0 0 24 24">
+                                    <path d="M12 19v3"></path>
+                                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                    <rect x="9" y="2" width="6" height="13" rx="3"></rect>
                                 </svg>
-                                {sample.label}
+                                <svg class="mic-off" aria-hidden="true" viewBox="0 0 24 24">
+                                    <path d="M12 19v3"></path>
+                                    <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path>
+                                    <path d="M16.95 16.95A7 7 0 0 1 5 12v-2"></path>
+                                    <path d="M18.89 13.23A7 7 0 0 0 19 12v-2"></path>
+                                    <path d="m2 2 20 20"></path>
+                                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path>
+                                </svg>
                             </button>
-                        ))}
+                            <button class="icon send" type="submit" id="submit" disabled>
+                                <svg aria-hidden="true" viewBox="0 0 24 24">
+                                    <path d="M12 19V5m-6 6 6-6 6 6"></path>
+                                </svg>
+                                <span class="visually-hidden">{copy.submit}</span>
+                            </button>
+                        </div>
                     </div>
                     <div class="bar">
                         <div class="modes" role="group" aria-label={copy.mode}>
@@ -73,9 +99,6 @@ const half = CONFIG.EMOTION_MAX / 2;
                                     aria-pressed={value === mode}
                                     disabled
                                 >
-                                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                                        <path d={icons[value]} />
-                                    </svg>
                                     {copy[value]}
                                 </button>
                             ))}
@@ -85,41 +108,13 @@ const half = CONFIG.EMOTION_MAX / 2;
                                 <button
                                     type="button"
                                     data-media={value}
-                                    aria-pressed={value === "all"}
+                                    aria-pressed={value === "image"}
                                     disabled
                                 >
                                     {copy[value]}
                                 </button>
                             ))}
                         </div>
-                        <button
-                            type="button"
-                            class="icon"
-                            id="dictate"
-                            aria-label={copy.dictate}
-                            aria-pressed="false"
-                            hidden
-                        >
-                            <svg class="mic" aria-hidden="true" viewBox="0 0 24 24">
-                                <path d="M12 19v3"></path>
-                                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                                <rect x="9" y="2" width="6" height="13" rx="3"></rect>
-                            </svg>
-                            <svg class="mic-off" aria-hidden="true" viewBox="0 0 24 24">
-                                <path d="M12 19v3"></path>
-                                <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path>
-                                <path d="M16.95 16.95A7 7 0 0 1 5 12v-2"></path>
-                                <path d="M18.89 13.23A7 7 0 0 0 19 12v-2"></path>
-                                <path d="m2 2 20 20"></path>
-                                <path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path>
-                            </svg>
-                        </button>
-                        <button class="icon send" type="submit" id="submit" disabled>
-                            <svg aria-hidden="true" viewBox="0 0 24 24">
-                                <path d="M12 19V5m-6 6 6-6 6 6"></path>
-                            </svg>
-                            <span class="visually-hidden">{copy.submit}</span>
-                        </button>
                     </div>
                 </div>
             </div>
@@ -181,7 +176,7 @@ const half = CONFIG.EMOTION_MAX / 2;
             <div class="stage">
                 <span class="tile">
                     <svg id="loader-text" viewBox="0 0 24 24">
-                        <path d={icons.intent}></path>
+                        <path d={intentIcon}></path>
                     </svg>
                     <span class="mini" id="loader-pad">
                         <span></span>

@@ -71,9 +71,9 @@ export function openViewer(
     actionLabel.textContent = labels.openImage;
     const source = $<HTMLAnchorElement>("viewer-source");
     source.href = o.url;
-    source.textContent = new URL(o.url).hostname;
-    source.setAttribute("aria-label", `${labels.source}: ${source.textContent}`);
-    $("viewer-giphy").hidden = new URL(o.url).origin !== CONFIG.GIPHY.origin;
+    const { hostname, origin } = new URL(o.url);
+    source.textContent = origin === CONFIG.GIPHY.origin ? CONFIG.GIPHY.mark : hostname;
+    source.setAttribute("aria-label", `${labels.source}: ${hostname}`);
     const viewer = $<HTMLDialogElement>("viewer");
     viewer.appendChild($("snackbar"));
     viewer.onclose = () => {

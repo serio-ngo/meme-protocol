@@ -75,12 +75,10 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
                 cell.querySelector("[data-tool=full]")!.addEventListener("click", () =>
                     import("./flow-media.ts").then((m) => m.openViewer(o, cell, labels, clipboard)),
                 );
-                cell.querySelector<HTMLElement>(".giphy")!.hidden =
-                    new URL(o.url).origin !== CONFIG.GIPHY.origin;
                 const source = cell.querySelector("a")!;
-                const host = new URL(o.url).hostname;
+                const { hostname: host, origin } = new URL(o.url);
                 source.href = o.url;
-                source.textContent = host;
+                source.textContent = origin === CONFIG.GIPHY.origin ? CONFIG.GIPHY.mark : host;
                 source.setAttribute("aria-label", `${labels.source}: ${host}`);
                 return cell;
             }),

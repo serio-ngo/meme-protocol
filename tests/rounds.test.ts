@@ -19,7 +19,7 @@ const receipt = async (db: D1Database, token: string, asset_id: string) =>
     ((await choose(db, { token, asset_id }, SECRET)).body as { receipt: string }).receipt;
 const limited = { limit: async () => ({ success: true }) };
 const [intent, reply] = MODES;
-const input: Input = { mode: intent, text: fixture.meaning, example_id: null, emotion: null, media: "all" };
+const input: Input = { mode: intent, text: fixture.meaning, example_id: null, emotion: null, media: "image" };
 const byEmotion = new Map(catalogue.map((a) => [a.asset_id, a.emotion]));
 const origin = new URL(fixture.url).origin;
 
@@ -110,7 +110,7 @@ test("a media filter narrows the prompt, the fallback and the API call to that k
         for (const media of MEDIA_FILTERS) {
             const kept = byMedia(records, media);
             assert.ok(EMOTIONS.every((e) => kept.some((a) => a.emotion === e)));
-            assert.ok(media === "all" ? kept === records : kept.every((a) => isGif(a) === (media === "gif")));
+            assert.ok(kept.every((a) => isGif(a) === (media === "gif")));
         }
     for (const media of ["gif", "image"] as const) {
         const kept = byMedia(catalogue, media);
@@ -197,10 +197,10 @@ test("round requests validate, localize, and bound body reads after rate limitin
     const example = examples(DEFAULT_LANGUAGE).find(({ mode }) => mode === intent)!;
     assert.deepEqual(parseInput({ mode: intent, text: `  ${text}  ` }), input);
     assert.deepEqual(parseInput({ mode: intent, example_id: example.id }),
-        { mode: intent, text: example.text, example_id: example.id, emotion: null, media: "all" });
+        { mode: intent, text: example.text, example_id: example.id, emotion: null, media: "image" });
     assert.deepEqual(parseInput({ mode: intent, example_id: example.id, emotion: feeling }),
-        { mode: intent, text: example.text, example_id: example.id, emotion: feeling, media: "all" });
-    assert.deepEqual(parseInput({ mode: reply, emotion: feeling }), { mode: reply, text: "", example_id: null, emotion: feeling, media: "all" });
+        { mode: intent, text: example.text, example_id: example.id, emotion: feeling, media: "image" });
+    assert.deepEqual(parseInput({ mode: reply, emotion: feeling }), { mode: reply, text: "", example_id: null, emotion: feeling, media: "image" });
     assert.deepEqual(parseInput({ mode: intent, text, emotion: null }), input);
     for (const media of ["gif", "image"] as const) assert.equal((parseInput({ mode: intent, text, media }) as Input).media, media);
     for (const [body, field] of [

@@ -5,7 +5,6 @@ export const pl = {
     source: "Kod",
     flow: {
         media: "Typ",
-        all: "Wszystkie",
         image: "Obraz",
         gif: "GIF",
         mode: "Tryb",

@@ -7,7 +7,7 @@ import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
 const flow = $("flow");
 let mode = flow.dataset.mode as Mode;
-let media: MediaFilter = "all";
+let media: MediaFilter = "image";
 const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
 const samples: Example[] = JSON.parse(flow.dataset.examples as string);
 const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);

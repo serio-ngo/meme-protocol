@@ -77,7 +77,6 @@ const en = {
     source: "Code",
     flow: {
         media: "Media",
-        all: "All",
         image: "Image",
         gif: "GIF",
         mode: "Mode",

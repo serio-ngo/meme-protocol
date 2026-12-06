@@ -37,7 +37,7 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     const { errors, flow } = COPY[language];
     const b = (body ?? {}) as Record<string, unknown>;
     if (!isMode(b.mode)) return { error: errors.invalid, field: "form" };
-    const media = b.media ?? "all";
+    const media = b.media ?? "image";
     if (!isMedia(media)) return { error: errors.invalid, field: "form" };
     const text = str(b.text);
     const emotion = b.emotion ?? null;
@@ -64,9 +64,7 @@ const mediaUrl = (u: string) => {
 };
 
 export const byMedia = (assets: Asset[], media: MediaFilter) =>
-    media === "all"
-        ? assets
-        : assets.filter((a) => (a.mime === SERVER.GIF_MIME) === (media === "gif"));
+    assets.filter((a) => (a.mime === SERVER.GIF_MIME) === (media === "gif"));
 
 export function checkCatalogue(records: Asset[]) {
     const ids = new Set<string>();

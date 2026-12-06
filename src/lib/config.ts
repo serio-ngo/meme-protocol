@@ -1,6 +1,6 @@
 export const MODES = ["intent", "reply"] as const;
 export const EMOTIONS = ["joy", "sadness", "surprise", "calm"] as const;
-export const MEDIA_FILTERS = ["all", "image", "gif"] as const;
+export const MEDIA_FILTERS = ["image", "gif"] as const;
 export type Mode = (typeof MODES)[number];
 export type Feeling = (typeof EMOTIONS)[number];
 export type Emotion = Record<Feeling, number>;
