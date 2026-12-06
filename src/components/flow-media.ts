@@ -70,8 +70,8 @@ export function openViewer(
     action.target = "_blank";
     actionLabel.textContent = labels.openImage;
     const source = $<HTMLAnchorElement>("viewer-source");
-    source.href = o.source_url;
-    source.textContent = new URL(o.source_url).hostname;
+    source.href = o.url;
+    source.textContent = new URL(o.url).hostname;
     source.setAttribute("aria-label", `${labels.source}: ${source.textContent}`);
     const viewer = $<HTMLDialogElement>("viewer");
     viewer.appendChild($("snackbar"));

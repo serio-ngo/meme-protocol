@@ -21,7 +21,7 @@ const limited = { limit: async () => ({ success: true }) };
 const [intent, reply] = MODES;
 const input: Input = { mode: intent, text: fixture.meaning, example_id: null, emotion: null };
 const byEmotion = new Map(catalogue.map((a) => [a.asset_id, a.emotion]));
-const origin = new URL(fixture.source_url).origin;
+const origin = new URL(fixture.url).origin;
 
 function d1(t: TestContext) {
     const raw = new DatabaseSync(":memory:");
@@ -91,12 +91,12 @@ test("rounds make one AI call that names four memes, best first, with no databas
 test("the catalogue derives both Imgflip URLs from one key and carries one emotion", () => {
     const bundled = JSON.parse(readFileSync("catalogue/catalogue.json", "utf8")) as Asset[];
     assert.deepEqual(checkCatalogue(bundled), bundled);
-    assert.ok(bundled.every((asset) => !("imgflip" in asset) && !("mime" in asset) && !("category" in asset)));
-    assert.doesNotThrow(() => checkCatalogue([{ ...fixture, url: "https://i.imgflip.com/1a2b.gif" }, ...catalogue.slice(1)]));
+    assert.ok(bundled.every((asset) => !("imgflip" in asset) && !("source_url" in asset) && !("category" in asset)));
+    assert.doesNotThrow(() => checkCatalogue([{ ...fixture, url: "https://i.imgflip.com/1a2b.gif", mime: "image/gif" }, ...catalogue.slice(1)]));
     for (const broken of [
         { ...fixture, emotion: undefined }, { ...fixture, emotion: "anger" }, { ...fixture, emotion: { joy: 70 } },
-        { ...fixture, url: "https://imgflip.com/s/meme/Advice-Dog.jpg" }, { ...fixture, url: "https://i.imgflip.com/1a2b.webp" },
-        { ...fixture, url: "../x.png" }, { ...fixture, url: "" }, { ...fixture, source_url: "javascript:alert(1)" }, { ...fixture, url: "https://u:p@i.imgflip.com/1a2b.png" },
+        { ...fixture, url: "https://imgflip.com/s/meme/Advice-Dog.jpg" }, { ...fixture, mime: "image/webp" },
+        { ...fixture, url: "../x.png" }, { ...fixture, url: "" }, { ...fixture, mime: undefined }, { ...fixture, url: "https://u:p@i.imgflip.com/1a2b.png" },
     ])
         assert.throws(() => checkCatalogue([broken as unknown as Asset, ...catalogue.slice(1)]), /invalid catalogue record/);
     assert.throws(() => checkCatalogue(catalogue.filter((a) => a.emotion !== "calm")), /catalogue_too_small/);

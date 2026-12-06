@@ -4,11 +4,11 @@ import { CONFIG, EMOTIONS, type Emotion, type Feeling, type Mode, SERVER } from 
 export type Asset = {
     asset_id: string;
     url: string;
-    source_url: string;
     keywords: string[];
     meaning: string;
     alt: string;
     emotion: Feeling;
+    mime: string;
 };
 
 export type Input = {

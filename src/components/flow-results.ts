@@ -76,8 +76,8 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
                     import("./flow-media.ts").then((m) => m.openViewer(o, cell, labels, clipboard)),
                 );
                 const source = cell.querySelector("a")!;
-                const host = new URL(o.source_url).hostname;
-                source.href = o.source_url;
+                const host = new URL(o.url).hostname;
+                source.href = o.url;
                 source.textContent = host;
                 source.setAttribute("aria-label", `${labels.source}: ${host}`);
                 return cell;

@@ -54,8 +54,7 @@ const media = (u: string) => {
     return (
         url?.href === u &&
         !url.username &&
-        (SERVER.MEDIA_ORIGINS as readonly string[]).includes(url.origin) &&
-        SERVER.MEDIA_TYPES.test(url.pathname)
+        (SERVER.MEDIA_ORIGINS as readonly string[]).includes(url.origin)
     );
 };
 
@@ -68,7 +67,7 @@ export function checkCatalogue(records: Asset[]) {
             r.asset_id === "none" ||
             r.asset_id === "random" ||
             !media(r.url) ||
-            URL.parse(r.source_url)?.protocol !== "https:" ||
+            !(SERVER.MEDIA_TYPES as readonly string[]).includes(r.mime) ||
             !EMOTIONS.includes(r.emotion as Feeling) ||
             ![r.keywords.length, r.meaning, r.alt].every(Boolean)
         )
@@ -95,7 +94,7 @@ export type Option = {
     asset_id: string;
     url: string;
     alt: string;
-    source_url: string;
+    mime: string;
 };
 
 type Round = {
@@ -210,7 +209,7 @@ export async function createRound(
     );
     const options: Option[] = order.map((id) => {
         const a = byId.get(id) as Asset;
-        return { asset_id: id, alt: a.alt, url: a.url, source_url: a.source_url };
+        return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime };
     });
     return { token, options, expires_at };
 }
