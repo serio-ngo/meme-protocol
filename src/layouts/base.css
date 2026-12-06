@@ -98,15 +98,15 @@ a {
   text-decoration: none;
 }
 .brand {
-  gap: 0.6em;
-  font-family: var(--display);
   padding-block: 0.7rem;
-  font-size: 1.375rem;
+  font-size: min(2.75rem, 7.5vw);
+}
+.logo {
+  font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1;
   white-space: nowrap;
-  text-decoration: none;
 }
 .foundation {
   gap: 0.3em;
@@ -114,13 +114,7 @@ a {
   font-size: 1.25rem;
   font-weight: 600;
 }
-@media (width < 30rem) {
-  .brand {
-    gap: 0.45em;
-    font-size: 1.125rem;
-  }
-}
-.brand .meme {
+.meme {
   color: var(--accent);
 }
 .score {

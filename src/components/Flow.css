@@ -14,21 +14,6 @@
     min-height: calc(100dvh - 7rem);
     padding-block: 1rem 3rem;
   }
-  .sprites {
-    position: absolute;
-    z-index: -1;
-    inset: -5.5rem calc(50% - 50vw) 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .sprites svg {
-    position: absolute;
-    fill: var(--accent);
-  }
-  .sprites path {
-    opacity: 0;
-    animation: var(--sprite-total) linear infinite;
-  }
   .hero {
     flex: 999 1 30rem;
     margin: 0;
@@ -38,8 +23,7 @@
   .hero .line {
     display: block;
   }
-  .hero .accent,
-  .meme {
+  .hero .accent {
     color: var(--accent);
   }
   .compose {
@@ -331,6 +315,11 @@
     font-size: 0.875rem;
     font-weight: 400;
   }
+  .ends svg {
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
   .ends .strong {
     color: var(--accent-text);
   }
@@ -339,15 +328,30 @@
     margin: 0;
     accent-color: var(--accent);
   }
-  .neutral {
-    align-self: flex-start;
-    padding: 0 14px;
+  .reset {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    display: none;
+    place-items: center;
+    width: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
     border: 1.5px solid var(--line);
-    border-radius: 10px;
+    border-radius: 8px;
     background: var(--card);
-    color: var(--ink-2);
-    font-size: 0.875rem;
-    font-weight: 400;
+    color: var(--accent-text);
+    cursor: pointer;
+    transform: translate(40%, -40%);
+  }
+  .pad[data-chosen] .reset {
+    display: grid;
+  }
+  .reset svg {
+    width: 14px;
+    height: 14px;
   }
   .loader {
     position: fixed;
@@ -361,60 +365,42 @@
     background: var(--bg);
     animation: pop 300ms var(--ease);
   }
-  .logo {
-    font-family: var(--display);
-    font-size: 2.6rem;
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    white-space: nowrap;
+  .loader {
+    --loader-step: 150ms;
+    --loader-cycle: 1.6s;
+  }
+  .loader .logo {
+    font-size: min(5.2rem, 11vw);
   }
   .stages {
     display: flex;
-    gap: 1.5rem;
-  }
-  .stage {
-    display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 0.5rem;
-    color: var(--ink-2);
-    font-size: 0.875rem;
+    gap: 0.75rem;
   }
-  .stage .tile {
+  .stages .tile {
     position: relative;
     display: grid;
     place-items: center;
-    width: 3.5rem;
-    height: 3.5rem;
-    overflow: visible;
-    border-radius: 12px;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 14px;
     background: var(--surface);
   }
-  .stage svg {
-    width: 1.5rem;
-    height: 1.5rem;
+  .stages .tile > svg {
+    width: 2rem;
+    height: 2rem;
     color: var(--ink);
   }
-  .stage:first-child .tile > svg,
-  .mini {
-    opacity: 0.5;
+  .link {
+    display: flex;
+    gap: 5px;
   }
-  .mini {
-    position: relative;
-    width: 1.5rem;
-    height: 1.5rem;
-    border: 2px solid var(--ink-2);
-    border-radius: 3px;
-  }
-  .mini span {
-    position: absolute;
-    left: calc(var(--x) * 100%);
-    top: calc(var(--y) * 100%);
+  .link span {
     width: 6px;
     height: 6px;
-    margin: -3px 0 0 -3px;
-    background: var(--accent);
+    background: var(--line);
+    animation: travel var(--loader-cycle) steps(1) infinite;
+    animation-delay: calc(var(--i) * var(--loader-step));
   }
   .check {
     position: absolute;
@@ -427,17 +413,16 @@
     border: 2px solid var(--accent-text);
     border-radius: 4px;
     background: var(--bg);
+    animation: check-in 400ms 200ms var(--ease) backwards;
   }
   .check svg {
     width: 11px;
     height: 11px;
     color: var(--accent-text);
   }
-  .wave .tile {
-    animation: wave 1.6s ease-in-out infinite;
-  }
-  .wave + .wave .tile {
-    animation-delay: 0.4s;
+  .wave {
+    animation: wave var(--loader-cycle) ease-in-out infinite;
+    animation-delay: calc(var(--i) * var(--loader-step));
   }
   .snackbar {
     position: fixed;
@@ -536,9 +521,28 @@
   }
 }
 @keyframes wave {
-  50% {
-    transform: translateY(-6px);
+  12% {
+    transform: translateY(-8px);
     background: var(--tint);
+  }
+  30% {
+    transform: none;
+    background: var(--surface);
+  }
+}
+@keyframes travel {
+  0%,
+  20% {
+    background: var(--accent);
+  }
+  21%,
+  to {
+    background: var(--line);
+  }
+}
+@keyframes check-in {
+  from {
+    transform: scale(0);
   }
 }
 @keyframes pop {
@@ -550,8 +554,5 @@
   :where(#flow) * {
     animation: none !important;
     transition: none !important;
-  }
-  :where(#flow) .sprites svg:first-child path {
-    opacity: var(--sprite-opacity);
   }
 }

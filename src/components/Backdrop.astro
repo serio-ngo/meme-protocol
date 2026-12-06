@@ -1,0 +1,79 @@
+---
+import { DECOR } from "../lib/config.ts";
+import { SPRITES } from "./pixels.ts";
+
+type Props = { spots: readonly (readonly [number, number])[]; bleed?: string };
+const { spots, bleed = "0px" } = Astro.props;
+const total = DECOR.spriteCycleMs * SPRITES.length;
+const share = (ms: number) => `${(ms / total) * 100}%`;
+const steps = SPRITES[0]!.parts.length;
+const step = DECOR.spriteRevealMs / steps;
+const shown = DECOR.spriteRevealMs + DECOR.spriteHoldMs;
+const keyframes = [...Array(steps).keys()]
+    .map(
+        (k) =>
+            `@keyframes sprite${k}{0%,${share(shown + DECOR.spriteFadeMs - k * step)},to{opacity:0}` +
+            `${share(step)},${share(shown - k * step)}{opacity:${DECOR.spriteOpacity}}}`,
+    )
+    .join("");
+---
+
+<div
+    class="sprites"
+    aria-hidden="true"
+    style={{
+        "--bleed": bleed,
+        "--sprite-opacity": DECOR.spriteOpacity,
+        "--sprite-total": `${total}ms`,
+    }}
+>
+    <style is:inline set:html={keyframes}></style>
+    {SPRITES.map((sprite, i) => (
+        <svg
+            style={{
+                left: `${spots[(i * 3) % spots.length]![0]}%`,
+                top: `${spots[(i * 3) % spots.length]![1]}%`,
+            }}
+            viewBox={`0 0 ${sprite.w} ${sprite.h}`}
+            width={sprite.w * DECOR.spriteCell}
+            height={sprite.h * DECOR.spriteCell}
+            shape-rendering="crispEdges"
+        >
+            {sprite.parts.map((d, k) => (
+                <path
+                    d={d}
+                    style={{
+                        "animation-name": `sprite${k}`,
+                        "animation-delay": `${i * DECOR.spriteCycleMs + k * step}ms`,
+                    }}
+                />
+            ))}
+        </svg>
+    ))}
+</div>
+
+<style>
+    .sprites {
+        position: absolute;
+        z-index: -1;
+        inset: calc(-1 * var(--bleed)) calc(50% - 50vw) 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+    svg {
+        position: absolute;
+        fill: var(--accent);
+    }
+    path {
+        opacity: 0;
+        animation: var(--sprite-total) linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        path {
+            animation: none;
+        }
+        svg:first-of-type path {
+            opacity: var(--sprite-opacity);
+        }
+    }
+</style>

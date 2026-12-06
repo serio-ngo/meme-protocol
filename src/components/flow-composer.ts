@@ -108,17 +108,9 @@ const feeling = (emotion: ReturnType<typeof pad.emotion>) => {
     return top ? labels[top] : labels.message;
 };
 
-function loader(on: boolean, emotion: ReturnType<typeof pad.emotion>) {
+function loader(on: boolean) {
     $("loader").hidden = !on;
     $("round-status").textContent = on ? labels.loading : "";
-    if (!on) return;
-    const [x, y] = pad.point;
-    const mini = $("loader-pad");
-    mini.hidden = !emotion;
-    $("loader-text").toggleAttribute("hidden", Boolean(emotion));
-    mini.style.setProperty("--x", String(x));
-    mini.style.setProperty("--y", String(y));
-    $("loader-first").textContent = feeling(emotion);
 }
 
 async function requestRound() {
@@ -140,7 +132,7 @@ async function requestRound() {
     if (form.hidden) show(false);
     loading = true;
     submit.setAttribute("aria-disabled", "true");
-    loader(true, emotion);
+    loader(true);
     text.readOnly = true;
     try {
         const { status, data } = await post(ROUTES.rounds, body);
@@ -179,7 +171,7 @@ async function requestRound() {
     } finally {
         loading = false;
         submit.removeAttribute("aria-disabled");
-        loader(false, null);
+        loader(false);
         text.readOnly = false;
     }
 }

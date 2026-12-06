@@ -23,6 +23,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
     const rangeX = $<HTMLInputElement>("pad-x");
     const rangeY = $<HTMLInputElement>("pad-y");
     const labels = pad.parentElement!.querySelectorAll<HTMLElement>("[data-emotion]");
+    const resetButton = $("pad-reset");
     let x = 0.5;
     let y = 0.5;
     let chosen = false;
@@ -52,7 +53,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             const v = e[key];
             if (v)
                 (key === "joy" || key === "sadness" ? rangeX : rangeY).ariaValueText =
-                    `${label.textContent} ${v}`;
+                    `${label.title} ${v}`;
             label.classList.toggle("strong", active && v > CONFIG.PAD_LABEL.strong);
         }
     }
@@ -73,6 +74,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
 
     pad.addEventListener("pointerdown", (e) => {
         if (busy() || e.button !== 0 || pad.dataset.phase === "sent") return;
+        if (resetButton.contains(e.target as Node)) return;
         clearTimeout(timer);
         try {
             pad.setPointerCapture(e.pointerId);
@@ -86,6 +88,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         timer = setTimeout(() => held && phase("drag"), CONFIG.PAD_HOLD_MS);
     });
     pad.addEventListener("pointermove", (e) => {
+        if (resetButton.contains(e.target as Node)) return;
         if (held) place(...at(e), true);
         else if (
             e.buttons === 0 &&
@@ -138,7 +141,11 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         saved = [0.5, 0.5];
         cancel();
     }
-    $("pad-reset").addEventListener("click", () => !busy() && reset());
+    resetButton.addEventListener("click", () => {
+        if (busy()) return;
+        reset();
+        rangeX.focus();
+    });
 
     return {
         get point() {

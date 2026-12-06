@@ -56,6 +56,13 @@ export const DECOR = {
         [26, 42],
         [58, 3],
     ],
+    stepSpots: [
+        [3, 0],
+        [44, 0],
+        [6, 58],
+        [62, 60],
+        [86, 0],
+    ],
 } as const;
 
 export const SERVER = {
@@ -94,7 +101,7 @@ export const BRAND = {
     control: "#857a67",
     danger: "#8e3b3b",
     dangerTint: "#f2b8b5",
-    grid: "#f1e8ec",
+    grid: "#f7f2f4",
     muted: "#6b6258",
     night: "#111111",
     nightText: "#fcfafb",
