@@ -14,7 +14,8 @@ import { stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
 import type Anthropic from "@anthropic-ai/sdk";
-import CATALOGUE from "../../catalogue/catalogue.json" with { type: "json" };
+import GIFS from "../../catalogue/gifs.json" with { type: "json" };
+import IMAGES from "../../catalogue/images.json" with { type: "json" };
 import { costUsd, Fallback, validPick, type Asset, type Input, type Picker } from "./selection.ts";
 
 export { haiku, request, type Asset, type Input } from "./selection.ts";
@@ -91,7 +92,7 @@ export function checkCatalogue(records: Asset[]) {
     return records;
 }
 
-export const catalogue = checkCatalogue(CATALOGUE as Asset[]);
+export const catalogue = checkCatalogue([...IMAGES, ...GIFS] as Asset[]);
 
 const shuffle = <T>(xs: T[]): T[] => {
     const a = [...xs];
