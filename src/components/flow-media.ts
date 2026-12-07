@@ -1,4 +1,11 @@
-import { BRAND, CAPTION_URL, CONFIG, GIF_MIME, type Emotion } from "../lib/config.ts";
+import {
+    BRAND,
+    CAPTION_URL,
+    CONFIG,
+    GIF_MIME,
+    SWIPE_CLOSE_PX,
+    type Emotion,
+} from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, notify, post } from "./flow-browser.ts";
@@ -128,6 +135,9 @@ export function openViewer(cell: HTMLElement) {
     cell.replaceWith(spot);
     viewer.insertBefore(cell, viewer.firstChild);
     viewer.appendChild($("snackbar"));
+    let start = 0;
+    viewer.onpointerdown = (e) => (start = e.clientY);
+    viewer.onpointerup = (e) => e.clientY - start > SWIPE_CLOSE_PX && viewer.close();
     viewer.onclose = () => {
         spot.replaceWith(cell);
         $("flow").appendChild($("snackbar"));

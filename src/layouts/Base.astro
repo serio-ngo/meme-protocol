@@ -1,7 +1,6 @@
 ---
 import "@fontsource-variable/libre-franklin";
 import "@fontsource-variable/pixelify-sans";
-import Brand from "../components/Brand.astro";
 import Pixel from "../components/Pixel.astro";
 import { BRAND, LANGUAGE_NAMES, LANGUAGES, MANIFEST, PREF, ROUTES } from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
@@ -70,7 +69,10 @@ const { description = copy.home } = Astro.props;
         </a>
         <header class="shell header">
             <a href={localPath(language, "/")} class="brand" aria-label="Meme Protocol">
-                <Brand />
+                <span class="logo" aria-hidden="true">
+                    <span class="meme">meme</span>
+                    <span class="score">_</span>protocol
+                </span>
             </a>
             <div class="header-end">
                 <a

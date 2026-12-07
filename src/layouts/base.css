@@ -98,29 +98,15 @@ a {
   text-decoration: none;
 }
 .brand {
-  align-items: center;
-  min-width: 44px;
   padding-block: 0.7rem;
   font-size: min(2.75rem, 7.5vw);
 }
 .logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.16em;
   font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1;
   white-space: nowrap;
-}
-.logo img {
-  width: 1.15em;
-  height: 1.15em;
-}
-@media (max-width: 21rem) {
-  .brand .wordmark {
-    display: none;
-  }
 }
 .foundation {
   gap: 0.3em;

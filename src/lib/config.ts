@@ -94,7 +94,6 @@ export const SERVER = {
 export const BRAND = {
     foundation: "https://serio.org.pl",
     source: "https://github.com/serio-ngo/meme-protocol",
-    mark: "/meme-protocol-mark.svg",
     icon: "/favicon.svg",
     appleIcon: "/apple-touch-icon.png",
     logo: "/serio-logo.svg",
@@ -168,6 +167,7 @@ export const SITEMAP = "/sitemap.xml";
 export const BLOCKED_CRAWLERS = ["GPTBot", "ClaudeBot"];
 export const ROUND_URL = "/api/rounds";
 export const DOUBLE_CLICK_MS = 500;
+export const SWIPE_CLOSE_PX = 80;
 export const CHOICE_URL = "/api/choices";
 export const CAPTION_URL = "/api/captions";
 export const ROUTES = {

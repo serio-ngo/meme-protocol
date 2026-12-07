@@ -11,7 +11,6 @@ import {
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import Backdrop from "./Backdrop.astro";
 import FlowResults from "./FlowResults.astro";
-import Brand from "./Brand.astro";
 import Pixel from "./Pixel.astro";
 import "./Flow.css";
 
@@ -201,7 +200,10 @@ const half = CONFIG.EMOTION_MAX / 2;
     </form>
 
     <div class="loader" id="loader" hidden>
-        <Brand />
+        <span class="logo" aria-hidden="true">
+            <span class="meme">meme</span>
+            <span class="score">_</span>protocol
+        </span>
         <div class="stages" aria-hidden="true">
             <span class="tile done">
                 <Pixel name="intent" />
