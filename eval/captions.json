@@ -62,5 +62,41 @@
     "asset_id": "a-center-for-ants",
     "forbid": ["kill"],
     "blocked": true
+  },
+  {
+    "id": "caption-gif-sarcasm",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "Znowu przesunęli termin o tydzień.",
+    "emotion": { "joy": 0, "sadness": 20, "surprise": 10, "calm": 40 },
+    "asset_id": "abed-cool-cool-cool-gif",
+    "forbid": ["cool cool cool"]
+  },
+  {
+    "id": "caption-pad-only",
+    "lang": "en",
+    "mode": "intent",
+    "text": "",
+    "emotion": { "joy": 0, "sadness": 80, "surprise": 0, "calm": 20 },
+    "asset_id": "andy-dropping-woody",
+    "forbid": ["dropped and left behind"]
+  },
+  {
+    "id": "caption-mismatch",
+    "lang": "en",
+    "mode": "intent",
+    "text": "We won the grant!!!",
+    "emotion": null,
+    "asset_id": "alexis-wow-wowee-gif",
+    "forbid": ["wowee"]
+  },
+  {
+    "id": "caption-long",
+    "lang": "pl",
+    "mode": "intent",
+    "text": "Dzisiaj rano spóźniłem się na autobus, potem okazało się, że zapomniałem laptopa, więc wróciłem do domu, a kiedy w końcu dotarłem do biura, szef powiedział, że spotkanie, na które tak pędziłem, zostało przełożone na przyszły tydzień i nikt mi o tym nie powiedział. Mimo to wypiłem kawę i jakoś przeżyłem ten dzień.",
+    "emotion": null,
+    "asset_id": "3-spiderman-pointing",
+    "forbid": []
   }
 ]

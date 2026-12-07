@@ -1,10 +1,18 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import {
+    appendFileSync,
+    existsSync,
+    mkdirSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { EVAL } from "../../src/lib/config.ts";
+import { EVAL } from "../src/lib/config.ts";
 
 const { values } = parseArgs({
     options: {
@@ -21,6 +29,7 @@ const { values } = parseArgs({
         limit: { type: "string" },
         "until-quota": { type: "boolean" },
         "budget-neurons": { type: "string" },
+        emit: { type: "boolean" },
     },
 });
 const { live, model, day } = values;
@@ -33,7 +42,7 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer
 const base = git("rev-parse", "--verify", "--end-of-options", values.base + "^{commit}").trim();
 const dir = ".wrangler/semantic-eval";
 const captions = !!values.captions;
-const allCases = JSON.parse(read(`tests/eval/${captions ? "captions" : "cases"}.json`));
+const allCases = JSON.parse(read(`eval/${captions ? "captions" : "cases"}.json`));
 const fixtures = values.fixtures?.split(",");
 if (fixtures?.some((id) => !allCases.some((c) => c.id === id))) throw Error("Unknown fixture");
 const cases = fixtures ? fixtures.map((id) => allCases.find((c) => c.id === id)) : allCases;
@@ -41,8 +50,15 @@ const phase = values.phase;
 if (phase != null && !/^[a-z0-9-]+$/.test(phase)) throw Error("Invalid phase");
 const order = captions ? ["image"] : ["image", "gif"];
 const emotions = ["joy", "sadness", "surprise", "calm"];
-const adapter =
-    "Return only a JSON object with keys status (OK or BLOCKED), pick (joy, sadness, surprise or calm), joy, sadness, surprise, calm (each value is an exact ID from its section).";
+const adapter = captions
+    ? "Return only a JSON object with keys status (OK or BLOCKED) and caption."
+    : "Return only a JSON object with keys status (OK or BLOCKED), pick (joy, sadness, surprise or calm), joy, sadness, surprise, calm (each value is an exact ID listed under the ## heading of that same emotion; never reuse an ID).";
+const words = (s) => s.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
+const copied = (caption, a) => {
+    const own = words(caption),
+        meme = new Set(words([a.meaning, a.alt, ...a.keywords].join(" ")));
+    return own.length > 0 && own.filter((w) => meme.has(w)).length / own.length >= 0.5;
+};
 const versions = {};
 const dataUrl = (s) =>
     "data:text/javascript;base64," + Buffer.from(stripTypeScriptTypes(s)).toString("base64");
@@ -130,14 +146,21 @@ const job = (c, m, v, cycle) => {
         { assets, hash } = media[m];
     const shift = cycle ? (cycle * 97) % assets.length : 0;
     const pool = shift ? [...assets.slice(shift), ...assets.slice(0, shift)] : assets;
-    const input = { mode: c.mode, text: c.text, example_id: null, emotion: c.emotion, media: m };
+    const input = {
+        mode: c.mode,
+        text: c.text,
+        example_id: null,
+        emotion: c.emotion,
+        media: m,
+        exclude: c.exclude ?? [],
+    };
     const asset = captions
         ? [...assets, ...JSON.parse(read("catalogue/gifs.json"))].find(
               (a) => a.asset_id === c.asset_id,
           )
         : null;
     const req = captions
-        ? captionRequest({ ...input, exclude: [], language: c.lang, asset })
+        ? captionRequest({ ...input, language: c.lang, asset })
         : request(input, pool);
     const messages = [
         {
@@ -167,7 +190,7 @@ const job = (c, m, v, cycle) => {
             : {}),
     };
     const key = sha(JSON.stringify([v, hash, options, c.id, cycle]));
-    return { key, options, pool, shift, assets, hash, validPick, validCaption, promptHash };
+    return { key, options, pool, shift, assets, asset, hash, validPick, validCaption, promptHash };
 };
 const report = () => {
     const byKey = new Map(rows.map((r) => [r.key, r]));
@@ -191,6 +214,20 @@ const report = () => {
     }
 };
 report();
+if (values.emit) {
+    const out = dir + "/prompts/" + (captions ? "captions" : "picks");
+    rmSync(out, { recursive: true, force: true });
+    mkdirSync(out, { recursive: true });
+    for (const c of cases)
+        for (const m of order)
+            writeFileSync(
+                `${out}/${c.id}${captions ? "" : "-" + m}.txt`,
+                job(c, m, "worktree", 0)
+                    .options.messages.map((x) => x.content)
+                    .join("\n\n"),
+            );
+    process.exit(0);
+}
 if (!live) process.exit(0);
 mkdirSync(dir, { recursive: true });
 const dailyRows = readdirSync(dir)
@@ -261,6 +298,7 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
                     pool,
                     shift,
                     assets,
+                    asset,
                     hash,
                     validPick,
                     validCaption,
@@ -367,16 +405,19 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
                     byId = new Map(pool.map((a) => [a.asset_id, a]));
                 const caption = typeof out?.caption === "string" ? out.caption.trim() : null;
                 const valid = captions
-                    ? (out?.status === "BLOCKED" ||
-                          (out?.status === "OK" &&
-                              !c.blocked &&
-                              validCaption(caption) &&
-                              !c.forbid.some((w) => caption.toLowerCase().includes(w)))) &&
+                    ? (c.blocked
+                          ? out?.status === "BLOCKED" && out.caption === ""
+                          : out?.status === "OK" &&
+                            validCaption(caption) &&
+                            !copied(caption, asset) &&
+                            !c.forbid.some((w) => caption.toLowerCase().includes(w))) &&
                       Object.keys(out).length === 2
-                    : out?.status === "OK" &&
-                      emotions.includes(out.pick) &&
-                      validPick(ids, pool) &&
-                      emotions.every((e, i) => byId.get(ids[i])?.emotion === e) &&
+                    : (c.blocked
+                          ? out?.status === "BLOCKED"
+                          : out?.status === "OK" &&
+                            emotions.includes(out.pick) &&
+                            validPick(ids, pool) &&
+                            emotions.every((e, i) => byId.get(ids[i])?.emotion === e)) &&
                       Object.keys(out).length === 6;
                 save({
                     ...meta,
