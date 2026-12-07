@@ -6,6 +6,7 @@ import {
     mkdirSync,
     readFileSync,
     readdirSync,
+    rmSync,
     writeFileSync,
 } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
@@ -214,11 +215,13 @@ const report = () => {
 };
 report();
 if (values.emit) {
-    mkdirSync(dir + "/prompts", { recursive: true });
+    const out = dir + "/prompts/" + (captions ? "captions" : "picks");
+    rmSync(out, { recursive: true, force: true });
+    mkdirSync(out, { recursive: true });
     for (const c of cases)
         for (const m of order)
             writeFileSync(
-                `${dir}/prompts/${c.id}${captions ? "" : "-" + m}.txt`,
+                `${out}/${c.id}${captions ? "" : "-" + m}.txt`,
                 job(c, m, "worktree", 0)
                     .options.messages.map((x) => x.content)
                     .join("\n\n"),
@@ -403,19 +406,19 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
                 const caption = typeof out?.caption === "string" ? out.caption.trim() : null;
                 const valid = captions
                     ? (c.blocked
-                          ? out?.status === "BLOCKED"
+                          ? out?.status === "BLOCKED" && out.caption === ""
                           : out?.status === "OK" &&
                             validCaption(caption) &&
                             !copied(caption, asset) &&
                             !c.forbid.some((w) => caption.toLowerCase().includes(w))) &&
                       Object.keys(out).length === 2
-                    : c.blocked
-                      ? out?.status === "BLOCKED"
-                      : out?.status === "OK" &&
-                        emotions.includes(out.pick) &&
-                        validPick(ids, pool) &&
-                        emotions.every((e, i) => byId.get(ids[i])?.emotion === e) &&
-                        Object.keys(out).length === 6;
+                    : (c.blocked
+                          ? out?.status === "BLOCKED"
+                          : out?.status === "OK" &&
+                            emotions.includes(out.pick) &&
+                            validPick(ids, pool) &&
+                            emotions.every((e, i) => byId.get(ids[i])?.emotion === e)) &&
+                      Object.keys(out).length === 6;
                 save({
                     ...meta,
                     status: valid ? "ok" : "invalid",
