@@ -18,6 +18,7 @@ export const pl = {
         intent: "Intencja",
         reply: "Odpowiedź",
         examples: "Przykłady",
+        last: "Ostatnia wiadomość",
         message: "Wiadomość",
         prompt: "Napisz, co chcesz przekazać memem.",
         limit: "Limit",
@@ -120,7 +121,7 @@ export const plTerms = {
         "Te firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
     cookiesTitle: "Ciasteczka",
     cookies:
-        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, tryb i format. Szkic zostaje w karcie. Skrót w Chrome otwiera zaznaczony tekst w trybie Odpowiedź i wysyła go do przetworzenia dopiero po zatwierdzeniu. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
+        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, tryb i format. Szkic i ostatnia wiadomość zostają w karcie. Skrót w Chrome otwiera zaznaczony tekst w trybie Odpowiedź i wysyła go do przetworzenia dopiero po zatwierdzeniu. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
     availabilityTitle: "Dostępność serwisu",
     availability:
         "Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny, pokazujemy cztery losowe memy i mówimy o tym.",

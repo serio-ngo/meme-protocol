@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { CONFIG, REPLY_FRAGMENT } from "../src/lib/config.ts";
+import { CONFIG, REPLY_FRAGMENT, SITE } from "../src/lib/config.ts";
 
 test("the selection shortcut is limited to context menus and bounded Reply links", () => {
     const read = (file: string) =>
@@ -60,7 +60,7 @@ test("the selection shortcut is limited to context menus and bounded Reply links
     const selectionText = "Zażółć 😀&#?+".padEnd(CONFIG.TEXT_MAX, "x");
     click({ menuItemId, selectionText, pageUrl: "https://example.com/private" });
     const url = new URL(tabs[0]!);
-    assert.equal(url.origin, "https://meme.serio.org.pl");
+    assert.equal(url.origin, SITE);
     assert.equal(url.pathname, "/reply");
     assert.equal(url.search, "");
     assert.equal(decodeURIComponent(url.hash.slice(REPLY_FRAGMENT.length)), selectionText);
@@ -70,8 +70,8 @@ test("the selection shortcut is limited to context menus and bounded Reply links
     click({ menuItemId, selectionText: "\ud800" });
     click({ menuItemId: "other", selectionText });
     assert.deepEqual(tabs.slice(1), [
-        `https://meme.serio.org.pl/en/reply${REPLY_FRAGMENT}+`,
-        "https://meme.serio.org.pl/en/reply",
-        "https://meme.serio.org.pl/en/reply",
+        `${SITE}/en/reply${REPLY_FRAGMENT}+`,
+        `${SITE}/en/reply`,
+        `${SITE}/en/reply`,
     ]);
 });

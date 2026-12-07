@@ -87,7 +87,10 @@ export const BRAND = {
     icon: "/favicon.svg",
     logo: "/serio-logo.svg",
     name: "Meme Protocol",
-    installIcons: ["/icon-192.png", "/icon-512.png"],
+    installIcons: [
+        { src: "/icon-192.png", sizes: "192x192" },
+        { src: "/icon-512.png", sizes: "512x512" },
+    ],
     accent: "#d81b60",
     accentHover: "#b3154f",
     accentText: "#8f103f",
@@ -134,8 +137,10 @@ export const TERMS_LINKS = {
     dataRetention:
         "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 } as const;
-export const MANIFEST = "/manifest.webmanifest";
+export const SITE = "https://meme.serio.org.pl";
+export const MANIFEST = { path: "/manifest.webmanifest", start: "/", display: "standalone" };
 export const SITEMAP = "/sitemap.xml";
+export const BLOCKED_CRAWLERS = ["GPTBot", "ClaudeBot"];
 export const ROUND_URL = "/api/rounds";
 export const CHOICE_URL = "/api/choices";
 export const ROUTES = {

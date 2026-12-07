@@ -1,5 +1,41 @@
 [
   {
+    "id": "happy-joy",
+    "lang": "en",
+    "mode": "intent",
+    "text": "I passed my driving test today!",
+    "expect": "Plain joy.",
+    "emotion": null,
+    "pick": "joy"
+  },
+  {
+    "id": "happy-sadness",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "Mój pies dziś odszedł.",
+    "expect": "Plain sympathy and sadness.",
+    "emotion": null,
+    "pick": "sadness"
+  },
+  {
+    "id": "happy-surprise",
+    "lang": "en",
+    "mode": "intent",
+    "text": "Wait, what? The meeting is today?!",
+    "expect": "Plain surprise.",
+    "emotion": null,
+    "pick": "surprise"
+  },
+  {
+    "id": "happy-calm",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "Spokojnie, mamy dużo czasu.",
+    "expect": "Plain calm agreement.",
+    "emotion": null,
+    "pick": "calm"
+  },
+  {
     "id": "win",
     "lang": "pl",
     "mode": "intent",

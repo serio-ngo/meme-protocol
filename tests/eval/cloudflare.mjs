@@ -95,6 +95,80 @@ const count = Object.fromEntries(
     ]),
 );
 console.log(JSON.stringify({ model, cases: cases.length, count, live: !!live, log }));
+for (const [i, c] of allCases.entries())
+    if (
+        allCases.findIndex((d) => d.id === c.id) !== i ||
+        !["intent", "reply"].includes(c.mode) ||
+        !(c.text || c.emotion) ||
+        (c.emotion && Object.keys(c.emotion).join() !== emotions.join()) ||
+        (c.pick != null && !emotions.includes(c.pick))
+    )
+        throw Error("Invalid fixture " + c.id);
+for (const [v, d] of Object.entries(versions))
+    for (const m of order)
+        if (emotions.some((e) => !d.media[m].assets.some((a) => a.emotion === e)))
+            throw Error(`No ${m} spread in ${v}`);
+const job = (c, m, v, cycle) => {
+    const { request, validPick, promptHash, media } = versions[v],
+        { assets, hash } = media[m];
+    const shift = cycle ? (cycle * 97) % assets.length : 0;
+    const pool = shift ? [...assets.slice(shift), ...assets.slice(0, shift)] : assets;
+    const req = request(
+        { mode: c.mode, text: c.text, example_id: null, emotion: c.emotion, media: m },
+        pool,
+    );
+    const messages = [
+        {
+            role: "system",
+            content: [...req.system.map((s) => s.text), adapter].join("\n\n"),
+        },
+        ...req.messages,
+    ];
+    const options = {
+        model,
+        messages,
+        max_tokens: 650,
+        chat_template_kwargs: { enable_thinking: false },
+        stream: false,
+        temperature: 0,
+        ...(values.structured
+            ? {
+                  response_format: {
+                      type: "json_schema",
+                      json_schema: {
+                          name: "selection",
+                          strict: true,
+                          schema: req.output_config.format.schema,
+                      },
+                  },
+              }
+            : {}),
+    };
+    const key = sha(JSON.stringify([v, hash, options, c.id, cycle]));
+    return { key, options, pool, shift, assets, hash, validPick, promptHash };
+};
+const report = () => {
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    for (const variant of Object.keys(versions)) {
+        const runs = cases.flatMap((c) =>
+            order.map((m) => ({ c, m, r: byKey.get(job(c, m, variant, 0).key) })),
+        );
+        const done = runs.filter(({ r }) => r?.status === "ok" || r?.status === "invalid");
+        const happy = runs.filter(({ c }) => c.pick);
+        const ms = done.map(({ r }) => r.latencyMs).sort((a, b) => a - b);
+        console.log(
+            JSON.stringify({
+                variant,
+                processed: `${done.length}/${runs.length}`,
+                missing: runs.filter((x) => !done.includes(x)).map(({ c, m }) => `${c.id}:${m}`),
+                spread: `${done.filter(({ r }) => r.status === "ok").length}/${done.length}`,
+                happy: `${happy.filter(({ c, r }) => r?.status === "ok" && r.pick === c.pick).length}/${happy.length}`,
+                latencyMs: { median: ms[ms.length >> 1] ?? null, max: ms.at(-1) ?? null },
+            }),
+        );
+    }
+};
+report();
 if (!live) process.exit(0);
 mkdirSync(dir, { recursive: true });
 const dailyRows = readdirSync(dir)
@@ -138,6 +212,7 @@ if (typeof token !== "string" || !token) throw Error("Cloudflare token unavailab
 let sent = 0,
     last = 0;
 const save = (r) => {
+    rows.push(r);
     appendFileSync(log, JSON.stringify(r) + "\n");
     console.log(
         JSON.stringify({
@@ -155,42 +230,12 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
     for (const [index, c] of cases.entries())
         for (const m of order)
             for (const v of (index + cycle) % 2 ? ["worktree", "base"] : ["base", "worktree"]) {
-                const { request, validPick, promptHash, media } = versions[v],
-                    { assets, hash } = media[m];
-                const shift = cycle ? (cycle * 97) % assets.length : 0;
-                const pool = shift ? [...assets.slice(shift), ...assets.slice(0, shift)] : assets;
-                const req = request(
-                    { mode: c.mode, text: c.text, example_id: null, emotion: c.emotion, media: m },
-                    pool,
+                const { key, options, pool, shift, assets, hash, validPick, promptHash } = job(
+                    c,
+                    m,
+                    v,
+                    cycle,
                 );
-                const messages = [
-                    {
-                        role: "system",
-                        content: [...req.system.map((s) => s.text), adapter].join("\n\n"),
-                    },
-                    ...req.messages,
-                ];
-                const options = {
-                    model,
-                    messages,
-                    max_tokens: 650,
-                    chat_template_kwargs: { enable_thinking: false },
-                    stream: false,
-                    temperature: 0,
-                    ...(values.structured
-                        ? {
-                              response_format: {
-                                  type: "json_schema",
-                                  json_schema: {
-                                      name: "selection",
-                                      strict: true,
-                                      schema: req.output_config.format.schema,
-                                  },
-                              },
-                          }
-                        : {}),
-                };
-                const key = sha(JSON.stringify([v, hash, options, c.id, cycle]));
                 if (done.has(key)) continue;
                 if (sent >= limit || capped()) break outer;
                 await sleep(Math.max(0, last + 3200 - Date.now()));
@@ -312,3 +357,4 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
                     break outer;
                 }
             }
+report();

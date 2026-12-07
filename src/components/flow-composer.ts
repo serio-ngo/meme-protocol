@@ -32,42 +32,44 @@ const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
 const mediaButtons = form.querySelectorAll<HTMLButtonElement>("[data-media]");
 const modeDetails = form.querySelectorAll<HTMLElement>("[data-show-mode]");
 const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]");
-type Draft = { text: string; exampleId?: string; manual?: boolean };
+const recent = $<HTMLButtonElement>("recent");
+type Draft = { text: string; exampleId?: string };
 let manual = false;
 const drafts: Partial<Record<Mode, Draft | null>> = {};
+function store(key: string, value?: string | null) {
+    try {
+        if (value) sessionStorage.setItem(key, value);
+        else if (value === null) sessionStorage.removeItem(key);
+        return sessionStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
 function restoreDraft() {
     let draft = drafts[mode];
     if (draft === undefined) {
         try {
-            draft = JSON.parse(sessionStorage.getItem(`draft:${mode}`) ?? "null");
+            draft = JSON.parse(store(`draft:${mode}`) ?? "null");
         } catch {
             draft = null;
         }
     }
     text.value = draft?.text ?? "";
-    manual = !!draft?.manual;
+    manual = false;
     example = samples.find((sample) => sample.mode === mode && sample.id === draft?.exampleId);
 }
-function saveDraft(draft: Draft | null = { text: text.value, exampleId: example?.id, manual }) {
+function saveDraft(draft: Draft | null = { text: text.value, exampleId: example?.id }) {
     drafts[mode] = draft;
-    try {
-        const key = `draft:${mode}`;
-        if (draft) sessionStorage.setItem(key, JSON.stringify(draft));
-        else sessionStorage.removeItem(key);
-    } catch {
-        return;
-    }
+    store(`draft:${mode}`, draft && JSON.stringify(draft));
 }
+const last = (value?: string) => store(`last:${mode}`, value) ?? "";
 const state = document.documentElement.dataset;
 const selection = state.reply;
-delete state.reply;
-if (selection !== undefined) {
-    drafts.reply = { text: selection, manual: !!selection };
-    example = undefined;
-}
 if (state.replyLimit !== undefined) setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`);
 if (example) text.value = example.text;
 else restoreDraft();
+if (selection) text.value = last(selection);
+manual = !!selection;
 
 const show = (results: boolean, focus = true) => {
     form.hidden = results;
@@ -82,8 +84,12 @@ const pad = bindPad(
     () => !manual,
 );
 
-text.addEventListener("input", () => saveDraft());
+text.addEventListener("input", () => {
+    manual = false;
+    saveDraft();
+});
 function syncMode() {
+    recent.hidden = !last();
     for (const control of modeButtons) control.ariaPressed = String(control.dataset.mode === mode);
     for (const detail of modeDetails) detail.hidden = detail.dataset.showMode !== mode;
 }
@@ -121,14 +127,14 @@ for (const button of mediaButtons) {
         for (const control of mediaButtons) control.ariaPressed = String(control === button);
     });
 }
-for (const chip of exampleButtons) {
+for (const chip of [recent, ...exampleButtons]) {
     chip.disabled = false;
     chip.addEventListener("click", () => {
         const sample = samples.find((sample) => sample.id === chip.dataset.example);
-        if (!sample || sample.mode !== mode) return;
+        if (chip !== recent && sample?.mode !== mode) return;
         manual = false;
         example = sample;
-        text.value = sample.text;
+        text.value = sample?.text ?? last();
         clearErrors();
         saveDraft();
         text.focus();
@@ -219,7 +225,7 @@ flow.addEventListener("keydown", (e) => {
     if (e.target === text && !manual && !e.shiftKey) {
         e.preventDefault();
         if (!e.repeat) form.requestSubmit();
-    } else if (e.repeat && e.target instanceof HTMLButtonElement) e.preventDefault();
+    } else if (e.repeat && e.target !== text) e.preventDefault();
 });
 if (hasStt()) {
     const dictate = $<HTMLButtonElement>("dictate");

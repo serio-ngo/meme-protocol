@@ -62,8 +62,8 @@ const { description = copy.home } = Astro.props;
         <title>{title}</title>
         <meta id="description" name="description" content={description} />
         <link rel="icon" href={BRAND.icon} type="image/svg+xml" />
-        <link rel="manifest" href={MANIFEST} />
-        <link rel="apple-touch-icon" href={BRAND.installIcons[0]} />
+        <link rel="manifest" href={MANIFEST.path} />
+        <link rel="apple-touch-icon" href={BRAND.installIcons[0]!.src} />
         <link rel="canonical" href={new URL(localPath(language, path), Astro.site)} />
         <meta name="theme-color" content={BRAND.accent} />
         {path === PATHS.reply && <script

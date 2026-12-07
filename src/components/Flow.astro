@@ -68,6 +68,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                     id="text"
                     rows="3"
                     placeholder={copy.prompt}
+                    autofocus={Astro.url.pathname !== localPath(language, "/")}
                     aria-describedby="text-hint"
                 ></textarea>
                 <p class="visually-hidden" id="text-hint">
@@ -75,6 +76,9 @@ const half = CONFIG.EMOTION_MAX / 2;
                 </p>
                 <div class="bar">
                     <div class="examples" role="group" aria-label={copy.examples}>
+                        <button type="button" id="recent" aria-label={copy.last} hidden>
+                            <Pixel name="history" />
+                        </button>
                         {samples.map((sample) => (
                             <button
                                 type="button"
