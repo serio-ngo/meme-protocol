@@ -38,16 +38,6 @@ export const CONFIG = {
     },
 } as const;
 
-export const CHART = {
-    cutout: "70%",
-    padding: 40,
-    ringGap: 22,
-    lineGap: 9,
-    votes: 34,
-    label: 12,
-    value: 16,
-} as const;
-
 export const DECOR = {
     padCells: 12,
     spriteCycleMs: 8_000,

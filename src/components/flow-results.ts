@@ -12,21 +12,15 @@ export type Asked = { text: string; emotion: Emotion | null };
 export const marks = (ids: string[], human: string | null, ai: string): Mark[] =>
     ids.map((id) => (id === human ? (id === ai ? "same" : "human") : id === ai ? "ai" : "dim"));
 
-let charts: IntersectionObserver | undefined;
-
-function showStats(data: Stats, labels: FlowCopy) {
-    const section = $("stats");
+function showStats(data: Stats) {
     const language = document.documentElement.lang;
+    const different = data.different;
     $("rounds").textContent = statText(data.rounds, language, false);
-    $("different").textContent = statText(data.different, language, true);
-    section.hidden = false;
-    charts?.disconnect();
-    charts = new IntersectionObserver(([entry], observer) => {
-        if (!entry?.isIntersecting) return;
-        observer.disconnect();
-        void import("./flow-chart.ts").then((m) => m.draw(data, labels, language));
-    });
-    charts.observe(section);
+    $("same").textContent = statText(different === null ? null : 100 - different, language, true);
+    $("different").textContent = statText(different, language, true);
+    $("bar").hidden = different === null;
+    $("bar").style.setProperty("--different", `${different}%`);
+    $("stats").hidden = false;
 }
 
 export function bindResults(
@@ -55,8 +49,11 @@ export function bindResults(
     let ended = false;
     const answerButtons = document.querySelectorAll<HTMLButtonElement>("[data-atypical]");
     const forget = $("forget-answer");
+    const atypical = $("atypical");
+    const dock = () => atypical.classList.remove("floating");
     const showAnswer = () => {
         const answer = recall(PREF.answer, CONFIG.ATYPICAL);
+        atypical.classList.toggle("floating", answer === undefined);
         for (const button of answerButtons)
             button.ariaPressed = String(button.dataset.atypical === answer);
         forget.hidden = answer === undefined;
@@ -153,7 +150,7 @@ export function bindResults(
         $("reroll").hidden = $("atypical").hidden = false;
         showAnswer();
         $("end-title").focus();
-        showStats(data, labels);
+        showStats(data);
     }
 
     const leave = (restart: boolean) => {
@@ -171,8 +168,11 @@ export function bindResults(
         else notify(labels.retry, true);
     };
     for (const button of answerButtons) button.onclick = () => setAnswer(button.dataset.atypical!);
+    $("atypical-close").onclick = dock;
+    atypical.onkeydown = (e) => e.key === "Escape" && dock();
     forget.onclick = () => {
         setAnswer(null);
+        dock();
         answerButtons[0]?.focus();
     };
 
