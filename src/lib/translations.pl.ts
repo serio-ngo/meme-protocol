@@ -71,8 +71,9 @@ export const pl = {
         voiceDenied: "Brak dostępu do mikrofonu.",
         voiceFailed: "Mikrofon nie działa. Spróbuj jeszcze raz.",
         stats: "Statystyki",
-        agreement: "Zgodność wyborów z AI. Procent przy punkcie to udział grupy w pomiarach.",
-        compared: "Łącznie pomiarów",
+        agreement:
+            "Zgodność wyborów z AI. Procent przy punkcie to udział grupy w pokazanych pomiarach.",
+        compared: "Pomiary na wykresie",
         neurodivergent: "Neuroatypowi",
         neurotypical: "Neurotypowi",
         total: "Zgodność ogółem",

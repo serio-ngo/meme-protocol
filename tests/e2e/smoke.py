@@ -29,6 +29,7 @@ def app(context):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("download", lambda download: downloads.append(download))
     bad_media = False
+    answer_status = 200
 
     def route(request):
         url = request.request.url
@@ -48,7 +49,7 @@ def app(context):
             choices.append(request.request.post_data_json)
             return request.fulfill(json=dict(human_pick="1", ai_pick="0", stats=stats, receipt="test"))
         if url.endswith("/api/answers"):
-            return request.fulfill(json=dict(stats=stats))
+            return request.fulfill(status=answer_status, json=dict(stats=stats))
         if url.endswith("/api/captions"):
             pending["caption"] = request
             return
@@ -125,6 +126,9 @@ def app(context):
     expect(q("#atypical")).to_be_visible()
     assert len(choices) == 2 and "atypical" not in choices[-1], choices
     expect(q("[data-atypical=yes]")).to_have_attribute("aria-pressed", "false")
+    answer_status = 410
+    q("[data-atypical=yes]").click()
+    expect(q("#snackbar-alert")).to_have_text("Round expired")
     page.goto(base + "/terms#research")
     q('header [data-language="en"]').click()
     expect(page).to_have_url(base + "/en/terms#research")

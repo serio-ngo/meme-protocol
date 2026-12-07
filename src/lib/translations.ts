@@ -143,8 +143,8 @@ const en = {
         voiceFailed: "The microphone failed. Try again.",
         stats: "Statistics",
         agreement:
-            "Agreement with AI. The percentage by each dot is the group’s share of measurements.",
-        compared: "Total measurements",
+            "Agreement with AI. The percentage by each dot is the group’s share of the measurements shown.",
+        compared: "Measurements shown",
         neurodivergent: "Neurodivergent",
         neurotypical: "Neurotypical",
         total: "Overall agreement",

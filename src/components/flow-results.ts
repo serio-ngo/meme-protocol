@@ -216,6 +216,10 @@ export function bindResults(
                     receipt: round,
                     atypical: answer,
                 });
+                if (status === 410) {
+                    if (round === receipt) notify(labels.expired, true);
+                    return;
+                }
                 if (status !== 200 || !data.stats) throw new Error();
                 if (round === receipt) {
                     answeredRound = true;
