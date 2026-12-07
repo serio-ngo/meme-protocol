@@ -114,29 +114,12 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
     </fieldset>
 </div>
 
-<dialog id="viewer" aria-label={copy.fullscreen}>
-    <div class="viewer-top">
-        <span class="chips" id="viewer-chip"></span>
-        <form method="dialog">
-            <button class="icon" id="viewer-close" aria-label={copy.close}>
-                <Pixel name="close" />
-            </button>
-        </form>
-    </div>
-    <img id="viewer-image" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
-    <div class="viewer-actions">
-        <button type="button" class="primary" id="viewer-copy">
-            <Pixel name="copy" />
-            {copy.copy}
+<dialog id="viewer" class="picked" aria-label={copy.fullscreen}>
+    <form method="dialog">
+        <button class="icon" id="viewer-close" aria-label={copy.close}>
+            <Pixel name="close" />
         </button>
-        <button type="button" id="viewer-download">
-            <Pixel name="download" />
-            {copy.download}
-        </button>
-    </div>
-    <a class="viewer-source" id="viewer-source" target="_blank" rel="noopener">
-        {copy.source}
-    </a>
+    </form>
 </dialog>
 
 <template id="tile">

@@ -24,7 +24,6 @@ export const pl = {
         submit: "Pokaż memy",
         loading: "Wczytywanie…",
         javascript: "Włącz JavaScript",
-        copy: "Skopiuj",
         downloadFailed: "Nie udało się pobrać pliku.",
         none: "Żaden",
         retry: "Spróbuj ponownie",

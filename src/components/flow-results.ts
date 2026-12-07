@@ -45,6 +45,12 @@ export function bindResults(
     let options: Option[] = [];
     const ids = () => options.map((o) => o.asset_id);
     let picked: Option | null = null;
+    let zoom: HTMLElement | null = null;
+    const view = () =>
+        void media().then((m) => {
+            if (zoom) m.openViewer(zoom);
+            zoom = null;
+        });
     let sending = false;
     let ended = false;
     const answerButtons = document.querySelectorAll<HTMLButtonElement>("[data-atypical]");
@@ -61,22 +67,22 @@ export function bindResults(
         grid.replaceChildren(
             ...options.map((o) => {
                 const cell = tile.cloneNode(true) as HTMLElement;
-                cell.dataset.id = o.asset_id;
                 for (const img of cell.querySelectorAll("img")) img.src = o.url;
                 cell.querySelector<HTMLImageElement>(".tile img")!.alt = o.alt;
                 const pick = cell.querySelector<HTMLButtonElement>(".tile")!;
                 pick.ariaLabel = `${labels.humanPick}: ${o.alt}`;
                 pick.onclick = (e) => {
                     const mouse = e.pointerType === "mouse";
-                    if (mouse && e.detail === 2)
-                        void media().then((m) => m.openViewer(o, cell, labels, copy));
-                    else void choose(o, mouse);
+                    if (!mouse || e.detail < 2) return void choose(o, mouse);
+                    zoom = cell;
+                    if (ended) view();
                 };
                 setSource(cell.querySelector("a")!, o.url, labels.source);
                 return cell;
             }),
         );
         ended = false;
+        zoom = null;
         choices.classList.remove("picked");
         $("none").hidden = false;
         $("reroll").hidden = $("atypical").hidden = $("random").hidden = $("stats").hidden = true;
@@ -128,6 +134,7 @@ export function bindResults(
             (m) => {
                 cells.forEach((cell, i) => m.bindTools(cell, options[i]!, tools));
                 m.bindReroll($("reroll"), go);
+                view();
             },
             () => notify(labels.retry, true),
         );
