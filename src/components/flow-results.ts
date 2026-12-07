@@ -1,10 +1,19 @@
-import { CHOICE_URL, CONFIG, DOUBLE_CLICK_MS, PREF, type Emotion } from "../lib/config.ts";
+import {
+    ANSWER_URL,
+    CHOICE_URL,
+    CONFIG,
+    DOUBLE_CLICK_MS,
+    PREF,
+    STATS_BARS,
+    type Emotion,
+} from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, post, setSource, statText, type Stats } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
 
+type Part = "same" | "different";
 export type Mark = "human" | "ai" | "same" | "dim";
 export type Direction = keyof typeof CONFIG.REROLL;
 export type Asked = { text: string; emotion: Emotion | null };
@@ -14,12 +23,16 @@ export const marks = (ids: string[], human: string | null, ai: string): Mark[] =
 
 export function showStats(data: Stats) {
     const language = document.documentElement.lang;
-    const different = data.different;
-    $("rounds").textContent = statText(data.rounds, language, false);
-    $("same").textContent = statText(different === null ? null : 100 - different, language, true);
-    $("different").textContent = statText(different, language, true);
-    $("bar").hidden = different === null;
-    $("bar").style.setProperty("--different", `${different}%`);
+    const groups = Object.values(data.groups);
+    const total = (part: Part) => groups.reduce((sum, g) => sum + g[part], 0);
+    const bars = { ...data.groups, total: { same: total("same"), different: total("different") } };
+    for (const bar of Object.keys(STATS_BARS) as (keyof typeof STATS_BARS)[])
+        for (const part of ["same", "different"] as const) {
+            const segment = $(`${bar}-${part}`);
+            segment.style.flexGrow = String(bars[bar][part]);
+            segment.hidden = !bars[bar][part];
+            segment.querySelector("b")!.textContent = statText(bars[bar][part], language, false);
+        }
     $("stats").hidden = false;
 }
 
@@ -54,8 +67,9 @@ export function bindResults(
     const away = new IntersectionObserver(([e]) =>
         atypical.classList.toggle("away", !e!.isIntersecting),
     );
+    const stored = () => recall(PREF.answer, CONFIG.ATYPICAL);
     const showAnswer = () => {
-        const answer = recall(PREF.answer, CONFIG.ATYPICAL);
+        const answer = stored();
         atypical.classList.toggle("floating", answer === undefined);
         for (const button of answerButtons)
             button.ariaPressed = String(button.dataset.atypical === answer);
@@ -102,6 +116,7 @@ export function bindResults(
             const { status, data } = await post(CHOICE_URL, {
                 token,
                 asset_id: o?.asset_id ?? "none",
+                atypical: stored(),
             });
             if (status === 410) {
                 notify(labels.expired, true, { label: labels.again, run: restart }, "restart");
@@ -169,15 +184,22 @@ export function bindResults(
     const go = (direction: Direction) => {
         if (!sending) reroll(direction, ids());
     };
-    const setAnswer = (answer: string | null) => {
-        if (remember(PREF.answer, answer)) showAnswer();
+    const setAnswer = async (answer: string | null) => {
+        const sent =
+            answer === null ||
+            stored() ||
+            !receipt ||
+            (await post(ANSWER_URL, { receipt, atypical: answer }).catch(() => ({ status: 0 })))
+                .status === 200;
+        if (sent && remember(PREF.answer, answer)) showAnswer();
         else notify(labels.retry, true);
     };
-    for (const button of answerButtons) button.onclick = () => setAnswer(button.dataset.atypical!);
+    for (const button of answerButtons)
+        button.onclick = () => void setAnswer(button.dataset.atypical!);
     $("atypical-close").onclick = dock;
     atypical.onkeydown = (e) => e.key === "Escape" && dock();
     forget.onclick = () => {
-        setAnswer(null);
+        void setAnswer(null);
         dock();
         answerButtons[0]?.focus();
     };

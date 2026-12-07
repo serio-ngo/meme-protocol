@@ -1,13 +1,8 @@
 import { CONFIG } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
+import type { stats } from "../lib/stats.ts";
 
-export type Stats = {
-    rounds: number;
-    votes: number;
-    answers: Record<string, number | null>;
-    different: number | null;
-    differentBy: Record<string, number | null>;
-};
+export type Stats = Awaited<ReturnType<typeof stats>>;
 
 export function setSource(link: HTMLAnchorElement, url: string, label: string) {
     link.href = url;

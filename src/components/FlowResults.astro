@@ -1,5 +1,5 @@
 ---
-import { CONFIG, MODES, ROUTES } from "../lib/config.ts";
+import { CONFIG, MODES, ROUTES, STATS_BARS } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
 import Pixel from "./Pixel.astro";
 import "./FlowResults.css";
@@ -79,22 +79,20 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
         <h2 id="stats-title" tabindex="-1">
             {copy.stats}
         </h2>
-        <div class="card split">
-            <dl class="numbers">
-                <div>
-                    <dt>{copy.match}</dt>
-                    <dd id="same"></dd>
-                </div>
-                <div>
-                    <dt>{copy.different}</dt>
-                    <dd id="different"></dd>
-                </div>
-            </dl>
-            <span class="bar" id="bar" aria-hidden="true"></span>
-            <p class="hint">
-                {copy.rounds}: <span id="rounds"></span>
-            </p>
-        </div>
+        <figure class="groups">
+            <figcaption class="visually-hidden">{copy.atypical}</figcaption>
+            {Object.entries(STATS_BARS).map(([bar, label]) => (
+                <p class="track">
+                    <span>{copy[label]}</span>
+                    <i id={`${bar}-same`} class="same" hidden>
+                        <b /> {copy.match}
+                    </i>
+                    <i id={`${bar}-different`} class="different" hidden>
+                        <b /> {copy.different}
+                    </i>
+                </p>
+            ))}
+        </figure>
     </section>
     <fieldset class="card" id="atypical" hidden>
         <legend>{copy.atypical}</legend>

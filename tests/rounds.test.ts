@@ -4,7 +4,7 @@ import { constants as HTTP } from "node:http2";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
-import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, LANGUAGES, MEDIA_FILTERS, MODES, ROUTES, type Emotion, SERVER } from "../src/lib/config.ts";
+import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, LANGUAGES, MEDIA_FILTERS, MODES, ROUTES, STATS_GROUPS, type Emotion, SERVER } from "../src/lib/config.ts";
 import { byMedia, caption, captioner, catalogue, checkCatalogue, choose, createRound, haiku, parseInput, request, save, type Asset, type Input, type Option } from "../src/lib/rounds.ts";
 import type { captionRequest } from "../src/lib/selection.ts";
 import { stats } from "../src/lib/stats.ts";
@@ -63,11 +63,11 @@ test("rounds make one AI call that names four memes, best first, with no databas
     assert.doesNotMatch(JSON.stringify(round.options), new RegExp(EMOTIONS.join("|")));
     assert.deepEqual(round.options.map((option) => option.asset_id).sort(), order.toSorted());
     assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 0);
-    const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, model, prompt_version, cost_usd FROM rounds WHERE human_pick = ?");
+    const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, model, prompt_version, cost_usd, joy, sadness, surprise, calm, ai_emotion, human_emotion FROM rounds WHERE human_pick = ?");
     assert.equal((await save(db, { receipt: await receipt(db, round.token, best) }, SECRET)).status, HTTP.HTTP_STATUS_OK);
     assert.deepEqual({ ...row.get(best) }, {
         ai_pick: best, fallback: null, asset_ids: JSON.stringify(order),
-        model: SERVER.MODEL, prompt_version: SERVER.PROMPT_VERSION, cost_usd: 0.000734,
+        model: SERVER.MODEL, prompt_version: SERVER.PROMPT_VERSION, cost_usd: 0.000734, ...feeling, ai_emotion: EMOTIONS[1], human_emotion: EMOTIONS[1],
     });
     const timeout = haiku({ messages: { create: async (_request, { signal }) => signal.throwIfAborted() } });
     const stub = (value: object) => haiku({ messages: { create: async () => output(value) } });
@@ -140,32 +140,28 @@ test("the reveal stores one round and reads statistics; legacy answers cannot st
     const pct = (part: number, whole: number) => (whole < SERVER.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole));
     const eligible = (r: (typeof rows)[number]) => r.ai !== null && r.human !== "none";
     const differ = (group: typeof rows) => pct(group.filter((r) => eligible(r) && r.human !== r.ai).length, group.filter(eligible).length);
-    const votes = rows.filter((r) => r.atypical !== null);
-    const answers = Object.fromEntries(CONFIG.ATYPICAL.map((answer) => [answer, rows.filter((r) => r.atypical === answer)]));
-    const expected = {
-        rounds: rows.length,
-        votes: votes.length,
-        answers: Object.fromEntries(CONFIG.ATYPICAL.map((answer) => [answer, pct(answers[answer]!.length, votes.length)])),
-        different: differ(rows),
-        differentBy: Object.fromEntries(CONFIG.ATYPICAL.map((answer) => [answer, differ(answers[answer]!)])),
-    };
-    assert.equal(expected.differentBy.unknown, null);
-    assert.notEqual(expected.differentBy.yes, null);
+    const groups = (all: typeof rows) => Object.fromEntries(STATS_GROUPS.map((key) => {
+        const group = all.filter((r) => (r.atypical ?? "skipped") === key);
+        return [key, { rounds: group.length, same: group.filter((r) => eligible(r) && r.human === r.ai).length, different: group.filter((r) => eligible(r) && r.human !== r.ai).length }];
+    }));
+    const revealedRows = [...rows, { ai: a, human: b, atypical: null }];
+    const expected = { rounds: revealedRows.length, votes: rows.filter((r) => r.atypical !== null).length, different: differ(revealedRows), groups: groups(revealedRows) };
     const env = { MEME_DB: db, ANTHROPIC_API_KEY: SECRET, RL_ROUNDS: limited } as unknown as Env;
     const { token } = await createRound(async () => selected, input, SECRET, Date.now(), catalogue);
     const queries = t.mock.method(db, "prepare");
     const reveal = await api(new Request(origin + ROUTES.choices, { method: "POST", body: JSON.stringify({ token, asset_id: b }) }), env, catalogue);
     const { receipt: sealed, ...revealed } = (await reveal.json()) as { receipt: string };
-    assert.deepEqual([reveal.status, revealed, queries.mock.callCount()], [HTTP.HTTP_STATUS_OK, { ai_pick: a, match: false, stats: { ...expected, rounds: expected.rounds + 1, different: differ([...rows, { ai: a, human: b, atypical: null }]) } }, 2]);
+    assert.deepEqual([reveal.status, revealed, queries.mock.callCount()], [HTTP.HTTP_STATUS_OK, { ai_pick: a, match: false, stats: expected }, 2]);
     for (const atypical of ["yes", "no"]) {
         const saved = await api(new Request(origin + ROUTES.answers, { method: "POST", body: JSON.stringify({ receipt: sealed, atypical }) }), env, catalogue);
         assert.equal(saved.status, HTTP.HTTP_STATUS_OK);
     }
     assert.equal(queries.mock.callCount(), 4);
     const after = await stats(db);
-    assert.deepEqual([after.rounds, after.votes], [expected.rounds + 1, expected.votes]);
-    assert.deepEqual({ ...db.raw.prepare("SELECT n FROM stats WHERE atypical = 'yes'").get() }, { n: 26 });
-    assert.deepEqual(await stats(d1(t)), { rounds: 0, votes: 0, answers: { yes: null, no: null, unknown: null }, different: null, differentBy: { yes: null, no: null, unknown: null } });
+    assert.deepEqual([after.rounds, after.votes], [expected.rounds, expected.votes + 1]);
+    assert.deepEqual([after.groups.yes, after.groups.skipped], [{ rounds: 27, same: 12, different: 10 }, { rounds: 4, same: 4, different: 0 }]);
+    const empty = { rounds: 0, same: 0, different: 0 };
+    assert.deepEqual(await stats(d1(t)), { rounds: 0, votes: 0, different: null, groups: { yes: empty, no: empty, unknown: empty, skipped: empty } });
 });
 
 test("reveals and saves accept only a sealed, shown pick and reject stale or forged rounds", async (t) => {
@@ -183,12 +179,16 @@ test("reveals and saves accept only a sealed, shown pick and reject stale or for
     const unseen = ids.find((id) => !options.some(({ asset_id }) => asset_id === id));
     assert.ok(unseen);
     assert.equal((await choose(db, { token, asset_id: unseen }, SECRET, now)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
-    for (const body of [{ receipt: token }, { receipt: crypto.randomUUID() }, { token, asset_id: pick.asset_id }])
+    for (const body of [{ receipt: token }, { receipt: crypto.randomUUID() }, { token, asset_id: pick.asset_id }, { receipt: sealed, atypical: "maybe" }])
         assert.equal((await save(db, body, SECRET)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
     assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 1);
     const [, , unknown] = CONFIG.ATYPICAL;
     await save(db, { receipt: sealed, atypical: unknown }, SECRET);
-    assert.deepEqual({ ...db.raw.prepare("SELECT human_pick, atypical, ai_pick FROM rounds").get() }, { human_pick: pick.asset_id, atypical: null, ai_pick: null });
+    assert.deepEqual({ ...db.raw.prepare("SELECT human_pick, atypical, ai_pick FROM rounds").get() }, { human_pick: pick.asset_id, atypical: unknown, ai_pick: null });
+    const next = await createRound(async () => selected, input, SECRET, now, catalogue);
+    assert.equal((await choose(db, { token: next.token, asset_id: "none", atypical: "maybe" }, SECRET, now)).status, HTTP.HTTP_STATUS_BAD_REQUEST);
+    assert.equal((await choose(db, { token: next.token, asset_id: "none", atypical: "no" }, SECRET, now)).status, HTTP.HTTP_STATUS_OK);
+    assert.equal(db.raw.prepare("SELECT atypical FROM rounds WHERE human_pick = 'none'").get()?.atypical, "no");
 });
 
 test("round requests validate, localize, and bound body reads after rate limiting", async () => {
