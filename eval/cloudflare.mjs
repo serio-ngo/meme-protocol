@@ -11,7 +11,7 @@ import {
 import { stripTypeScriptTypes } from "node:module";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { EVAL } from "../../src/lib/config.ts";
+import { EVAL } from "../src/lib/config.ts";
 
 const { values } = parseArgs({
     options: {
@@ -41,7 +41,7 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer
 const base = git("rev-parse", "--verify", "--end-of-options", values.base + "^{commit}").trim();
 const dir = ".wrangler/semantic-eval";
 const captions = !!values.captions;
-const allCases = JSON.parse(read(`tests/eval/${captions ? "captions" : "cases"}.json`));
+const allCases = JSON.parse(read(`eval/${captions ? "captions" : "cases"}.json`));
 const fixtures = values.fixtures?.split(",");
 if (fixtures?.some((id) => !allCases.some((c) => c.id === id))) throw Error("Unknown fixture");
 const cases = fixtures ? fixtures.map((id) => allCases.find((c) => c.id === id)) : allCases;
