@@ -21,8 +21,9 @@ const samples = examples(language);
 const cells = [...Array(DECOR.padCells ** 2).keys()];
 const axes: [Feeling, Feeling, string][] = [
     ["sadness", "joy", "pad-x"],
-    ["calm", "surprise", "pad-y"],
+    ["surprise", "calm", "pad-y"],
 ];
+const [before, accent, after] = copy.mood;
 const half = CONFIG.EMOTION_MAX / 2;
 ---
 
@@ -123,6 +124,11 @@ const half = CONFIG.EMOTION_MAX / 2;
                     </button>
                 </div>
             </div>
+            <h2 class="feel-title">
+                {before}
+                <span class="accent">{accent}</span>
+                {after}
+            </h2>
             <div class="feel">
                 <div
                     class="pad"
@@ -149,39 +155,39 @@ const half = CONFIG.EMOTION_MAX / 2;
                         <span class="ripple"></span>
                         <span class="point"></span>
                     </span>
-                    <button
-                        type="button"
-                        class="reset"
-                        id="pad-reset"
-                        aria-label={copy.neutral}
-                        title={copy.neutral}
-                    >
-                        <Pixel name="close" />
-                    </button>
                 </div>
-                <div class="sliders">
-                    <h2 class="feel-title">{COPY[language].landing.show}</h2>
-                    {axes.map(([low, high, id]) => (
-                        <div class="axis">
-                            <span class="ends" aria-hidden="true">
-                                {[low, high].map((feeling) => (
-                                    <span data-emotion={feeling} title={copy[feeling]}>
-                                        <Pixel name={feeling} />
-                                    </span>
-                                ))}
-                            </span>
-                            <input
-                                class="range"
-                                type="range"
-                                id={id}
-                                min="0"
-                                max={CONFIG.EMOTION_MAX}
-                                value={half}
-                                aria-label={`${copy[low]} – ${copy[high]}`}
-                            />
-                        </div>
-                    ))}
-                </div>
+                {axes.map(([first, last, id]) => (
+                    <div class:list={["axis", id]}>
+                        <span class="end" data-emotion={first} aria-hidden="true">
+                            {copy[first]}
+                        </span>
+                        <input
+                            class="range"
+                            type="range"
+                            id={id}
+                            min="0"
+                            max={CONFIG.EMOTION_MAX}
+                            value={half}
+                            aria-label={
+                                id === "pad-y"
+                                    ? `${copy[last]} – ${copy[first]}`
+                                    : `${copy[first]} – ${copy[last]}`
+                            }
+                        />
+                        <span class="end" data-emotion={last} aria-hidden="true">
+                            {copy[last]}
+                        </span>
+                    </div>
+                ))}
+                <button
+                    type="button"
+                    class="reset"
+                    id="pad-reset"
+                    aria-label={copy.neutral}
+                    title={copy.neutral}
+                >
+                    <Pixel name="close" />
+                </button>
             </div>
             <p id="terms-note">
                 {copy.termsNotice}{" "}

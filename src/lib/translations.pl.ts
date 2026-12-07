@@ -35,6 +35,19 @@ export const pl = {
         source: "Źródło",
         edit: "Edytuj",
         again: "Od nowa",
+        mood: ["Ustaw nastrój ", "mema", ""],
+        copyImage: "Kopiuj obraz",
+        copyLink: "Kopiuj link",
+        share: "Udostępnij",
+        captionAi: "Podpis AI",
+        writing: "Piszę…",
+        editCaption: "Edytuj podpis",
+        caption: "Podpis",
+        done: "Gotowe",
+        captionFailed: "Nie udało się napisać podpisu.",
+        reroll: "Przelosuj",
+        sadder: "Przelosuj smutniej",
+        happier: "Przelosuj weselej",
         atypical: "Czy jesteś osobą neuroatypową?",
         localAnswer: "Jeśli odpowiesz, zapiszemy zgodę i odpowiedź tylko w tej przeglądarce.",
         forgetAnswer: "Usuń odpowiedź",
@@ -91,7 +104,7 @@ export const pl = {
 export const plTerms = {
     title: "Regulamin",
     description: "Zasady korzystania z Meme Protocol, pochodzenie memów i dane.",
-    effective: "Obowiązuje od 6 grudnia 2026 r.",
+    effective: "Obowiązuje od 7 grudnia 2026 r.",
     publisherTitle: "Wydawca i kontakt",
     publisher:
         "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
@@ -103,7 +116,7 @@ export const plTerms = {
     takedown: "Usuniemy go.",
     textTitle: "Twój tekst",
     textBeforeLink:
-        "Żeby dobrać memy, serwer wysyła Twój tekst do firmy Anthropic, która dobiera cztery obrazy z naszego katalogu. Anthropic przechowuje dane na zasadach ze swojej",
+        "Żeby dobrać memy, serwer wysyła Twój tekst do firmy Anthropic, która dobiera cztery obrazy z naszego katalogu, a na Twoją prośbę pisze podpis. Anthropic przechowuje dane na zasadach ze swojej",
     retention: "polityki przechowywania danych",
     textAfterLink:
         "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
@@ -113,7 +126,7 @@ export const plTerms = {
     recipientsTitle: "Odbiorcy danych",
     cloudflare:
         "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.",
-    anthropic: "Anthropic przetwarza tekst rundy, żeby dobrać memy.",
+    anthropic: "Anthropic przetwarza tekst rundy, żeby dobrać memy i napisać podpisy.",
     imgflip:
         "Imgflip i GIPHY dostarczają obrazy memów do Twojej przeglądarki i przy tym otrzymują Twój adres IP.",
     transfers:

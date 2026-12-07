@@ -11,6 +11,7 @@ interface Props {
 }
 const { copy, language, imageRights } = Astro.props;
 const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
+const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
 ---
 
 <div id="choices" hidden>
@@ -43,9 +44,30 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
         <button type="button" class="outline" id="none">
             {copy.none}
         </button>
-        <button type="button" class="dark" id="again" hidden>
-            {copy.again}
-        </button>
+        <div
+            class="reroll"
+            id="reroll"
+            role="group"
+            aria-label={copy.reroll}
+            style={{ "--mid": (CONFIG.REROLL_DOTS - 1) / 2 }}
+            hidden
+        >
+            <span class="strip" aria-hidden="true">
+                {dots.map((i) => (
+                    <span style={{ "--i": i }} />
+                ))}
+            </span>
+            <button type="button" class="face" data-reroll="sadder" aria-label={copy.sadder}>
+                <Pixel name="sad" />
+            </button>
+            <span class="handle" aria-hidden="true">
+                <Pixel name="restart" />
+                {copy.reroll}
+            </span>
+            <button type="button" class="face" data-reroll="happier" aria-label={copy.happier}>
+                <Pixel name="happy" />
+            </button>
+        </div>
         <a class="rights" href={localPath(language, ROUTES.imageRights)}>
             {imageRights}
         </a>
@@ -119,6 +141,13 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
             <button type="button" class="tile">
                 <img alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
             </button>
+            <p class="caption" aria-live="polite"></p>
+            <textarea
+                class="caption-input"
+                rows="2"
+                maxlength={CONFIG.CAPTION_MAX}
+                aria-label={copy.caption}
+            ></textarea>
             <span class="chips">
                 <span class="chip human" data-mark="human">
                     <Pixel name="tick" />
@@ -137,15 +166,42 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
                 {copy.source}
             </a>
             <div class="tools">
-                <button type="button" class="icon" data-tool="download" aria-label={copy.download}>
-                    <Pixel name="download" />
+                <button type="button" class="pill" data-tool="caption">
+                    <Pixel name="sparkle" />
+                    <span class="label">{copy.captionAi}</span>
                 </button>
-                <button type="button" class="icon" data-tool="copy" aria-label={copy.copy}>
-                    <Pixel name="copy" />
+                <button type="button" class="round" data-tool="edit" aria-label={copy.editCaption}>
+                    <Pixel name="pencil" />
                 </button>
-                <button type="button" class="icon" data-tool="full" aria-label={copy.fullscreen}>
-                    <Pixel name="full" />
+                <button type="button" class="pill done" data-tool="done">
+                    <Pixel name="tick" />
+                    {copy.done}
                 </button>
+                <button type="button" class="round share" data-tool="share" aria-label={copy.share}>
+                    <Pixel name="share" />
+                </button>
+                <div class="menu" popover>
+                    <button type="button" data-tool="copy">
+                        <Pixel name="copy" />
+                        {copy.copyImage}
+                    </button>
+                    <button type="button" data-tool="download">
+                        <Pixel name="download" />
+                        {copy.download}
+                    </button>
+                    <button type="button" data-tool="link">
+                        <Pixel name="link" />
+                        {copy.copyLink}
+                    </button>
+                    <button type="button" data-tool="send">
+                        <Pixel name="nodes" />
+                        {copy.share}…
+                    </button>
+                    <button type="button" data-tool="full">
+                        <Pixel name="full" />
+                        {copy.fullscreen}
+                    </button>
+                </div>
             </div>
         </div>
     </div>

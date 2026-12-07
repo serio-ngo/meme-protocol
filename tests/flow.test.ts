@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { statText } from "../src/components/flow-browser.ts";
 import { emotionAt, mood } from "../src/components/flow-pad.ts";
+import { rerollBody, tidyCaption } from "../src/components/flow-media.ts";
 import { marks } from "../src/components/flow-results.ts";
+import { CONFIG } from "../src/lib/config.ts";
 import { hasStt, stitch } from "../src/components/flow-voice.ts";
 import { recall, remember } from "../src/lib/preferences.ts";
 
@@ -57,4 +59,44 @@ test("remembered preferences accept only allowed values and survive missing stor
     remember("k", null);
     assert.equal(recall("k", ["a"]), undefined);
     Reflect.deleteProperty(globalThis, "localStorage");
+});
+
+test("a re-roll repeats the round with two emotions raised and the shown memes excluded", () => {
+    const step = CONFIG.REROLL_STEP;
+    const body = {
+        mode: "reply" as const,
+        media: "gif" as const,
+        text: "hi",
+        emotion: { joy: 60, sadness: 0, surprise: 95, calm: 0 },
+    };
+    const shown = ["a", "b", "c", "d"];
+    assert.deepEqual(rerollBody(body, "happier", shown), {
+        ...body,
+        emotion: { joy: 60 + step, sadness: 0, surprise: CONFIG.EMOTION_MAX, calm: 0 },
+        exclude: shown,
+    });
+    assert.deepEqual(rerollBody(body, "sadder", shown).emotion, {
+        joy: 60,
+        sadness: step,
+        surprise: 95,
+        calm: step,
+    });
+    assert.deepEqual(rerollBody({ ...body, emotion: null }, "sadder", shown).emotion, {
+        joy: 0,
+        sadness: step,
+        surprise: 0,
+        calm: step,
+    });
+    assert.deepEqual(rerollBody({ ...body, emotion: null }, "happier", []).emotion, {
+        joy: step,
+        sadness: 0,
+        surprise: step,
+        calm: 0,
+    });
+});
+
+test("a caption keeps one line break and the length cap", () => {
+    assert.equal(tidyCaption("  one \n two \n three "), "one\ntwo three");
+    assert.equal(tidyCaption("x".repeat(CONFIG.CAPTION_MAX + 5)).length, CONFIG.CAPTION_MAX);
+    assert.equal(tidyCaption("   "), "");
 });

@@ -77,6 +77,7 @@
     margin-top: 1.25rem;
   }
   .cell {
+    container-type: inline-size;
     min-width: 0;
     overflow: hidden;
     border: 1.5px solid var(--line);
@@ -134,8 +135,8 @@
   }
   .chips {
     position: absolute;
-    left: 10px;
-    top: 48px;
+    left: 8px;
+    bottom: 8px;
     display: flex;
     gap: 0.25rem;
     pointer-events: none;
@@ -194,19 +195,255 @@
   .watermark:hover {
     text-decoration: underline;
   }
+  .caption,
+  .caption-input {
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    bottom: max(2.5rem, 12cqi);
+    margin: 0;
+    color: var(--on-accent);
+    font: 900 8cqi/1.05 var(--caption);
+    text-align: center;
+    text-transform: uppercase;
+    -webkit-text-stroke: max(2px, 1cqi) var(--night);
+    paint-order: stroke fill;
+  }
+  .caption {
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .caption:empty,
+  .editing .caption,
+  .cell:not(.editing) .caption-input,
+  .cell:not(.editing) .done,
+  .editing .tools > :not(.done) {
+    display: none;
+  }
+  .caption-input {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 4px 6px;
+    border: 2px dashed var(--on-accent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--night) 30%, transparent);
+    resize: none;
+  }
   .tools {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    inset: 8px 8px auto;
     display: none;
-    border-radius: 10px;
-    background: var(--card);
+    gap: 6px;
+    pointer-events: none;
+  }
+  .tools > * {
+    pointer-events: auto;
+  }
+  @media (hover: hover) {
+    .picked
+      .cell:not(
+        [data-mark="human"],
+        [data-mark="same"],
+        :hover,
+        :focus-within,
+        .editing,
+        :has([aria-busy="true"])
+      )
+      .tools {
+      opacity: 0;
+    }
+  }
+  .reroll[inert] {
+    opacity: 0.5;
   }
   .picked .tools {
     display: flex;
   }
-  .tools .icon:hover {
+  .tools > button {
+    gap: 7px;
+    padding: 0 16px 0 12px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--night) 18%, transparent);
+  }
+  .tools .round {
+    width: 44px;
+    padding: 0;
+  }
+  .tools .share {
+    margin-left: auto;
+    background: var(--night);
+    color: var(--on-accent);
+  }
+  .tools .done {
+    margin-left: auto;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  [data-tool="caption"] svg {
+    color: var(--accent);
+  }
+  [data-tool="caption"][aria-busy="true"] svg {
+    animation: busy 1s steps(2) infinite;
+  }
+  .picked .cell:not(:first-child) [data-tool="caption"] {
+    width: 44px;
+    padding: 0;
+  }
+  .picked .cell:not(:first-child) [data-tool="caption"] .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @container (width < 10rem) {
+    .frame {
+      aspect-ratio: 1;
+    }
+    .picked .tools {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      gap: 6px 0;
+    }
+    .tools .share {
+      grid-area: 1 / 3;
+    }
+    .tools [data-tool="edit"] {
+      grid-area: 2 / 1;
+    }
+    .tools .done {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
+  }
+  .menu {
+    position: fixed;
+    inset: auto;
+    width: 13.5rem;
+    margin: 0;
+    padding: 6px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow:
+      0 10px 30px color-mix(in srgb, var(--night) 22%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--night) 6%, transparent);
+  }
+  .menu button {
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    text-align: left;
+  }
+  .menu button[hidden] {
+    display: none;
+  }
+  .menu button:hover {
+    background: var(--surface);
+  }
+  .reroll {
+    position: relative;
+    flex: 1 1 100%;
+    max-width: 26rem;
+    height: 60px;
+    overflow: hidden;
+    border: 1.5px solid var(--night);
+    border-radius: 30px;
+    background: var(--card);
+  }
+  .strip {
+    position: absolute;
+    inset: 0 58px;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: center;
+  }
+  .strip span {
+    --t: calc((var(--i) - var(--mid)) / var(--mid));
+    justify-self: center;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: color-mix(
+      in srgb,
+      var(--accent) calc(max(var(--t), 0) * 45%),
+      color-mix(in srgb, var(--cool) calc(max(-1 * var(--t), 0) * 45%), var(--surface))
+    );
+  }
+  .reroll .face {
+    position: absolute;
+    top: 4px;
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    border: 0;
+    border-radius: 25px;
+  }
+  .reroll [data-reroll="sadder"] {
+    left: 4px;
+    background: var(--cool-tint);
+    color: var(--cool);
+  }
+  .reroll [data-reroll="happier"] {
+    right: 4px;
     background: var(--tint);
+    color: var(--accent);
+  }
+  .reroll .face svg {
+    width: 26px;
+    height: 26px;
+  }
+  .handle {
+    position: absolute;
+    left: 50%;
+    top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 16px;
+    border-radius: 23px;
+    background: var(--night);
+    color: var(--on-accent);
+    font-family: var(--display);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--night) 20%, transparent);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transform: translateX(calc(-50% + var(--dx, 0px)));
+    transition: transform 200ms var(--ease);
+  }
+  .handle:active {
+    cursor: grabbing;
+    transition: none;
+  }
+  .handle svg {
+    width: 18px;
+    height: 18px;
   }
   @media (width < 32rem) {
     .picked .grid {
@@ -247,11 +484,6 @@
     padding: 0 24px;
     border-radius: 12px;
     font-size: 1.125rem;
-  }
-  .row .dark {
-    border-color: var(--night);
-    background: var(--night);
-    color: var(--on-accent);
   }
   .rights {
     flex-basis: 100%;
@@ -470,5 +702,10 @@
   }
   .viewer-actions {
     max-width: calc(100% - 2rem);
+  }
+}
+@keyframes busy {
+  50% {
+    opacity: 0.3;
   }
 }

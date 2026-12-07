@@ -21,6 +21,21 @@ export const CONFIG = {
     PAD_LABEL: { strong: 35 },
     PAD_INSET_PX: 10,
     GLYPH_CELLS: 5,
+    CAPTION_MAX: 40,
+    REROLL_STEP: 15,
+    REROLL: { sadder: ["sadness", "calm"], happier: ["joy", "surprise"] },
+    REROLL_DOTS: 15,
+    REROLL_DRAG: { trigger: 0.8, edgePx: 4 },
+    MENU_GAP_PX: 6,
+    CAPTION_DRAW: {
+        size: 0.08,
+        width: 0.92,
+        shrink: 0.9,
+        minPx: 6,
+        stroke: 0.16,
+        line: 1.05,
+        base: 0.95,
+    },
 } as const;
 
 export const CHART = {
@@ -79,6 +94,11 @@ export const SERVER = {
     MEDIA_TYPES: ["image/png", "image/jpeg", "image/gif"],
     UNMETERED_COST_USD: 0.006,
     STATS_MIN_ROUNDS: 20,
+    CAPTION: {
+        model: "claude-haiku-5-5",
+        promptVersion: "2026-12-07-captions-one-clause-task",
+        maxTokens: 1024,
+    },
 } as const;
 
 export const BRAND = {
@@ -95,6 +115,8 @@ export const BRAND = {
     accentHover: "#b3154f",
     accentText: "#8f103f",
     tint: "#fbe0ea",
+    cool: "#4f6a86",
+    coolTint: "#eef2f6",
     text: "#111111",
     background: "#fcfafb",
     surface: "#f3eef0",
@@ -111,7 +133,11 @@ export const BRAND = {
     nightText: "#fcfafb",
     nightAccent: "#f08fb5",
     nightMuted: "#d9cfd3",
-    fonts: { display: "Pixelify Sans Variable", body: "Libre Franklin Variable" },
+    fonts: {
+        display: "Pixelify Sans Variable",
+        body: "Libre Franklin Variable",
+        caption: "Impact, 'Arial Black', sans-serif",
+    },
 } as const;
 
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
@@ -149,6 +175,7 @@ export const SITEMAP = "/sitemap.xml";
 export const BLOCKED_CRAWLERS = ["GPTBot", "ClaudeBot"];
 export const ROUND_URL = "/api/rounds";
 export const CHOICE_URL = "/api/choices";
+export const CAPTION_URL = "/api/captions";
 export const ROUTES = {
     terms: "/terms",
     imageRights: "/terms#images",
@@ -157,4 +184,5 @@ export const ROUTES = {
     rounds: ROUND_URL,
     choices: CHOICE_URL,
     answers: "/api/answers",
+    captions: CAPTION_URL,
 } as const;

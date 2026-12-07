@@ -22,6 +22,8 @@ type ResponseData = {
     options?: Option[];
     ai_pick?: string;
     stats?: Stats;
+    receipt?: string;
+    caption?: string;
 };
 
 type Action = { label: string; run: () => void };
