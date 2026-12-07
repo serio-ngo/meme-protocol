@@ -28,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - run: npm exec -- wrangler d1 migrations apply MEME_DB --local
       - name: Serve the built Worker
         run: |
           mkdir -p .wrangler/ci-links

@@ -1,7 +1,9 @@
 ---
-import { CONFIG, MODES, ROUTES, STATS_BARS } from "../lib/config.ts";
+import { CONFIG, MODES, ROUTES } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
+import StatsChart from "./StatsChart.astro";
 import Pixel from "./Pixel.astro";
+import ActionIcon from "./ActionIcon.astro";
 import "./FlowResults.css";
 
 interface Props {
@@ -61,43 +63,25 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
                 ))}
             </span>
             <button type="button" class="face" data-reroll="sadder" aria-label={copy.sadder}>
-                <Pixel name="sad" />
+                <ActionIcon name="sad" />
             </button>
             <span class="handle" aria-hidden="true">
-                <Pixel name="restart" />
+                <ActionIcon name="restart" />
                 {copy.reroll}
             </span>
             <button type="button" class="face" data-reroll="happier" aria-label={copy.happier}>
-                <Pixel name="happy" />
+                <ActionIcon name="happy" />
             </button>
         </div>
         <a class="rights" href={localPath(language, ROUTES.imageRights)}>
             {imageRights}
         </a>
     </div>
-    <section id="stats" aria-labelledby="stats-title" hidden>
-        <h2 id="stats-title" tabindex="-1">
-            {copy.stats}
-        </h2>
-        <figure class="groups">
-            <figcaption class="visually-hidden">{copy.atypical}</figcaption>
-            {Object.entries(STATS_BARS).map(([bar, label]) => (
-                <p class="track">
-                    <span>{copy[label]}</span>
-                    <i id={`${bar}-same`} class="same" hidden>
-                        <b /> {copy.match}
-                    </i>
-                    <i id={`${bar}-different`} class="different" hidden>
-                        <b /> {copy.different}
-                    </i>
-                </p>
-            ))}
-        </figure>
-    </section>
+    <StatsChart {copy} {language} />
     <fieldset class="card" id="atypical" hidden>
         <legend>{copy.atypical}</legend>
         <button type="button" class="icon" id="atypical-close" aria-label={copy.close}>
-            <Pixel name="close" />
+            <ActionIcon name="close" />
         </button>
         <div class="answers">
             {CONFIG.ATYPICAL.map((answer) => (
@@ -118,7 +102,7 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
 <dialog id="viewer" class="picked" aria-label={copy.fullscreen}>
     <form method="dialog">
         <button class="icon" id="viewer-close" aria-label={copy.close}>
-            <Pixel name="close" />
+            <ActionIcon name="close" />
         </button>
     </form>
 </dialog>
@@ -139,7 +123,7 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
             ></textarea>
             <span class="chips">
                 <span class="chip human" data-mark="human">
-                    <Pixel name="tick" />
+                    <ActionIcon name="tick" />
                     {copy.humanPick}
                 </span>
                 <span class="chip ai" data-mark="ai">
@@ -160,34 +144,34 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
                     <span class="label">{copy.captionAi}</span>
                 </button>
                 <button type="button" class="round" data-tool="edit" aria-label={copy.editCaption}>
-                    <Pixel name="pencil" />
+                    <ActionIcon name="pencil" />
                 </button>
                 <button type="button" class="pill done" data-tool="done">
-                    <Pixel name="tick" />
+                    <ActionIcon name="tick" />
                     {copy.done}
                 </button>
                 <button type="button" class="round share" data-tool="share" aria-label={copy.share}>
-                    <Pixel name="share" />
+                    <ActionIcon name="share" />
                 </button>
                 <div class="menu" popover>
                     <button type="button" data-tool="copy">
-                        <Pixel name="copy" />
+                        <ActionIcon name="copy" />
                         {copy.copyImage}
                     </button>
                     <button type="button" data-tool="download">
-                        <Pixel name="download" />
+                        <ActionIcon name="download" />
                         {copy.download}
                     </button>
                     <button type="button" data-tool="link">
-                        <Pixel name="link" />
+                        <ActionIcon name="link" />
                         {copy.copyLink}
                     </button>
                     <button type="button" data-tool="send">
-                        <Pixel name="nodes" />
+                        <ActionIcon name="share" />
                         {copy.share}…
                     </button>
                     <button type="button" data-tool="full">
-                        <Pixel name="full" />
+                        <ActionIcon name="full" />
                         {copy.fullscreen}
                     </button>
                 </div>

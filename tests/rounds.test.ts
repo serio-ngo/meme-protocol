@@ -52,7 +52,7 @@ test("rounds make one AI call that names four memes, best first, with no databas
     let section = "";
     const listed = block!.text.split("\n").slice(1).flatMap((line) => (line.startsWith("## ") ? ((section = line.split(" ")[1]!), []) : [`${line.split(": ")[0]} ${section}`]));
     assert.deepEqual(listed.toSorted(), catalogue.map((asset) => `${asset.asset_id} ${asset.emotion}`).toSorted());
-    assert.ok(!block!.text.includes(fixture.alt));
+    assert.ok(block!.text.includes(`shows: ${fixture.alt}`));
     assert.deepEqual(block?.cache_control, { type: "ephemeral", ttl: "1h" });
     const message = String(sent.messages[0]?.content);
     assert.doesNotMatch(message, /\{/);
@@ -126,7 +126,7 @@ test("a media filter narrows the prompt, the fallback and the API call to that k
     assert.ok(options.every((o) => gifOnly(o.asset_id)));
 });
 
-test("the reveal stores one round and reads statistics; legacy answers cannot store neurodivergence", async (t) => {
+test("the optional first answer updates statistics without adding a round or changing past answers", async (t) => {
     const db = d1(t);
     const insert = db.raw.prepare("INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, fallback, model, prompt_version, human_pick, atypical, created_at, expires_at) VALUES (?, 'intent', '[]', '[]', ?, NULL, 'm', 'p', ?, ?, 0, 0)");
     const [a, b] = selected as [string, string];
@@ -155,8 +155,9 @@ test("the reveal stores one round and reads statistics; legacy answers cannot st
     for (const atypical of ["yes", "no"]) {
         const saved = await api(new Request(origin + ROUTES.answers, { method: "POST", body: JSON.stringify({ receipt: sealed, atypical }) }), env, catalogue);
         assert.equal(saved.status, HTTP.HTTP_STATUS_OK);
+        assert.deepEqual((await saved.json() as { stats: typeof expected }).stats.groups.yes, { rounds: 27, same: 12, different: 10 });
     }
-    assert.equal(queries.mock.callCount(), 4);
+    assert.equal(queries.mock.callCount(), 6);
     const after = await stats(db);
     assert.deepEqual([after.rounds, after.votes], [expected.rounds, expected.votes + 1]);
     assert.deepEqual([after.groups.yes, after.groups.skipped], [{ rounds: 27, same: 12, different: 10 }, { rounds: 4, same: 4, different: 0 }]);

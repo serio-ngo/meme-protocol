@@ -299,7 +299,7 @@ export async function save(
     if (!round || !shown(round, round.human_pick) || atypical === undefined)
         return { status: 400, body: { error: COPY[language].errors.invalid } };
     await writeRound(db, round, round.human_pick, now, atypical);
-    return { status: 200, body: {} };
+    return { status: 200, body: { stats: await stats(db) } };
 }
 
 async function writeRound(

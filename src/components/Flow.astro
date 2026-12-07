@@ -1,18 +1,11 @@
 ---
-import {
-    CONFIG,
-    MEDIA_FILTERS,
-    MODES,
-    ROUTES,
-    DECOR,
-    type Feeling,
-    type Mode,
-} from "../lib/config.ts";
+import { CONFIG, MEDIA_FILTERS, MODES, DECOR, type Feeling, type Mode } from "../lib/config.ts";
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import Backdrop from "./Backdrop.astro";
 import FlowResults from "./FlowResults.astro";
 import Brand from "./Brand.astro";
 import Pixel from "./Pixel.astro";
+import ActionIcon from "./ActionIcon.astro";
 import "./Flow.css";
 
 type Props = { mode: Mode; language: Language; description?: boolean };
@@ -110,8 +103,8 @@ const half = CONFIG.EMOTION_MAX / 2;
                         aria-pressed="false"
                         hidden
                     >
-                        <Pixel name="mic" class="mic" />
-                        <Pixel name="micOff" class="mic-off" />
+                        <ActionIcon name="mic" class="mic" />
+                        <ActionIcon name="micOff" class="mic-off" />
                     </button>
                     <button
                         class="icon send"
@@ -120,7 +113,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                         aria-describedby="terms-note"
                         disabled
                     >
-                        <Pixel name="up" />
+                        <ActionIcon name="up" />
                         <span class="visually-hidden">{copy.submit}</span>
                     </button>
                 </div>
@@ -163,7 +156,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                             {copy[first]}
                         </span>
                         <input
-                            class="range"
+                            class="visually-hidden"
                             type="range"
                             id={id}
                             min="0"
@@ -187,12 +180,11 @@ const half = CONFIG.EMOTION_MAX / 2;
                     aria-label={copy.neutral}
                     title={copy.neutral}
                 >
-                    <Pixel name="close" />
+                    <ActionIcon name="close" />
                 </button>
             </div>
             <p id="terms-note">
-                {copy.termsNotice}{" "}
-                <a href={localPath(language, ROUTES.terms)}>{TERMS[language].title}</a>.
+                {copy.termsNotice} {TERMS[language].title}.
             </p>
         </div>
         <noscript>
@@ -206,7 +198,7 @@ const half = CONFIG.EMOTION_MAX / 2;
             <span class="tile done">
                 <Pixel name="intent" />
                 <span class="check">
-                    <Pixel name="tick" />
+                    <ActionIcon name="tick" />
                 </span>
             </span>
             {(["robot", "memes"] as const).map((icon, n) => (
@@ -229,10 +221,10 @@ const half = CONFIG.EMOTION_MAX / 2;
 
     <div class="snackbar" id="snackbar">
         <span class="mark" aria-hidden="true">
-            <Pixel name="tick" class="ok" />
-            <Pixel name="alert" class="bad" />
-            <Pixel name="clock" class="clock" />
-            <Pixel name="restart" class="restart" />
+            <ActionIcon name="tick" class="ok" />
+            <ActionIcon name="alert" class="bad" />
+            <ActionIcon name="clock" class="clock" />
+            <ActionIcon name="restart" class="restart" />
         </span>
         <span class="text" id="snackbar-status" role="status"></span>
         <span class="text" id="snackbar-alert" role="alert"></span>

@@ -1,0 +1,42 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../../layouts/Base.astro";
+import StatsChart from "../../components/StatsChart.astro";
+import { ROUTES } from "../../lib/config.ts";
+import { COPY } from "../../lib/translations.ts";
+import { stats } from "../../lib/stats.ts";
+
+export const prerender = false;
+if (Astro.params.lang && Astro.params.lang !== "en") return new Response(null, { status: 404 });
+const language = Astro.params.lang ? "en" : "pl";
+const copy = COPY[language].flow;
+const [foundation, research] =
+    language === "pl"
+        ? [
+              "Fundacja SERIO tworzy narzędzia cyfrowe z myślą o osobach neuroatypowych. Jednym z naszych celów jest dostępna komunikacja.",
+              "Sprawdzamy, jak często wybór człowieka i AI jest taki sam. Chcemy lepiej zrozumieć, kiedy obraz pomaga wyrazić intencję.",
+          ]
+        : [
+              "Fundacja SERIO builds digital tools with neurodivergent people in mind. One of our goals is accessible communication.",
+              "We measure how often a person and AI make the same choice. We want to understand when an image helps someone express what they mean.",
+          ];
+const data = await stats(env.MEME_DB);
+---
+
+<Base title={copy.stats + " · meme_protocol"} {language} path={ROUTES.stats} description={research}>
+    <article>
+        <StatsChart {language} {copy} {data} />
+        <p>{foundation}</p>
+        <p>{research}</p>
+    </article>
+</Base>
+<style>
+    article {
+        max-width: 40rem;
+        margin: 2rem auto 4rem;
+    }
+    p {
+        max-width: 65ch;
+        line-height: 1.55;
+    }
+</style>

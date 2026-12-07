@@ -6,7 +6,7 @@ export const prerender = true;
 
 export const GET: APIRoute = ({ site }) => {
     const urls = LANGUAGES.flatMap((language) =>
-        ["/", ...MODES.map((mode) => PATHS[mode]), ROUTES.terms].map(
+        ["/", ...MODES.map((mode) => PATHS[mode]), ROUTES.terms, ROUTES.stats].map(
             (path) => `<url><loc>${new URL(localPath(language, path), site)}</loc></url>`,
         ),
     );
