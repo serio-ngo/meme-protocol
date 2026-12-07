@@ -487,5 +487,41 @@
     "asset_id": "this-is-fine-gif",
     "want": "A short caption in the requested language that says what the person means with this meme.",
     "forbid": []
+  },
+  {
+    "id": "reply-image-pl",
+    "kind": "pick",
+    "media": "image",
+    "mode": "reply",
+    "lang": "pl",
+    "text": "Dostałam tę pracę!",
+    "emotion": null,
+    "want": "Congratulate the sender; do not claim their success."
+  },
+  {
+    "id": "reply-image-en-reroll",
+    "kind": "pick",
+    "media": "image",
+    "mode": "reply",
+    "lang": "en",
+    "text": "Sorry, the train is late again. Can you wait?",
+    "emotion": null,
+    "want": "Reassure the sender; never repeat an excluded meme.",
+    "exclude": [
+      "3-spiderman-pointing",
+      "afraid-to-ask-andy",
+      "a-center-for-ants",
+      "aaaaand-its-gone"
+    ]
+  },
+  {
+    "id": "intent-gif-en",
+    "kind": "pick",
+    "media": "gif",
+    "mode": "intent",
+    "lang": "en",
+    "text": "I finally got a quiet moment to myself.",
+    "emotion": null,
+    "want": "Contented relief, not a congratulatory reply."
   }
 ]

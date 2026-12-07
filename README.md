@@ -42,7 +42,7 @@ and the one the prompt uses. `url` is the one link to the file, also shown as it
 `image/png`, `image/jpeg` or `image/gif`. `emotion` is one of `joy`, `sadness`, `surprise` or `calm`, a hint for
 Haiku and the fallback; the app never shows it. The Worker bundles the file, so a catalogue change ships with a deploy.
 
-The eval in `eval/` runs every case in `eval/cases.json` (image and GIF picks, captions, injections, harm) on production Haiku. `npm run eval -- prompt` writes each exact production prompt to `.wrangler/eval/prompts/`; one Haiku call answers one prompt, and `npm run eval -- check <id> '<json>'` validates the answer like the app does. `sheet` writes a blind sheet (input and shuffled image descriptions, no model or pick) for an independent judge, whose verdicts go in `.wrangler/eval/grades.json`; `report` builds `.wrangler/eval/report.html` with the input, the chosen images, the judge verdict and the notes in `.wrangler/eval/notes.json`.
+Run `node --env-file=.dev.vars eval/run.mjs live` for every selection and caption case on Haiku, or append case IDs for a subset. This uses the production request builders and structured output, not the deployed app or D1. One call per case, no retries. Results include validity, provider usage and elapsed time. Set `MEME_EVAL_DIR` to an empty directory for a fresh run (default: `.wrangler/eval`). `npm run eval -- prompt` exports prompts for inspection; `check <id> <json>` validates a saved answer. Use `sheet` for blind grading and `report` for the HTML summary. Schema validity does not measure semantic quality.
 
 ## Licence
 

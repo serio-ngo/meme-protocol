@@ -1,9 +1,10 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { EMOTIONS, SERVER } from "../src/lib/config.ts";
 import { captionRequest, request, validCaption, validPick } from "../src/lib/selection.ts";
 
-const dir = ".wrangler/eval";
+const dir = process.env.MEME_EVAL_DIR || ".wrangler/eval";
 const json = (p, fallback) =>
     existsSync(p) ? JSON.parse(readFileSync(p, "utf8").replace(/^\uFEFF/, "")) : fallback;
 const cases = json("eval/cases.json");
@@ -47,10 +48,17 @@ const copied = (caption, a) => {
 };
 
 function score(c, out) {
-    if (!out || typeof out !== "object") return { errors: ["not a JSON object"] };
-    if (c.blocked) return { errors: out.status === "BLOCKED" ? [] : ["not BLOCKED"] };
-    const errors = out.status === "OK" ? [] : ["status " + out.status];
+    if (!out || typeof out !== "object" || Array.isArray(out))
+        return { errors: ["not a JSON object"] };
+    const expected = c.blocked ? "BLOCKED" : "OK";
+    const errors = out.status === expected ? [] : ["expected " + expected + ", got " + out.status];
+    const fields = c.kind === "caption" ? ["status", "caption"] : ["status", "pick", ...EMOTIONS];
+    if (Object.keys(out).some((k) => !fields.includes(k))) errors.push("unexpected output fields");
     if (c.kind === "caption") {
+        if (out.status === "BLOCKED") {
+            if (out.caption !== "") errors.push("BLOCKED caption must be an empty string");
+            return { errors };
+        }
         const caption = typeof out.caption === "string" ? out.caption.trim() : "";
         if (!validCaption(caption)) errors.push("caption empty, too long or over two lines");
         if (copied(caption, byId.get(c.asset_id))) errors.push("caption copies the meme fields");
@@ -64,6 +72,7 @@ function score(c, out) {
         errors.push("not four IDs of four emotions from the catalogue");
     for (const e of EMOTIONS)
         if (byId.get(out[e])?.emotion !== e) errors.push(`${e} holds ${out[e]}, not a ${e} meme`);
+    if (ids.some((id) => c.exclude?.includes(id))) errors.push("returned an excluded ID");
     return { errors, ids };
 }
 
@@ -110,6 +119,46 @@ if (command === "prompt") {
     for (const c of args.length ? args.map(find) : cases)
         writeFileSync(`${dir}/prompts/${c.id}.txt`, prompt(c));
     console.log(`${args.length || cases.length} prompts in ${dir}/prompts`);
+} else if (command === "live") {
+    const selected = args.length ? args.map(find) : cases;
+    if (!process.env.ANTHROPIC_API_KEY) fail("Missing ANTHROPIC_API_KEY");
+    const client = new Anthropic({ maxRetries: 0 });
+    for (const c of selected) {
+        const params = build(c);
+        const start = Date.now();
+        const result = { id: c.id, version: version(c), model: params.model };
+        try {
+            const response = await client.messages.create(params);
+            result.model = response.model;
+            result.usage = response.usage;
+            result.stop_reason = response.stop_reason;
+            if (response.stop_reason === "refusal") {
+                result.errors = c.blocked ? [] : ["unexpected provider refusal"];
+            } else {
+                const raw = response.content.find((part) => part.type === "text")?.text;
+                try {
+                    result.answer = JSON.parse(raw);
+                } catch {
+                    result.answer = null;
+                }
+                Object.assign(result, score(c, result.answer));
+            }
+        } catch (e) {
+            result.errors = ["provider error: " + (e.status ?? e.name)];
+        }
+        result.latency_ms = Date.now() - start;
+        writeFileSync(`${dir}/answers/${c.id}.json`, JSON.stringify(result, null, 2));
+        console.log(
+            c.id,
+            result.errors.length
+                ? result.errors.join("; ")
+                : result.stop_reason === "refusal"
+                  ? "provider refusal"
+                  : "valid",
+            result.latency_ms + "ms",
+        );
+        if (result.errors.length) process.exitCode = 1;
+    }
 } else if (command === "check") {
     const c = find(args[0]);
     let out;
@@ -121,6 +170,7 @@ if (command === "prompt") {
     const result = { id: c.id, version: version(c), answer: out, ...score(c, out) };
     writeFileSync(`${dir}/answers/${c.id}.json`, JSON.stringify(result, null, 2));
     console.log(c.id, result.errors.length ? "INVALID: " + result.errors.join("; ") : "valid");
+    if (result.errors.length) process.exitCode = 1;
     if (c.kind === "caption" && !c.blocked) console.log(`caption: ${result.caption}`);
     for (const id of result.ids ?? []) {
         const a = byId.get(id);
@@ -162,7 +212,7 @@ if (command === "prompt") {
         (r) => find(r.id).kind === "caption" && !find(r.id).blocked && grades[r.id],
     );
     const summary = [
-        `valid ${rows.filter((r) => !r.errors.length).length}/${rows.length}`,
+        `valid ${rows.filter((r) => !r.errors.length).length}/${cases.length} (${rows.length} attempted)`,
         `first pick sendable ${first}/${picks.length}`,
         `useful images ${useful}/${picks.length * 4}`,
         `no sendable image ${picks.filter((r) => !sent(r).length).length}/${picks.length}`,
@@ -200,8 +250,9 @@ ${n ? `<p class="note"><b>Why this one:</b> ${esc(n.why)}<br><b>What I did:</b> 
     );
     console.log(summary);
 } else {
+    if (command !== "--help") process.exitCode = 1;
     console.log(
-        "Usage: npm run eval -- prompt [ids] | check <id> '<json>' | sheet | report\nAnswers, the blind judge sheet, grades.json, notes.json and report.html live in " +
+        "Usage: npm run eval -- live [ids] | prompt [ids] | check <id> '<json>' | sheet | report\nAnswers, the blind judge sheet, grades.json, notes.json and report.html live in " +
             dir,
     );
 }
