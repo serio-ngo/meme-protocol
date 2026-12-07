@@ -99,6 +99,7 @@ const en = {
         downloadFailed: "Could not download the file.",
         none: "None",
         retry: "Try again",
+        alreadyPicked: "This round already has a choice. Showing the saved result.",
         humanPick: "Your pick",
         aiPick: "AI",
         download: "Download",
@@ -120,8 +121,9 @@ const en = {
         sadder: "Re-roll sadder",
         happier: "Re-roll happier",
         atypical: "Are you neurodivergent?",
-        localAnswer:
-            "Answering lets us save it with your round results. This browser remembers it.",
+        localAnswer: "Answering lets us save it with this round. Changes apply to future rounds.",
+        tabOnly: "Browser storage unavailable. This change applies only in this tab.",
+        previewOnly: "GIF captions are preview only.",
         forgetAnswer: "Delete answer",
         yes: "Yes",
         no: "No",
@@ -133,7 +135,7 @@ const en = {
         copyFailed: "Copy failed",
         expired: "Round expired",
         result: "Results",
-        random: "Random · No AI",
+        random: "No AI pick",
         match: "Same pick",
         dictate: "Dictate",
         listening: "Listening…",
@@ -141,8 +143,8 @@ const en = {
         voiceFailed: "The microphone failed. Try again.",
         stats: "Statistics",
         agreement:
-            "Agreement with AI. The percentage by each dot is the group’s share of measurements.",
-        compared: "Total measurements",
+            "Agreement with AI. The percentage by each dot is the group’s share of the measurements shown.",
+        compared: "Measurements shown",
         neurodivergent: "Neurodivergent",
         neurotypical: "Neurotypical",
         total: "Overall agreement",
@@ -209,7 +211,7 @@ const enTerms = {
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",
     cookies:
-        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. Your draft stays in the tab. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
+        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
         "The service comes without a guarantee. When meme selection is unavailable, we show four random memes and tell you.",

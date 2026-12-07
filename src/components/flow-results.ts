@@ -4,9 +4,9 @@ import {
     CHOICE_URL,
     CONFIG,
     DOUBLE_CLICK_MS,
+    GIF_MIME,
     PREF,
     type Emotion,
-    REQUEST_TIMEOUT_MS,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
@@ -32,7 +32,7 @@ export function showStats(data: Stats) {
 export function bindResults(
     labels: FlowCopy,
     returnToComposer: (restart: boolean) => void,
-    reroll: (direction: Direction, shown: string[]) => void,
+    reroll: (direction: Direction) => void,
 ) {
     const copy = createClipboard(labels);
     const media = () => import("./flow-media.ts");
@@ -53,6 +53,7 @@ export function bindResults(
         });
     let sending = false;
     let ended = false;
+    let canReroll = false;
     const answerButtons = document.querySelectorAll<HTMLButtonElement>("[data-atypical]");
     const forget = $("forget-answer");
     const close = $("atypical-close");
@@ -66,9 +67,10 @@ export function bindResults(
     const away = new IntersectionObserver(([e]) =>
         atypical.classList.toggle("away", !e!.isIntersecting && e!.boundingClientRect.bottom <= 0),
     );
-    const stored = () => recall(PREF.answer, CONFIG.ATYPICAL);
-    const showAnswer = () => {
-        const answer = stored();
+    let override: string | null | undefined;
+    const preference = () =>
+        override !== undefined ? (override ?? undefined) : recall(PREF.answer, CONFIG.ATYPICAL);
+    const showAnswer = (answer: string | undefined) => {
         atypical.classList.toggle("floating", answer === undefined);
         for (const button of answerButtons)
             button.ariaPressed = String(button.dataset.atypical === answer);
@@ -103,11 +105,10 @@ export function bindResults(
 
     async function choose(o: Option | null, mouse = false) {
         if (sending || ended || choices.hidden) return;
-        picked = o;
         hide();
         void media();
-        if (o) void copy(o);
-        const priorAnswer = stored();
+        if (o) void copy(o, "", () => !ended || picked === o);
+        const priorAnswer = preference();
         const hold = mouse && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
         sending = true;
         const edit = $<HTMLButtonElement>("edit");
@@ -123,10 +124,29 @@ export function bindResults(
                 return;
             }
             if (status !== 200 || !data.ai_pick || !data.stats) throw new Error();
+            picked =
+                data.human_pick === undefined
+                    ? o
+                    : (options.find((opt) => opt.asset_id === data.human_pick) ?? null);
+            if (data.human_pick !== undefined && data.human_pick !== "none" && !picked)
+                throw new Error();
             receipt = data.receipt ?? "";
             answeredRound = priorAnswer !== undefined;
             await hold;
             renderEnd(data.ai_pick, data.stats);
+            if (picked !== o) {
+                const saved = picked;
+                notify(
+                    labels.alreadyPicked,
+                    true,
+                    saved
+                        ? {
+                              label: saved.mime === GIF_MIME ? labels.copyLink : labels.copyImage,
+                              run: () => void copy(saved),
+                          }
+                        : undefined,
+                );
+            }
         } catch {
             zoom = null;
             notify(labels.retry, true);
@@ -150,7 +170,9 @@ export function bindResults(
         void media().then(
             (m) => {
                 cells.forEach((cell, i) => m.bindTools(cell, options[i]!, tools));
-                m.bindReroll($("reroll"), go);
+                m.bindReroll($("reroll"), (direction) => {
+                    if (!sending && canReroll) reroll(direction);
+                });
                 view();
             },
             () => notify(labels.retry, true),
@@ -167,8 +189,9 @@ export function bindResults(
               : labels.random;
         $("summary-description").textContent = different ? ai.alt : "";
         $("none").hidden = true;
-        $("reroll").hidden = atypical.hidden = false;
-        showAnswer();
+        $("reroll").hidden = !canReroll;
+        atypical.hidden = false;
+        showAnswer(preference());
         away.disconnect();
         away.observe(grid.firstElementChild!);
         $("end-title").focus();
@@ -182,9 +205,6 @@ export function bindResults(
 
     $("none").onclick = () => choose(null);
     $("edit").onclick = () => leave(false);
-    const go = (direction: Direction) => {
-        if (!sending) reroll(direction, ids());
-    };
     const setAnswer = async (answer: string | null) => {
         if (pending) return;
         const round = receipt;
@@ -192,21 +212,29 @@ export function bindResults(
             if (answer !== null && !answeredRound && round) {
                 pending = true;
                 atypical.setAttribute("aria-busy", "true");
-                const { status, data } = await post(
-                    ANSWER_URL,
-                    { receipt: round, atypical: answer },
-                    AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-                );
+                const { status, data } = await post(ANSWER_URL, {
+                    receipt: round,
+                    atypical: answer,
+                });
+                if (status === 410) {
+                    if (round === receipt) notify(labels.expired, true);
+                    return;
+                }
                 if (status !== 200 || !data.stats) throw new Error();
                 if (round === receipt) {
                     answeredRound = true;
                     showStats(data.stats);
                 }
             }
-            if (!remember(PREF.answer, answer)) throw new Error();
-            showAnswer();
+            override = undefined;
+            if (!remember(PREF.answer, answer)) {
+                override = answer;
+                if (answer !== null) remember(PREF.answer, null);
+                notify(labels.tabOnly, true);
+            }
+            if (round === receipt) showAnswer(answer ?? undefined);
         } catch {
-            notify(labels.retry, true);
+            if (round === receipt) notify(labels.retry, true);
         } finally {
             pending = false;
             atypical.removeAttribute("aria-busy");
@@ -226,12 +254,18 @@ export function bindResults(
         get busy() {
             return sending;
         },
-        receive(roundToken: string, roundOptions: Option[], roundAsked: Asked) {
+        receive(
+            roundToken: string,
+            roundOptions: Option[],
+            roundAsked: Asked,
+            rerollAvailable: boolean,
+        ) {
             token = roundToken;
             receipt = "";
             asked = roundAsked;
             picked = null;
             options = roundOptions;
+            canReroll = rerollAvailable;
             renderOptions();
         },
     };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emotionAt, mood } from "../src/components/flow-pad.ts";
-import { rerollBody, tidyCaption } from "../src/components/flow-media.ts";
+import { emotionAt, mood, nextReroll, rerollEmotion } from "../src/components/flow-pad.ts";
+import { tidyCaption } from "../src/components/flow-media.ts";
 import { marks, showStats } from "../src/components/flow-results.ts";
 import { CONFIG } from "../src/lib/config.ts";
 import { hasStt, stitch } from "../src/components/flow-voice.ts";
@@ -14,6 +14,7 @@ test("dictation is offered only with speech recognition and stitches overlapping
     Reflect.deleteProperty(globalThis, "webkitSpeechRecognition");
     assert.equal(stitch(["Dzięki za", "za zaproszenie", "zaproszenie"]), "Dzięki za zaproszenie");
     assert.equal(stitch(["", "  hello ", "hello world"]), "hello world");
+    assert.equal(stitch(["tak", "nie", "tak"]), "tak nie tak");
 });
 
 test("result tiles mark the pick, the AI pick, a shared pick or a dimmed tile", () => {
@@ -53,37 +54,40 @@ test("remembered preferences accept only allowed values and survive missing stor
     Reflect.deleteProperty(globalThis, "localStorage");
 });
 
-test("a re-roll repeats the round with two emotions raised and the shown memes excluded", () => {
-    const step = CONFIG.REROLL_STEP;
+test("two rerolls keep the original input and exclude every option shown, not just picks", () => {
     const body = {
         mode: "reply" as const,
         media: "gif" as const,
-        text: "hi",
+        example_id: "example",
         emotion: { joy: 60, sadness: 0, surprise: 95, calm: 0 },
     };
-    const shown = ["a", "b", "c", "d"];
-    assert.deepEqual(rerollBody(body, "happier", shown), {
-        ...body,
-        emotion: { joy: 60 + step, sadness: 0, surprise: CONFIG.EMOTION_MAX, calm: 0 },
-        exclude: shown,
-    });
-    assert.deepEqual(rerollBody(body, "sadder", shown).emotion, {
-        joy: 60,
-        sadness: step,
-        surprise: 95,
-        calm: step,
-    });
-    assert.deepEqual(rerollBody({ ...body, emotion: null }, "sadder", shown).emotion, {
-        joy: 0,
-        sadness: step,
-        surprise: 0,
-        calm: step,
-    });
-    assert.deepEqual(rerollBody({ ...body, emotion: null }, "happier", []).emotion, {
-        joy: step,
+    const first = ["a", "b", "c", "d"];
+    const second = ["e", "f", "g", "h"];
+    const reroll = nextReroll(body, first);
+    assert.deepEqual(reroll, { ...body, exclude: first });
+    assert.deepEqual(nextReroll(reroll, second), { ...body, exclude: [...first, ...second] });
+    assert.deepEqual(reroll.exclude, first);
+});
+
+test("two original reroll directions nudge only their channels and clamp at 100", () => {
+    const original = Object.freeze({ joy: 60, sadness: 0, surprise: 95, calm: 0 });
+    assert.deepEqual(rerollEmotion(original, "happier"), {
+        joy: 68,
         sadness: 0,
-        surprise: step,
+        surprise: 100,
         calm: 0,
+    });
+    assert.deepEqual(rerollEmotion(original, "sadder"), {
+        joy: 60,
+        sadness: 8,
+        surprise: 95,
+        calm: 8,
+    });
+    assert.deepEqual(rerollEmotion(null, "sadder"), {
+        joy: 0,
+        sadness: 8,
+        surprise: 0,
+        calm: 8,
     });
 });
 

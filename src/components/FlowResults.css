@@ -202,21 +202,16 @@
     bottom: max(2.5rem, 12cqi);
     margin: 0;
     color: var(--on-accent);
-    font: 900 8cqi/1.05 var(--caption);
+    font: 900 8cqi/1.2 var(--caption);
     text-align: center;
     text-transform: uppercase;
     -webkit-text-stroke: max(2px, 1cqi) var(--night);
     paint-order: stroke fill;
   }
   .caption {
-    display: -webkit-box;
-    overflow: hidden;
     white-space: pre-line;
     overflow-wrap: anywhere;
     pointer-events: none;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
   }
   .caption:empty,
   .editing .caption,

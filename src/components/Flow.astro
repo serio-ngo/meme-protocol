@@ -61,6 +61,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                 </label>
                 <textarea
                     id="text"
+                    autocomplete="off"
                     rows="3"
                     placeholder={copy.prompt}
                     autofocus={Astro.url.pathname !== localPath(language, "/")}

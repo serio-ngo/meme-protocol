@@ -11,7 +11,7 @@ import {
 import { recall, remember } from "../lib/preferences.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import { $, clearErrors, hide, post, setError } from "./flow-browser.ts";
-import { bindPad, mood, type RoundBody } from "./flow-pad.ts";
+import { bindPad, mood, nextReroll, rerollEmotion, type RoundBody } from "./flow-pad.ts";
 import { bindResults, type Direction } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
@@ -32,37 +32,10 @@ const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
 const mediaButtons = form.querySelectorAll<HTMLButtonElement>("[data-media]");
 const modeDetails = form.querySelectorAll<HTMLElement>("[data-show-mode]");
 const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]");
-type Draft = { text: string; exampleId?: string };
-const drafts: Partial<Record<Mode, Draft | null>> = {};
-function store(key: string, value?: string | null) {
-    try {
-        if (value) sessionStorage.setItem(key, value);
-        else if (value === null) sessionStorage.removeItem(key);
-        return sessionStorage.getItem(key);
-    } catch {
-        return null;
-    }
-}
-function restoreDraft() {
-    let draft = drafts[mode];
-    if (draft === undefined) {
-        try {
-            draft = JSON.parse(store(`draft:${mode}`) ?? "null");
-        } catch {
-            draft = null;
-        }
-    }
-    text.value = draft?.text ?? "";
-    example = samples.find((sample) => sample.mode === mode && sample.id === draft?.exampleId);
-}
-function saveDraft(draft: Draft | null = { text: text.value, exampleId: example?.id }) {
-    drafts[mode] = draft;
-    store(`draft:${mode}`, draft && JSON.stringify(draft));
-}
 if (example) text.value = example.text;
-else restoreDraft();
 
 const show = (results: boolean, focus = true) => {
+    if (!results) last = null;
     form.hidden = results;
     $("choices").hidden = !results;
     document.querySelector(".landing")?.toggleAttribute("hidden", results);
@@ -74,7 +47,6 @@ const pad = bindPad(
     () => form.inert || results.busy,
 );
 
-text.addEventListener("input", () => saveDraft());
 function syncMode() {
     for (const control of modeButtons) control.ariaPressed = String(control.dataset.mode === mode);
     for (const detail of modeDetails) detail.hidden = detail.dataset.showMode !== mode;
@@ -87,7 +59,7 @@ for (const button of modeButtons) {
         if (next === mode || $("pad").dataset.phase === "sent") return;
         stopListening();
         mode = next;
-        restoreDraft();
+        example = undefined;
         clearErrors();
         remember(PREF.mode, mode);
         const detail = $(mode);
@@ -121,7 +93,6 @@ for (const chip of exampleButtons) {
         example = sample;
         text.value = sample.text;
         clearErrors();
-        saveDraft();
         text.focus();
     });
 }
@@ -141,7 +112,14 @@ function loader(on: boolean) {
 
 let last: { body: RoundBody; text: string } | null = null;
 
-async function requestRound(direction?: Direction, shown: string[] = []) {
+window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    text.value = "";
+    example = undefined;
+    if (form.hidden) show(false);
+});
+
+async function requestRound(direction?: Direction) {
     if (results.busy || form.inert) return;
     stopListening();
     clearErrors();
@@ -149,10 +127,11 @@ async function requestRound(direction?: Direction, shown: string[] = []) {
     let emotion = pad.emotion();
     const [x, y] = pad.point;
     let body: RoundBody;
-    if (direction && last) {
-        body = (await import("./flow-media.ts")).rerollBody(last.body, direction, shown);
+    if (direction) {
+        if (!last || !form.hidden) return;
+        body = last.body;
         t = last.text;
-        emotion = body.emotion;
+        emotion = rerollEmotion(body.emotion, direction);
     } else {
         pad.settle();
         if (!t && !emotion) return (setError("text", labels.required), text.focus());
@@ -165,12 +144,12 @@ async function requestRound(direction?: Direction, shown: string[] = []) {
             ...(example && t === example.text ? { example_id: example.id } : { text: t }),
         };
     }
-    saveDraft();
     if (form.hidden && !direction) show(false);
     let restore = document.activeElement === submit ? submit : text;
     loader(true);
     try {
-        const { status, data } = await post(ROUND_URL, body);
+        const { status, data } = await post(ROUND_URL, direction ? { ...body, emotion } : body);
+        if (direction && last?.body !== body) return;
         if (status !== 200) {
             const field = data.field === "text" ? "text" : "form";
             if (field === "text") restore = text;
@@ -188,8 +167,17 @@ async function requestRound(direction?: Direction, shown: string[] = []) {
             data.options.length !== CONFIG.OPTIONS
         )
             throw new Error();
-        last = { body, text: t };
-        results.receive(data.token, data.options, { text: t, emotion });
+        const next = nextReroll(
+            body,
+            data.options.map((o) => o.asset_id),
+        );
+        last = { body: next, text: t };
+        results.receive(
+            data.token,
+            data.options,
+            { text: t, emotion },
+            next.exclude.length <= CONFIG.REROLL_HISTORY_MAX,
+        );
         if (direction) return show(true, document.activeElement === roundStatus);
         $("asked-text").textContent = t || feeling(emotion);
         for (const chip of document.querySelectorAll<HTMLElement>("[data-asked]"))
@@ -203,9 +191,10 @@ async function requestRound(direction?: Direction, shown: string[] = []) {
         [...glyph.children].forEach((dot, i) => dot.classList.toggle("on", i === cell));
         show(true, document.activeElement === roundStatus);
     } catch {
+        if (direction && last?.body !== body) return;
         setError("form", labels.retry, {
             label: labels.retry,
-            run: () => void requestRound(direction, shown),
+            run: () => void requestRound(direction),
         });
     } finally {
         const focus = document.activeElement === roundStatus;
@@ -250,7 +239,6 @@ if (hasStt()) {
             document.documentElement.lang,
             (said) => {
                 text.value = stitch([base, said]).slice(0, CONFIG.TEXT_MAX);
-                saveDraft();
             },
             () => toggle(false),
             (reason) => {
@@ -267,13 +255,12 @@ const results = bindResults(
         if (restart) {
             text.value = "";
             example = undefined;
-            saveDraft(null);
             pad.reset();
         }
         clearErrors();
         hide();
         show(false);
     },
-    (direction, shown) => void requestRound(direction, shown),
+    (direction) => void requestRound(direction),
 );
 submit.disabled = false;

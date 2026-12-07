@@ -41,7 +41,9 @@ const isEmotion = (v: unknown): v is Emotion =>
     });
 const isMedia = (v: unknown): v is MediaFilter => MEDIA_FILTERS.includes(v as MediaFilter);
 const isExclude = (v: unknown): v is string[] =>
-    Array.isArray(v) && v.length <= CONFIG.OPTIONS && v.every((id) => typeof id === "string");
+    Array.isArray(v) &&
+    v.length <= CONFIG.REROLL_HISTORY_MAX &&
+    v.every((id) => typeof id === "string");
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : null);
 
 export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE): Input | Invalid {
@@ -196,15 +198,23 @@ export async function createRound(
     now = Date.now(),
     assets = catalogue,
 ) {
-    let ai: string[] | null = null;
+    const excluded = new Set(input.exclude);
+    const available = assets.filter((a) => !excluded.has(a.asset_id));
+    if (EMOTIONS.some((e) => !available.some((a) => a.emotion === e)))
+        throw new Error("reroll_exhausted");
+    let ids: string[] = [];
+    let aiPick: string | null = null;
     let fallback: string | null = null;
     let usage = null as Anthropic.Usage | null;
     const started = performance.now();
     try {
         const got = await pick(input, assets, (u) => (usage = u));
         if (got === "BLOCKED") fallback = "blocked";
-        else if (validPick(got, assets) && !got.some((id) => input.exclude.includes(id))) ai = got;
-        else fallback = "invalid";
+        else if (validPick(got, assets)) {
+            ids = got.filter((id) => !excluded.has(id));
+            aiPick = ids.includes(got[0]!) ? got[0]! : null;
+            if (ids.length !== got.length) fallback = "reroll";
+        } else fallback = "invalid";
     } catch (e) {
         fallback = e instanceof Fallback ? e.message : "error";
     }
@@ -213,21 +223,14 @@ export async function createRound(
     console.log(
         JSON.stringify({ event: "round", mode: input.mode, fallback, latency_ms, cost_usd, usage }),
     );
-    const ids =
-        ai ??
-        EMOTIONS.map(
-            (e) =>
-                (
-                    shuffle(
-                        assets.filter(
-                            (a) => a.emotion === e && !input.exclude.includes(a.asset_id),
-                        ),
-                    )[0] as Asset
-                ).asset_id,
-        );
+    const byId = new Map(assets.map((a) => [a.asset_id, a]));
+    for (const e of EMOTIONS) {
+        if (ids.some((id) => byId.get(id)?.emotion === e)) continue;
+        const pool = available.filter((a) => a.emotion === e);
+        ids.push(pool[Math.floor(Math.random() * pool.length)]!.asset_id);
+    }
     const order = shuffle(ids);
     const expires_at = now + SERVER.ROUND_TTL_MS;
-    const byId = new Map(assets.map((a) => [a.asset_id, a]));
     const token = await seal(
         {
             id: crypto.randomUUID(),
@@ -235,7 +238,7 @@ export async function createRound(
             example_id: input.example_id,
             asset_ids: ids,
             display_order: order,
-            ai_pick: ai?.[0] ?? null,
+            ai_pick: aiPick,
             fallback,
             model: SERVER.MODEL,
             prompt_version: SERVER.PROMPT_VERSION,
@@ -251,7 +254,7 @@ export async function createRound(
         const a = byId.get(id) as Asset;
         return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime };
     };
-    return { token, options: order.map(option), expires_at, top: option(ids[0]!), random: !ai };
+    return { token, options: order.map(option), expires_at, top: option(ids[0]!), random: !aiPick };
 }
 
 const shown = (round: Round, pick: unknown): pick is string =>
@@ -273,14 +276,22 @@ export async function choose(
     const atypical = answer(b.atypical);
     if (!shown(round, b.asset_id) || atypical === undefined)
         return { status: 400, body: { error: errors.invalid } };
-    await writeRound(db, round, b.asset_id, now, atypical);
+    const saved =
+        (await writeRound(db, round, b.asset_id, now, atypical)) ??
+        (await db
+            .prepare("SELECT human_pick FROM rounds WHERE token = ?")
+            .bind(round.id)
+            .first<{ human_pick: string }>());
+    if (!saved) throw new Error("round_not_saved");
+    const { human_pick } = saved;
     const ai_pick = round.ai_pick ?? "random";
     return {
         status: 200,
         body: {
             ai_pick,
-            match: ai_pick === b.asset_id,
-            receipt: await seal({ ...round, human_pick: b.asset_id }, secret),
+            human_pick,
+            match: ai_pick === human_pick,
+            receipt: await seal({ ...round, human_pick }, secret),
             stats: await stats(db),
         },
     };
@@ -298,6 +309,8 @@ export async function save(
     const atypical = answer(b.atypical);
     if (!round || !shown(round, round.human_pick) || atypical === undefined)
         return { status: 400, body: { error: COPY[language].errors.invalid } };
+    if (round.expires_at <= now)
+        return { status: 410, body: { error: COPY[language].flow.expired } };
     await writeRound(db, round, round.human_pick, now, atypical);
     return { status: 200, body: { stats: await stats(db) } };
 }
@@ -309,9 +322,10 @@ async function writeRound(
     now: number,
     atypical: string | null,
 ) {
-    await db
+    const comparedPick = round.fallback === null ? round.ai_pick : null;
+    return db
         .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL",
+            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
         )
         .bind(
             round.id,
@@ -319,7 +333,7 @@ async function writeRound(
             round.example_id,
             JSON.stringify(round.asset_ids),
             JSON.stringify(round.display_order),
-            round.ai_pick,
+            comparedPick,
             round.fallback,
             round.model,
             round.prompt_version,
@@ -331,10 +345,10 @@ async function writeRound(
             atypical,
             now,
             ...EMOTIONS.map((e) => round.emotion?.[e] ?? null),
-            emotionOf.get(round.ai_pick ?? "") ?? null,
+            emotionOf.get(comparedPick ?? "") ?? null,
             emotionOf.get(pick) ?? null,
         )
-        .run();
+        .first<{ human_pick: string }>();
 }
 
 export async function caption(

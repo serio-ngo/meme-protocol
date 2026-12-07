@@ -71,9 +71,6 @@ const matches = (base: readonly string[], at: number, add: readonly string[]): b
         return b !== undefined && sameWord(b, w);
     });
 
-const contained = (base: readonly string[], add: readonly string[]): boolean =>
-    add.length > 0 && base.some((_, i) => i + add.length <= base.length && matches(base, i, add));
-
 const tailOverlap = (base: readonly string[], add: readonly string[]): number => {
     for (let k = Math.min(base.length, add.length); k > 0; k -= 1)
         if (matches(base, base.length - k, add.slice(0, k))) return k;
@@ -85,7 +82,6 @@ export const stitch = (parts: readonly string[]): string => {
     for (const part of parts) {
         const add = splitWords(part);
         if (add.length === 0) continue;
-        if (contained(out, add)) continue;
         out = [...out, ...add.slice(tailOverlap(out, add))];
     }
     return out.join(" ");
