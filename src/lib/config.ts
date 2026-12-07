@@ -75,7 +75,7 @@ export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-07-medium-pick",
+    PROMPT_VERSION: "2026-12-07-medium-pick-shown-ids",
     PICK_EFFORT: "medium",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,

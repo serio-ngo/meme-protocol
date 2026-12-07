@@ -164,13 +164,13 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
             ];
         }),
     ].join("\n");
+    const known = new Set(assets.map((a) => a.asset_id));
+    const shown = input.exclude.filter((id) => known.has(id));
     const user = [
         `Mode: ${input.mode}`,
         input.text ? `<message>${esc(input.text)}</message>` : "",
         emotionLine(input.emotion),
-        input.exclude.length
-            ? `Already shown, never pick these ids: ${input.exclude.join(", ")}`
-            : "",
+        shown.length ? `Already shown, never pick these ids: ${shown.join(", ")}` : "",
     ]
         .filter(Boolean)
         .join("\n");
