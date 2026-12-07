@@ -4,6 +4,7 @@ import {
     CONFIG,
     DOUBLE_CLICK_MS,
     PREF,
+    STATS_BARS,
     type Emotion,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
@@ -12,6 +13,7 @@ import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, post, setSource, statText, type Stats } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
 
+type Part = "same" | "different";
 export type Mark = "human" | "ai" | "same" | "dim";
 export type Direction = keyof typeof CONFIG.REROLL;
 export type Asked = { text: string; emotion: Emotion | null };
@@ -21,19 +23,16 @@ export const marks = (ids: string[], human: string | null, ai: string): Mark[] =
 
 export function showStats(data: Stats) {
     const language = document.documentElement.lang;
-    const different = data.different;
-    $("rounds").textContent = statText(data.rounds, language, false);
-    $("same").textContent = statText(different === null ? null : 100 - different, language, true);
-    $("different").textContent = statText(different, language, true);
-    $("votes").textContent = statText(data.votes, language, false);
-    for (const [key, g] of Object.entries(data.groups)) {
-        const segment = $(`bar-${key}`);
-        const row = $(`group-${key}`);
-        segment.style.flexGrow = String(g.rounds);
-        segment.hidden = !g.rounds;
-        segment.textContent = row.querySelector("b")!.textContent = String(g.rounds);
-        row.lastElementChild!.lastElementChild!.textContent = `${g.different}/${g.same + g.different}`;
-    }
+    const groups = Object.values(data.groups);
+    const total = (part: Part) => groups.reduce((sum, g) => sum + g[part], 0);
+    const bars = { ...data.groups, total: { same: total("same"), different: total("different") } };
+    for (const bar of STATS_BARS)
+        for (const part of ["same", "different"] as const) {
+            const segment = $(`${bar}-${part}`);
+            segment.style.flexGrow = String(bars[bar][part]);
+            segment.hidden = !bars[bar][part];
+            segment.querySelector("b")!.textContent = statText(bars[bar][part], language, false);
+        }
     $("stats").hidden = false;
 }
 

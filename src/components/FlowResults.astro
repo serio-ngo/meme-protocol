@@ -1,5 +1,5 @@
 ---
-import { CONFIG, MODES, ROUTES, STATS_GROUPS } from "../lib/config.ts";
+import { CONFIG, MODES, ROUTES, STATS_BARS } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
 import Pixel from "./Pixel.astro";
 import "./FlowResults.css";
@@ -79,40 +79,20 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
         <h2 id="stats-title" tabindex="-1">
             {copy.stats}
         </h2>
-        <div class="card split">
-            <dl class="numbers">
-                <div>
-                    <dt>{copy.match}</dt>
-                    <dd id="same"></dd>
-                </div>
-                <div>
-                    <dt>{copy.different}</dt>
-                    <dd id="different"></dd>
-                </div>
-            </dl>
-            <p class="hint">
-                {copy.rounds}: <span id="rounds"></span> · {copy.votes}: <span id="votes"></span>
-            </p>
-            <figure class="groups">
-                <figcaption>{copy.atypical}</figcaption>
-                <div class="track" aria-hidden="true">
-                    {STATS_GROUPS.map((group) => (
-                        <i id={`bar-${group}`} class={group} hidden />
-                    ))}
-                </div>
-                <ul class="legend">
-                    {STATS_GROUPS.map((group) => (
-                        <li id={`group-${group}`} class={group}>
-                            <span>{copy[group]}</span>
-                            <b />
-                            <span>
-                                {copy.different}: <span />
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            </figure>
-        </div>
+        <figure class="groups">
+            <figcaption class="visually-hidden">{copy.atypical}</figcaption>
+            {STATS_BARS.map((bar) => (
+                <p class="track">
+                    <span>{bar === "total" ? copy.rounds : copy[bar]}</span>
+                    <i id={`${bar}-same`} class="same" hidden>
+                        <span class="visually-hidden">{copy.match}:</span> <b /> = AI
+                    </i>
+                    <i id={`${bar}-different`} class="different" hidden>
+                        <span class="visually-hidden">{copy.different}:</span> <b /> ≠ AI
+                    </i>
+                </p>
+            ))}
+        </figure>
     </section>
     <fieldset class="card" id="atypical" hidden>
         <legend>{copy.atypical}</legend>

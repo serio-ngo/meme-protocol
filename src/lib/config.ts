@@ -173,6 +173,7 @@ export const CHOICE_URL = "/api/choices";
 export const CAPTION_URL = "/api/captions";
 export const ANSWER_URL = "/api/answers";
 export const STATS_GROUPS = [...CONFIG.ATYPICAL, "skipped"] as const;
+export const STATS_BARS = ["yes", "no", "total"] as const;
 export const ROUTES = {
     terms: "/terms",
     imageRights: "/terms#images",

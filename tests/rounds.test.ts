@@ -63,11 +63,11 @@ test("rounds make one AI call that names four memes, best first, with no databas
     assert.doesNotMatch(JSON.stringify(round.options), new RegExp(EMOTIONS.join("|")));
     assert.deepEqual(round.options.map((option) => option.asset_id).sort(), order.toSorted());
     assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM rounds").get()?.n, 0);
-    const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, model, prompt_version, cost_usd FROM rounds WHERE human_pick = ?");
+    const row = db.raw.prepare("SELECT ai_pick, fallback, asset_ids, model, prompt_version, cost_usd, joy, sadness, surprise, calm, ai_emotion, human_emotion FROM rounds WHERE human_pick = ?");
     assert.equal((await save(db, { receipt: await receipt(db, round.token, best) }, SECRET)).status, HTTP.HTTP_STATUS_OK);
     assert.deepEqual({ ...row.get(best) }, {
         ai_pick: best, fallback: null, asset_ids: JSON.stringify(order),
-        model: SERVER.MODEL, prompt_version: SERVER.PROMPT_VERSION, cost_usd: 0.000734,
+        model: SERVER.MODEL, prompt_version: SERVER.PROMPT_VERSION, cost_usd: 0.000734, ...feeling, ai_emotion: EMOTIONS[1], human_emotion: EMOTIONS[1],
     });
     const timeout = haiku({ messages: { create: async (_request, { signal }) => signal.throwIfAborted() } });
     const stub = (value: object) => haiku({ messages: { create: async () => output(value) } });

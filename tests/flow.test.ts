@@ -106,23 +106,26 @@ test("statistics show both shares and the split bar, and hide the bar below the 
     const node = (id: string): (typeof nodes)[string] =>
         (nodes[id] ??= {
             ...{ textContent: "", hidden: true, style: {} },
-            ...{ querySelector: () => node(`${id}:n`), lastElementChild: { lastElementChild: {} } },
+            ...{ querySelector: (tag: string) => node(`${id}:${tag}`) },
         });
     const document = { documentElement: { lang: "pl" }, getElementById: node };
     Object.assign(globalThis, { document });
     const n = { rounds: 0, same: 0, different: 0 };
-    const groups = { yes: { rounds: 8, same: 2, different: 5 }, no: n, unknown: n, skipped: n };
-    showStats({ rounds: 64, votes: 8, different: 73, groups });
-    const shown = ["same", "different", "rounds", "votes", "bar-yes", "bar-no", "group-yes:n"];
-    assert.deepEqual(
-        [
-            ...shown.map((id) => nodes[id]!.textContent),
-            nodes["bar-no"]!.hidden,
-            nodes.stats!.hidden,
-        ],
-        ["27%", "73%", "64", "8", "8", "0", "8", true, false],
+    const groups = {
+        yes: { rounds: 9, same: 4, different: 5 },
+        no: n,
+        unknown: { rounds: 3, same: 1, different: 2 },
+        skipped: n,
+    };
+    showStats({ rounds: 12, votes: 12, different: 58, groups });
+    const shown = ["yes-same:b", "yes-different:b", "total-different:b"].map(
+        (id) => nodes[id]!.textContent,
     );
-    showStats({ rounds: 64, votes: 8, different: null, groups });
-    assert.deepEqual([nodes.same!.textContent, nodes.different!.textContent], ["—", "—"]);
+    assert.deepEqual(
+        [...shown, nodes["no-same"]!.hidden, nodes.stats!.hidden],
+        ["4", "5", "7", true, false],
+    );
+    showStats({ rounds: 1284, votes: 0, different: null, groups: { ...groups, yes: n } });
+    assert.deepEqual([nodes["yes-same"]!.hidden, nodes["total-same:b"]!.textContent], [true, "1"]);
     Reflect.deleteProperty(globalThis, "document");
 });
