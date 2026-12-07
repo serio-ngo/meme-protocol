@@ -154,19 +154,21 @@ def extension(context):
         calls.append(route.request.post_data_json["text"])
         if calls[-1] == "bad JSON":
             return route.fulfill(content_type="text/html", body="Unavailable")
+        if len(calls[-1]) > 1000:
+            return route.fulfill(status=400, json=dict(error="Too long"))
         route.fulfill(json=dict(top=dict(url="https://fixture.invalid/missing.png", alt="Test")))
 
     context.route("https://meme.serio.org.pl/**", response)
     context.route("https://fixture.invalid/**", lambda route: route.fulfill(status=404))
     page = context.pages[0]
     failed = worker.evaluate("chrome.i18n.getMessage('failed')")
-    for value in ("x" * 1001, "bad JSON", "missing image"):
+    for value, notice in (("x" * 1001, "Too long"), ("bad JSON", failed), ("missing image", failed)):
         worker.evaluate("text => chrome.storage.session.set({ text })", value)
         page.goto(url)
-        expect(page.locator("#status")).to_have_text(failed)
+        expect(page.locator("#status")).to_have_text(notice)
         expect(page.locator("#source")).to_be_hidden()
         expect(page.locator("#meme")).to_be_hidden()
-    assert calls == ["bad JSON", "missing image"], calls
+    assert calls == ["x" * 1001, "bad JSON", "missing image"], calls
 
 
 started = perf_counter()
