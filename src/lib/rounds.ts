@@ -202,7 +202,7 @@ export async function createRound(
             fallback,
             latency_ms,
             cost_usd,
-            calls: used.calls,
+            metered_calls: used.calls,
             usage: used.usage,
         }),
     );
@@ -398,7 +398,7 @@ export async function caption(
             fallback,
             latency_ms: Math.round(performance.now() - started),
             cost_usd: used.cost,
-            calls: used.calls,
+            metered_calls: used.calls,
             usage: used.usage,
         }),
     );

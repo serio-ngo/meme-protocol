@@ -16,31 +16,13 @@ const [cards, rounds, exports, captions] = readFileSync("analysis/activity.sql",
     .map((sql) => db.prepare(sql).all());
 
 test("#28 AC1 one row per displayed card of instrumented rounds with its flags", () => {
-    assert.equal(cards!.length, 8);
+    const row = (r: Record<string, unknown>) => Object.values(r).slice(0, 9).join(" ");
+    const flags = (r: object) => Object.values(r).slice(9).join("");
     assert.deepEqual(
-        { ...cards![1] },
-        {
-            day: "2026-12-07",
-            week: "2026-W50",
-            mode: "intent",
-            media: "image",
-            reroll: 0,
-            slot: 1,
-            asset_id: "b",
-            picked: 1,
-            ai_picked: 0,
-            ai_generated: 0,
-            ai_edited: 0,
-            manual: 0,
-            auto_copy: 1,
-            copy_image: 0,
-            copy_link: 0,
-            download_started: 1,
-            native_share_completed: 0,
-            exported_with_caption: 1,
-        },
+        [cards!.length, row(cards![1]!), row(cards![4]!)],
+        [8, "2026-12-07 2026-W50 intent image 0 1 b 1 0", "2026-12-08 2026-W50 reply gif 1 0 e 0 "],
     );
-    assert.equal(cards![4]!.ai_picked, null);
+    assert.deepEqual([flags(cards![0]!), flags(cards![1]!)], ["110010000", "000100101"]);
 });
 
 test("#28 AC2 per week the completed rounds and the None and re-roll shares", () => {
