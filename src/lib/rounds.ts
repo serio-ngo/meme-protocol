@@ -328,7 +328,6 @@ async function writeRound(
     now: number,
     atypical: string | null,
 ) {
-    const comparedPick = round.fallback === null ? round.ai_pick : null;
     return db
         .prepare(
             "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, is_reroll, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
@@ -339,7 +338,7 @@ async function writeRound(
             round.example_id,
             JSON.stringify(round.asset_ids),
             JSON.stringify(round.display_order),
-            comparedPick,
+            round.ai_pick,
             round.fallback,
             round.model,
             round.prompt_version,
@@ -351,7 +350,7 @@ async function writeRound(
             atypical,
             now,
             ...EMOTIONS.map((e) => round.emotion?.[e] ?? null),
-            emotionOf.get(comparedPick ?? "") ?? null,
+            emotionOf.get(round.ai_pick ?? "") ?? null,
             emotionOf.get(pick) ?? null,
             round.is_reroll === undefined ? null : Number(round.is_reroll),
             round.media_kind ?? null,

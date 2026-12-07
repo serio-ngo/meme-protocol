@@ -261,7 +261,7 @@ export const haiku =
         const { pick } = parsed.output;
         const ids = [pick, ...EMOTIONS.filter((e) => e !== pick)].map((e) => parsed.output[e]);
         if (!validPick(ids, assets)) throw new Fallback("invalid");
-        if (tries > 1 && ids.some((id) => input.exclude.includes(id)))
+        if (tries > 1 && input.exclude.includes(ids[0] ?? ""))
             return haiku(client, Math.floor(timeoutMs - (performance.now() - started)), tries - 1)(
                 input,
                 assets,
