@@ -184,12 +184,20 @@ async function unseal(token: unknown, secret: string): Promise<Round | null> {
     }
 }
 
-const spent = (usage: Anthropic.Usage | null, fallback: string | null) =>
-    usage
-        ? costUsd(usage)
-        : fallback === "timeout" || fallback === "network"
-          ? SERVER.UNMETERED_COST_USD
-          : 0;
+function meter() {
+    const m = {
+        usage: null as Anthropic.Usage | null,
+        cost: 0,
+        add: (u: Anthropic.Usage) => {
+            m.usage = u;
+            m.cost += costUsd(u);
+        },
+    };
+    return m;
+}
+
+const spent = ({ usage, cost }: ReturnType<typeof meter>, fallback: string | null) =>
+    usage ? cost : fallback === "timeout" || fallback === "network" ? SERVER.UNMETERED_COST_USD : 0;
 
 export async function createRound(
     pick: Picker,
@@ -205,10 +213,10 @@ export async function createRound(
     let ids: string[] = [];
     let aiPick: string | null = null;
     let fallback: string | null = null;
-    let usage = null as Anthropic.Usage | null;
+    const used = meter();
     const started = performance.now();
     try {
-        const got = await pick(input, assets, (u) => (usage = u));
+        const got = await pick(input, assets, used.add);
         if (got === "BLOCKED") fallback = "blocked";
         else if (validPick(got, assets)) {
             ids = got.filter((id) => !excluded.has(id));
@@ -219,9 +227,16 @@ export async function createRound(
         fallback = e instanceof Fallback ? e.message : "error";
     }
     const latency_ms = Math.round(performance.now() - started);
-    const cost_usd = spent(usage, fallback);
+    const cost_usd = spent(used, fallback);
     console.log(
-        JSON.stringify({ event: "round", mode: input.mode, fallback, latency_ms, cost_usd, usage }),
+        JSON.stringify({
+            event: "round",
+            mode: input.mode,
+            fallback,
+            latency_ms,
+            cost_usd,
+            usage: used.usage,
+        }),
     );
     const byId = new Map(assets.map((a) => [a.asset_id, a]));
     for (const e of EMOTIONS) {
@@ -370,10 +385,10 @@ export async function caption(
     if ("error" in input) return { status: 400, body: input };
     let text: string | null = null;
     let fallback: string | null = null;
-    let usage = null as Anthropic.Usage | null;
+    const used = meter();
     const started = performance.now();
     try {
-        const got = await write({ ...input, language, asset }, (u) => (usage = u));
+        const got = await write({ ...input, language, asset }, used.add);
         if (got === "BLOCKED") fallback = "blocked";
         else text = got;
     } catch (e) {
@@ -387,8 +402,8 @@ export async function caption(
             prompt_version: SERVER.CAPTION.promptVersion,
             fallback,
             latency_ms: Math.round(performance.now() - started),
-            cost_usd: spent(usage, fallback),
-            usage,
+            cost_usd: spent(used, fallback),
+            usage: used.usage,
         }),
     );
     return text

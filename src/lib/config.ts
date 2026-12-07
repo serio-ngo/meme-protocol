@@ -70,15 +70,17 @@ export const DECOR = {
 
 export const GIF_MIME = "image/gif";
 
-export const REQUEST_TIMEOUT_MS = 8_000;
+export const REQUEST_TIMEOUT_MS = 15_000;
 export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-07-medium-pick-shown-ids",
+    PROMPT_VERSION: "2026-12-07-medium-pick-shown-block",
     PICK_EFFORT: "medium",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
+    RETRIES: 2,
+    PICK_TRIES: 2,
     ROUND_TTL_MS: 30 * 60_000,
     BODY_MAX: 4_096,
     ROUNDS_BODY_MAX: 8_192,

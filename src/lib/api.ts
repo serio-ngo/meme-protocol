@@ -96,7 +96,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     const secret = env.ANTHROPIC_API_KEY || (localSecret ??= crypto.randomUUID());
     const client = env.ANTHROPIC_API_KEY
-        ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
+        ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: SERVER.RETRIES })
         : null;
     if (route === "captions") {
         const out = await caption(captioner(client), body, secret, Date.now(), language, assets);
