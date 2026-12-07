@@ -1,15 +1,25 @@
-import { CAPTION_STYLE, CAPTION_URL, CONFIG, GIF_MIME, SWIPE_CLOSE_PX } from "../lib/config.ts";
+import {
+    ACTIVITY,
+    CAPTION_STYLE,
+    CAPTION_URL,
+    CONFIG,
+    GIF_MIME,
+    SWIPE_CLOSE_PX,
+} from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, post } from "./flow-browser.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
 import type { Asked, Direction } from "./flow-results.ts";
 
+export type Track = (bit: keyof typeof ACTIVITY) => void;
+
 type Tools = {
     labels: FlowCopy;
-    copy: ReturnType<typeof createClipboard>;
+    clipboard: ReturnType<typeof createClipboard>;
     receipt: () => string;
     asked: () => Asked;
+    track: Track;
 };
 
 export const tidyCaption = (text: string) => {
@@ -82,7 +92,7 @@ export const toPng = async (blob: Blob, caption = ""): Promise<Blob> => {
 
 export async function mediaBlob(o: Option) {
     const response = await fetch(o.url);
-    if (!response.ok || response.headers.get("content-type")?.split(";")[0] !== o.mime)
+    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/"))
         throw new Error("media");
     return response.blob();
 }
@@ -110,16 +120,20 @@ export async function download(o: Option, labels: FlowCopy, caption: string) {
         link.download = meme.name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
+        return true;
     } catch {
         notify(labels.downloadFailed, true);
+        return false;
     }
 }
 
 export async function share(blob: Promise<Blob>, labels: FlowCopy) {
     try {
         await navigator.share({ files: [file(await blob)] });
+        return true;
     } catch (e) {
         if ((e as Error).name !== "AbortError") notify(labels.retry, true);
+        return false;
     }
 }
 
@@ -148,7 +162,11 @@ export function openViewer(cell: HTMLElement) {
     $("viewer-close").focus();
 }
 
-export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt, asked }: Tools) {
+export function bindTools(
+    cell: HTMLElement,
+    o: Option,
+    { labels, clipboard, receipt, asked, track }: Tools,
+) {
     const tool = (name: string) => cell.querySelector<HTMLButtonElement>(`[data-tool=${name}]`)!;
     const caption = cell.querySelector<HTMLElement>(".caption")!;
     const input = cell.querySelector<HTMLTextAreaElement>(".caption-input")!;
@@ -157,6 +175,15 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
     const label = write.querySelector(".label")!;
     const text = () => caption.textContent;
     let prepared: Promise<Blob> | null = null;
+    let origin: "ai" | "manual" | null = null;
+    const exported = (bit: "copyImage" | "downloadStarted" | "nativeShareCompleted") => {
+        const rendered = o.mime !== GIF_MIME && text();
+        return (done: boolean) => {
+            if (!done) return;
+            track(bit);
+            if (rendered) track("exportedWithCaption");
+        };
+    };
     tool("share").popoverTargetElement = menu;
     tool("copy").hidden = o.mime === GIF_MIME;
     cell.querySelector<HTMLElement>("[data-preview-only]")!.hidden = o.mime !== GIF_MIME;
@@ -181,17 +208,14 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
         menu.hidePopover();
         void run();
     };
-    tool("copy").onclick = act(() => copy(o, text()));
-    tool("download").onclick = act(() => download(o, labels, text()));
-    tool("link").onclick = act(async () => {
-        try {
-            await navigator.clipboard.writeText(o.url);
-            notify(labels.copied);
-        } catch {
-            notify(labels.copyFailed, true);
-        }
-    });
-    tool("send").onclick = act(() => share(prepared ?? captioned(o, text()), labels));
+    tool("copy").onclick = act(() => clipboard.copy(o, text()).then(exported("copyImage")));
+    tool("download").onclick = act(() =>
+        download(o, labels, text()).then(exported("downloadStarted")),
+    );
+    tool("link").onclick = act(() => clipboard.link(o).then((done) => done && track("copyLink")));
+    tool("send").onclick = act(() =>
+        share(prepared ?? captioned(o, text()), labels).then(exported("nativeShareCompleted")),
+    );
     tool("full").onclick = act(() => openViewer(cell));
     const lock = (on: boolean) => {
         writing += on ? 1 : -1;
@@ -212,6 +236,8 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
             });
             if (status !== 200 || typeof data.caption !== "string") throw data.error;
             caption.textContent = tidyCaption(data.caption);
+            origin = "ai";
+            track("aiGenerated");
         } catch (error) {
             notify(typeof error === "string" ? error : labels.captionFailed, true);
         } finally {
@@ -221,7 +247,12 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
         }
     };
     const finish = (save: boolean) => {
-        if (save) caption.textContent = tidyCaption(input.value);
+        const next = tidyCaption(input.value);
+        if (save && next !== text()) {
+            caption.textContent = next;
+            origin ??= "manual";
+            track(origin === "ai" ? "aiEdited" : "manual");
+        }
         cell.classList.remove("editing");
         tool("edit").focus();
     };

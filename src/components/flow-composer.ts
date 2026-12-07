@@ -111,6 +111,13 @@ function loader(on: boolean) {
 }
 
 let last: { body: RoundBody; text: string } | null = null;
+let inflight: AbortController | null = null;
+
+const cancelRound = () => {
+    inflight?.abort();
+    inflight = null;
+    loader(false);
+};
 
 window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
@@ -146,9 +153,14 @@ async function requestRound(direction?: Direction) {
     }
     if (form.hidden && !direction) show(false);
     let restore = document.activeElement === submit ? submit : text;
+    const call = (inflight = new AbortController());
     loader(true);
     try {
-        const { status, data } = await post(ROUND_URL, direction ? { ...body, emotion } : body);
+        const { status, data } = await post(
+            ROUND_URL,
+            direction ? { ...body, emotion } : body,
+            call.signal,
+        );
         if (direction && last?.body !== body) return;
         if (status !== 200) {
             const field = data.field === "text" ? "text" : "form";
@@ -191,13 +203,15 @@ async function requestRound(direction?: Direction) {
         [...glyph.children].forEach((dot, i) => dot.classList.toggle("on", i === cell));
         show(true, document.activeElement === roundStatus);
     } catch {
-        if (direction && last?.body !== body) return;
+        if (call.signal.aborted || (direction && last?.body !== body)) return;
         setError("form", labels.retry, {
             label: labels.retry,
             run: () => void requestRound(direction),
         });
     } finally {
+        if (inflight === call) inflight = null;
         const focus = document.activeElement === roundStatus;
+        if (call.signal.aborted) return;
         loader(false);
         if (focus && !form.hidden) restore.focus();
         else if (focus && direction)
@@ -252,6 +266,7 @@ if (hasStt()) {
 const results = bindResults(
     labels,
     (restart) => {
+        cancelRound();
         if (restart) {
             text.value = "";
             example = undefined;

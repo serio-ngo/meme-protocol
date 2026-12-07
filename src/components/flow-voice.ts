@@ -158,5 +158,6 @@ export function listen(
 
 export function stopListening(): void {
     wanted = false;
+    if (session) session.onresult = null;
     session?.stop();
 }

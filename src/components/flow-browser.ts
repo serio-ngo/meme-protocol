@@ -86,10 +86,11 @@ export function clearErrors() {
     if ($("snackbar").classList.contains("error")) hide();
 }
 
-export async function post(path: string, body: object) {
+export async function post(path: string, body: object, signal?: AbortSignal) {
+    const timeout = AbortSignal.timeout(CLIENT_TIMEOUT_MS);
     const res = await fetch(path, {
         method: "POST",
-        signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
+        signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
         headers: {
             "content-type": "application/json",
             "accept-language": document.documentElement.lang,

@@ -1,5 +1,8 @@
 import { chartData, type Stats } from "../lib/chart-data.ts";
 import {
+    ACTIVITY,
+    ACTIVITY_SETTLE_MS,
+    ACTIVITY_URL,
     ANSWER_URL,
     CHOICE_URL,
     CONFIG,
@@ -34,9 +37,34 @@ export function bindResults(
     returnToComposer: (restart: boolean) => void,
     reroll: (direction: Direction) => void,
 ) {
-    const copy = createClipboard(labels);
+    const clipboard = createClipboard(labels);
     const media = () => import("./flow-media.ts");
-    const tools = { labels, copy, receipt: () => receipt, asked: () => asked };
+    const masks = new Map<string, number[]>();
+    const receipts = new Map<string, string>();
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const flush = () => {
+        clearTimeout(settle);
+        for (const [round, m] of masks) {
+            const sealed = receipts.get(round);
+            if (!sealed) continue;
+            masks.delete(round);
+            void fetch(ACTIVITY_URL, {
+                method: "POST",
+                keepalive: true,
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ receipt: sealed, masks: m }),
+            }).catch(() => {});
+        }
+    };
+    addEventListener("pagehide", flush);
+    const track = (round: string, slot: number) => (bit: keyof typeof ACTIVITY) => {
+        const m = masks.get(round) ?? Array<number>(CONFIG.OPTIONS).fill(0);
+        m[slot] = (m[slot] ?? 0) | (1 << ACTIVITY[bit]);
+        masks.set(round, m);
+        clearTimeout(settle);
+        settle = setTimeout(flush, ACTIVITY_SETTLE_MS);
+    };
+    const tools = { labels, clipboard, receipt: () => receipt, asked: () => asked };
     const grid = $("options");
     const choices = $("choices");
     let token = "";
@@ -107,7 +135,12 @@ export function bindResults(
         if (sending || ended || choices.hidden) return;
         hide();
         void media();
-        if (o) void copy(o, "", () => !ended || picked === o);
+        if (o) {
+            const copied = track(token, options.indexOf(o));
+            void clipboard
+                .copy(o, "", () => !ended || picked === o)
+                .then((done) => done && copied("autoCopy"));
+        }
         const priorAnswer = preference();
         const hold = mouse && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
         sending = true;
@@ -131,18 +164,24 @@ export function bindResults(
             if (data.human_pick !== undefined && data.human_pick !== "none" && !picked)
                 throw new Error();
             receipt = data.receipt ?? "";
+            receipts.set(token, receipt);
             answeredRound = priorAnswer !== undefined;
             await hold;
             renderEnd(data.ai_pick, data.stats);
             if (picked !== o) {
                 const saved = picked;
+                const gif = saved?.mime === GIF_MIME;
+                const mark = saved && track(token, options.indexOf(saved));
                 notify(
                     labels.alreadyPicked,
-                    true,
-                    saved
+                    false,
+                    saved && mark
                         ? {
-                              label: saved.mime === GIF_MIME ? labels.copyLink : labels.copyImage,
-                              run: () => void copy(saved),
+                              label: gif ? labels.copyLink : labels.copyImage,
+                              run: () =>
+                                  void clipboard
+                                      .copy(saved)
+                                      .then((done) => done && mark(gif ? "copyLink" : "copyImage")),
                           }
                         : undefined,
                 );
@@ -169,9 +208,14 @@ export function bindResults(
         });
         void media().then(
             (m) => {
-                cells.forEach((cell, i) => m.bindTools(cell, options[i]!, tools));
+                const round = token;
+                cells.forEach((cell, i) =>
+                    m.bindTools(cell, options[i]!, { ...tools, track: track(round, i) }),
+                );
                 m.bindReroll($("reroll"), (direction) => {
-                    if (!sending && canReroll) reroll(direction);
+                    if (sending || !canReroll) return;
+                    flush();
+                    reroll(direction);
                 });
                 view();
             },
@@ -199,7 +243,9 @@ export function bindResults(
     }
 
     const leave = (restart: boolean) => {
-        if (!sending) returnToComposer(restart);
+        if (sending) return;
+        flush();
+        returnToComposer(restart);
     };
     const restart = () => leave(true);
 

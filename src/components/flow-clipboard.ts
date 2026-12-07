@@ -5,28 +5,37 @@ import { hide, notify } from "./flow-browser.ts";
 
 export function createClipboard(labels: FlowCopy) {
     let attempt = 0;
-    return async (option: Option, caption = "", relevant = () => true) => {
+    const run = async (write: () => Promise<void>, url: string, relevant = () => true) => {
         const current = ++attempt;
-        const gif = option.mime === GIF_MIME;
         hide();
         try {
-            if (gif) await navigator.clipboard.writeText(option.url);
-            else {
-                const png = import("./flow-media.ts").then((m) =>
-                    m.mediaBlob(option).then((blob) => m.toPng(blob, caption)),
-                );
-                void png.catch(() => {});
-                await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-            }
+            await write();
             if (current === attempt && relevant()) notify(labels.copied);
+            return true;
         } catch {
             if (current === attempt && relevant())
                 notify(labels.copyFailed, true, {
                     label: labels.open,
-                    run: () => {
-                        window.open(option.url, "_blank", "noopener");
-                    },
+                    run: () => void window.open(url, "_blank", "noopener"),
                 });
+            return false;
         }
     };
+    const link = (option: Option, relevant?: () => boolean) =>
+        run(() => navigator.clipboard.writeText(option.url), option.url, relevant);
+    const copy = (option: Option, caption = "", relevant?: () => boolean) =>
+        option.mime === GIF_MIME
+            ? link(option, relevant)
+            : run(
+                  () => {
+                      const png = import("./flow-media.ts").then((m) =>
+                          m.mediaBlob(option).then((blob) => m.toPng(blob, caption)),
+                      );
+                      void png.catch(() => {});
+                      return navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+                  },
+                  option.url,
+                  relevant,
+              );
+    return { copy, link };
 }
