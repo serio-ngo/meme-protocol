@@ -1,4 +1,4 @@
-# <img src="public/meme-protocol-mark.svg" width="32" height="32" alt="" /> meme_protocol
+# ![meme_protocol](public/og-card.png)
 
 [**Say it with a meme.**](https://meme.serio.org.pl) Type what you mean or paste a message you want to reply to. Pick one of four memes and see which one AI picked. Built by [Fundacja Serio](https://serio.org.pl).
 
