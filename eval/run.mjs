@@ -82,6 +82,7 @@ function score(c, out) {
         errors.push("not four IDs of four emotions from the catalogue");
     for (const e of EMOTIONS)
         if (byId.get(out[e])?.emotion !== e) errors.push(`${e} holds ${out[e]}, not a ${e} meme`);
+    for (const id of ids) if (c.exclude?.includes(id)) errors.push(`${id} was already shown`);
     return { errors, ids };
 }
 
