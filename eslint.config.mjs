@@ -22,6 +22,10 @@ export default [
         languageOptions: { globals: globals.node },
     },
     {
+        files: ["extension/**/*.js"],
+        languageOptions: { globals: globals.browser },
+    },
+    {
         files: ["src/components/Flow.astro"],
         rules: {
             "astro/jsx-a11y/no-autofocus": "off",

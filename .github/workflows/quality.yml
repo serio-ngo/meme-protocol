@@ -53,6 +53,24 @@ jobs:
           configPath: ./lighthouserc.json
           uploadArtifacts: true
 
+  preview:
+    name: Preview URL
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    environment:
+      name: preview
+      url: ${{ steps.url.outputs.url }}
+    steps:
+      - id: url
+        env:
+          BRANCH: ${{ github.head_ref }}
+          HOST: meme-protocol.adrian-801.workers.dev
+        run: |
+          alias=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+|-+$//g')
+          echo "url=https://$alias-$HOST/" >> "$GITHUB_OUTPUT"
+
   repository:
     name: Workflow lint and secret scan
     runs-on: ubuntu-latest

@@ -2,17 +2,7 @@
 import "@fontsource-variable/libre-franklin";
 import "@fontsource-variable/pixelify-sans";
 import Pixel from "../components/Pixel.astro";
-import {
-    BRAND,
-    CONFIG,
-    LANGUAGE_NAMES,
-    LANGUAGES,
-    MANIFEST,
-    PATHS,
-    PREF,
-    REPLY_FRAGMENT,
-    ROUTES,
-} from "../lib/config.ts";
+import { BRAND, LANGUAGE_NAMES, LANGUAGES, MANIFEST, PREF, ROUTES } from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
 interface Props {
@@ -66,23 +56,6 @@ const { description = copy.home } = Astro.props;
         <link rel="apple-touch-icon" href={BRAND.installIcons[0]!.src} />
         <link rel="canonical" href={new URL(localPath(language, path), Astro.site)} />
         <meta name="theme-color" content={BRAND.accent} />
-        {path === PATHS.reply && <script
-            define:vars={{ prefix: REPLY_FRAGMENT, limit: CONFIG.TEXT_MAX }}
-        >
-            if (location.hash.startsWith(prefix)) {
-                const encoded = location.hash.slice(prefix.length);
-                history.replaceState(null, "", location.pathname + location.search);
-                const state = document.documentElement.dataset;
-                state.reply = "";
-                try {
-                    const value = decodeURIComponent(encoded);
-                    if (encoded === "+" || value.length > limit) state.replyLimit = "";
-                    else if (value.trim()) state.reply = value;
-                } catch {
-                    state.reply = "";
-                }
-            }
-        </script>}
         {LANGUAGES.map((l) => (
             <link rel="alternate" hreflang={l} href={new URL(localPath(l, path), Astro.site)} />
         ))}

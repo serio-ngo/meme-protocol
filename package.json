@@ -114,7 +114,8 @@
   },
   "knip": {
     "entry": [
-      "extension/background.js"
+      "extension/background.js",
+      "extension/result.js"
     ],
     "ignoreExportsUsedInFile": true
   },

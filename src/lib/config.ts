@@ -116,7 +116,6 @@ export const BRAND = {
 
 export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
 export const EXAMPLE_QUERY = "example";
-export const REPLY_FRAGMENT = "#meme-reply=";
 export const PREF = {
     language: "meme:language",
     mode: "meme:mode",

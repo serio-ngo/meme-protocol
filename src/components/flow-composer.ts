@@ -32,9 +32,7 @@ const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
 const mediaButtons = form.querySelectorAll<HTMLButtonElement>("[data-media]");
 const modeDetails = form.querySelectorAll<HTMLElement>("[data-show-mode]");
 const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]");
-const recent = $<HTMLButtonElement>("recent");
 type Draft = { text: string; exampleId?: string };
-let manual = false;
 const drafts: Partial<Record<Mode, Draft | null>> = {};
 function store(key: string, value?: string | null) {
     try {
@@ -55,21 +53,14 @@ function restoreDraft() {
         }
     }
     text.value = draft?.text ?? "";
-    manual = false;
     example = samples.find((sample) => sample.mode === mode && sample.id === draft?.exampleId);
 }
 function saveDraft(draft: Draft | null = { text: text.value, exampleId: example?.id }) {
     drafts[mode] = draft;
     store(`draft:${mode}`, draft && JSON.stringify(draft));
 }
-const last = (value?: string) => store(`last:${mode}`, value) ?? "";
-const state = document.documentElement.dataset;
-const selection = state.reply;
-if (state.replyLimit !== undefined) setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`);
 if (example) text.value = example.text;
 else restoreDraft();
-if (selection) text.value = last(selection);
-manual = !!selection;
 
 const show = (results: boolean, focus = true) => {
     form.hidden = results;
@@ -81,15 +72,10 @@ const show = (results: boolean, focus = true) => {
 const pad = bindPad(
     () => form.requestSubmit(),
     () => form.inert || results.busy,
-    () => !manual,
 );
 
-text.addEventListener("input", () => {
-    manual = false;
-    saveDraft();
-});
+text.addEventListener("input", () => saveDraft());
 function syncMode() {
-    recent.hidden = !last();
     for (const control of modeButtons) control.ariaPressed = String(control.dataset.mode === mode);
     for (const detail of modeDetails) detail.hidden = detail.dataset.showMode !== mode;
 }
@@ -127,14 +113,13 @@ for (const button of mediaButtons) {
         for (const control of mediaButtons) control.ariaPressed = String(control === button);
     });
 }
-for (const chip of [recent, ...exampleButtons]) {
+for (const chip of exampleButtons) {
     chip.disabled = false;
     chip.addEventListener("click", () => {
         const sample = samples.find((sample) => sample.id === chip.dataset.example);
-        if (chip !== recent && sample?.mode !== mode) return;
-        manual = false;
+        if (!sample || sample.mode !== mode) return;
         example = sample;
-        text.value = sample?.text ?? last();
+        text.value = sample.text;
         clearErrors();
         saveDraft();
         text.focus();
@@ -222,7 +207,7 @@ form.addEventListener("submit", (e) => {
 });
 flow.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
-    if (e.target === text && !manual && !e.shiftKey) {
+    if (e.target === text && !e.shiftKey) {
         e.preventDefault();
         if (!e.repeat) form.requestSubmit();
     } else if (e.repeat && e.target !== text) e.preventDefault();
@@ -262,7 +247,6 @@ if (hasStt()) {
 
 const results = bindResults(labels, (restart) => {
     if (restart) {
-        manual = false;
         text.value = "";
         example = undefined;
         saveDraft(null);

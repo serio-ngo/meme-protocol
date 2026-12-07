@@ -90,7 +90,6 @@ const en = {
         intent: "Intent",
         reply: "Reply",
         examples: "Examples",
-        last: "Last message",
         message: "Message",
         prompt: "Write what you want to say with a meme.",
         limit: "Limit",
@@ -192,7 +191,7 @@ const enTerms = {
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",
     cookies:
-        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. Your draft and last message stay in the tab. The Chrome shortcut opens selected text in Reply and sends it for processing only when you submit. Clear this site’s data to remove remembered choices.",
+        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. Your draft stays in the tab. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
         "The service comes without a guarantee. When meme selection is unavailable, we show four random memes and tell you.",

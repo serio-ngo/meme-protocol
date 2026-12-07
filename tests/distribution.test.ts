@@ -2,76 +2,44 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { CONFIG, REPLY_FRAGMENT, SITE } from "../src/lib/config.ts";
+import { SITE } from "../src/lib/config.ts";
 
-test("the selection shortcut is limited to context menus and bounded Reply links", () => {
-    const read = (file: string) =>
-        readFileSync(new URL(`../extension/${file}`, import.meta.url), "utf8");
+const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
+const read = (file: string) =>
+    readFileSync(new URL(`../extension/${file}`, import.meta.url), "utf8");
+
+test("the extension turns one selection into one image request to the site", async () => {
     const manifest = JSON.parse(read("manifest.json"));
-    assert.deepEqual(manifest.permissions, ["contextMenus"]);
-    for (const key of [
-        "host_permissions",
-        "content_scripts",
-        "optional_permissions",
-        "optional_host_permissions",
-    ])
+    assert.deepEqual(manifest.permissions, ["contextMenus", "storage"]);
+    assert.deepEqual(manifest.host_permissions, [`${SITE}/*`]);
+    for (const key of ["content_scripts", "optional_permissions", "optional_host_permissions"])
         assert.equal(manifest[key], undefined);
-    let language = "pl-PL";
-    let setup: () => void = () => assert.fail("Missing install handler");
-    type Click = { menuItemId: string; selectionText?: string; pageUrl?: string };
-    let click: (info: Click) => void = () => assert.fail("Missing click handler");
-    let menuItemId: string | undefined;
-    let patterns: string[] = [];
-    let contexts: string[] = [];
+    const result = read("result.js");
+    assert.ok(result.includes(`"${SITE}"`));
+    assert.ok(result.includes(`mode: "reply", text, media: "image", single: true`));
+    type Click = { menuItemId: string; selectionText?: string };
+    let setup = () => assert.fail("Missing install handler");
+    let click: (info: Click) => Promise<void> = async () => assert.fail("Missing click handler");
+    let menu: { id: string; contexts: string[] } | undefined;
+    const stored: unknown[] = [];
     const tabs: string[] = [];
     runInNewContext(read(manifest.background.service_worker), {
         chrome: {
-            runtime: {
-                onInstalled: {
-                    addListener: (run: typeof setup) => {
-                        setup = run;
-                    },
-                },
-            },
+            runtime: { onInstalled: { addListener: (run: typeof setup) => (setup = run) } },
             contextMenus: {
-                create: (info: {
-                    id: string;
-                    documentUrlPatterns: string[];
-                    contexts: string[];
-                }) => {
-                    menuItemId = info.id;
-                    patterns = [...info.documentUrlPatterns];
-                    contexts = [...info.contexts];
-                },
-                onClicked: {
-                    addListener: (run: typeof click) => {
-                        click = run;
-                    },
-                },
+                create: (info: typeof menu) => (menu = info),
+                onClicked: { addListener: (run: typeof click) => (click = run) },
             },
-            i18n: { getUILanguage: () => language, getMessage: () => "Reply with a meme" },
-            tabs: { create: ({ url }: { url: string }) => tabs.push(url) },
+            storage: { session: { set: async (value: unknown) => stored.push(value) } },
+            i18n: { getMessage: () => "Reply with a meme" },
+            tabs: { create: async ({ url }: { url: string }) => tabs.push(url) },
         },
     });
     setup();
-    assert.deepEqual(patterns, ["http://*/*", "https://*/*"]);
-    assert.deepEqual(contexts, ["selection"]);
-    assert.ok(menuItemId);
-    const selectionText = "Zażółć 😀&#?+".padEnd(CONFIG.TEXT_MAX, "x");
-    click({ menuItemId, selectionText, pageUrl: "https://example.com/private" });
-    const url = new URL(tabs[0]!);
-    assert.equal(url.origin, SITE);
-    assert.equal(url.pathname, "/reply");
-    assert.equal(url.search, "");
-    assert.equal(decodeURIComponent(url.hash.slice(REPLY_FRAGMENT.length)), selectionText);
-    language = "de-DE";
-    click({ menuItemId, selectionText: selectionText + "x" });
-    click({ menuItemId, selectionText: " " });
-    click({ menuItemId, selectionText: "\ud800" });
-    click({ menuItemId: "other", selectionText });
-    assert.deepEqual(tabs.slice(1), [
-        `${SITE}/en/reply${REPLY_FRAGMENT}+`,
-        `${SITE}/en/reply`,
-        `${SITE}/en/reply`,
-    ]);
+    assert.deepEqual(plain(menu?.contexts), ["selection"]);
+    await click({ menuItemId: menu!.id, selectionText: "Zażółć 😀 #?" });
+    await click({ menuItemId: menu!.id, selectionText: " " });
+    await click({ menuItemId: "other", selectionText: "x" });
+    assert.deepEqual(plain(stored), [{ text: "Zażółć 😀 #?" }]);
+    assert.deepEqual(tabs, ["result.html"]);
 });

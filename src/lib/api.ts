@@ -93,16 +93,14 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
         : null;
     try {
-        return json(
-            200,
-            await createRound(
-                haiku(client),
-                input,
-                secret,
-                Date.now(),
-                byMedia(assets, input.media),
-            ),
+        const { top, random, ...round } = await createRound(
+            haiku(client),
+            input,
+            secret,
+            Date.now(),
+            byMedia(assets, input.media),
         );
+        return json(200, (body as { single?: unknown }).single === true ? { top, random } : round);
     } catch (e) {
         console.log(
             JSON.stringify({

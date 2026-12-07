@@ -18,7 +18,7 @@ export const mood = (e: Emotion) => {
     return e[top] > CONFIG.MOOD_MIN ? top : null;
 };
 
-export function bindPad(onRelease: () => void, busy: () => boolean, shouldSend: () => boolean) {
+export function bindPad(onRelease: () => void, busy: () => boolean) {
     const pad = $("pad");
     const rangeX = $<HTMLInputElement>("pad-x");
     const rangeY = $<HTMLInputElement>("pad-y");
@@ -114,7 +114,6 @@ export function bindPad(onRelease: () => void, busy: () => boolean, shouldSend: 
         chosen = true;
         saved = [x, y];
         place(x, y, false);
-        if (!shouldSend()) return phase("set");
         phase("sent");
         release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
     });

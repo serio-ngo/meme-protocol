@@ -1,1 +1,6 @@
-{ "reply": { "message": "Reply with a meme" } }
+{
+  "reply": { "message": "Reply with a meme" },
+  "loading": { "message": "Loading…" },
+  "random": { "message": "Random · No AI" },
+  "failed": { "message": "Try again" }
+}
