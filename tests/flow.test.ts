@@ -101,22 +101,19 @@ test("a caption keeps one line break and the length cap", () => {
     assert.equal(tidyCaption("   "), "");
 });
 
-test("statistics show both shares and the split bar, and hide the bar below the minimum", () => {
-    const nodes: Record<string, { textContent: string; hidden: boolean; share?: string }> = {};
-    const node = (id: string) =>
-        (nodes[id] ??= Object.assign(
-            { textContent: "", hidden: true },
-            {
-                style: { setProperty: (_: string, v: string) => (nodes[id]!.share = v) },
-                querySelector: () => node(`${id}:count`),
-                querySelectorAll: () =>
-                    [0, 1, 2].map((i) =>
-                        Object.assign(node(`${id}:${i}`), {
-                            lastElementChild: node(`${id}:${i}:n`),
-                        }),
-                    ),
+test("statistics show both shares and one bar split by answer, with picks unlike the AI per answer", () => {
+    type Node = { textContent: string; hidden: boolean; style: { flexGrow?: string } };
+    const nodes: Record<string, Node> = {};
+    const node = (id: string): Node =>
+        (nodes[id] ??= {
+            textContent: "",
+            hidden: true,
+            style: {},
+            querySelector: () => node(`${id}:count`),
+            get lastElementChild() {
+                return { lastElementChild: node(`${id}:different`) };
             },
-        ));
+        } as Node);
     Object.assign(globalThis, {
         document: { documentElement: { lang: "pl" }, getElementById: node },
     });
@@ -135,35 +132,35 @@ test("statistics show both shares and the split bar, and hide the bar below the 
     showStats(stats);
     assert.deepEqual(
         [
-            nodes["group-yes:count"]!.textContent,
-            nodes["group-yes"]!.share,
-            nodes["group-skipped"]!.share,
+            nodes.same!.textContent,
+            nodes.different!.textContent,
+            nodes.rounds!.textContent,
             nodes.votes!.textContent,
         ],
-        ["8", `${(100 * 8) / 56}%`, "100%", "8"],
+        ["27%", "73%", "64", "8"],
     );
     assert.deepEqual(
-        [0, 1, 2].map((i) => [
-            nodes[`group-yes:${i}:n`]!.textContent,
-            nodes[`group-yes:${i}`]!.hidden,
+        ["yes", "no", "skipped"].map((k) => [
+            nodes[`bar-${k}`]!.style.flexGrow,
+            nodes[`bar-${k}`]!.hidden,
+            nodes[`bar-${k}`]!.textContent,
         ]),
         [
-            ["2", false],
-            ["5", false],
-            ["1", false],
+            ["8", false, "8"],
+            ["0", true, "0"],
+            ["56", false, "56"],
         ],
     );
-    assert.equal(nodes["group-no:2"]!.hidden, true);
     assert.deepEqual(
-        [nodes.same!.textContent, nodes.different!.textContent, nodes.rounds!.textContent],
-        ["27%", "73%", "64"],
+        [
+            nodes["group-yes:count"]!.textContent,
+            nodes["group-yes:different"]!.textContent,
+            nodes["group-no:different"]!.textContent,
+        ],
+        ["8", "5/7", "0/0"],
     );
-    assert.deepEqual(
-        [nodes.bar!.hidden, nodes.bar!.share, nodes.stats!.hidden],
-        [false, "73%", false],
-    );
+    assert.equal(nodes.stats!.hidden, false);
     showStats({ ...stats, different: null });
     assert.deepEqual([nodes.same!.textContent, nodes.different!.textContent], ["—", "—"]);
-    assert.equal(nodes.bar!.hidden, true);
     Reflect.deleteProperty(globalThis, "document");
 });

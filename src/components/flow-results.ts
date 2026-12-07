@@ -25,20 +25,14 @@ export function showStats(data: Stats) {
     $("rounds").textContent = statText(data.rounds, language, false);
     $("same").textContent = statText(different === null ? null : 100 - different, language, true);
     $("different").textContent = statText(different, language, true);
-    $("bar").hidden = different === null;
-    $("bar").style.setProperty("--different", `${different}%`);
     $("votes").textContent = statText(data.votes, language, false);
-    const max = Math.max(1, ...Object.values(data.groups).map((g) => g.rounds));
     for (const [key, g] of Object.entries(data.groups)) {
+        const segment = $(`bar-${key}`);
         const row = $(`group-${key}`);
-        const parts = [g.same, g.different, g.rounds - g.same - g.different];
-        row.querySelector("b")!.textContent = statText(g.rounds, language, false);
-        row.style.setProperty("--length", `${(100 * g.rounds) / max}%`);
-        row.querySelectorAll("i").forEach((segment, i) => {
-            segment.style.flexGrow = String(parts[i]);
-            segment.hidden = !parts[i];
-            segment.lastElementChild!.textContent = String(parts[i]);
-        });
+        segment.style.flexGrow = String(g.rounds);
+        segment.hidden = !g.rounds;
+        segment.textContent = row.querySelector("b")!.textContent = String(g.rounds);
+        row.lastElementChild!.lastElementChild!.textContent = `${g.different}/${g.same + g.different}`;
     }
     $("stats").hidden = false;
 }

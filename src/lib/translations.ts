@@ -143,7 +143,6 @@ const en = {
         rounds: "Rounds",
         votes: "Votes",
         skipped: "No answer",
-        noCompare: "No comparison",
         different: "Different from AI",
         joy: "Joy",
         sadness: "Sadness",

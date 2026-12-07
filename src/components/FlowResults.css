@@ -563,70 +563,30 @@
   .numbers div + div dd {
     color: var(--accent);
   }
-  .bar {
-    display: block;
-    height: 0.75rem;
-    margin-top: 0.75rem;
-    border-radius: 0.375rem;
-    background: linear-gradient(to left, var(--accent) var(--different), var(--ink) 0);
-  }
   .groups {
-    margin: 1.5rem 0 0;
+    margin: 1.25rem 0 0;
   }
   .groups figcaption {
     font-weight: 700;
   }
-  .groups ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .groups .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin-top: 0.5rem;
-    color: var(--ink-2);
-    font-size: 0.75rem;
-  }
-  .legend li::before {
-    content: "";
-    display: inline-block;
-    width: 0.625rem;
-    height: 0.625rem;
-    margin-inline-end: 0.35rem;
-    border-radius: 2px;
-    background: var(--swatch);
-    vertical-align: -0.05rem;
-  }
-  .rows li {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0.25rem 0.5rem;
-    margin-top: 0.75rem;
-    font-size: 0.875rem;
-  }
-  .rows b {
-    font-variant-numeric: tabular-nums;
-  }
   .track {
     display: flex;
-    grid-column: 1 / -1;
     gap: 2px;
-    width: var(--length);
-    min-width: 2rem;
+    height: 2rem;
+    margin-top: 0.5rem;
+    border-radius: 4px;
+    background: var(--bg);
   }
   .track i {
     display: flex;
     flex: 1 1 0;
     align-items: center;
     justify-content: center;
-    min-width: 1.5rem;
-    height: 1.5rem;
+    min-width: 1.75rem;
     border-radius: 4px;
     background: var(--swatch);
     color: var(--seg-text);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-style: normal;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -634,20 +594,54 @@
   .track i[hidden] {
     display: none;
   }
-  .groups .same {
-    --swatch: var(--ink);
-    --seg-text: var(--bg);
+  .groups .legend {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
   }
-  .groups .different {
+  .legend li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+  }
+  .legend li::before {
+    content: "";
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 2px;
+    background: var(--swatch);
+  }
+  .legend b {
+    font-variant-numeric: tabular-nums;
+  }
+  .legend b + span {
+    margin-inline-start: auto;
+    color: var(--ink-2);
+    font-size: 0.8125rem;
+  }
+  .groups .yes {
     --swatch: var(--accent);
     --seg-text: var(--on-accent);
   }
-  .groups .other {
+  .groups .no {
+    --swatch: var(--ink);
+    --seg-text: var(--bg);
+  }
+  .groups .unknown {
+    --swatch: var(--cool);
+    --seg-text: var(--on-accent);
+  }
+  .groups .skipped {
     --swatch: var(--line);
     --seg-text: var(--ink);
   }
   @media (forced-colors: active) {
-    .track i {
+    .track i,
+    .legend li::before {
       border: 1px solid CanvasText;
     }
   }

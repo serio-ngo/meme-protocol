@@ -71,7 +71,6 @@ export const pl = {
         rounds: "Rundy",
         votes: "Głosy",
         skipped: "Bez odpowiedzi",
-        noCompare: "Bez porównania",
         different: "Inny wybór niż AI",
         joy: "Radość",
         sadness: "Smutek",
