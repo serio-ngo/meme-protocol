@@ -76,7 +76,13 @@ const half = CONFIG.EMOTION_MAX / 2;
                 </p>
                 <div class="bar">
                     <div class="examples" role="group" aria-label={copy.examples}>
-                        <button type="button" id="recent" aria-label={copy.last} hidden>
+                        <button
+                            type="button"
+                            id="recent"
+                            aria-label={copy.last}
+                            title={copy.last}
+                            hidden
+                        >
                             <Pixel name="history" />
                         </button>
                         {samples.map((sample) => (

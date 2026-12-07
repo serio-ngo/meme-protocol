@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from
 import { stripTypeScriptTypes } from "node:module";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
+import { EVAL } from "../../src/lib/config.ts";
 
 const { values } = parseArgs({
     options: {
@@ -12,17 +13,17 @@ const { values } = parseArgs({
         "dry-run": { type: "boolean" },
         "free-plan-confirmed": { type: "boolean" },
         day: { type: "string" },
-        base: { type: "string", default: "e3c0e27" },
+        base: { type: "string", default: EVAL.base },
         fixtures: { type: "string" },
         phase: { type: "string" },
-        model: { type: "string", default: "@cf/zai-org/glm-4.7-flash" },
+        model: { type: "string", default: EVAL.model },
         limit: { type: "string" },
         "until-quota": { type: "boolean" },
         "budget-neurons": { type: "string" },
     },
 });
 const { live, model, day } = values;
-const budget = Number(values["budget-neurons"] ?? 9000);
+const budget = Number(values["budget-neurons"] ?? EVAL.budgetNeurons);
 if (!Number.isInteger(budget) || budget <= 0 || budget > 10000)
     throw Error("Invalid Neuron budget");
 const read = (p) => readFileSync(p, "utf8").replace(/^\uFEFF/, "");
@@ -127,7 +128,7 @@ const job = (c, m, v, cycle) => {
     const options = {
         model,
         messages,
-        max_tokens: 650,
+        max_tokens: EVAL.maxTokens,
         chat_template_kwargs: { enable_thinking: false },
         stream: false,
         temperature: 0,
@@ -238,7 +239,7 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
                 );
                 if (done.has(key)) continue;
                 if (sent >= limit || capped()) break outer;
-                await sleep(Math.max(0, last + 3200 - Date.now()));
+                await sleep(Math.max(0, last + EVAL.paceMs - Date.now()));
                 if (
                     utc() !== day ||
                     Date.now() + 90_000 >= Date.parse(day + "T00:00:00.000Z") + 86400_000

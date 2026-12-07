@@ -123,6 +123,13 @@ export const PREF = {
     media: "meme:media",
     answer: "meme:local-answer",
 } as const;
+export const EVAL = {
+    base: "origin/main",
+    model: "@cf/zai-org/glm-4.7-flash",
+    budgetNeurons: 9000,
+    maxTokens: 650,
+    paceMs: 3200,
+} as const;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
