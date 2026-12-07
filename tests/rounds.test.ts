@@ -147,7 +147,7 @@ test("the optional first answer updates statistics without adding a round or cha
     }));
     const published = rows.filter((r) => r.atypical === "yes" || r.atypical === "no");
     const expected = { rounds: published.length, votes: published.length, different: differ(published), groups: groups(published) };
-    const env = { MEME_DB: db, ANTHROPIC_API_KEY: SECRET, RL_ROUNDS: limited } as unknown as Env;
+    const env = { MEME_DB: db, ANTHROPIC_API_KEY: SECRET, RL_ROUNDS: limited, RL_RECORDS: limited } as unknown as Env;
     const { token } = await createRound(async () => selected, input, SECRET, Date.now(), catalogue);
     const queries = t.mock.method(db, "prepare");
     const reveal = await api(new Request(origin + ROUTES.choices, { method: "POST", body: JSON.stringify({ token, asset_id: b }) }), env, catalogue);
@@ -263,6 +263,7 @@ test("caption throttling does not consume round, choice or answer allowance", as
     for (const captionsAllowed of [false, true]) {
         const env = {
             RL_ROUNDS: { limit: async () => ({ success: !captionsAllowed }) },
+            RL_RECORDS: { limit: async () => ({ success: !captionsAllowed }) },
             RL_CAPTIONS: { limit: async () => ({ success: captionsAllowed }) },
         } as unknown as Env;
         for (const path of [ROUTES.captions, ROUTES.rounds, ROUTES.choices, ROUTES.answers]) {
@@ -329,29 +330,71 @@ test("captions need a sealed pick, read meme fields from the catalogue and keep 
     assert.equal(posted.status, HTTP.HTTP_STATUS_GONE);
 });
 
-test("at a fixed tone, both re-rolls send the same provider request and exclude earlier visible options", async (t) => {
+test("AC1 a re-roll removes shown IDs from the schema enum and keeps the cached catalogue block", () => {
+    for (const media of MEDIA_FILTERS) {
+        const pool = byMedia(catalogue, media);
+        const shown = EMOTIONS.map((e) => pool.find((a) => a.emotion === e)!.asset_id);
+        const first = request({ ...input, media }, pool);
+        const reroll = request({ ...input, media, exclude: shown }, pool);
+        assert.deepEqual(reroll.system, first.system);
+        const schema = reroll.output_config?.format?.schema as { properties: Record<string, { enum: string[] }> };
+        for (const e of EMOTIONS) {
+            const allowed = schema.properties[e]!.enum;
+            assert.ok(shown.every((id) => !allowed.includes(id)));
+            assert.deepEqual(allowed, pool.filter((a) => a.emotion === e && !shown.includes(a.asset_id)).map((a) => a.asset_id));
+        }
+    }
+});
+
+test("AC2 re-rolls keep the model's pick when it returns only memes not shown yet", async (t) => {
     const db = d1(t);
     for (const media of MEDIA_FILTERS) {
         const pool = byMedia(catalogue, media);
-        const picks = EMOTIONS.map((e) => pool.find((a) => a.emotion === e)!.asset_id);
-        const calls: string[] = [];
         const pick = haiku({ messages: { create: async (req) => {
-            calls.push(JSON.stringify(req));
-            return { content: [{ type: "text", text: JSON.stringify({ status: "OK", pick: EMOTIONS[0], ...Object.fromEntries(EMOTIONS.map((e, i) => [e, picks[i]])) }) }] };
+            const { properties } = req.output_config?.format?.schema as { properties: Record<string, { enum: string[] }> };
+            return { content: [{ type: "text", text: JSON.stringify({ status: "OK", pick: EMOTIONS[0], ...Object.fromEntries(EMOTIONS.map((e) => [e, properties[e]!.enum[0]])) }) }] };
         } } });
         const seen: string[] = [];
         for (let i = 0; i < 3; i++) {
             const round = await createRound(pick, { ...input, media, emotion: feeling, exclude: [...seen] }, SECRET, Date.now(), pool);
             const ids = round.options.map((o) => o.asset_id);
-            assert.equal(ids.length, 4);
             assert.ok(ids.every((id) => !seen.includes(id)));
-            assert.equal(new Set(ids.map((id) => byEmotion.get(id))).size, 4);
+            const first = pool.find((a) => a.emotion === EMOTIONS[0] && !seen.includes(a.asset_id))!.asset_id;
             const choice = await choose(db, { token: round.token, asset_id: ids[0] }, SECRET);
-            assert.equal((choice.body as { ai_pick: string }).ai_pick, i ? "random" : picks[0]);
+            assert.equal((choice.body as { ai_pick: string }).ai_pick, first);
+            assert.deepEqual({ ...db.raw.prepare("SELECT ai_pick, fallback FROM rounds WHERE human_pick = ?").get(ids[0]!) }, { ai_pick: first, fallback: null });
             seen.push(...ids);
         }
-        assert.equal(calls.length, 3);
-        assert.equal(new Set(calls).size, 1);
+    }
+});
+
+test("AC3 choices and answers use their own limiter, not the rounds allowance", async () => {
+    const post = (path: string) => new Request(origin + path, { method: "POST", body: "{" });
+    for (const recordsAllowed of [false, true]) {
+        const env = {
+            RL_ROUNDS: { limit: async () => ({ success: !recordsAllowed }) },
+            RL_RECORDS: { limit: async () => ({ success: recordsAllowed }) },
+            RL_CAPTIONS: { limit: async () => ({ success: false }) },
+        } as unknown as Env;
+        for (const path of [ROUTES.rounds, ROUTES.choices, ROUTES.answers]) {
+            const response = await api(post(path), env, catalogue);
+            const allowed = (path === ROUTES.rounds) !== recordsAllowed;
+            assert.equal(response.status, allowed ? HTTP.HTTP_STATUS_BAD_REQUEST : HTTP.HTTP_STATUS_TOO_MANY_REQUESTS, path);
+        }
+    }
+});
+
+test("AC4 a database failure on choices or answers answers 503 JSON that is never cached", async (t) => {
+    const round = await createRound(async () => selected, input, SECRET, Date.now(), catalogue);
+    const sealed = await receipt(d1(t), round.token, selected[0]!);
+    const broken = { prepare: () => { throw new Error("D1_ERROR"); } };
+    const env = { MEME_DB: broken, ANTHROPIC_API_KEY: SECRET, RL_ROUNDS: limited, RL_RECORDS: limited } as unknown as Env;
+    for (const [path, body] of [[ROUTES.choices, { token: round.token, asset_id: selected[0] }], [ROUTES.answers, { receipt: sealed, atypical: CONFIG.ATYPICAL[0] }]] as const) {
+        const req = new Request(origin + path, { method: "POST", body: JSON.stringify(body) });
+        const response = await api(req, env, catalogue).catch(() => new Response(null, { status: HTTP.HTTP_STATUS_INTERNAL_SERVER_ERROR }));
+        assert.equal(response.status, HTTP.HTTP_STATUS_SERVICE_UNAVAILABLE, path);
+        assert.equal(response.headers.get("cache-control"), "no-store");
+        assert.deepEqual(await response.json(), { error: COPY[DEFAULT_LANGUAGE].flow.retry });
     }
 });
 

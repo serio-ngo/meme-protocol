@@ -44,6 +44,36 @@ test("the extension turns one selection into one image request to the site", asy
     assert.deepEqual(tabs, ["result.html"]);
 });
 
+test("AC5 the extension shows the server's limit message and holds no length constant of its own", async () => {
+    const source = read("result.js");
+    assert.doesNotMatch(source, /\b1_?000\b/);
+    const message = "Server limit message";
+    const elements = new Map(
+        ["status", "meme", "source"].map((id) => [id, { id, textContent: "", hidden: true }]),
+    );
+    const sent: string[] = [];
+    await runInNewContext(`(async () => {\n${source}\n})()`, {
+        chrome: {
+            i18n: { getUILanguage: () => "en", getMessage: (key: string) => `i18n:${key}` },
+            storage: {
+                session: { get: async () => ({ text: "x".repeat(1_500) }), remove: async () => {} },
+            },
+        },
+        document: { documentElement: {}, getElementById: (id: string) => elements.get(id) },
+        fetch: async (_url: string, init: { body: string }) => (
+            sent.push(init.body),
+            new Response(JSON.stringify({ error: message }), { status: 400 })
+        ),
+        AbortSignal,
+        Error,
+        JSON,
+        URL,
+        Response,
+    });
+    assert.equal(sent.length, 1);
+    assert.equal(elements.get("status")?.textContent, message);
+});
+
 test("install and extension icons have their advertised pixel dimensions", () => {
     const png = (path: string, size: number) => {
         const bytes = readFileSync(new URL(path, import.meta.url));
