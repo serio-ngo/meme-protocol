@@ -275,7 +275,8 @@ test("captions need a sealed pick, read meme fields from the catalogue and keep 
     const user = String(params!.messages[0]!.content);
     assert.ok(user.includes(`<message>${attack.replaceAll("<", "‹").replaceAll(">", "›")}</message>`));
     assert.equal(user.match(/<\/message>/g)?.length, 1);
-    assert.match(user, /Mode: intent\nLanguage: Polski/);
+    assert.match(user, /^Mode: intent\n/);
+    assert.match(user, /\nLanguage: Polski\. Write one caption in Polski/);
     assert.match(user, /joy 70, sadness 0, surprise 40, calm 0/);
     assert.ok(user.includes(asset.keywords.join(", ")) && !user.includes("HACKED\n") && !/meaning: HACKED/.test(user));
     assert.match(user, /animated GIF: no/);

@@ -96,7 +96,7 @@ export const SERVER = {
     STATS_MIN_ROUNDS: 20,
     CAPTION: {
         model: "claude-haiku-5-5",
-        promptVersion: "2026-12-07-captions-minimal",
+        promptVersion: "2026-12-07-captions-one-clause-task",
         maxTokens: 1024,
     },
 } as const;
