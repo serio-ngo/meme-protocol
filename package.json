@@ -25,7 +25,7 @@
     "deploy:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
     "gates": "npm run format:check && npm run lint && npm run spell && npm run typecheck && npm run knip && npm run build && npm run size && npm run deploy:check && npm audit --audit-level=high",
     "check": "npm run gates && npm test",
-    "e2e": "npm run build && playwright test",
+    "e2e": "playwright test",
     "redteam": "promptfoo redteam run -c eval/redteam.json --env-file .dev.vars --env-file eval/promptfoo.env"
   },
   "dependencies": {
@@ -58,7 +58,8 @@
     "wrangler": "4.170.0"
   },
   "overrides": {
-    "ws": "8.23.1"
+    "ws": "8.23.1",
+    "cross-spawn": "7.1.2"
   },
   "size-limit": [
     {
@@ -139,10 +140,13 @@
       "mema",
       "neuroatypową",
       "Neuroatypowi",
-      "Neurotypowi",
       "neurodivergence",
       "neurodivergent",
+      "Neurotypowi",
+      "promptfoo",
+      "przelosowaniem",
       "Przelosuj",
+      "redteam",
       "reroll",
       "Serio",
       "takedown",

@@ -10,13 +10,14 @@ export default defineConfig({
     expect: { timeout: 3_000 },
     use: {
         baseURL: `http://127.0.0.1:${port}`,
+        channel: "chromium",
         hasTouch: true,
         viewport: { width: 390, height: 820 },
     },
     webServer: {
-        command: `npx wrangler d1 migrations apply MEME_DB --local && npx wrangler dev --local --ip 127.0.0.1 --port ${port}`,
+        command: `npm run build && npx wrangler d1 migrations apply MEME_DB --local && npx wrangler dev --local --ip 127.0.0.1 --port ${port}`,
         url: `http://127.0.0.1:${port}/`,
-        timeout: 60_000,
+        timeout: 180_000,
         reuseExistingServer: false,
     },
 });
