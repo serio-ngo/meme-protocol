@@ -1,10 +1,4 @@
-DROP TRIGGER IF EXISTS rounds_stats_answer;
-DROP TRIGGER IF EXISTS rounds_stats;
-DROP TABLE IF EXISTS stats;
-DROP TABLE IF EXISTS rounds;
-DROP TABLE IF EXISTS assets;
-
-CREATE TABLE rounds (
+CREATE TABLE IF NOT EXISTS rounds (
   token TEXT PRIMARY KEY,
   mode TEXT NOT NULL,
   example_id TEXT,
@@ -23,14 +17,14 @@ CREATE TABLE rounds (
   answered_at INTEGER
 );
 
-CREATE TABLE stats (
+CREATE TABLE IF NOT EXISTS stats (
   atypical TEXT PRIMARY KEY,
   n INTEGER NOT NULL,
   eligible INTEGER NOT NULL,
   differ INTEGER NOT NULL
 );
 
-CREATE TRIGGER rounds_stats AFTER INSERT ON rounds
+CREATE TRIGGER IF NOT EXISTS rounds_stats AFTER INSERT ON rounds
 BEGIN
   INSERT INTO stats (atypical, n, eligible, differ)
   VALUES (
@@ -45,7 +39,7 @@ BEGIN
     differ = differ + excluded.differ;
 END;
 
-CREATE TRIGGER rounds_stats_answer AFTER UPDATE OF atypical ON rounds
+CREATE TRIGGER IF NOT EXISTS rounds_stats_answer AFTER UPDATE OF atypical ON rounds
 WHEN OLD.atypical IS NULL AND NEW.atypical IS NOT NULL
 BEGIN
   UPDATE stats SET

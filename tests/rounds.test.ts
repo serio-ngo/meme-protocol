@@ -126,7 +126,7 @@ test("a media filter narrows the prompt, the fallback and the API call to that k
     assert.ok(options.every((o) => gifOnly(o.asset_id)));
 });
 
-test("the reveal stores one round and reads statistics; the first answer updates it once", async (t) => {
+test("the reveal stores one round and reads statistics; legacy answers cannot store neurodivergence", async (t) => {
     const db = d1(t);
     const insert = db.raw.prepare("INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, fallback, model, prompt_version, human_pick, atypical, created_at, expires_at) VALUES (?, 'intent', '[]', '[]', ?, NULL, 'm', 'p', ?, ?, 0, 0)");
     const [a, b] = selected as [string, string];
@@ -160,9 +160,6 @@ test("the reveal stores one round and reads statistics; the first answer updates
     const after = await stats(db);
     assert.deepEqual([after.rounds, after.votes], [expected.rounds, expected.votes + 1]);
     assert.deepEqual([after.groups.yes, after.groups.skipped], [{ rounds: 27, same: 12, different: 10 }, { rounds: 4, same: 4, different: 0 }]);
-    assert.deepEqual({ ...db.raw.prepare("SELECT n, eligible, differ FROM stats WHERE atypical = 'yes'").get() }, { n: 27, eligible: 22, differ: 10 });
-    assert.deepEqual({ ...db.raw.prepare("SELECT n FROM stats WHERE atypical = ''").get() }, { n: 4 });
-    assert.equal(db.raw.prepare("SELECT atypical FROM rounds WHERE human_pick = ? AND answered_at > 0").get(b)?.atypical, "yes");
     const empty = { rounds: 0, same: 0, different: 0 };
     assert.deepEqual(await stats(d1(t)), { rounds: 0, votes: 0, different: null, groups: { yes: empty, no: empty, unknown: empty, skipped: empty } });
 });

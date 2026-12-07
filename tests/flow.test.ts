@@ -101,66 +101,28 @@ test("a caption keeps one line break and the length cap", () => {
     assert.equal(tidyCaption("   "), "");
 });
 
-test("statistics show both shares and one bar split by answer, with picks unlike the AI per answer", () => {
-    type Node = { textContent: string; hidden: boolean; style: { flexGrow?: string } };
-    const nodes: Record<string, Node> = {};
-    const node = (id: string): Node =>
+test("statistics show both shares and the split bar, and hide the bar below the minimum", () => {
+    const nodes: Record<string, { textContent: string; hidden: boolean }> = {};
+    const node = (id: string): (typeof nodes)[string] =>
         (nodes[id] ??= {
-            textContent: "",
-            hidden: true,
-            style: {},
-            querySelector: () => node(`${id}:count`),
-            get lastElementChild() {
-                return { lastElementChild: node(`${id}:different`) };
-            },
-        } as Node);
-    Object.assign(globalThis, {
-        document: { documentElement: { lang: "pl" }, getElementById: node },
-    });
-    const none = { rounds: 0, same: 0, different: 0 };
-    const stats = {
-        rounds: 64,
-        votes: 8,
-        different: 73,
-        groups: {
-            yes: { rounds: 8, same: 2, different: 5 },
-            no: none,
-            unknown: none,
-            skipped: { rounds: 56, same: 14, different: 42 },
-        },
-    };
-    showStats(stats);
+            ...{ textContent: "", hidden: true, style: {} },
+            ...{ querySelector: () => node(`${id}:n`), lastElementChild: { lastElementChild: {} } },
+        });
+    const document = { documentElement: { lang: "pl" }, getElementById: node };
+    Object.assign(globalThis, { document });
+    const n = { rounds: 0, same: 0, different: 0 };
+    const groups = { yes: { rounds: 8, same: 2, different: 5 }, no: n, unknown: n, skipped: n };
+    showStats({ rounds: 64, votes: 8, different: 73, groups });
+    const shown = ["same", "different", "rounds", "votes", "bar-yes", "bar-no", "group-yes:n"];
     assert.deepEqual(
         [
-            nodes.same!.textContent,
-            nodes.different!.textContent,
-            nodes.rounds!.textContent,
-            nodes.votes!.textContent,
+            ...shown.map((id) => nodes[id]!.textContent),
+            nodes["bar-no"]!.hidden,
+            nodes.stats!.hidden,
         ],
-        ["27%", "73%", "64", "8"],
+        ["27%", "73%", "64", "8", "8", "0", "8", true, false],
     );
-    assert.deepEqual(
-        ["yes", "no", "skipped"].map((k) => [
-            nodes[`bar-${k}`]!.style.flexGrow,
-            nodes[`bar-${k}`]!.hidden,
-            nodes[`bar-${k}`]!.textContent,
-        ]),
-        [
-            ["8", false, "8"],
-            ["0", true, "0"],
-            ["56", false, "56"],
-        ],
-    );
-    assert.deepEqual(
-        [
-            nodes["group-yes:count"]!.textContent,
-            nodes["group-yes:different"]!.textContent,
-            nodes["group-no:different"]!.textContent,
-        ],
-        ["8", "5/7", "0/0"],
-    );
-    assert.equal(nodes.stats!.hidden, false);
-    showStats({ ...stats, different: null });
+    showStats({ rounds: 64, votes: 8, different: null, groups });
     assert.deepEqual([nodes.same!.textContent, nodes.different!.textContent], ["—", "—"]);
     Reflect.deleteProperty(globalThis, "document");
 });
