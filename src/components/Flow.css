@@ -307,9 +307,7 @@
     animation: pad-pulse var(--pulse) var(--ease);
   }
   .axis {
-    position: relative;
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 6px;
     min-width: 0;
@@ -339,13 +337,55 @@
   .end.strong {
     color: var(--accent-text);
   }
-  .axis:has(input:focus-visible) {
-    outline: 2px solid var(--accent-text);
-    outline-offset: -3px;
+  .range {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    inline-size: 100%;
+    block-size: 44px;
+    margin: 0;
+    appearance: none;
+    background: linear-gradient(var(--border), var(--border)) center / 2px 11px no-repeat;
+    cursor: pointer;
   }
-  .pad-y input {
+  .pad-y .range {
     writing-mode: vertical-lr;
     direction: rtl;
+    background-size: 11px 2px;
+  }
+  .range::-webkit-slider-runnable-track {
+    block-size: 3px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .range::-moz-range-track {
+    block-size: 3px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .range::-webkit-slider-thumb {
+    inline-size: 18px;
+    block-size: 18px;
+    margin-block-start: -7.5px;
+    border: 3px solid var(--card);
+    border-radius: 50%;
+    background: var(--night);
+    box-shadow: 0 0 0 1.5px var(--night);
+    appearance: none;
+  }
+  .range::-moz-range-thumb {
+    box-sizing: border-box;
+    inline-size: 18px;
+    block-size: 18px;
+    border: 3px solid var(--card);
+    border-radius: 50%;
+    background: var(--night);
+    box-shadow: 0 0 0 1.5px var(--night);
+  }
+  @media (forced-colors: active) {
+    .range {
+      appearance: auto;
+    }
   }
   .reset {
     grid-area: 2 / 2;
