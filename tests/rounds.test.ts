@@ -330,19 +330,17 @@ test("captions need a sealed pick, read meme fields from the catalogue and keep 
     assert.equal(posted.status, HTTP.HTTP_STATUS_GONE);
 });
 
-test("AC1 a re-roll removes shown IDs from the schema enum and keeps the cached catalogue block", () => {
+test("AC1 a re-roll names shown IDs in the message and keeps the cached prefix and schema", () => {
     for (const media of MEDIA_FILTERS) {
         const pool = byMedia(catalogue, media);
         const shown = EMOTIONS.map((e) => pool.find((a) => a.emotion === e)!.asset_id);
         const first = request({ ...input, media }, pool);
         const reroll = request({ ...input, media, exclude: shown }, pool);
         assert.deepEqual(reroll.system, first.system);
-        const schema = reroll.output_config?.format?.schema as { properties: Record<string, { enum: string[] }> };
-        for (const e of EMOTIONS) {
-            const allowed = schema.properties[e]!.enum;
-            assert.ok(shown.every((id) => !allowed.includes(id)));
-            assert.deepEqual(allowed, pool.filter((a) => a.emotion === e && !shown.includes(a.asset_id)).map((a) => a.asset_id));
-        }
+        assert.deepEqual(reroll.output_config, first.output_config);
+        const message = String(reroll.messages[0]?.content);
+        assert.ok(shown.every((id) => message.includes(id)));
+        assert.ok(shown.every((id) => !String(first.messages[0]?.content).includes(id)));
     }
 });
 
@@ -352,7 +350,8 @@ test("AC2 re-rolls keep the model's pick when it returns only memes not shown ye
         const pool = byMedia(catalogue, media);
         const pick = haiku({ messages: { create: async (req) => {
             const { properties } = req.output_config?.format?.schema as { properties: Record<string, { enum: string[] }> };
-            return { content: [{ type: "text", text: JSON.stringify({ status: "OK", pick: EMOTIONS[0], ...Object.fromEntries(EMOTIONS.map((e) => [e, properties[e]!.enum[0]])) }) }] };
+            const told = String(req.messages[0]?.content);
+            return { content: [{ type: "text", text: JSON.stringify({ status: "OK", pick: EMOTIONS[0], ...Object.fromEntries(EMOTIONS.map((e) => [e, properties[e]!.enum.find((id) => !told.includes(id))])) }) }] };
         } } });
         const seen: string[] = [];
         for (let i = 0; i < 3; i++) {
