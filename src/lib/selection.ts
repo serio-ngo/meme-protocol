@@ -194,7 +194,11 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
                                 {
                                     type: "string",
                                     enum: assets
-                                        .filter((a) => a.emotion === e)
+                                        .filter(
+                                            (a) =>
+                                                a.emotion === e &&
+                                                !input.exclude.includes(a.asset_id),
+                                        )
                                         .map((a) => a.asset_id),
                                 },
                             ]),

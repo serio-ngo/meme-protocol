@@ -62,7 +62,12 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     const bodyMax = route === "rounds" ? SERVER.ROUNDS_BODY_MAX : SERVER.BODY_MAX;
     if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });
-    const limiter = route === "captions" ? env.RL_CAPTIONS : env.RL_ROUNDS;
+    const limiter =
+        route === "captions"
+            ? env.RL_CAPTIONS
+            : route === "rounds"
+              ? env.RL_ROUNDS
+              : env.RL_RECORDS;
     const { success } = await limiter.limit({
         key: network(req.headers.get("cf-connecting-ip") ?? "local"),
     });
@@ -98,14 +103,25 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         return json(out.status, out.body);
     }
     if (route !== "rounds") {
-        const out = await (route === "choices" ? choose : save)(
-            env.MEME_DB,
-            body,
-            secret,
-            Date.now(),
-            language,
-        );
-        return json(out.status, out.body);
+        try {
+            const out = await (route === "choices" ? choose : save)(
+                env.MEME_DB,
+                body,
+                secret,
+                Date.now(),
+                language,
+            );
+            return json(out.status, out.body);
+        } catch (e) {
+            console.log(
+                JSON.stringify({
+                    event: "record_failed",
+                    route,
+                    reason: e instanceof Error ? e.message : "error",
+                }),
+            );
+            return json(503, { error: flow.retry });
+        }
     }
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);

@@ -1,5 +1,4 @@
 const site = "https://meme.serio.org.pl";
-const textMax = 1_000;
 const { i18n, storage } = globalThis.chrome;
 const notice = document.getElementById("status");
 const meme = document.getElementById("meme");
@@ -10,7 +9,7 @@ const { text: raw } = await storage.session.get("text");
 await storage.session.remove("text");
 try {
     const text = typeof raw === "string" ? raw.trim() : "";
-    if (!text || text.length > textMax) throw new Error();
+    if (!text) throw new Error();
     const response = await fetch(`${site}/api/rounds`, {
         signal: AbortSignal.timeout(10_000),
         method: "POST",
