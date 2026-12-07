@@ -172,6 +172,7 @@ export function bindResults(
                 const saved = picked;
                 const gif = saved?.mime === GIF_MIME;
                 const mark = saved && track(token, options.indexOf(saved));
+                hide();
                 notify(
                     labels.alreadyPicked,
                     false,
