@@ -8,17 +8,15 @@ export type VoiceError =
     | "phrases-not-supported"
     | "service-not-allowed";
 
+type Heard = ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+
 type Recognizer = {
     lang: string;
     continuous: boolean;
     interimResults: boolean;
     start: () => void;
     stop: () => void;
-    onresult:
-        | ((e: {
-              results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
-          }) => void)
-        | null;
+    onresult: ((e: { results: Heard }) => void) | null;
     onerror: ((e: { error: VoiceError }) => void) | null;
     onend: (() => void) | null;
 };
@@ -87,6 +85,19 @@ export const stitch = (parts: readonly string[]): string => {
     return out.join(" ");
 };
 
+function transcripts(results: Heard) {
+    const finals: string[] = [];
+    const live: string[] = [];
+    for (let i = 0; i < results.length; i += 1) {
+        const result = results[i];
+        const alt = result?.[0];
+        if (!result || !alt) continue;
+        if (result.isFinal) finals.push(alt.transcript);
+        else live.push(alt.transcript);
+    }
+    return { finals, live };
+}
+
 let session: Recognizer | null = null;
 let wanted = false;
 let left = 0;
@@ -111,15 +122,7 @@ export function listen(
         ear.interimResults = true;
         let heard: string[] = [];
         ear.onresult = (e) => {
-            const finals: string[] = [];
-            const live: string[] = [];
-            for (let i = 0; i < e.results.length; i += 1) {
-                const result = e.results[i];
-                const alt = result?.[0];
-                if (!result || !alt) continue;
-                if (result.isFinal) finals.push(alt.transcript);
-                else live.push(alt.transcript);
-            }
+            const { finals, live } = transcripts(e.results);
             heard = finals;
             onText(stitch([committed, ...finals, ...live]));
         };

@@ -15,7 +15,7 @@ test("#30 AC1 both catalogue files pass the record schema; a missing alt, unknow
         for (const broken of [
             [noAlt, ...rest],
             [{ ...head, emotion: "anger" }, ...rest],
-            [head, { ...rest[0], asset_id: head.asset_id }, ...rest.slice(1)],
+            [head, { ...rest[0], asset_id: head?.asset_id }, ...rest.slice(1)],
         ])
             assert.equal(v.is(Catalogue, broken), false, name);
     }

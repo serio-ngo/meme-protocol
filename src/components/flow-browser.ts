@@ -8,22 +8,37 @@ export function setSource(link: HTMLAnchorElement, url: string, label: string) {
     link.ariaLabel = `${label}: ${link.textContent}`;
 }
 
-type ResponseData = {
-    error?: string;
-    field?: string;
-    token?: string;
-    options?: Option[];
-    ai_pick?: string;
-    human_pick?: string;
-    stats?: Stats;
-    receipt?: string;
-    caption?: string;
-};
+type Data = Record<string, unknown>;
+
+export const isData = (value: unknown): value is Data =>
+    typeof value === "object" && value !== null;
+
+export const str = (value: unknown) => (typeof value === "string" ? value : undefined);
+
+const isOption = (value: unknown): value is Option =>
+    isData(value) &&
+    ["asset_id", "url", "alt", "mime"].every((key) => typeof value[key] === "string");
+
+export const roundOptions = (value: unknown) =>
+    Array.isArray(value) && value.length === CONFIG.OPTIONS && value.every(isOption)
+        ? value
+        : undefined;
+
+export const isStats = (value: unknown): value is Stats => isData(value) && isData(value.groups);
 
 type Action = { label: string; run: () => void };
 type Icon = "clock" | "restart";
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+export function query<T extends HTMLElement = HTMLElement>(
+    root: HTMLElement | DocumentFragment,
+    selector: string,
+) {
+    const found = root.querySelector<T>(selector);
+    if (!found) throw new Error(selector);
+    return found;
+}
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let sticky = false;
@@ -86,10 +101,16 @@ export function clearErrors() {
     if ($("snackbar").classList.contains("error")) hide();
 }
 
-export async function post(path: string, body: object, signal?: AbortSignal) {
+export async function post(
+    path: string,
+    body: object,
+    signal?: AbortSignal,
+    keepalive?: boolean,
+): Promise<{ status: number; data: Data }> {
     const timeout = AbortSignal.timeout(CLIENT_TIMEOUT_MS);
     const res = await fetch(path, {
         method: "POST",
+        keepalive,
         signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
         headers: {
             "content-type": "application/json",
@@ -97,6 +118,6 @@ export async function post(path: string, body: object, signal?: AbortSignal) {
         },
         body: JSON.stringify(body),
     });
-    const data = (await res.json().catch(() => ({}))) as ResponseData;
-    return { status: res.status, data };
+    const data: unknown = await res.json().catch(() => ({}));
+    return { status: res.status, data: isData(data) ? data : {} };
 }

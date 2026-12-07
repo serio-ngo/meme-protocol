@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { ACTIVITY_MASK_MAX, CONFIG, EMOTIONS, MEDIA_FILTERS, MODES, SERVER } from "./config.ts";
+import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, MODES, SERVER } from "./config.ts";
 
 const text = v.pipe(v.string(), v.nonEmpty());
 
@@ -49,7 +49,12 @@ export const RoundBody = v.object({
 
 export const Atypical = v.nullish(v.picklist(CONFIG.ATYPICAL));
 
-const mask = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(ACTIVITY_MASK_MAX));
+const mask = v.pipe(
+    v.number(),
+    v.integer(),
+    v.minValue(0),
+    v.maxValue(2 ** Object.keys(ACTIVITY).length - 1),
+);
 export const Masks = v.tuple([mask, mask, mask, mask]);
 
 export const ChoiceBody = v.object({ asset_id: v.string(), atypical: Atypical });

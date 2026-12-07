@@ -199,7 +199,6 @@ export const ACTIVITY = {
     nativeShareCompleted: 7,
     exportedWithCaption: 8,
 } as const;
-export const ACTIVITY_MASK_MAX = 2 ** Object.keys(ACTIVITY).length - 1;
 export const ACTIVITY_SETTLE_MS = 5_000;
 export const STATS_GROUPS = [...CONFIG.ATYPICAL, "skipped"] as const;
 export const STATS_ROWS = {

@@ -17,6 +17,7 @@ import {
     save,
     type Input,
 } from "../src/lib/rounds.ts";
+import type { Picker } from "../src/lib/selection.ts";
 import { COPY } from "../src/lib/translations.ts";
 
 const SECRET = "test-secret";
@@ -105,7 +106,7 @@ async function chosen(
     db: D1Database,
     exclude: string[] = [],
     now = Date.now(),
-    pick = async () => four,
+    pick: Picker = async () => four,
 ) {
     const round = await createRound(pick, { ...input, exclude }, SECRET, now, images);
     const out = await choose(
