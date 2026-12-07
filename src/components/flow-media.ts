@@ -32,10 +32,11 @@ const canShare = () => {
 
 function drawCaption(context: CanvasRenderingContext2D, caption: string, w: number, h: number) {
     const text = caption.toLocaleUpperCase(document.documentElement.lang);
-    const max = w * 0.92;
-    let size = w * 0.08;
+    const draw = CONFIG.CAPTION_DRAW;
+    const max = w * draw.width;
+    let size = w * draw.size;
     let lines: string[] = [];
-    for (; size > 6; size *= 0.9) {
+    for (; size > draw.minPx; size *= draw.shrink) {
         context.font = `900 ${size}px ${BRAND.fonts.caption}`;
         lines = text.split("\n").flatMap((part) =>
             part.split(/\s+/).reduce<string[]>((out, word) => {
@@ -49,11 +50,11 @@ function drawCaption(context: CanvasRenderingContext2D, caption: string, w: numb
     }
     context.textAlign = "center";
     context.lineJoin = "round";
-    context.lineWidth = size * 0.16;
+    context.lineWidth = size * draw.stroke;
     context.strokeStyle = BRAND.night;
     context.fillStyle = BRAND.onAccent;
     lines.forEach((line, i) => {
-        const y = h * 0.95 - (lines.length - 1 - i) * size * 1.05;
+        const y = h * draw.base - (lines.length - 1 - i) * size * draw.line;
         context.strokeText(line, w / 2, y);
         context.fillText(line, w / 2, y);
     });
@@ -163,8 +164,12 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
     menu.addEventListener("toggle", (e) => {
         if ((e as ToggleEvent).newState !== "open") return;
         const r = tool("share").getBoundingClientRect();
-        menu.style.top = `${r.bottom + 6}px`;
+        menu.style.top = `${r.bottom + CONFIG.MENU_GAP_PX}px`;
         menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
+        addEventListener("scroll", () => menu.matches(":popover-open") && menu.hidePopover(), {
+            once: true,
+            passive: true,
+        });
         if (tool("send").hidden) return;
         prepared = captioned(o, text());
         prepared.catch(() => {});
@@ -253,7 +258,7 @@ export function bindReroll(strip: HTMLElement, go: (direction: Direction) => voi
         if (e.button !== 0) return;
         handle.setPointerCapture(e.pointerId);
         const room = strip.getBoundingClientRect().width - handle.getBoundingClientRect().width;
-        drag = { start: e.clientX, max: room / 2 - 4, dx: 0 };
+        drag = { start: e.clientX, max: room / 2 - CONFIG.REROLL_DRAG.edgePx, dx: 0 };
     };
     handle.onpointermove = (e) => {
         if (!drag) return;
@@ -265,6 +270,7 @@ export function bindReroll(strip: HTMLElement, go: (direction: Direction) => voi
         const { dx, max } = drag;
         drag = null;
         slide(0);
-        if (e.type === "pointerup" && Math.abs(dx) >= max * 0.8) go(dx < 0 ? "sadder" : "happier");
+        if (e.type === "pointerup" && Math.abs(dx) >= max * CONFIG.REROLL_DRAG.trigger)
+            go(dx < 0 ? "sadder" : "happier");
     };
 }

@@ -167,7 +167,7 @@ async function requestRound(direction?: Direction, shown: string[] = []) {
     }
     last = { body, text: t };
     saveDraft();
-    if (form.hidden) show(false);
+    if (form.hidden && !direction) show(false);
     let restore = document.activeElement === submit ? submit : text;
     loader(true);
     try {

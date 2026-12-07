@@ -25,6 +25,17 @@ export const CONFIG = {
     REROLL_STEP: 15,
     REROLL: { sadder: ["sadness", "calm"], happier: ["joy", "surprise"] },
     REROLL_DOTS: 15,
+    REROLL_DRAG: { trigger: 0.8, edgePx: 4 },
+    MENU_GAP_PX: 6,
+    CAPTION_DRAW: {
+        size: 0.08,
+        width: 0.92,
+        shrink: 0.9,
+        minPx: 6,
+        stroke: 0.16,
+        line: 1.05,
+        base: 0.95,
+    },
 } as const;
 
 export const CHART = {
