@@ -35,13 +35,13 @@ export type CaptionInput = Input & { language: keyof typeof LANGUAGE_NAMES; asse
 
 export type Captioner = (
     input: CaptionInput,
-    meter?: (usage: Anthropic.Usage) => void,
+    meter?: (usage: Anthropic.Usage | null) => void,
 ) => Promise<string | "BLOCKED">;
 
 export type Picker = (
     input: Input,
     assets: Asset[],
-    meter?: (usage: Anthropic.Usage) => void,
+    meter?: (usage: Anthropic.Usage | null) => void,
 ) => Promise<string[] | "BLOCKED">;
 
 export function costUsd(usage: Anthropic.Usage) {
@@ -225,13 +225,14 @@ async function call(
     client: Client | null,
     params: Anthropic.MessageCreateParamsNonStreaming,
     timeoutMs: number,
-    meter?: (usage: Anthropic.Usage) => void,
+    meter?: (usage: Anthropic.Usage | null) => void,
 ) {
     if (!client) throw new Fallback("no_key");
     const signal = AbortSignal.timeout(timeoutMs);
     const res = (await client.messages.create(params, { signal }).catch((e: unknown) => {
-        if (signal.aborted) throw new Fallback("timeout");
         const status = (e as { status?: number }).status;
+        if (signal.aborted || !status) meter?.(null);
+        if (signal.aborted) throw new Fallback("timeout");
         throw new Fallback(status ? `http_${status}` : "network", { cause: e });
     })) as Anthropic.Message;
     meter?.(res.usage);

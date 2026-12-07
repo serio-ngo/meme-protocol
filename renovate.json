@@ -5,5 +5,14 @@
   "platformAutomerge": false,
   "timezone": "Europe/Warsaw",
   "schedule": ["before 6am on monday"],
-  "packageRules": [{ "matchDepTypes": ["engines"], "enabled": false }]
+  "packageRules": [
+    {
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    },
+    {
+      "matchPackageNames": ["serio-ngo/serio-focus"],
+      "enabled": false
+    }
+  ]
 }

@@ -156,16 +156,15 @@ function meter() {
     const m = {
         usage: null as Anthropic.Usage | null,
         cost: 0,
-        add: (u: Anthropic.Usage) => {
-            m.usage = u;
-            m.cost += costUsd(u);
+        calls: 0,
+        add: (u: Anthropic.Usage | null) => {
+            m.calls++;
+            m.usage = u ?? m.usage;
+            m.cost += u ? costUsd(u) : SERVER.UNMETERED_COST_USD;
         },
     };
     return m;
 }
-
-const spent = ({ usage, cost }: ReturnType<typeof meter>, fallback: string | null) =>
-    usage ? cost : fallback === "timeout" || fallback === "network" ? SERVER.UNMETERED_COST_USD : 0;
 
 export async function createRound(
     pick: Picker,
@@ -195,7 +194,7 @@ export async function createRound(
         fallback = e instanceof Fallback ? e.message : "error";
     }
     const latency_ms = Math.round(performance.now() - started);
-    const cost_usd = spent(used, fallback);
+    const cost_usd = used.cost;
     console.log(
         JSON.stringify({
             event: "round",
@@ -203,6 +202,7 @@ export async function createRound(
             fallback,
             latency_ms,
             cost_usd,
+            calls: used.calls,
             usage: used.usage,
         }),
     );
@@ -397,7 +397,8 @@ export async function caption(
             prompt_version: SERVER.CAPTION.promptVersion,
             fallback,
             latency_ms: Math.round(performance.now() - started),
-            cost_usd: spent(used, fallback),
+            cost_usd: used.cost,
+            calls: used.calls,
             usage: used.usage,
         }),
     );

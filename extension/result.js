@@ -11,7 +11,7 @@ try {
     const text = typeof raw === "string" ? raw.trim() : "";
     if (!text) throw new Error();
     const response = await fetch(`${site}/api/rounds`, {
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(17_000),
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ mode: "reply", text, media: "image", single: true }),

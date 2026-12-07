@@ -13,8 +13,7 @@ Without a key, picks are random. For AI selection, copy `.dev.vars.example` to `
 
 - **Chrome extension:** load [`extension/`](extension/) as an unpacked extension in `chrome://extensions`.
 - **Checks:** `npm run check`; browser tests: `npm run e2e`.
-- **Activity analysis:** `npx wrangler d1 execute MEME_DB --command "$(tr '
-' ' ' < analysis/activity.sql)" --remote` prints the four result sets of [`analysis/activity.sql`](analysis/activity.sql).
+- **Activity analysis:** `npx wrangler d1 execute MEME_DB --command "$(tr '\n' ' ' < analysis/activity.sql)" --remote` prints the four result sets of [`analysis/activity.sql`](analysis/activity.sql).
 - **Haiku eval:** `npm run eval` scores [`eval/cases.json`](eval/cases.json) with promptfoo using the key in `.dev.vars`; unchanged cases come from the cache in `.wrangler/promptfoo`. `npm run redteam` probes the pick prompt for injection and hijacking. Both run only locally.
 
 The [catalogue](catalogue/) stays in Git. Code is [MIT](LICENSE); [terms and image rights](https://meme.serio.org.pl/terms).

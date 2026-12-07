@@ -210,6 +210,11 @@ test("#26 AC1 chosen rounds store re-roll, media kind and four zero masks; uncho
         ),
         [0, 1, 1].map((is_reroll) => ({ is_reroll, ...zero })),
     );
+    assert.deepEqual(db.rows("SELECT ai_pick, fallback FROM rounds ORDER BY rowid"), [
+        { ai_pick: four[0], fallback: null },
+        { ai_pick: null, fallback: "reroll" },
+        { ai_pick: four[0], fallback: "reroll" },
+    ]);
 });
 
 test("#26 AC2 activity ORs four masks into the row once, also for a round chosen as None", async (t) => {
@@ -241,6 +246,7 @@ test("#26 AC3 masks that are not four integers in 0-511, or a receipt without a 
         { receipt, masks: [1, 2, 3, -1] },
         { receipt, masks: [0.5, 0, 0, 0] },
         { receipt, masks: "1,0,0,0" },
+        { receipt, masks: [1, 0, 0, 16, 999] },
         { receipt: token, masks: [1, 0, 0, 0] },
     ])
         assert.equal((await activity(db, body, SECRET)).status, 400);

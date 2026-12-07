@@ -44,7 +44,7 @@ export const RoundBody = v.object({
     example_id: v.optional(v.unknown()),
     emotion: v.nullish(Emotion),
     media: v.nullish(v.picklist(MEDIA_FILTERS)),
-    exclude: v.optional(v.pipe(v.array(v.string()), v.maxLength(CONFIG.REROLL_HISTORY_MAX))),
+    exclude: v.nullish(v.pipe(v.array(v.string()), v.maxLength(CONFIG.REROLL_HISTORY_MAX))),
 });
 
 export const Atypical = v.nullish(v.picklist(CONFIG.ATYPICAL));
@@ -55,7 +55,7 @@ const mask = v.pipe(
     v.minValue(0),
     v.maxValue(2 ** Object.keys(ACTIVITY).length - 1),
 );
-export const Masks = v.tuple([mask, mask, mask, mask]);
+export const Masks = v.strictTuple([mask, mask, mask, mask]);
 
 export const ChoiceBody = v.object({ asset_id: v.string(), atypical: Atypical });
 export const AnswerBody = v.object({ atypical: Atypical });
