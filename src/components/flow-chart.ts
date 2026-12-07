@@ -1,5 +1,5 @@
 import { ArcElement, Chart, DoughnutController, type Plugin } from "chart.js";
-import { CONFIG } from "../lib/config.ts";
+import { CHART } from "../lib/config.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, statText, type Stats } from "./flow-browser.ts";
 
@@ -34,8 +34,8 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
     const labelOrder = shares.map((_, i) => i).sort((a, b) => (shares[b] ?? 0) - (shares[a] ?? 0));
     const fallback = $("chart-fallback-labels");
     const labelLines = [
-        { offset: -CONFIG.CHART.lineGap, size: CONFIG.CHART.label, bold: false, color: INK_2 },
-        { offset: CONFIG.CHART.lineGap, size: CONFIG.CHART.value, bold: true, color: INK },
+        { offset: -CHART.lineGap, size: CHART.label, bold: false, color: INK_2 },
+        { offset: CHART.lineGap, size: CHART.value, bold: true, color: INK },
     ];
     const placed: {
         index: number;
@@ -61,7 +61,7 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                 );
                 if (x == null || y == null) continue;
                 const angle = (startAngle + endAngle) / 2;
-                const radius = outerRadius + CONFIG.CHART.ringGap;
+                const radius = outerRadius + CHART.ringGap;
                 const horizontal = Math.cos(angle);
                 const labelX = x + horizontal * radius;
                 const labelY = y + Math.sin(angle) * radius;
@@ -128,8 +128,8 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                     ctx,
                     statText(data.rounds, language, false),
                     middle.x,
-                    middle.y - CONFIG.CHART.lineGap,
-                    CONFIG.CHART.votes,
+                    middle.y - CHART.lineGap,
+                    CHART.votes,
                     true,
                     INK,
                 );
@@ -137,8 +137,8 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
                     ctx,
                     labels.rounds,
                     middle.x,
-                    middle.y + CONFIG.CHART.ringGap,
-                    CONFIG.CHART.label,
+                    middle.y + CHART.ringGap,
+                    CHART.label,
                     false,
                     INK_2,
                 );
@@ -170,10 +170,10 @@ export function draw(data: Stats, labels: FlowCopy, language: string) {
         },
         options: {
             animation,
-            cutout: CONFIG.CHART.cutout,
+            cutout: CHART.cutout,
             maintainAspectRatio: false,
             events: [],
-            layout: { padding: CONFIG.CHART.padding },
+            layout: { padding: CHART.padding },
         },
         plugins: [ringLabels],
     });

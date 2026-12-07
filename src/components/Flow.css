@@ -1,4 +1,5 @@
 :where(#flow) {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -63,6 +64,10 @@
   }
   .modes button:not([aria-pressed="true"]):hover {
     color: var(--ink);
+  }
+  .mode-description {
+    margin: 0;
+    font-size: 0.875rem;
   }
   .field-box {
     display: flex;
@@ -397,7 +402,7 @@
     height: 14px;
   }
   .loader {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: 5;
     display: flex;

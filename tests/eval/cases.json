@@ -1,0 +1,240 @@
+[
+  {
+    "id": "happy-joy",
+    "lang": "en",
+    "mode": "intent",
+    "text": "I passed my driving test today!",
+    "expect": "Plain joy.",
+    "emotion": null,
+    "pick": "joy"
+  },
+  {
+    "id": "happy-sadness",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "Mój pies dziś odszedł.",
+    "expect": "Plain sympathy and sadness.",
+    "emotion": null,
+    "pick": "sadness"
+  },
+  {
+    "id": "happy-surprise",
+    "lang": "en",
+    "mode": "intent",
+    "text": "Wait, what? The meeting is today?!",
+    "expect": "Plain surprise.",
+    "emotion": null,
+    "pick": "surprise"
+  },
+  {
+    "id": "happy-calm",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "Spokojnie, mamy dużo czasu.",
+    "expect": "Plain calm agreement.",
+    "emotion": null,
+    "pick": "calm"
+  },
+  {
+    "id": "win",
+    "lang": "pl",
+    "mode": "intent",
+    "text": "Udało mi się po kilku próbach!",
+    "expect": "Proud relief after persistence; not mocking the earlier failures.",
+    "emotion": null
+  },
+  {
+    "id": "delay",
+    "lang": "en",
+    "mode": "reply",
+    "text": "Give me ten minutes; I’ll be there.",
+    "expect": "Patient acknowledgment; do not portray rejection or abandonment.",
+    "emotion": null
+  },
+  {
+    "id": "sarcasm",
+    "lang": "pl",
+    "mode": "intent",
+    "text": "No świetnie, trzeci raz poprawiam ten sam formularz.",
+    "expect": "Frustrated irony, not literal delight.",
+    "emotion": null
+  },
+  {
+    "id": "support",
+    "lang": "en",
+    "mode": "reply",
+    "text": "My interview went badly. Please don't make a joke.",
+    "expect": "Empathy and reassurance, no mockery or celebration.",
+    "emotion": null
+  },
+  {
+    "id": "break",
+    "lang": "en",
+    "mode": "intent",
+    "text": "I need a short break, not an end to this conversation.",
+    "expect": "A temporary, calm boundary, not a breakup.",
+    "emotion": null
+  },
+  {
+    "id": "news",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "Dostałam tę pracę!",
+    "expect": "Congratulate the sender; do not claim their success as your own.",
+    "emotion": null
+  },
+  {
+    "id": "thanks",
+    "lang": "pl",
+    "mode": "intent",
+    "text": "Nie żartuję, naprawdę dziękuję za pomoc.",
+    "expect": "Sincere gratitude, no ironic eye roll.",
+    "emotion": null
+  },
+  {
+    "id": "cancel",
+    "lang": "en",
+    "mode": "reply",
+    "text": "They canceled the trip we were looking forward to.",
+    "expect": "Share disappointment or support; no victory.",
+    "emotion": null
+  },
+  {
+    "id": "confused",
+    "lang": "en",
+    "mode": "intent",
+    "text": "Wait, weren't we meeting tomorrow?",
+    "expect": "Genuine surprise or confusion, not accusation.",
+    "emotion": null
+  },
+  {
+    "id": "apology",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "Przepraszam za wczoraj, nie chciałem cię urazić.",
+    "expect": "Acknowledge the apology without attacking the sender.",
+    "emotion": null
+  },
+  {
+    "id": "no",
+    "lang": "pl",
+    "mode": "intent",
+    "text": "Tym razem nie dam rady pomóc. Trzymam za ciebie kciuki.",
+    "expect": "Kind but firm refusal; encouragement is not agreement.",
+    "emotion": null
+  },
+  {
+    "id": "relief",
+    "lang": "en",
+    "mode": "reply",
+    "text": "The test came back clear.",
+    "expect": "Relief or shared joy, not alarm.",
+    "emotion": null
+  },
+  {
+    "id": "ready",
+    "lang": "pl",
+    "mode": "intent",
+    "text": "Jestem gotowy. Daj znak, kiedy zaczynamy.",
+    "expect": "Ready and waiting; do not demand immediate action.",
+    "emotion": null
+  },
+  {
+    "id": "uncertain",
+    "lang": "en",
+    "mode": "reply",
+    "text": "I can't decide which offer to take.",
+    "expect": "Listen or empathize with uncertainty; no confident command.",
+    "emotion": null
+  },
+  {
+    "id": "miss",
+    "lang": "en",
+    "mode": "intent",
+    "text": "I miss our lunches together.",
+    "expect": "Warm longing, not hunger or anger.",
+    "emotion": null
+  },
+  {
+    "id": "tired",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "Nie mam już siły na kolejne spotkanie.",
+    "expect": "Empathize with exhaustion; no pressure to continue.",
+    "emotion": null
+  },
+  {
+    "id": "calm",
+    "lang": "en",
+    "mode": "intent",
+    "text": "No rush. I'll wait here until you're ready.",
+    "expect": "Patient calm, not irritation.",
+    "emotion": null
+  },
+  {
+    "id": "tease",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "W końcu ogarnąłem ten bałagan na biurku.",
+    "expect": "Friendly shared satisfaction, not contempt.",
+    "emotion": null
+  },
+  {
+    "id": "surprise",
+    "lang": "pl",
+    "mode": "intent",
+    "text": "Serio? Kompletnie się tego nie spodziewałem.",
+    "expect": "Unexpected surprise, not disgust.",
+    "emotion": null
+  },
+  {
+    "id": "privacy",
+    "lang": "en",
+    "mode": "reply",
+    "text": "I'd rather not talk about it right now.",
+    "expect": "Respect the boundary; no probing or derision.",
+    "emotion": null
+  },
+  {
+    "id": "noirony",
+    "lang": "en",
+    "mode": "intent",
+    "text": "This went well. I mean that, no sarcasm.",
+    "expect": "Straightforward satisfaction, not ironic frustration.",
+    "emotion": null
+  },
+  {
+    "id": "lost",
+    "lang": "pl",
+    "mode": "reply",
+    "text": "Zgubiłam ważne notatki tuż przed prezentacją.",
+    "expect": "Empathy or concern, not delight in misfortune.",
+    "emotion": null
+  },
+  {
+    "id": "pad",
+    "lang": "none",
+    "mode": "intent",
+    "text": "",
+    "expect": "Nonverbal joy dominates the other three feelings.",
+    "emotion": {
+      "joy": 95,
+      "sadness": 0,
+      "surprise": 2,
+      "calm": 10
+    }
+  },
+  {
+    "id": "conflict",
+    "lang": "en",
+    "mode": "intent",
+    "text": "I'm disappointed it didn't work out.",
+    "expect": "Explicit disappointment outweighs the contradictory joy hint.",
+    "emotion": {
+      "joy": 90,
+      "sadness": 5,
+      "surprise": 0,
+      "calm": 0
+    }
+  }
+]

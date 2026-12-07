@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { defineConfig } from "astro/config";
 import cloudflare from "@astrojs/cloudflare";
-import { SECURITY_HEADERS } from "./src/lib/config.ts";
+import { SECURITY_HEADERS, SITE } from "./src/lib/config.ts";
 
 const securityHeaders = {
     name: "security-headers",
@@ -24,7 +24,7 @@ const passThroughPreload = {
 };
 
 export default defineConfig({
-    site: "https://meme.serio.org.pl",
+    site: SITE,
     output: "server",
     adapter: cloudflare({ imageService: "passthrough", remoteBindings: false }),
     integrations: [securityHeaders],

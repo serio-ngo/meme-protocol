@@ -14,8 +14,8 @@ import FlowResults from "./FlowResults.astro";
 import Pixel from "./Pixel.astro";
 import "./Flow.css";
 
-type Props = { mode: Mode; language: Language };
-const { mode, language } = Astro.props;
+type Props = { mode: Mode; language: Language; description?: boolean };
+const { mode, language, description } = Astro.props;
 const { hero, flow: copy } = COPY[language];
 const samples = examples(language);
 const cells = [...Array(DECOR.padCells ** 2).keys()];
@@ -48,6 +48,18 @@ const half = CONFIG.EMOTION_MAX / 2;
                     </button>
                 ))}
             </div>
+            {description &&
+                MODES.map((value) => (
+                    <p
+                        id={value}
+                        data-title={`${copy[value]} · Meme Protocol`}
+                        class="mode-description"
+                        data-show-mode={value}
+                        hidden={value !== mode}
+                    >
+                        {COPY[language].modeDescription[value]}
+                    </p>
+                ))}
             <div class="field-box">
                 <label for="text" class="visually-hidden">
                     {copy.message}
@@ -68,7 +80,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                             <button
                                 type="button"
                                 data-example={sample.id}
-                                data-example-mode={sample.mode}
+                                data-show-mode={sample.mode}
                                 hidden={sample.mode !== mode}
                                 disabled
                             >
@@ -206,7 +218,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                 </Fragment>
             ))}
         </div>
-        <p id="round-status" class="visually-hidden" role="status"></p>
+        <p id="round-status" tabindex="-1" class="visually-hidden" role="status"></p>
     </div>
 
     <FlowResults {copy} {language} imageRights={TERMS[language].imagesTitle} />

@@ -761,8 +761,8 @@
       "suspicious"
     ],
     "meaning": "I am thinking this over very seriously and I am not convinced yet.",
-    "alt": "A cartoon Batman in a purple-tinted frame rests his chin on his hand with narrowed eyes.",
-    "emotion": "sadness",
+    "alt": "Batman narrows his eyes and touches his chin with a gloved hand.",
+    "emotion": "calm",
     "mime": "image/jpeg"
   },
   {
@@ -803,7 +803,7 @@
     ],
     "meaning": "That is my final offer; take it or leave it.",
     "alt": "Two men in black polo shirts stand behind a pawn shop counter; one looks sceptical.",
-    "emotion": "sadness",
+    "emotion": "calm",
     "mime": "image/jpeg"
   },
   {
@@ -1164,7 +1164,7 @@
     ],
     "meaning": "I am trying hard to work this out and it does not add up.",
     "alt": "Four close-ups of a woman with a puzzled, concentrating face overlaid with maths formulas, circles, cones and graphs.",
-    "emotion": "sadness",
+    "emotion": "surprise",
     "mime": "image/jpeg"
   },
   {
@@ -1246,9 +1246,9 @@
       "mocking",
       "cat"
     ],
-    "meaning": "I am laughing at you and pointing it out.",
+    "meaning": "I am pointing and laughing at you, not laughing along with you.",
     "alt": "A blurry white cat with its mouth wide open laughs while a yellow cartoon hand points at the viewer.",
-    "emotion": "surprise",
+    "emotion": "joy",
     "mime": "image/png"
   },
   {
@@ -1276,7 +1276,7 @@
     ],
     "meaning": "I am quietly watching you and I notice everything.",
     "alt": "An orange cat peeks down through a hole in a ceiling with wide eyes.",
-    "emotion": "sadness",
+    "emotion": "calm",
     "mime": "image/jpeg"
   },
   {
@@ -1414,7 +1414,7 @@
       "wild"
     ],
     "meaning": "I am wildly excited about something I really want.",
-    "alt": "Comic panels of SpongeBob and Patrick carrying stacks of boxes, then a wide-eyed frog character shouting in a frenzy.",
+    "alt": "Comic panels show SpongeBob and Patrick carrying boxes and a green fish shouting with his mouth wide open.",
     "emotion": "surprise",
     "mime": "image/jpeg"
   },
@@ -3739,12 +3739,12 @@
     "keywords": [
       "empathy",
       "hug",
-      "understand",
+      "shared-pain",
       "comfort"
     ],
     "meaning": "I understand how you feel and I am here for you.",
-    "alt": "A black-and-white cartoon of two figures hugging, one with a sad, sympathetic face over the other's shoulder.",
-    "emotion": "joy",
+    "alt": "A black-and-white drawing of two people embracing; the face visible over one shoulder looks solemn.",
+    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
@@ -4022,7 +4022,7 @@
     ],
     "meaning": "I hear your plan and I cannot stop laughing at it.",
     "alt": "Three stacked frames: a young man speaks, a man with a moustache listens sceptically, then the same man leans back laughing loudly.",
-    "emotion": "surprise",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -4367,12 +4367,12 @@
     "keywords": [
       "laughing",
       "mockery",
-      "evil-laugh",
+      "villains",
       "group"
     ],
-    "meaning": "I find this hilarious and I am laughing out loud.",
-    "alt": "Four people in suits, including a bald man in grey, laugh loudly together.",
-    "emotion": "surprise",
+    "meaning": "We laugh at the idea together, as if we cannot take it seriously.",
+    "alt": "Four people in formal clothes lean back or grin as they laugh together.",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -4761,7 +4761,7 @@
     ],
     "meaning": "I am mockingly repeating what you said.",
     "alt": "SpongeBob hunched over like a chicken, with a silly mocking face.",
-    "emotion": "sadness",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -5125,7 +5125,7 @@
     ],
     "meaning": "I feel silly, bouncy and full of random energy.",
     "alt": "A pixel-art grey cat with a pink pastry body flies through space leaving a rainbow trail.",
-    "emotion": "surprise",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -5347,7 +5347,7 @@
     ],
     "meaning": "I am laughing so hard that it has turned into crying.",
     "alt": "Two video-call frames of a man with a moustache: first laughing with his mouth wide open, then laughing with a tearful, crumpled face.",
-    "emotion": "surprise",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -5514,8 +5514,8 @@
       "group"
     ],
     "meaning": "We are all pointing at you and laughing.",
-    "alt": "Three smiling colleagues in shirts point straight at the camera and laugh against a white background.",
-    "emotion": "surprise",
+    "alt": "Three smiling adults lean toward the camera, pointing straight at the viewer.",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -5543,7 +5543,7 @@
     ],
     "meaning": "I am feeling silly and full of energy.",
     "alt": "Three photos of a man in a leopard-print outfit and glasses doing energetic, exaggerated dance poses against a white background.",
-    "emotion": "surprise",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -5725,7 +5725,7 @@
     ],
     "meaning": "Phew, I am so relieved that it is over.",
     "alt": "A man in a grey jacket stands by a car with his eyes closed and a hand on his chest, breathing out in relief.",
-    "emotion": "joy",
+    "emotion": "calm",
     "mime": "image/jpeg"
   },
   {
@@ -6325,7 +6325,7 @@
     ],
     "meaning": "I want this so much that I would pay for it right now.",
     "alt": "Cartoon character Fry holds out a fistful of banknotes with a wide-eyed, eager expression.",
-    "emotion": "surprise",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -6646,7 +6646,7 @@
     ],
     "meaning": "I was so happy, and now I am in tears.",
     "alt": "Two panels: SpongeBob laughing with joy, then sobbing with huge streams of tears.",
-    "emotion": "surprise",
+    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
@@ -7078,8 +7078,8 @@
       "done"
     ],
     "meaning": "I am completely exhausted and I give up for now.",
-    "alt": "A person lies face down on a tennis court with a racket and balls scattered nearby.",
-    "emotion": "calm",
+    "alt": "A tennis player lies stretched out on the grass beside a white court line.",
+    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
@@ -7289,7 +7289,7 @@
     ],
     "meaning": "I am repeating what you said in a silly voice because I think it is silly.",
     "alt": "SpongeBob bends back with a lopsided, mocking face and flapping arms.",
-    "emotion": "surprise",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -7814,7 +7814,7 @@
     ],
     "meaning": "I am so excited that I want to do all of it.",
     "alt": "A cartoon figure with a wide-open mouth raises a broom in the air against a yellow burst.",
-    "emotion": "surprise",
+    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {

@@ -10,10 +10,9 @@ export type Stats = {
 };
 
 export function setSource(link: HTMLAnchorElement, url: string, label: string) {
-    const { hostname, origin } = new URL(url);
     link.href = url;
-    link.textContent = origin === CONFIG.GIPHY.origin ? CONFIG.GIPHY.mark : hostname;
-    link.setAttribute("aria-label", `${label}: ${link.textContent}`);
+    link.textContent = link.origin === CONFIG.GIPHY.origin ? CONFIG.GIPHY.mark : link.hostname;
+    link.ariaLabel = `${label}: ${link.textContent}`;
 }
 
 type ResponseData = {
@@ -46,11 +45,15 @@ function later() {
     if (!sticky) timer = setTimeout(hide, CONFIG.SNACKBAR_MS);
 }
 
+const clearNotice = () => {
+    $("snackbar-status").textContent = $("snackbar-alert").textContent = "";
+};
+
 export function hide() {
     clearTimeout(timer);
     shown++;
     $("snackbar").classList.remove("open", "error");
-    $("snackbar-status").textContent = $("snackbar-alert").textContent = "";
+    clearNotice();
     $("snackbar-button").hidden = true;
 }
 
@@ -61,7 +64,7 @@ export function notify(text: string, error = false, action?: Action, icon?: Icon
     clearTimeout(timer);
     bar.classList.toggle("error", error);
     bar.dataset.icon = icon ?? (error ? "bad" : "ok");
-    $("snackbar-status").textContent = $("snackbar-alert").textContent = "";
+    clearNotice();
     const current = ++shown;
     requestAnimationFrame(() => {
         if (current === shown) $(error ? "snackbar-alert" : "snackbar-status").textContent = text;
@@ -85,12 +88,12 @@ export function notify(text: string, error = false, action?: Action, icon?: Icon
 }
 
 export function setError(field: "text" | "form", msg: string, action?: Action, icon?: Icon) {
-    if (field !== "form") $(field).setAttribute("aria-invalid", "true");
+    if (field !== "form") $(field).ariaInvalid = "true";
     notify(msg, true, action, icon);
 }
 
 export function clearErrors() {
-    $("text").removeAttribute("aria-invalid");
+    $("text").ariaInvalid = null;
     if ($("snackbar").classList.contains("error")) hide();
 }
 

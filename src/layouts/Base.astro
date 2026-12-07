@@ -2,7 +2,7 @@
 import "@fontsource-variable/libre-franklin";
 import "@fontsource-variable/pixelify-sans";
 import Pixel from "../components/Pixel.astro";
-import { BRAND, LANGUAGE_NAMES, LANGUAGES, PREF, ROUTES } from "../lib/config.ts";
+import { BRAND, LANGUAGE_NAMES, LANGUAGES, MANIFEST, PREF, ROUTES } from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
 interface Props {
@@ -50,8 +50,11 @@ const { description = copy.home } = Astro.props;
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
-        <meta name="description" content={description} />
+        <meta id="description" name="description" content={description} />
         <link rel="icon" href={BRAND.icon} type="image/svg+xml" />
+        <link rel="manifest" href={MANIFEST.path} />
+        <link rel="apple-touch-icon" href={BRAND.installIcons[0]!.src} />
+        <link rel="canonical" href={new URL(localPath(language, path), Astro.site)} />
         <meta name="theme-color" content={BRAND.accent} />
         {LANGUAGES.map((l) => (
             <link rel="alternate" hreflang={l} href={new URL(localPath(l, path), Astro.site)} />
@@ -72,7 +75,8 @@ const { description = copy.home } = Astro.props;
                 <a
                     class="stats-link"
                     href={localPath(language, ROUTES.research)}
-                    aria-label={copy.flow.stats}
+                    aria-label={TERMS[language].researchTitle}
+                    title={TERMS[language].researchTitle}
                 >
                     <Pixel name="chart" />
                 </a>

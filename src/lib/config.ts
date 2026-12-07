@@ -21,15 +21,16 @@ export const CONFIG = {
     PAD_LABEL: { strong: 35 },
     PAD_INSET_PX: 10,
     GLYPH_CELLS: 5,
-    CHART: {
-        cutout: "70%",
-        padding: 40,
-        ringGap: 22,
-        lineGap: 9,
-        votes: 34,
-        label: 12,
-        value: 16,
-    },
+} as const;
+
+export const CHART = {
+    cutout: "70%",
+    padding: 40,
+    ringGap: 22,
+    lineGap: 9,
+    votes: 34,
+    label: 12,
+    value: 16,
 } as const;
 
 export const DECOR = {
@@ -85,6 +86,11 @@ export const BRAND = {
     source: "https://github.com/serio-ngo/meme-protocol",
     icon: "/favicon.svg",
     logo: "/serio-logo.svg",
+    name: "Meme Protocol",
+    installIcons: [
+        { src: "/icon-192.png", sizes: "192x192" },
+        { src: "/icon-512.png", sizes: "512x512" },
+    ],
     accent: "#d81b60",
     accentHover: "#b3154f",
     accentText: "#8f103f",
@@ -116,6 +122,13 @@ export const PREF = {
     media: "meme:media",
     answer: "meme:local-answer",
 } as const;
+export const EVAL = {
+    base: "origin/main",
+    model: "@cf/zai-org/glm-4.7-flash",
+    budgetNeurons: 9000,
+    maxTokens: 650,
+    paceMs: 3200,
+} as const;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
@@ -130,12 +143,18 @@ export const TERMS_LINKS = {
     dataRetention:
         "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 } as const;
+export const SITE = "https://meme.serio.org.pl";
+export const MANIFEST = { path: "/manifest.webmanifest", start: "/", display: "standalone" };
+export const SITEMAP = "/sitemap.xml";
+export const BLOCKED_CRAWLERS = ["GPTBot", "ClaudeBot"];
+export const ROUND_URL = "/api/rounds";
+export const CHOICE_URL = "/api/choices";
 export const ROUTES = {
     terms: "/terms",
     imageRights: "/terms#images",
     research: "/terms#research",
     api: "/api/",
-    rounds: "/api/rounds",
-    choices: "/api/choices",
+    rounds: ROUND_URL,
+    choices: CHOICE_URL,
     answers: "/api/answers",
 } as const;

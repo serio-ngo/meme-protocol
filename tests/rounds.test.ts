@@ -5,7 +5,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import { CONFIG, DEFAULT_LANGUAGE, EMOTIONS, LANGUAGES, MEDIA_FILTERS, MODES, ROUTES, type Emotion, SERVER } from "../src/lib/config.ts";
-import { byMedia, catalogue, checkCatalogue, choose, createRound, haiku, parseInput, request, save, type Asset, type Input } from "../src/lib/rounds.ts";
+import { byMedia, catalogue, checkCatalogue, choose, createRound, haiku, parseInput, request, save, type Asset, type Input, type Option } from "../src/lib/rounds.ts";
 import { stats } from "../src/lib/stats.ts";
 import { COPY, examples } from "../src/lib/translations.ts";
 
@@ -216,7 +216,10 @@ test("round requests validate, localize, and bound body reads after rate limitin
     const binding = (success: boolean) => ({ RL_ROUNDS: { limit: async () => ({ success }) } }) as unknown as Env;
     const neutral = await api(post(JSON.stringify({ mode: intent, text: "", emotion: { joy: 0, sadness: 0, surprise: 0, calm: 0 } })), binding(true), catalogue);
     assert.equal(neutral.status, HTTP.HTTP_STATUS_OK);
-    assert.equal((await neutral.json() as { options: unknown[] }).options.length, CONFIG.OPTIONS);
+    const round = await neutral.json() as Record<string, unknown>;
+    assert.deepEqual([(round.options as unknown[]).length, "top" in round, "random" in round], [CONFIG.OPTIONS, false, false]);
+    const one = await (await api(post(JSON.stringify({ mode: reply, text, media: "image", single: true })), binding(true), catalogue)).json() as { top: Option; random: boolean };
+    assert.deepEqual([Object.keys(one).sort(), one.random, one.top.mime === SERVER.GIF_MIME], [["random", "top"], true, false]);
     const [en, pl] = LANGUAGES;
     for (const [accept, language] of [[undefined, DEFAULT_LANGUAGE], [`${pl}-${pl.toUpperCase()}`, pl], [`${en},${pl};q=0.8`, en]] as const) {
         const response = await api(post("{", accept ? { "accept-language": accept } : undefined), binding(true), catalogue);

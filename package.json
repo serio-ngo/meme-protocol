@@ -8,6 +8,7 @@
     "node": "^22.23.4 || ^24.16.0 || >=26.3.0"
   },
   "scripts": {
+    "eval": "node tests/eval/cloudflare.mjs",
     "postinstall": "npm run build && wrangler d1 migrations apply MEME_DB --local",
     "build": "astro build",
     "dev": "npm run build && wrangler dev",
@@ -112,6 +113,10 @@
     ]
   },
   "knip": {
+    "entry": [
+      "extension/background.js",
+      "extension/result.js"
+    ],
     "ignoreExportsUsedInFile": true
   },
   "cspell": {

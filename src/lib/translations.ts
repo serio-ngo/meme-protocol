@@ -73,6 +73,10 @@ export const examples = (language: Language): Example[] =>
 const en = {
     home: "Express it with a meme",
     hero: ["Say", "it with", "a meme"],
+    modeDescription: {
+        intent: "Describe what you want to say and choose from four memes.",
+        reply: "Paste a message and choose a meme to reply with.",
+    },
     skip: "Skip to content",
     foundation: "SERIO Foundation",
     foundationWord: "foundation",
@@ -167,7 +171,7 @@ const enTerms = {
     service:
         "Enter what you want to say or a message you want to reply to. The service shows four memes. Copy your choice and send it in your messaging app. You can use the service without an account. By using the app, you accept these terms.",
     imagesTitle: "Image sources and rights",
-    images: "The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source page. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
+    images: "The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source file. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
     takedown: "We will remove it.",
     textTitle: "Your text",
     textBeforeLink:
@@ -187,7 +191,7 @@ const enTerms = {
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",
     cookies:
-        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. Your draft stays in the tab. Clear this site’s data to remove remembered choices.",
+        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. Your draft stays in the tab. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
         "The service comes without a guarantee. When meme selection is unavailable, we show four random memes and tell you.",

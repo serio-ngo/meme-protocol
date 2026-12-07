@@ -10,8 +10,14 @@ export const getStaticPaths = () =>
         MODES.map((mode) => ({ params: { ...params, mode }, props: { ...props, mode } })),
     );
 const { language, mode } = Astro.props as { language: Language; mode: Mode };
+const description = COPY[language].modeDescription[mode];
 ---
 
-<Base title={`${COPY[language].flow[mode]} · Meme Protocol`} {language} path={PATHS[mode]}>
-    <Flow {mode} {language} />
+<Base
+    title={`${COPY[language].flow[mode]} · Meme Protocol`}
+    {language}
+    path={PATHS[mode]}
+    {description}
+>
+    <Flow {mode} {language} description />
 </Base>

@@ -1,4 +1,4 @@
-import { CONFIG, PREF, ROUTES } from "../lib/config.ts";
+import { CHOICE_URL, CONFIG, PREF } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
@@ -14,18 +14,9 @@ let charts: IntersectionObserver | undefined;
 
 function showStats(data: Stats, labels: FlowCopy) {
     const section = $("stats");
-    const value = (path = "") =>
-        path
-            .split(".")
-            .reduce<unknown>((o, k) => (o as Record<string, unknown> | null)?.[k], data) as
-            number | null;
     const language = document.documentElement.lang;
-    for (const el of section.querySelectorAll<HTMLElement>("[data-count], [data-share]"))
-        el.textContent = statText(
-            value(el.dataset.count ?? el.dataset.share),
-            language,
-            Boolean(el.dataset.share),
-        );
+    $("rounds").textContent = statText(data.rounds, language, false);
+    $("different").textContent = statText(data.different, language, true);
     section.hidden = false;
     charts?.disconnect();
     charts = new IntersectionObserver((entries, observer) => {
@@ -48,7 +39,7 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
     const showAnswer = () => {
         const answer = recall(PREF.answer, CONFIG.ATYPICAL);
         for (const button of answerButtons)
-            button.setAttribute("aria-pressed", String(button.dataset.atypical === answer));
+            button.ariaPressed = String(button.dataset.atypical === answer);
         forget.hidden = answer === undefined;
     };
 
@@ -61,7 +52,7 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
                 for (const img of cell.querySelectorAll("img")) img.src = o.url;
                 cell.querySelector<HTMLImageElement>(".tile img")!.alt = o.alt;
                 const pick = cell.querySelector(".tile")!;
-                pick.setAttribute("aria-label", `${labels.humanPick}: ${o.alt}`);
+                pick.ariaLabel = `${labels.humanPick}: ${o.alt}`;
                 pick.addEventListener("click", () => choose(o));
                 cell.querySelector<HTMLButtonElement>("[data-tool=copy]")!.onclick = () => copy(o);
                 cell.querySelector<HTMLButtonElement>("[data-tool=download]")!.onclick = () =>
@@ -91,7 +82,7 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
         const edit = $<HTMLButtonElement>("edit");
         edit.disabled = true;
         try {
-            const { status, data } = await post(ROUTES.choices, { token, asset_id: id });
+            const { status, data } = await post(CHOICE_URL, { token, asset_id: id });
             if (status === 410) {
                 notify(labels.expired, true, { label: labels.again, run: restart }, "restart");
                 return;
@@ -115,8 +106,8 @@ export function bindResults(labels: FlowCopy, returnToComposer: (restart: boolea
         cells.forEach((cell, index) => {
             cell.dataset.mark = tileMarks[index];
             const tile = cell.querySelector("button")!;
-            tile.setAttribute("aria-disabled", "true");
-            tile.removeAttribute("aria-label");
+            tile.ariaDisabled = "true";
+            tile.ariaLabel = null;
             tile.tabIndex = -1;
         });
         const ai = options.find((o) => o.asset_id === aiPick);

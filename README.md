@@ -15,6 +15,10 @@ After code changes run `npm run dev`. Run `npm run check` for the local gates an
 Use `/intent` to express a message, `/reply` to answer one, and `/terms` for terms and rights.
 Pages are static. Polish lives at `/`, English under `/en/`; the PL / EN switch in the header changes language.
 
+To install the web app, use Chrome's install menu. The extension adds Reply with a meme to the menu for selected text and shows one image meme picked for it. Deploy the web app first, then open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `extension/`.
+
+To package the committed extension from the repository root, run `git -C extension archive --format=zip -o ../meme-protocol-chrome.zip HEAD`.
+
 ## How it works
 
 - `POST /api/rounds` takes a message, an optional `emotion` from the pad (`joy`, `sadness`, `surprise`,
@@ -37,6 +41,8 @@ and the one the prompt uses. `url` is the one link to the file, also shown as it
 `MEDIA_ORIGINS` in `src/lib/config.ts`, which lists only hosts that send CORS, or Copy fails. `mime` is
 `image/png`, `image/jpeg` or `image/gif`. `emotion` is one of `joy`, `sadness`, `surprise` or `calm`, a hint for
 Haiku and the fallback; the app never shows it. The Worker bundles the file, so a catalogue change ships with a deploy.
+
+Run `npm run eval -- --dry-run` to check the fixtures and that every catalogue can give one meme per emotion, then report per variant how many cases were processed, valid four-emotion spreads, matched happy-path picks and latency. To compare the baseline and working tree on Workers AI (not production Haiku), first confirm the account is on Workers Free. Then run `npm run eval -- --live --structured --free-plan-confirmed --day=YYYY-MM-DD --until-quota` with today's UTC date. Use `--base=<ref>`, `--fixtures=pad,conflict`, or `--phase=<name>` to pin the baseline, select cases, or separate a retest. Before the first run, set `--budget-neurons=<N>` below the unused daily allocation shown in Cloudflare. Keep that budget for same-day retests: the guard counts this day's eval logs across phases and reserves room before each call. Results resume from `.wrangler/semantic-eval/`; no app or production database is contacted.
 
 ## Licence
 

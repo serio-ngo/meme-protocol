@@ -221,11 +221,11 @@ export async function createRound(
         },
         secret,
     );
-    const options: Option[] = order.map((id) => {
+    const option = (id: string): Option => {
         const a = byId.get(id) as Asset;
         return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime };
-    });
-    return { token, options, expires_at };
+    };
+    return { token, options: order.map(option), expires_at, top: option(ids[0]!), random: !ai };
 }
 
 const shown = (round: Round, pick: unknown): pick is string =>

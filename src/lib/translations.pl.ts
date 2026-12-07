@@ -1,6 +1,10 @@
 export const pl = {
     home: "Wyraź to memem",
     hero: ["Wyraź", "to", "memem"],
+    modeDescription: {
+        intent: "Opisz, co chcesz przekazać, i wybierz jeden z czterech memów.",
+        reply: "Wklej wiadomość i wybierz mem, którym odpowiesz.",
+    },
     skip: "Przejdź do treści",
     foundation: "Fundacja SERIO",
     foundationWord: "fundacja",
@@ -116,7 +120,7 @@ export const plTerms = {
         "Te firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
     cookiesTitle: "Ciasteczka",
     cookies:
-        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, tryb i format. Szkic zostaje w karcie. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
+        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, tryb i format. Szkic zostaje w karcie. Rozszerzenie Chrome wysyła zaznaczony tekst do doboru memu dopiero po wybraniu „Odpowiedz memem”. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
     availabilityTitle: "Dostępność serwisu",
     availability:
         "Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny, pokazujemy cztery losowe memy i mówimy o tym.",
