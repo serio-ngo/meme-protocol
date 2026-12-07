@@ -1,4 +1,4 @@
-import { CHOICE_URL, CONFIG, PREF, type Emotion } from "../lib/config.ts";
+import { CHOICE_URL, CONFIG, DOUBLE_CLICK_MS, PREF, type Emotion } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
@@ -21,8 +21,8 @@ function showStats(data: Stats, labels: FlowCopy) {
     $("different").textContent = statText(data.different, language, true);
     section.hidden = false;
     charts?.disconnect();
-    charts = new IntersectionObserver((entries, observer) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
+    charts = new IntersectionObserver(([entry], observer) => {
+        if (!entry?.isIntersecting) return;
         observer.disconnect();
         void import("./flow-chart.ts").then((m) => m.draw(data, labels, language));
     });
@@ -37,10 +37,13 @@ export function bindResults(
     const copy = createClipboard(labels);
     const media = () => import("./flow-media.ts");
     const tools = { labels, copy, receipt: () => receipt, asked: () => asked };
+    const grid = $("options");
+    const choices = $("choices");
     let token = "";
     let receipt = "";
-    let asked: Asked = { text: "", emotion: null };
+    let asked: Asked;
     let options: Option[] = [];
+    const ids = () => options.map((o) => o.asset_id);
     let picked: Option | null = null;
     let sending = false;
     let ended = false;
@@ -55,46 +58,52 @@ export function bindResults(
 
     function renderOptions() {
         const tile = $<HTMLTemplateElement>("tile").content.firstElementChild!;
-        $("options").replaceChildren(
+        grid.replaceChildren(
             ...options.map((o) => {
                 const cell = tile.cloneNode(true) as HTMLElement;
                 cell.dataset.id = o.asset_id;
                 for (const img of cell.querySelectorAll("img")) img.src = o.url;
                 cell.querySelector<HTMLImageElement>(".tile img")!.alt = o.alt;
-                const pick = cell.querySelector(".tile")!;
+                const pick = cell.querySelector<HTMLButtonElement>(".tile")!;
                 pick.ariaLabel = `${labels.humanPick}: ${o.alt}`;
-                pick.addEventListener("click", () => choose(o));
+                pick.onclick = (e) => {
+                    const mouse = e.pointerType === "mouse";
+                    if (mouse && e.detail === 2)
+                        void media().then((m) => m.openViewer(o, cell, labels, copy));
+                    else void choose(o, mouse);
+                };
                 setSource(cell.querySelector("a")!, o.url, labels.source);
                 return cell;
             }),
         );
         ended = false;
-        $("choices").classList.remove("picked");
+        choices.classList.remove("picked");
         $("none").hidden = false;
         $("reroll").hidden = $("atypical").hidden = $("random").hidden = $("stats").hidden = true;
     }
 
-    function choose(o: Option | null) {
-        if (sending || ended || $("choices").hidden) return;
+    async function choose(o: Option | null, mouse = false) {
+        if (sending || ended || choices.hidden) return;
         picked = o;
         hide();
         void media();
         if (o) void copy(o);
-        void submitChoice(o?.asset_id ?? "none");
-    }
-
-    async function submitChoice(id: string) {
+        const hold = mouse && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
         sending = true;
         const edit = $<HTMLButtonElement>("edit");
         edit.disabled = true;
         try {
-            const { status, data } = await post(CHOICE_URL, { token, asset_id: id });
+            const { status, data } = await post(CHOICE_URL, {
+                token,
+                asset_id: o?.asset_id ?? "none",
+            });
             if (status === 410) {
                 notify(labels.expired, true, { label: labels.again, run: restart }, "restart");
                 return;
             }
             if (status !== 200 || !data.ai_pick || !data.stats) throw new Error();
             receipt = data.receipt ?? "";
+            await hold;
             renderEnd(data.ai_pick, data.stats);
         } catch {
             notify(labels.retry, true);
@@ -106,9 +115,7 @@ export function bindResults(
 
     function renderEnd(aiPick: string, data: Stats) {
         ended = true;
-        const ids = options.map((o) => o.asset_id);
-        const tileMarks = marks(ids, picked?.asset_id ?? null, aiPick);
-        const grid = $("options");
+        const tileMarks = marks(ids(), picked?.asset_id ?? null, aiPick);
         const cells = [...grid.querySelectorAll<HTMLElement>(".cell")];
         cells.forEach((cell, index) => {
             cell.dataset.mark = tileMarks[index];
@@ -119,29 +126,22 @@ export function bindResults(
         });
         void media().then(
             (m) => {
-                for (const cell of cells)
-                    m.bindTools(
-                        cell,
-                        options.find((o) => o.asset_id === cell.dataset.id)!,
-                        tools,
-                    );
+                cells.forEach((cell, i) => m.bindTools(cell, options[i]!, tools));
                 m.bindReroll($("reroll"), go);
             },
             () => notify(labels.retry, true),
         );
         const ai = options.find((o) => o.asset_id === aiPick);
-        const lead = picked ?? ai ?? options[0];
-        const leadCell = cells.find((cell) => cell.dataset.id === lead?.asset_id);
-        if (leadCell) grid.insertBefore(leadCell, grid.firstChild);
-        $("choices").classList.add("picked");
+        grid.insertBefore(cells[options.indexOf(picked ?? ai ?? options[0]!)]!, grid.firstChild);
+        choices.classList.add("picked");
         $("random").hidden = !!ai;
-        const summary = $("summary");
-        if (ai && ai !== picked) {
-            const description = document.createElement("span");
-            description.lang = CONFIG.CATALOGUE_LANGUAGE;
-            description.textContent = ai.alt;
-            summary.replaceChildren(`${labels.aiPick}: `, description);
-        } else summary.textContent = ai ? labels.match : labels.random;
+        const different = ai && ai !== picked;
+        $("summary-label").textContent = different
+            ? labels.aiPick + ":"
+            : ai
+              ? labels.match
+              : labels.random;
+        $("summary-description").textContent = different ? ai.alt : "";
         $("none").hidden = true;
         $("reroll").hidden = $("atypical").hidden = false;
         showAnswer();
@@ -154,15 +154,10 @@ export function bindResults(
     };
     const restart = () => leave(true);
 
-    $("none").addEventListener("click", () => choose(null));
-    $("viewer-close").addEventListener("click", () => $<HTMLDialogElement>("viewer").close());
-    $("edit").addEventListener("click", () => leave(false));
+    $("none").onclick = () => choose(null);
+    $("edit").onclick = () => leave(false);
     const go = (direction: Direction) => {
-        if (!sending)
-            reroll(
-                direction,
-                options.map((o) => o.asset_id),
-            );
+        if (!sending) reroll(direction, ids());
     };
     const setAnswer = (answer: string | null) => {
         if (remember(PREF.answer, answer)) showAnswer();

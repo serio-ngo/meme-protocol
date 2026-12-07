@@ -104,12 +104,15 @@ export const SERVER = {
 export const BRAND = {
     foundation: "https://serio.org.pl",
     source: "https://github.com/serio-ngo/meme-protocol",
+    mark: "/meme-protocol-mark.svg",
     icon: "/favicon.svg",
+    appleIcon: "/apple-touch-icon.png",
     logo: "/serio-logo.svg",
     name: "Meme Protocol",
     installIcons: [
         { src: "/icon-192.png", sizes: "192x192" },
         { src: "/icon-512.png", sizes: "512x512" },
+        { src: "/icon-maskable-512.png", sizes: "512x512", purpose: "maskable" },
     ],
     accent: "#d81b60",
     accentHover: "#b3154f",
@@ -174,6 +177,7 @@ export const MANIFEST = { path: "/manifest.webmanifest", start: "/", display: "s
 export const SITEMAP = "/sitemap.xml";
 export const BLOCKED_CRAWLERS = ["GPTBot", "ClaudeBot"];
 export const ROUND_URL = "/api/rounds";
+export const DOUBLE_CLICK_MS = 500;
 export const CHOICE_URL = "/api/choices";
 export const CAPTION_URL = "/api/captions";
 export const ROUTES = {

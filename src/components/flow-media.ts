@@ -126,8 +126,8 @@ export function openViewer(
     cell: HTMLElement,
     labels: FlowCopy,
     copy: ReturnType<typeof createClipboard>,
-    caption: string,
 ) {
+    const caption = cell.querySelector(".caption")!.textContent;
     const trigger = cell.querySelector<HTMLButtonElement>("[data-tool=share]");
     const image = $<HTMLImageElement>("viewer-image");
     image.src = o.url;
@@ -145,7 +145,7 @@ export function openViewer(
     viewer.onclose = () => {
         if (viewer.open) return;
         $("flow").appendChild($("snackbar"));
-        trigger?.focus();
+        (cell.dataset.mark ? trigger : cell.querySelector<HTMLButtonElement>(".tile"))?.focus();
     };
     viewer.showModal();
 }
@@ -190,7 +190,7 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
         ),
     );
     tool("send").onclick = act(() => share(prepared ?? captioned(o, text()), labels));
-    tool("full").onclick = act(() => openViewer(o, cell, labels, copy, text()));
+    tool("full").onclick = act(() => openViewer(o, cell, labels, copy));
     const lock = (on: boolean) => {
         writing += on ? 1 : -1;
         write.disabled = tool("edit").disabled = on;

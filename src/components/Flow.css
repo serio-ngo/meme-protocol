@@ -28,12 +28,13 @@
     color: var(--accent);
   }
   .compose {
+    --axis-size: 44px;
     flex: 0 1 30rem;
     display: flex;
     flex-direction: column;
     gap: 12px;
     min-width: 0;
-    max-width: 30rem;
+    max-width: clamp(16rem, calc(45dvh + var(--axis-size)), 30rem);
   }
   .modes {
     display: grid;
@@ -191,8 +192,8 @@
   }
   .feel {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    grid-template-rows: auto 44px;
+    grid-template-columns: minmax(0, 1fr) var(--axis-size);
+    grid-template-rows: auto var(--axis-size);
     overflow: hidden;
     border: 1.5px solid var(--line);
     border-radius: 16px;
@@ -209,7 +210,6 @@
     --hy: -9;
     position: relative;
     aspect-ratio: 1;
-    max-height: 45dvh;
     cursor: crosshair;
     touch-action: none;
     user-select: none;

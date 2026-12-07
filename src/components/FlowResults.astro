@@ -35,7 +35,10 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
     <h2 class="visually-hidden" tabindex="-1" id="end-title" aria-describedby="summary">
         {copy.result}
     </h2>
-    <p class="visually-hidden" id="summary"></p>
+    <p class="visually-hidden" id="summary">
+        <span id="summary-label"></span>{" "}
+        <span id="summary-description" lang={CONFIG.CATALOGUE_LANGUAGE}></span>
+    </p>
     <p class="chip neutral" id="random" hidden>
         {copy.random}
     </p>
@@ -114,9 +117,11 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
 <dialog id="viewer" aria-label={copy.fullscreen}>
     <div class="viewer-top">
         <span class="chips" id="viewer-chip"></span>
-        <button type="button" class="icon" id="viewer-close" aria-label={copy.close}>
-            <Pixel name="close" />
-        </button>
+        <form method="dialog">
+            <button class="icon" id="viewer-close" aria-label={copy.close}>
+                <Pixel name="close" />
+            </button>
+        </form>
     </div>
     <img id="viewer-image" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
     <div class="viewer-actions">
