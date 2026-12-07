@@ -1667,7 +1667,7 @@
     ],
     "meaning": "I am lost and cannot find what I am looking for.",
     "alt": "A man in a dark suit holds a coat and looks around an empty room with his hand out, puzzled.",
-    "emotion": "sadness",
+    "emotion": "surprise",
     "mime": "image/jpeg"
   },
   {
@@ -6451,7 +6451,7 @@
     ],
     "meaning": "I am calm and quietly pleased.",
     "alt": "Close-up of a grey dolphin face against a pale blue background with a faint smile.",
-    "emotion": "joy",
+    "emotion": "calm",
     "mime": "image/jpeg"
   },
   {
@@ -7828,7 +7828,7 @@
     ],
     "meaning": "I am furious and demanding to know why this keeps happening.",
     "alt": "A crude white cartoon face with a snarling, furious expression against a dark blue background.",
-    "emotion": "surprise",
+    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {

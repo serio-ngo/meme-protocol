@@ -71,7 +71,7 @@ export const GIF_MIME = "image/gif";
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-06-reply-answers",
+    PROMPT_VERSION: "2026-12-07-visible-act-reply-final",
     EFFORT: "low",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: 8_000,
@@ -86,7 +86,7 @@ export const SERVER = {
     STATS_MIN_ROUNDS: 20,
     CAPTION: {
         model: "claude-haiku-5-5",
-        promptVersion: "2026-12-07-captions-own-words-no-message",
+        promptVersion: "2026-12-07-captions-no-message-task",
         maxTokens: 1024,
     },
 } as const;
