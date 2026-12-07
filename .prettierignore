@@ -1,5 +1,4 @@
 .brand/
 package-lock.json
 catalogue/
-tests/rounds.test.ts
 .claude/worktrees/

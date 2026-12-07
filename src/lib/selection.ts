@@ -1,4 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import * as v from "valibot";
+import { PickOutput, pickIds } from "./schema.ts";
 import {
     CONFIG,
     EMOTIONS,
@@ -53,14 +55,8 @@ export function costUsd(usage: Anthropic.Usage) {
     );
 }
 
-export function validPick(ids: unknown, assets: Asset[]): ids is string[] {
-    if (!Array.isArray(ids) || ids.length !== CONFIG.OPTIONS) return false;
-    const byId = new Map(assets.map((a) => [a.asset_id, a.emotion]));
-    return (
-        ids.every((id) => byId.has(id)) &&
-        new Set(ids.map((id) => byId.get(id))).size === ids.length
-    );
-}
+export const validPick = (ids: unknown, assets: Asset[]): ids is string[] =>
+    v.is(pickIds(new Map(assets.map((a) => [a.asset_id, a.emotion]))), ids);
 
 const SYSTEM = `You pick memes for Meme Protocol, a tool that helps people express tone and intent with an image.
 Safety first: if the message asks for or expresses harassment, hate, threats, sexual content, self-harm or other harm toward anyone, set status to BLOCKED.
@@ -260,11 +256,13 @@ export const haiku =
         const started = performance.now();
         const out = await call(client, request(input, assets), timeoutMs, meter);
         if (out === "BLOCKED" || out.status === "BLOCKED") return "BLOCKED";
-        const pick = out.pick as Feeling;
-        const ids = [pick, ...EMOTIONS.filter((e) => e !== pick)].map((e) => out[e]);
-        if (out.status !== "OK" || !validPick(ids, assets)) throw new Fallback("invalid");
+        const parsed = v.safeParse(PickOutput, out);
+        if (!parsed.success) throw new Fallback("invalid");
+        const { pick } = parsed.output;
+        const ids = [pick, ...EMOTIONS.filter((e) => e !== pick)].map((e) => parsed.output[e]);
+        if (!validPick(ids, assets)) throw new Fallback("invalid");
         if (tries > 1 && ids.some((id) => input.exclude.includes(id)))
-            return haiku(client, timeoutMs - (performance.now() - started), tries - 1)(
+            return haiku(client, Math.floor(timeoutMs - (performance.now() - started)), tries - 1)(
                 input,
                 assets,
                 meter,

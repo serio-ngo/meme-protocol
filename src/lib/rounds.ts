@@ -1,16 +1,22 @@
+import * as v from "valibot";
 import {
-    ACTIVITY_MASK_MAX,
     CONFIG,
     DEFAULT_LANGUAGE,
     EMOTIONS,
     MEDIA_FILTERS,
-    MODES,
     type Emotion,
-    type Feeling,
     type MediaFilter,
     type Mode,
     SERVER,
 } from "./config.ts";
+import {
+    ActivityBody,
+    AnswerBody,
+    CaptionBody,
+    Catalogue,
+    ChoiceBody,
+    RoundBody,
+} from "./schema.ts";
 import { stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
@@ -31,33 +37,15 @@ export { captioner, haiku, request, type Asset, type Input } from "./selection.t
 
 export type Invalid = { error: string; field: "text" | "form" };
 
-const isMode = (v: unknown): v is Mode => MODES.includes(v as Mode);
-const isEmotion = (v: unknown): v is Emotion =>
-    typeof v === "object" &&
-    v !== null &&
-    Object.keys(v).length === EMOTIONS.length &&
-    EMOTIONS.every((e) => {
-        const n = (v as Record<string, unknown>)[e];
-        return Number.isInteger(n) && (n as number) >= 0 && (n as number) <= CONFIG.EMOTION_MAX;
-    });
-const isMedia = (v: unknown): v is MediaFilter => MEDIA_FILTERS.includes(v as MediaFilter);
-const isExclude = (v: unknown): v is string[] =>
-    Array.isArray(v) &&
-    v.length <= CONFIG.REROLL_HISTORY_MAX &&
-    v.every((id) => typeof id === "string");
-const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : null);
-
 export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE): Input | Invalid {
     const { errors, flow } = COPY[language];
-    const b = (body ?? {}) as Record<string, unknown>;
-    if (!isMode(b.mode)) return { error: errors.invalid, field: "form" };
-    const media = b.media ?? MEDIA_FILTERS[0];
-    if (!isMedia(media)) return { error: errors.invalid, field: "form" };
-    const text = str(b.text);
+    const parsed = v.safeParse(RoundBody, body ?? {});
+    if (!parsed.success) return { error: errors.invalid, field: "form" };
+    const b = parsed.output;
+    const text = (b.text ?? "").trim();
     const emotion = b.emotion ?? null;
+    const media = b.media ?? MEDIA_FILTERS[0];
     const exclude = b.exclude ?? [];
-    if (text === null || (emotion !== null && !isEmotion(emotion)) || !isExclude(exclude))
-        return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
         const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
         if (!ex || text) return { error: errors.invalid, field: "form" };
@@ -69,35 +57,12 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     return { mode: b.mode, text, example_id: null, emotion, media, exclude };
 }
 
-const mediaUrl = (u: string) => {
-    const url = URL.parse(u);
-    return (
-        url?.href === u &&
-        !url.username &&
-        (SERVER.MEDIA_ORIGINS as readonly string[]).includes(url.origin)
-    );
-};
-
 export const byMedia = (assets: Asset[], media: MediaFilter) =>
     assets.filter((a) => (a.mime === SERVER.GIF_MIME) === (media === "gif"));
 
 export function checkCatalogue(records: Asset[]) {
-    const seen = new Set<string>();
-    for (const r of records) {
-        if (
-            !/^[a-z0-9-]+$/.test(r.asset_id) ||
-            seen.has(r.asset_id) ||
-            seen.has(r.url) ||
-            r.asset_id === "none" ||
-            r.asset_id === "random" ||
-            !mediaUrl(r.url) ||
-            !(SERVER.MEDIA_TYPES as readonly string[]).includes(r.mime) ||
-            !EMOTIONS.includes(r.emotion as Feeling) ||
-            ![r.keywords.length, r.meaning, r.alt].every(Boolean)
-        )
-            throw new Error(`invalid catalogue record: ${r.asset_id}`);
-        seen.add(r.asset_id).add(r.url);
-    }
+    const parsed = v.safeParse(Catalogue, records);
+    if (!parsed.success) throw new Error(`invalid catalogue record: ${v.summarize(parsed.issues)}`);
     if (
         MEDIA_FILTERS.some((m) =>
             EMOTIONS.some((e) => !byMedia(records, m).some((r) => r.emotion === e)),
@@ -279,8 +244,7 @@ export async function createRound(
 
 const shown = (round: Round, pick: unknown): pick is string =>
     pick === "none" || round.asset_ids.includes(pick as string);
-const answer = (value: unknown) =>
-    value == null ? null : CONFIG.ATYPICAL.find((a) => a === value);
+const receipt = (body: unknown) => (body ?? {}) as { token?: unknown; receipt?: unknown };
 
 export async function choose(
     db: D1Database,
@@ -290,14 +254,13 @@ export async function choose(
     language: Language = DEFAULT_LANGUAGE,
 ): Promise<{ status: number; body: object }> {
     const { errors, flow } = COPY[language];
-    const b = (body ?? {}) as Record<string, unknown>;
-    const round = await unseal(b.token, secret);
+    const round = await unseal(receipt(body).token, secret);
     if (!round || round.expires_at <= now) return { status: 410, body: { error: flow.expired } };
-    const atypical = answer(b.atypical);
-    if (!shown(round, b.asset_id) || atypical === undefined)
+    const b = v.safeParse(ChoiceBody, body);
+    if (!b.success || !shown(round, b.output.asset_id))
         return { status: 400, body: { error: errors.invalid } };
     const saved =
-        (await writeRound(db, round, b.asset_id, now, atypical)) ??
+        (await writeRound(db, round, b.output.asset_id, now, b.output.atypical ?? null)) ??
         (await db
             .prepare("SELECT human_pick FROM rounds WHERE token = ?")
             .bind(round.id)
@@ -324,21 +287,15 @@ export async function save(
     now = Date.now(),
     language: Language = DEFAULT_LANGUAGE,
 ): Promise<{ status: number; body: object }> {
-    const b = (body ?? {}) as Record<string, unknown>;
-    const round = await unseal(b.receipt, secret);
-    const atypical = answer(b.atypical);
-    if (!round || !shown(round, round.human_pick) || atypical === undefined)
+    const round = await unseal(receipt(body).receipt, secret);
+    const b = v.safeParse(AnswerBody, body);
+    if (!round || !shown(round, round.human_pick) || !b.success)
         return { status: 400, body: { error: COPY[language].errors.invalid } };
     if (round.expires_at <= now)
         return { status: 410, body: { error: COPY[language].flow.expired } };
-    await writeRound(db, round, round.human_pick, now, atypical);
+    await writeRound(db, round, round.human_pick, now, b.output.atypical ?? null);
     return { status: 200, body: { stats: await stats(db) } };
 }
-
-const isMasks = (v: unknown): v is number[] =>
-    Array.isArray(v) &&
-    v.length === CONFIG.OPTIONS &&
-    v.every((n) => Number.isInteger(n) && n >= 0 && n <= ACTIVITY_MASK_MAX);
 
 export async function activity(
     db: D1Database,
@@ -347,13 +304,13 @@ export async function activity(
     now = Date.now(),
     language: Language = DEFAULT_LANGUAGE,
 ): Promise<{ status: number; body: object }> {
-    const b = (body ?? {}) as Record<string, unknown>;
-    const round = await unseal(b.receipt, secret);
-    if (!round?.human_pick || !isMasks(b.masks))
+    const parsed = v.safeParse(ActivityBody, body);
+    const round = await unseal(receipt(body).receipt, secret);
+    if (!parsed.success || !round?.human_pick)
         return { status: 400, body: { error: COPY[language].errors.invalid } };
     if (round.created_at + SERVER.ACTIVITY_TTL_MS <= now)
         return { status: 410, body: { error: COPY[language].flow.expired } };
-    const m = b.masks;
+    const m = parsed.output.masks;
     const cards = m.map((_, i) => `card_${i}_flags`);
     await db
         .prepare(
@@ -411,13 +368,16 @@ export async function caption(
     assets = catalogue,
 ): Promise<{ status: number; body: object }> {
     const { errors, flow } = COPY[language];
-    const b = (body ?? {}) as Record<string, unknown>;
-    const round = await unseal(b.receipt, secret);
+    const round = await unseal(receipt(body).receipt, secret);
     if (!round || round.expires_at <= now) return { status: 410, body: { error: flow.expired } };
-    const asset = assets.find((a) => a.asset_id === b.asset_id);
+    const b = v.safeParse(CaptionBody, body);
+    const asset = b.success && assets.find((a) => a.asset_id === b.output.asset_id);
     if (!round.human_pick || !asset || !round.asset_ids.includes(asset.asset_id))
         return { status: 400, body: { error: errors.invalid } };
-    const input = parseInput({ mode: round.mode, text: b.text, emotion: b.emotion }, language);
+    const input = parseInput(
+        { mode: round.mode, text: b.output.text, emotion: b.output.emotion },
+        language,
+    );
     if ("error" in input) return { status: 400, body: input };
     let text: string | null = null;
     let fallback: string | null = null;
