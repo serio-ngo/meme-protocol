@@ -96,7 +96,6 @@ const en = {
         submit: "Show memes",
         loading: "Loading…",
         javascript: "Enable JavaScript",
-        copy: "Copy",
         downloadFailed: "Could not download the file.",
         none: "None",
         retry: "Try again",

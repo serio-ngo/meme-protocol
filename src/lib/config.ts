@@ -38,16 +38,6 @@ export const CONFIG = {
     },
 } as const;
 
-export const CHART = {
-    cutout: "70%",
-    padding: 40,
-    ringGap: 22,
-    lineGap: 9,
-    votes: 34,
-    label: 12,
-    value: 16,
-} as const;
-
 export const DECOR = {
     padCells: 12,
     spriteCycleMs: 8_000,
@@ -104,12 +94,15 @@ export const SERVER = {
 export const BRAND = {
     foundation: "https://serio.org.pl",
     source: "https://github.com/serio-ngo/meme-protocol",
+    mark: "/meme-protocol-mark.svg",
     icon: "/favicon.svg",
+    appleIcon: "/apple-touch-icon.png",
     logo: "/serio-logo.svg",
     name: "Meme Protocol",
     installIcons: [
         { src: "/icon-192.png", sizes: "192x192" },
         { src: "/icon-512.png", sizes: "512x512" },
+        { src: "/icon-maskable-512.png", sizes: "512x512", purpose: "maskable" },
     ],
     accent: "#d81b60",
     accentHover: "#b3154f",
@@ -174,6 +167,8 @@ export const MANIFEST = { path: "/manifest.webmanifest", start: "/", display: "s
 export const SITEMAP = "/sitemap.xml";
 export const BLOCKED_CRAWLERS = ["GPTBot", "ClaudeBot"];
 export const ROUND_URL = "/api/rounds";
+export const DOUBLE_CLICK_MS = 500;
+export const SWIPE_CLOSE_PX = 80;
 export const CHOICE_URL = "/api/choices";
 export const CAPTION_URL = "/api/captions";
 export const ROUTES = {

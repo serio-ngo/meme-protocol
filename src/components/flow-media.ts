@@ -1,7 +1,14 @@
-import { BRAND, CAPTION_URL, CONFIG, GIF_MIME, type Emotion } from "../lib/config.ts";
+import {
+    BRAND,
+    CAPTION_URL,
+    CONFIG,
+    GIF_MIME,
+    SWIPE_CLOSE_PX,
+    type Emotion,
+} from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, notify, post, setSource } from "./flow-browser.ts";
+import { $, notify, post } from "./flow-browser.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
 import type { RoundBody } from "./flow-pad.ts";
 import type { Asked, Direction } from "./flow-results.ts";
@@ -121,33 +128,29 @@ export async function share(blob: Promise<Blob>, labels: FlowCopy) {
     }
 }
 
-export function openViewer(
-    o: Option,
-    cell: HTMLElement,
-    labels: FlowCopy,
-    copy: ReturnType<typeof createClipboard>,
-    caption: string,
-) {
-    const trigger = cell.querySelector<HTMLButtonElement>("[data-tool=share]");
-    const image = $<HTMLImageElement>("viewer-image");
-    image.src = o.url;
-    image.alt = o.alt;
-    $("viewer-chip").replaceChildren(
-        ...[...cell.querySelectorAll<HTMLElement>(".chip")]
-            .filter((chip) => chip.dataset.mark === cell.dataset.mark)
-            .map((chip) => chip.cloneNode(true)),
-    );
-    $("viewer-copy").onclick = () => copy(o, caption);
-    $("viewer-download").onclick = () => download(o, labels, caption);
-    setSource($<HTMLAnchorElement>("viewer-source"), o.url, labels.source);
+export function openViewer(cell: HTMLElement) {
     const viewer = $<HTMLDialogElement>("viewer");
+    if (viewer.open) return;
+    const spot = new Comment();
+    cell.replaceWith(spot);
+    viewer.insertBefore(cell, viewer.firstChild);
     viewer.appendChild($("snackbar"));
+    let start = 0;
+    viewer.ontouchstart = (e) => (start = e.touches[0]!.clientY);
+    viewer.ontouchend = (e) =>
+        visualViewport!.scale === 1 &&
+        !(e.target as Element).closest("textarea") &&
+        e.changedTouches[0]!.clientY - start > SWIPE_CLOSE_PX &&
+        viewer.close();
     viewer.onclose = () => {
-        if (viewer.open) return;
+        spot.replaceWith(cell);
         $("flow").appendChild($("snackbar"));
-        trigger?.focus();
+        cell.querySelector<HTMLButtonElement>(
+            cell.dataset.mark ? "[data-tool=share]" : ".tile",
+        )?.focus();
     };
     viewer.showModal();
+    $("viewer-close").focus();
 }
 
 export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt, asked }: Tools) {
@@ -190,7 +193,7 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
         ),
     );
     tool("send").onclick = act(() => share(prepared ?? captioned(o, text()), labels));
-    tool("full").onclick = act(() => openViewer(o, cell, labels, copy, text()));
+    tool("full").onclick = act(() => openViewer(cell));
     const lock = (on: boolean) => {
         writing += on ? 1 : -1;
         write.disabled = tool("edit").disabled = on;

@@ -35,7 +35,10 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
     <h2 class="visually-hidden" tabindex="-1" id="end-title" aria-describedby="summary">
         {copy.result}
     </h2>
-    <p class="visually-hidden" id="summary"></p>
+    <p class="visually-hidden" id="summary">
+        <span id="summary-label"></span>{" "}
+        <span id="summary-description" lang={CONFIG.CATALOGUE_LANGUAGE}></span>
+    </p>
     <p class="chip neutral" id="random" hidden>
         {copy.random}
     </p>
@@ -76,25 +79,28 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
         <h2 id="stats-title" tabindex="-1">
             {copy.stats}
         </h2>
-        <dl class="numbers">
-            <div>
-                <dt>{copy.rounds}</dt>
-                <dd id="rounds"></dd>
-            </div>
-            <div class="dark">
-                <dt>{copy.different}</dt>
-                <dd id="different"></dd>
-            </div>
-        </dl>
-        <figure class="card chart">
-            <div class="canvas">
-                <canvas id="chart" aria-hidden="true"></canvas>
-            </div>
-            <div id="chart-fallback-labels" aria-hidden="true"></div>
-        </figure>
+        <div class="card split">
+            <dl class="numbers">
+                <div>
+                    <dt>{copy.match}</dt>
+                    <dd id="same"></dd>
+                </div>
+                <div>
+                    <dt>{copy.different}</dt>
+                    <dd id="different"></dd>
+                </div>
+            </dl>
+            <span class="bar" id="bar" aria-hidden="true"></span>
+            <p class="hint">
+                {copy.rounds}: <span id="rounds"></span>
+            </p>
+        </div>
     </section>
     <fieldset class="card" id="atypical" hidden>
         <legend>{copy.atypical}</legend>
+        <button type="button" class="icon" id="atypical-close" aria-label={copy.close}>
+            <Pixel name="close" />
+        </button>
         <div class="answers">
             {CONFIG.ATYPICAL.map((answer) => (
                 <button type="button" data-atypical={answer} aria-pressed="false">
@@ -111,27 +117,12 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
     </fieldset>
 </div>
 
-<dialog id="viewer" aria-label={copy.fullscreen}>
-    <div class="viewer-top">
-        <span class="chips" id="viewer-chip"></span>
-        <button type="button" class="icon" id="viewer-close" aria-label={copy.close}>
+<dialog id="viewer" class="picked" aria-label={copy.fullscreen}>
+    <form method="dialog">
+        <button class="icon" id="viewer-close" aria-label={copy.close}>
             <Pixel name="close" />
         </button>
-    </div>
-    <img id="viewer-image" alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
-    <div class="viewer-actions">
-        <button type="button" class="primary" id="viewer-copy">
-            <Pixel name="copy" />
-            {copy.copy}
-        </button>
-        <button type="button" id="viewer-download">
-            <Pixel name="download" />
-            {copy.download}
-        </button>
-    </div>
-    <a class="viewer-source" id="viewer-source" target="_blank" rel="noopener">
-        {copy.source}
-    </a>
+    </form>
 </dialog>
 
 <template id="tile">

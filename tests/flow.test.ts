@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { statText } from "../src/components/flow-browser.ts";
 import { emotionAt, mood } from "../src/components/flow-pad.ts";
 import { rerollBody, tidyCaption } from "../src/components/flow-media.ts";
-import { marks } from "../src/components/flow-results.ts";
+import { marks, showStats } from "../src/components/flow-results.ts";
 import { CONFIG } from "../src/lib/config.ts";
 import { hasStt, stitch } from "../src/components/flow-voice.ts";
 import { recall, remember } from "../src/lib/preferences.ts";
@@ -99,4 +99,30 @@ test("a caption keeps one line break and the length cap", () => {
     assert.equal(tidyCaption("  one \n two \n three "), "one\ntwo three");
     assert.equal(tidyCaption("x".repeat(CONFIG.CAPTION_MAX + 5)).length, CONFIG.CAPTION_MAX);
     assert.equal(tidyCaption("   "), "");
+});
+
+test("statistics show both shares and the split bar, and hide the bar below the minimum", () => {
+    const nodes: Record<string, { textContent: string; hidden: boolean; share?: string }> = {};
+    const node = (id: string) =>
+        (nodes[id] ??= Object.assign(
+            { textContent: "", hidden: true },
+            { style: { setProperty: (_: string, v: string) => (nodes[id]!.share = v) } },
+        ));
+    Object.assign(globalThis, {
+        document: { documentElement: { lang: "pl" }, getElementById: node },
+    });
+    const stats = { rounds: 64, votes: 0, answers: {}, different: 73, differentBy: {} };
+    showStats(stats);
+    assert.deepEqual(
+        [nodes.same!.textContent, nodes.different!.textContent, nodes.rounds!.textContent],
+        ["27%", "73%", "64"],
+    );
+    assert.deepEqual(
+        [nodes.bar!.hidden, nodes.bar!.share, nodes.stats!.hidden],
+        [false, "73%", false],
+    );
+    showStats({ ...stats, different: null });
+    assert.deepEqual([nodes.same!.textContent, nodes.different!.textContent], ["—", "—"]);
+    assert.equal(nodes.bar!.hidden, true);
+    Reflect.deleteProperty(globalThis, "document");
 });
