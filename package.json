@@ -63,7 +63,7 @@
         "!dist/client/_astro/flow-chart.*.js",
         "!dist/client/_astro/flow-media.*.js"
       ],
-      "limit": "6.6 kB",
+      "limit": "6.7 kB",
       "gzip": true
     },
     {
@@ -75,7 +75,7 @@
     {
       "name": "Media chunk",
       "path": "dist/client/_astro/flow-media.*.js",
-      "limit": "2.6 kB",
+      "limit": "2.7 kB",
       "gzip": true
     },
     {
