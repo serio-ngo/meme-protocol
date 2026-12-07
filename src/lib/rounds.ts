@@ -75,10 +75,8 @@ const mediaUrl = (u: string) => {
     );
 };
 
-export const byMedia = (assets: Asset[], media: MediaFilter, exclude: string[] = []) =>
-    assets.filter(
-        (a) => (a.mime === SERVER.GIF_MIME) === (media === "gif") && !exclude.includes(a.asset_id),
-    );
+export const byMedia = (assets: Asset[], media: MediaFilter) =>
+    assets.filter((a) => (a.mime === SERVER.GIF_MIME) === (media === "gif"));
 
 export function checkCatalogue(records: Asset[]) {
     const seen = new Set<string>();
@@ -203,7 +201,7 @@ export async function createRound(
     try {
         const got = await pick(input, assets, (u) => (usage = u));
         if (got === "BLOCKED") fallback = "blocked";
-        else if (validPick(got, assets)) ai = got;
+        else if (validPick(got, assets) && !got.some((id) => input.exclude.includes(id))) ai = got;
         else fallback = "invalid";
     } catch (e) {
         fallback = e instanceof Fallback ? e.message : "error";
@@ -215,7 +213,16 @@ export async function createRound(
     );
     const ids =
         ai ??
-        EMOTIONS.map((e) => (shuffle(assets.filter((a) => a.emotion === e))[0] as Asset).asset_id);
+        EMOTIONS.map(
+            (e) =>
+                (
+                    shuffle(
+                        assets.filter(
+                            (a) => a.emotion === e && !input.exclude.includes(a.asset_id),
+                        ),
+                    )[0] as Asset
+                ).asset_id,
+        );
     const order = shuffle(ids);
     const expires_at = now + SERVER.ROUND_TTL_MS;
     const byId = new Map(assets.map((a) => [a.asset_id, a]));
@@ -345,6 +352,8 @@ export async function caption(
         JSON.stringify({
             event: "caption",
             mode: input.mode,
+            model: SERVER.CAPTION.model,
+            prompt_version: SERVER.CAPTION.promptVersion,
             fallback,
             latency_ms: Math.round(performance.now() - started),
             cost_usd: spent(usage, fallback),

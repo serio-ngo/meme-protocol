@@ -113,7 +113,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
             input,
             secret,
             Date.now(),
-            byMedia(assets, input.media, input.exclude),
+            byMedia(assets, input.media),
         );
         return json(200, (body as { single?: unknown }).single === true ? { top, random } : round);
     } catch (e) {

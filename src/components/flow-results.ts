@@ -117,15 +117,18 @@ export function bindResults(
             tile.ariaLabel = null;
             tile.tabIndex = -1;
         });
-        void media().then((m) => {
-            for (const cell of cells)
-                m.bindTools(
-                    cell,
-                    options.find((o) => o.asset_id === cell.dataset.id)!,
-                    tools,
-                );
-            m.bindReroll($("reroll"), go);
-        });
+        void media().then(
+            (m) => {
+                for (const cell of cells)
+                    m.bindTools(
+                        cell,
+                        options.find((o) => o.asset_id === cell.dataset.id)!,
+                        tools,
+                    );
+                m.bindReroll($("reroll"), go);
+            },
+            () => notify(labels.retry, true),
+        );
         const ai = options.find((o) => o.asset_id === aiPick);
         const lead = picked ?? ai ?? options[0];
         const leadCell = cells.find((cell) => cell.dataset.id === lead?.asset_id);

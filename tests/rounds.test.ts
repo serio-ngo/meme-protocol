@@ -304,10 +304,12 @@ test("a re-roll excludes the memes just shown from the prompt and the options", 
     const parsed = parseInput({ mode: intent, text: "hi", emotion: feeling, exclude: shown }) as Input;
     assert.deepEqual(parsed.exclude, shown);
     for (const exclude of [[1], "a", [...shown, "x"]]) assert.equal((parseInput({ mode: intent, text: "hi", exclude }) as { field: string }).field, "form");
-    const kept = byMedia(catalogue, "image", shown);
-    assert.ok(shown.every((id) => !kept.some((a) => a.asset_id === id)));
-    const sent = JSON.stringify(request(parsed, kept));
-    assert.ok(shown.every((id) => !sent.includes(`"${id}"`)));
+    const plain = request({ ...parsed, exclude: [] }, catalogue);
+    const sent = request(parsed, catalogue);
+    assert.deepEqual(sent.system, plain.system);
+    assert.match(String(sent.messages[0]?.content), new RegExp(`never pick these ids: ${shown.join(", ")}`));
+    const { options: fallback } = await createRound(async () => shown, parsed, SECRET, Date.now(), catalogue);
+    assert.ok(fallback.every((o) => !shown.includes(o.asset_id)));
     const response = await api(new Request(origin + ROUTES.rounds, { method: "POST", body: JSON.stringify({ mode: intent, text: "hi", exclude: shown }) }), { RL_ROUNDS: limited } as unknown as Env, catalogue);
     const { options } = (await response.json()) as { options: Option[] };
     assert.ok(options.every((o) => !shown.includes(o.asset_id)));

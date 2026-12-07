@@ -164,8 +164,11 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
     menu.addEventListener("toggle", (e) => {
         if ((e as ToggleEvent).newState !== "open") return;
         const r = tool("share").getBoundingClientRect();
-        menu.style.top = `${r.bottom + CONFIG.MENU_GAP_PX}px`;
-        menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
+        const gap = CONFIG.MENU_GAP_PX;
+        const { clientWidth, clientHeight } = document.documentElement;
+        const below = r.bottom + gap + menu.offsetHeight <= clientHeight;
+        menu.style.top = `${below ? r.bottom + gap : Math.max(gap, r.top - gap - menu.offsetHeight)}px`;
+        menu.style.left = `${Math.max(gap, Math.min(r.right - menu.offsetWidth, clientWidth - menu.offsetWidth - gap))}px`;
         addEventListener("scroll", () => menu.matches(":popover-open") && menu.hidePopover(), {
             once: true,
             passive: true,
@@ -211,6 +214,7 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
         } finally {
             lock(false);
             label.textContent = labels.captionAi;
+            write.focus();
         }
     };
     const finish = (save: boolean) => {

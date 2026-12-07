@@ -165,7 +165,6 @@ async function requestRound(direction?: Direction, shown: string[] = []) {
             ...(example && t === example.text ? { example_id: example.id } : { text: t }),
         };
     }
-    last = { body, text: t };
     saveDraft();
     if (form.hidden && !direction) show(false);
     let restore = document.activeElement === submit ? submit : text;
@@ -189,6 +188,7 @@ async function requestRound(direction?: Direction, shown: string[] = []) {
             data.options.length !== CONFIG.OPTIONS
         )
             throw new Error();
+        last = { body, text: t };
         results.receive(data.token, data.options, { text: t, emotion });
         if (direction) return show(true, document.activeElement === roundStatus);
         $("asked-text").textContent = t || feeling(emotion);
@@ -203,11 +203,16 @@ async function requestRound(direction?: Direction, shown: string[] = []) {
         [...glyph.children].forEach((dot, i) => dot.classList.toggle("on", i === cell));
         show(true, document.activeElement === roundStatus);
     } catch {
-        setError("form", labels.retry, { label: labels.retry, run: requestRound });
+        setError("form", labels.retry, {
+            label: labels.retry,
+            run: () => void requestRound(direction, shown),
+        });
     } finally {
         const focus = document.activeElement === roundStatus;
         loader(false);
         if (focus && !form.hidden) restore.focus();
+        else if (focus && direction)
+            document.querySelector<HTMLElement>(`[data-reroll=${direction}]`)?.focus();
     }
 }
 
