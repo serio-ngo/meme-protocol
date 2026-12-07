@@ -39,13 +39,10 @@ jobs:
             while IFS= read -r url; do
               curl --max-time 10 -fsS "$url" -o ".wrangler/ci-links/${url##*/}.html"
             done
-      - name: Browser smoke (mocked API)
+      - name: Browser tests (mocked API)
         run: |
-          python3 -m venv "$RUNNER_TEMP/meme-e2e"
-          source "$RUNNER_TEMP/meme-e2e/bin/activate"
-          python -m pip install --disable-pip-version-check playwright==1.57.0
-          python -m playwright install --with-deps --no-shell chromium
-          python tests/e2e/smoke.py http://127.0.0.1:8792
+          npm exec -- playwright install --with-deps --no-shell chromium
+          npm run e2e
       - name: Check same-origin links and anchors
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8
         with:

@@ -24,7 +24,8 @@
     "deploy:preview": "wrangler d1 migrations apply MEME_DB --remote --preview && node .github/preview.mjs",
     "deploy:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
     "gates": "npm run format:check && npm run lint && npm run spell && npm run typecheck && npm run knip && npm run build && npm run size && npm run deploy:check && npm audit --audit-level=high",
-    "check": "npm run gates && npm test"
+    "check": "npm run gates && npm test",
+    "e2e": "npm run build && playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.0.0",
@@ -35,8 +36,10 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
     "@cspell/dict-pl_pl": "3.0.8",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "@size-limit/file": "14.3.0",
     "cspell": "10.7.0",
     "eslint": "10.16.0",

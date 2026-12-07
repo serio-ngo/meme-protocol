@@ -1,0 +1,22 @@
+import { defineConfig } from "@playwright/test";
+
+const port = 8794;
+
+export default defineConfig({
+    testDir: "tests/e2e",
+    fullyParallel: true,
+    reporter: process.env.CI ? "github" : "list",
+    timeout: 20_000,
+    expect: { timeout: 3_000 },
+    use: {
+        baseURL: `http://127.0.0.1:${port}`,
+        hasTouch: true,
+        viewport: { width: 390, height: 820 },
+    },
+    webServer: {
+        command: `npx wrangler d1 migrations apply MEME_DB --local && npx wrangler dev --local --ip 127.0.0.1 --port ${port}`,
+        url: `http://127.0.0.1:${port}/`,
+        timeout: 60_000,
+        reuseExistingServer: false,
+    },
+});
