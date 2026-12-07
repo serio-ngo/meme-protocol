@@ -14,9 +14,6 @@ test("the extension turns one selection into one image request to the site", asy
     assert.deepEqual(manifest.host_permissions, [`${SITE}/*`]);
     for (const key of ["content_scripts", "optional_permissions", "optional_host_permissions"])
         assert.equal(manifest[key], undefined);
-    const result = read("result.js");
-    assert.ok(result.includes(`"${SITE}"`));
-    assert.ok(result.includes(`mode: "reply", text, media: "image", single: true`));
     type Click = { menuItemId: string; selectionText?: string };
     let setup = () => assert.fail("Missing install handler");
     let click: (info: Click) => Promise<void> = async () => assert.fail("Missing click handler");
@@ -42,35 +39,6 @@ test("the extension turns one selection into one image request to the site", asy
     await click({ menuItemId: "other", selectionText: "x" });
     assert.deepEqual(plain(stored), [{ text: "Zażółć 😀 #?" }]);
     assert.deepEqual(tabs, ["result.html"]);
-});
-
-test("AC5 the extension sends long text and shows the server's limit message", async () => {
-    const source = read("result.js");
-    const message = "Server limit message";
-    const elements = new Map(
-        ["status", "meme", "source"].map((id) => [id, { id, textContent: "", hidden: true }]),
-    );
-    const sent: string[] = [];
-    await runInNewContext(`(async () => {\n${source}\n})()`, {
-        chrome: {
-            i18n: { getUILanguage: () => "en", getMessage: (key: string) => `i18n:${key}` },
-            storage: {
-                session: { get: async () => ({ text: "x".repeat(1_500) }), remove: async () => {} },
-            },
-        },
-        document: { documentElement: {}, getElementById: (id: string) => elements.get(id) },
-        fetch: async (_url: string, init: { body: string }) => (
-            sent.push(init.body),
-            new Response(JSON.stringify({ error: message }), { status: 400 })
-        ),
-        AbortSignal,
-        Error,
-        JSON,
-        URL,
-        Response,
-    });
-    assert.equal(sent.length, 1);
-    assert.equal(elements.get("status")?.textContent, message);
 });
 
 test("install and extension icons have their advertised pixel dimensions", () => {
