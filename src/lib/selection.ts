@@ -168,6 +168,9 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
         `Mode: ${input.mode}`,
         input.text ? `<message>${esc(input.text)}</message>` : "",
         emotionLine(input.emotion),
+        input.exclude.length
+            ? `Already shown, never pick these ids: ${input.exclude.join(", ")}`
+            : "",
     ]
         .filter(Boolean)
         .join("\n");
@@ -194,11 +197,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
                                 {
                                     type: "string",
                                     enum: assets
-                                        .filter(
-                                            (a) =>
-                                                a.emotion === e &&
-                                                !input.exclude.includes(a.asset_id),
-                                        )
+                                        .filter((a) => a.emotion === e)
                                         .map((a) => a.asset_id),
                                 },
                             ]),
