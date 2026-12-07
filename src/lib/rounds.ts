@@ -16,9 +16,17 @@ import { COPY, examples, type Language } from "./translations.ts";
 import type Anthropic from "@anthropic-ai/sdk";
 import GIFS from "../../catalogue/gifs.json" with { type: "json" };
 import IMAGES from "../../catalogue/images.json" with { type: "json" };
-import { costUsd, Fallback, validPick, type Asset, type Input, type Picker } from "./selection.ts";
+import {
+    costUsd,
+    Fallback,
+    validPick,
+    type Asset,
+    type Captioner,
+    type Input,
+    type Picker,
+} from "./selection.ts";
 
-export { haiku, request, type Asset, type Input } from "./selection.ts";
+export { captioner, haiku, request, type Asset, type Input } from "./selection.ts";
 
 export type Invalid = { error: string; field: "text" | "form" };
 
@@ -32,6 +40,8 @@ const isEmotion = (v: unknown): v is Emotion =>
         return Number.isInteger(n) && (n as number) >= 0 && (n as number) <= CONFIG.EMOTION_MAX;
     });
 const isMedia = (v: unknown): v is MediaFilter => MEDIA_FILTERS.includes(v as MediaFilter);
+const isExclude = (v: unknown): v is string[] =>
+    Array.isArray(v) && v.length <= CONFIG.OPTIONS && v.every((id) => typeof id === "string");
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : null);
 
 export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE): Input | Invalid {
@@ -42,17 +52,18 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     if (!isMedia(media)) return { error: errors.invalid, field: "form" };
     const text = str(b.text);
     const emotion = b.emotion ?? null;
-    if (text === null || (emotion !== null && !isEmotion(emotion)))
+    const exclude = b.exclude ?? [];
+    if (text === null || (emotion !== null && !isEmotion(emotion)) || !isExclude(exclude))
         return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
         const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
         if (!ex || text) return { error: errors.invalid, field: "form" };
-        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media };
+        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media, exclude };
     }
     if (!text && !emotion) return { error: flow.required, field: "text" };
     if (text.length > CONFIG.TEXT_MAX)
         return { error: `${flow.limit}: ${CONFIG.TEXT_MAX}`, field: "text" };
-    return { mode: b.mode, text, example_id: null, emotion, media };
+    return { mode: b.mode, text, example_id: null, emotion, media, exclude };
 }
 
 const mediaUrl = (u: string) => {
@@ -64,8 +75,10 @@ const mediaUrl = (u: string) => {
     );
 };
 
-export const byMedia = (assets: Asset[], media: MediaFilter) =>
-    assets.filter((a) => (a.mime === SERVER.GIF_MIME) === (media === "gif"));
+export const byMedia = (assets: Asset[], media: MediaFilter, exclude: string[] = []) =>
+    assets.filter(
+        (a) => (a.mime === SERVER.GIF_MIME) === (media === "gif") && !exclude.includes(a.asset_id),
+    );
 
 export function checkCatalogue(records: Asset[]) {
     const seen = new Set<string>();
@@ -169,6 +182,13 @@ async function unseal(token: unknown, secret: string): Promise<Round | null> {
     }
 }
 
+const spent = (usage: Anthropic.Usage | null, fallback: string | null) =>
+    usage
+        ? costUsd(usage)
+        : fallback === "timeout" || fallback === "network"
+          ? SERVER.UNMETERED_COST_USD
+          : 0;
+
 export async function createRound(
     pick: Picker,
     input: Input,
@@ -189,11 +209,7 @@ export async function createRound(
         fallback = e instanceof Fallback ? e.message : "error";
     }
     const latency_ms = Math.round(performance.now() - started);
-    const cost_usd = usage
-        ? costUsd(usage)
-        : fallback === "timeout" || fallback === "network"
-          ? SERVER.UNMETERED_COST_USD
-          : 0;
+    const cost_usd = spent(usage, fallback);
     console.log(
         JSON.stringify({ event: "round", mode: input.mode, fallback, latency_ms, cost_usd, usage }),
     );
@@ -295,4 +311,47 @@ async function writeRound(db: D1Database, round: Round, pick: string, now: numbe
             now,
         )
         .run();
+}
+
+export async function caption(
+    write: Captioner,
+    body: unknown,
+    secret: string,
+    now = Date.now(),
+    language: Language = DEFAULT_LANGUAGE,
+    assets = catalogue,
+): Promise<{ status: number; body: object }> {
+    const { errors, flow } = COPY[language];
+    const b = (body ?? {}) as Record<string, unknown>;
+    const round = await unseal(b.receipt, secret);
+    if (!round || round.expires_at <= now) return { status: 410, body: { error: flow.expired } };
+    const asset = assets.find((a) => a.asset_id === b.asset_id);
+    if (!round.human_pick || !asset || !round.asset_ids.includes(asset.asset_id))
+        return { status: 400, body: { error: errors.invalid } };
+    const input = parseInput({ mode: round.mode, text: b.text, emotion: b.emotion }, language);
+    if ("error" in input) return { status: 400, body: input };
+    let text: string | null = null;
+    let fallback: string | null = null;
+    let usage = null as Anthropic.Usage | null;
+    const started = performance.now();
+    try {
+        const got = await write({ ...input, language, asset }, (u) => (usage = u));
+        if (got === "BLOCKED") fallback = "blocked";
+        else text = got;
+    } catch (e) {
+        fallback = e instanceof Fallback ? e.message : "error";
+    }
+    console.log(
+        JSON.stringify({
+            event: "caption",
+            mode: input.mode,
+            fallback,
+            latency_ms: Math.round(performance.now() - started),
+            cost_usd: spent(usage, fallback),
+            usage,
+        }),
+    );
+    return text
+        ? { status: 200, body: { caption: text } }
+        : { status: 503, body: { error: flow.captionFailed } };
 }

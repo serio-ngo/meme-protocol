@@ -1,5 +1,14 @@
-import { CONFIG, EMOTIONS, type Emotion } from "../lib/config.ts";
+import { CONFIG, EMOTIONS, type Emotion, type MediaFilter, type Mode } from "../lib/config.ts";
 import { $ } from "./flow-browser.ts";
+
+export type RoundBody = {
+    mode: Mode;
+    emotion: Emotion | null;
+    media: MediaFilter;
+    example_id?: string;
+    text?: string;
+    exclude?: string[];
+};
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -46,11 +55,6 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         y = py;
         rangeX.value = String(Math.round(x * CONFIG.EMOTION_MAX));
         rangeY.value = String(Math.round((1 - y) * CONFIG.EMOTION_MAX));
-        for (const range of [rangeX, rangeY])
-            range.style.setProperty(
-                "--fill",
-                `${(Number(range.value) / CONFIG.EMOTION_MAX) * 100}%`,
-            );
         rangeX.ariaValueText = rangeY.ariaValueText = null;
         const e = emotionAt(x, y);
         for (const label of labels) {
@@ -58,7 +62,7 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
             const v = e[key];
             if (v)
                 (key === "joy" || key === "sadness" ? rangeX : rangeY).ariaValueText =
-                    `${label.title} ${v}`;
+                    `${label.textContent.trim()} ${v}`;
             label.classList.toggle("strong", active && v > CONFIG.PAD_LABEL.strong);
         }
     }
@@ -79,7 +83,6 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
 
     pad.addEventListener("pointerdown", (e) => {
         if (busy() || e.button !== 0 || pad.dataset.phase === "sent") return;
-        if (resetButton.contains(e.target as Node)) return;
         clearTimeout(timer);
         try {
             pad.setPointerCapture(e.pointerId);
@@ -93,7 +96,6 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         timer = setTimeout(() => held && phase("drag"), CONFIG.PAD_HOLD_MS);
     });
     pad.addEventListener("pointermove", (e) => {
-        if (resetButton.contains(e.target as Node)) return;
         if (held) place(...at(e), true);
         else if (
             e.buttons === 0 &&

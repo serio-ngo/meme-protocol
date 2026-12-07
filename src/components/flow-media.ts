@@ -1,11 +1,66 @@
-import { CONFIG, GIF_MIME } from "../lib/config.ts";
+import { BRAND, CAPTION_URL, CONFIG, GIF_MIME, type Emotion } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, notify, setSource } from "./flow-browser.ts";
+import { $, notify, post, setSource } from "./flow-browser.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
+import type { RoundBody } from "./flow-pad.ts";
+import type { Asked, Direction } from "./flow-results.ts";
 
-export const toPng = async (blob: Blob): Promise<Blob> => {
-    if (blob.type === "image/png") return blob;
+type Tools = {
+    labels: FlowCopy;
+    copy: ReturnType<typeof createClipboard>;
+    receipt: () => string;
+    asked: () => Asked;
+};
+
+export const tidyCaption = (text: string) => {
+    const [first = "", ...rest] = text.trim().split(/\s*\n\s*/);
+    return [first, rest.join(" ")].filter(Boolean).join("\n").slice(0, CONFIG.CAPTION_MAX).trim();
+};
+
+let writing = 0;
+
+const canShare = () => {
+    try {
+        return !!navigator.canShare?.({
+            files: [new File([""], "meme.png", { type: "image/png" })],
+        });
+    } catch {
+        return false;
+    }
+};
+
+function drawCaption(context: CanvasRenderingContext2D, caption: string, w: number, h: number) {
+    const text = caption.toLocaleUpperCase(document.documentElement.lang);
+    const max = w * 0.92;
+    let size = w * 0.08;
+    let lines: string[] = [];
+    for (; size > 6; size *= 0.9) {
+        context.font = `900 ${size}px ${BRAND.fonts.caption}`;
+        lines = text.split("\n").flatMap((part) =>
+            part.split(/\s+/).reduce<string[]>((out, word) => {
+                const line = out.length ? `${out.at(-1)} ${word}` : word;
+                if (out.length && context.measureText(line).width > max) out.push(word);
+                else out[Math.max(0, out.length - 1)] = line;
+                return out;
+            }, []),
+        );
+        if (lines.length <= 2 && lines.every((l) => context.measureText(l).width <= max)) break;
+    }
+    context.textAlign = "center";
+    context.lineJoin = "round";
+    context.lineWidth = size * 0.16;
+    context.strokeStyle = BRAND.night;
+    context.fillStyle = BRAND.onAccent;
+    lines.forEach((line, i) => {
+        const y = h * 0.95 - (lines.length - 1 - i) * size * 1.05;
+        context.strokeText(line, w / 2, y);
+        context.fillText(line, w / 2, y);
+    });
+}
+
+export const toPng = async (blob: Blob, caption = ""): Promise<Blob> => {
+    if (blob.type === "image/png" && !caption) return blob;
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (!context) throw new Error("canvas");
@@ -17,6 +72,7 @@ export const toPng = async (blob: Blob): Promise<Blob> => {
     } finally {
         bmp.close();
     }
+    if (caption) drawCaption(context, caption, canvas.width, canvas.height);
     return new Promise((ok, fail) =>
         canvas.toBlob((b) => (b ? ok(b) : fail(new Error("png"))), "image/png"),
     );
@@ -28,19 +84,39 @@ export async function mediaBlob(o: Option) {
     return response.blob();
 }
 
-export async function download(o: Option, labels: FlowCopy) {
+export async function captioned(o: Option, caption: string) {
+    const blob = await mediaBlob(o);
+    if (o.mime !== GIF_MIME) return caption ? toPng(blob, caption) : blob;
+    if (blob.type !== GIF_MIME) throw new Error("mime");
+    return blob;
+}
+
+const file = (blob: Blob) =>
+    new File(
+        [blob],
+        blob.type === GIF_MIME ? "meme.gif" : blob.type === "image/png" ? "meme.png" : "meme.jpg",
+        { type: blob.type },
+    );
+
+export async function download(o: Option, labels: FlowCopy, caption: string) {
     try {
-        const blob = await mediaBlob(o);
-        const gif = o.mime === GIF_MIME;
-        if (gif && blob.type !== GIF_MIME) throw new Error("mime");
+        const meme = file(await captioned(o, caption));
         const link = document.createElement("a");
-        const url = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(meme);
         link.href = url;
-        link.download = gif ? "meme.gif" : blob.type === "image/png" ? "meme.png" : "meme.jpg";
+        link.download = meme.name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
     } catch {
         notify(labels.downloadFailed, true);
+    }
+}
+
+export async function share(blob: Promise<Blob>, labels: FlowCopy) {
+    try {
+        await navigator.share({ files: [file(await blob)] });
+    } catch (e) {
+        if ((e as Error).name !== "AbortError") notify(labels.retry, true);
     }
 }
 
@@ -49,8 +125,9 @@ export function openViewer(
     cell: HTMLElement,
     labels: FlowCopy,
     copy: ReturnType<typeof createClipboard>,
+    caption: string,
 ) {
-    const trigger = cell.querySelector<HTMLButtonElement>("[data-tool=full]");
+    const trigger = cell.querySelector<HTMLButtonElement>("[data-tool=share]");
     const image = $<HTMLImageElement>("viewer-image");
     image.src = o.url;
     image.alt = o.alt;
@@ -59,8 +136,8 @@ export function openViewer(
             .filter((chip) => chip.dataset.mark === cell.dataset.mark)
             .map((chip) => chip.cloneNode(true)),
     );
-    $("viewer-copy").onclick = () => copy(o);
-    $("viewer-download").onclick = () => download(o, labels);
+    $("viewer-copy").onclick = () => copy(o, caption);
+    $("viewer-download").onclick = () => download(o, labels, caption);
     setSource($<HTMLAnchorElement>("viewer-source"), o.url, labels.source);
     const viewer = $<HTMLDialogElement>("viewer");
     viewer.appendChild($("snackbar"));
@@ -70,4 +147,124 @@ export function openViewer(
         trigger?.focus();
     };
     viewer.showModal();
+}
+
+export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt, asked }: Tools) {
+    const tool = (name: string) => cell.querySelector<HTMLButtonElement>(`[data-tool=${name}]`)!;
+    const caption = cell.querySelector<HTMLElement>(".caption")!;
+    const input = cell.querySelector<HTMLTextAreaElement>(".caption-input")!;
+    const menu = cell.querySelector<HTMLElement>(".menu")!;
+    const write = tool("caption");
+    const label = write.querySelector(".label")!;
+    const text = () => caption.textContent;
+    let prepared: Promise<Blob> | null = null;
+    tool("share").popoverTargetElement = menu;
+    tool("send").hidden = !canShare();
+    menu.addEventListener("toggle", (e) => {
+        if ((e as ToggleEvent).newState !== "open") return;
+        const r = tool("share").getBoundingClientRect();
+        menu.style.top = `${r.bottom + 6}px`;
+        menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
+        if (tool("send").hidden) return;
+        prepared = captioned(o, text());
+        prepared.catch(() => {});
+    });
+    const act = (run: () => unknown) => () => {
+        menu.hidePopover();
+        void run();
+    };
+    tool("copy").onclick = act(() => copy(o, text()));
+    tool("download").onclick = act(() => download(o, labels, text()));
+    tool("link").onclick = act(() =>
+        navigator.clipboard.writeText(o.url).then(
+            () => notify(labels.copied),
+            () => notify(labels.copyFailed, true),
+        ),
+    );
+    tool("send").onclick = act(() => share(prepared ?? captioned(o, text()), labels));
+    tool("full").onclick = act(() => openViewer(o, cell, labels, copy, text()));
+    const lock = (on: boolean) => {
+        writing += on ? 1 : -1;
+        write.disabled = tool("edit").disabled = on;
+        write.ariaBusy = on ? "true" : null;
+        $<HTMLButtonElement>("edit").disabled = writing > 0;
+        $("reroll").inert = writing > 0;
+    };
+    write.onclick = async () => {
+        lock(true);
+        label.textContent = labels.writing;
+        try {
+            const { status, data } = await post(CAPTION_URL, {
+                receipt: receipt(),
+                asset_id: o.asset_id,
+                ...asked(),
+            });
+            if (status !== 200 || typeof data.caption !== "string") throw data.error;
+            caption.textContent = tidyCaption(data.caption);
+        } catch (error) {
+            notify(typeof error === "string" ? error : labels.captionFailed, true);
+        } finally {
+            lock(false);
+            label.textContent = labels.captionAi;
+        }
+    };
+    const finish = (save: boolean) => {
+        if (save) caption.textContent = tidyCaption(input.value);
+        cell.classList.remove("editing");
+        tool("edit").focus();
+    };
+    tool("edit").onclick = () => {
+        input.value = text();
+        cell.classList.add("editing");
+        input.focus();
+    };
+    tool("done").onclick = () => finish(true);
+    input.onkeydown = (e) => {
+        if (e.key === "Escape") finish(false);
+        else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            finish(true);
+        }
+    };
+}
+
+export const raise = (emotion: Emotion | null, lift: readonly (keyof Emotion)[]): Emotion => {
+    const base = emotion ?? { joy: 0, sadness: 0, surprise: 0, calm: 0 };
+    const up = (key: keyof Emotion) =>
+        lift.includes(key)
+            ? Math.min(CONFIG.EMOTION_MAX, base[key] + CONFIG.REROLL_STEP)
+            : base[key];
+    return { joy: up("joy"), sadness: up("sadness"), surprise: up("surprise"), calm: up("calm") };
+};
+
+export const rerollBody = (body: RoundBody, direction: Direction, shown: string[]): RoundBody => ({
+    ...body,
+    emotion: raise(body.emotion, CONFIG.REROLL[direction]),
+    exclude: shown,
+});
+
+export function bindReroll(strip: HTMLElement, go: (direction: Direction) => void) {
+    const handle = strip.querySelector<HTMLElement>(".handle")!;
+    for (const face of strip.querySelectorAll<HTMLButtonElement>("[data-reroll]"))
+        face.onclick = () => go(face.dataset.reroll as Direction);
+    let drag: { start: number; max: number; dx: number } | null = null;
+    const slide = (dx: number) => handle.style.setProperty("--dx", `${dx}px`);
+    handle.onpointerdown = (e) => {
+        if (e.button !== 0) return;
+        handle.setPointerCapture(e.pointerId);
+        const room = strip.getBoundingClientRect().width - handle.getBoundingClientRect().width;
+        drag = { start: e.clientX, max: room / 2 - 4, dx: 0 };
+    };
+    handle.onpointermove = (e) => {
+        if (!drag) return;
+        drag.dx = Math.max(-drag.max, Math.min(drag.max, e.clientX - drag.start));
+        slide(drag.dx);
+    };
+    handle.onpointerup = handle.onpointercancel = (e) => {
+        if (!drag) return;
+        const { dx, max } = drag;
+        drag = null;
+        slide(0);
+        if (e.type === "pointerup" && Math.abs(dx) >= max * 0.8) go(dx < 0 ? "sadder" : "happier");
+    };
 }

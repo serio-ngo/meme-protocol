@@ -1,7 +1,16 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ROUTES, SERVER } from "./config.ts";
-import { byMedia, catalogue, choose, createRound, parseInput, save } from "./rounds.ts";
-import { haiku } from "./selection.ts";
+import {
+    byMedia,
+    caption,
+    captioner,
+    catalogue,
+    choose,
+    createRound,
+    haiku,
+    parseInput,
+    save,
+} from "./rounds.ts";
 import { COPY, preferredLanguage } from "./translations.ts";
 
 function network(ip: string) {
@@ -45,7 +54,9 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
               ? "choices"
               : pathname === ROUTES.answers
                 ? "answers"
-                : null;
+                : pathname === ROUTES.captions
+                  ? "captions"
+                  : null;
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
     if (Number(req.headers.get("content-length")) > SERVER.BODY_MAX)
@@ -77,6 +88,13 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         reader?.releaseLock();
     }
     const secret = env.ANTHROPIC_API_KEY || (localSecret ??= crypto.randomUUID());
+    const client = env.ANTHROPIC_API_KEY
+        ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
+        : null;
+    if (route === "captions") {
+        const out = await caption(captioner(client), body, secret, Date.now(), language, assets);
+        return json(out.status, out.body);
+    }
     if (route !== "rounds") {
         const out = await (route === "choices" ? choose : save)(
             env.MEME_DB,
@@ -89,16 +107,13 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);
-    const client = env.ANTHROPIC_API_KEY
-        ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
-        : null;
     try {
         const { top, random, ...round } = await createRound(
             haiku(client),
             input,
             secret,
             Date.now(),
-            byMedia(assets, input.media),
+            byMedia(assets, input.media, input.exclude),
         );
         return json(200, (body as { single?: unknown }).single === true ? { top, random } : round);
     } catch (e) {

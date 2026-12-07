@@ -107,6 +107,19 @@ const en = {
         source: "Source",
         edit: "Edit",
         again: "Restart",
+        mood: ["Set the ", "meme", " mood"],
+        copyImage: "Copy image",
+        copyLink: "Copy link",
+        share: "Share",
+        captionAi: "AI caption",
+        writing: "Writing…",
+        editCaption: "Edit caption",
+        caption: "Caption",
+        done: "Done",
+        captionFailed: "Could not write a caption.",
+        reroll: "Re-roll",
+        sadder: "Re-roll sadder",
+        happier: "Re-roll happier",
         atypical: "Are you neurodivergent?",
         localAnswer: "If you answer, we save your consent and answer only in this browser.",
         forgetAnswer: "Delete answer",
@@ -163,7 +176,7 @@ const en = {
 const enTerms = {
     title: "Terms of use",
     description: "Meme Protocol terms of use, image sources and data.",
-    effective: "Effective 6 December 2026.",
+    effective: "Effective 7 December 2026.",
     publisherTitle: "Publisher and contact",
     publisher:
         "Meme Protocol is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at",
@@ -175,7 +188,7 @@ const enTerms = {
     takedown: "We will remove it.",
     textTitle: "Your text",
     textBeforeLink:
-        "Our server sends your text to Anthropic, which picks four images from our catalogue. Anthropic handles storage according to its",
+        "Our server sends your text to Anthropic, which picks four images from our catalogue and, when you ask, writes a caption. Anthropic handles storage according to its",
     retention: "data retention policy",
     textAfterLink:
         "We do not store your text. Please leave out personal or confidential information.",
@@ -184,7 +197,7 @@ const enTerms = {
         "For each round, we record the mode, example (if used), memes shown and their order, AI's choice, your choice, time, and technical details such as the model and prompt versions and the reason for any random selection. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. If you choose to answer, your consent and answer stay in this browser and are not sent to the server. Use “Delete answer” to remove them.",
     recipientsTitle: "Data recipients",
     cloudflare: "Cloudflare processes data on our behalf to host the service and store round data.",
-    anthropic: "Anthropic processes the text from each round to select memes.",
+    anthropic: "Anthropic processes the text from each round to select memes and write captions.",
     imgflip:
         "Imgflip and GIPHY deliver the meme images to your browser and receive your IP address when they do.",
     transfers:

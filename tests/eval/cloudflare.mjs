@@ -10,6 +10,7 @@ const { values } = parseArgs({
     options: {
         live: { type: "boolean" },
         structured: { type: "boolean" },
+        captions: { type: "boolean" },
         "dry-run": { type: "boolean" },
         "free-plan-confirmed": { type: "boolean" },
         day: { type: "string" },
@@ -31,13 +32,14 @@ const sha = (s) => createHash("sha256").update(s).digest("hex");
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 10_000_000 });
 const base = git("rev-parse", "--verify", "--end-of-options", values.base + "^{commit}").trim();
 const dir = ".wrangler/semantic-eval";
-const allCases = JSON.parse(read("tests/eval/cases.json"));
+const captions = !!values.captions;
+const allCases = JSON.parse(read(`tests/eval/${captions ? "captions" : "cases"}.json`));
 const fixtures = values.fixtures?.split(",");
 if (fixtures?.some((id) => !allCases.some((c) => c.id === id))) throw Error("Unknown fixture");
 const cases = fixtures ? fixtures.map((id) => allCases.find((c) => c.id === id)) : allCases;
 const phase = values.phase;
 if (phase != null && !/^[a-z0-9-]+$/.test(phase)) throw Error("Invalid phase");
-const order = ["image", "gif"];
+const order = captions ? ["image"] : ["image", "gif"];
 const emotions = ["joy", "sadness", "surprise", "calm"];
 const adapter =
     "Return only a JSON object with keys status (OK or BLOCKED), pick (joy, sadness, surprise or calm), joy, sadness, surprise, calm (each value is an exact ID from its section).";
@@ -48,10 +50,18 @@ for (const variant of ["base", "worktree"]) {
     const source = (p) => (variant === "base" ? git("show", base + ":" + p) : read(p));
     const config = source("src/lib/config.ts"),
         selection = source("src/lib/selection.ts");
-    const { request, validPick } = await import(
+    const { request, validPick, captionRequest, validCaption } = await import(
         dataUrl(selection.replace('"./config.ts"', JSON.stringify(dataUrl(config))))
     );
-    versions[variant] = { request, validPick, promptHash: sha(selection + config), media: {} };
+    if (captions && !captionRequest) continue;
+    versions[variant] = {
+        request,
+        validPick,
+        captionRequest,
+        validCaption,
+        promptHash: sha(selection + config),
+        media: {},
+    };
     for (const media of order) {
         const assets = JSON.parse(
             source("catalogue/" + (media === "image" ? "images" : "gifs") + ".json"),
@@ -77,6 +87,7 @@ const log =
     "/" +
     (day ?? utc()) +
     (values.structured ? "-structured" : "") +
+    (captions ? "-captions" : "") +
     (phase ? "-" + phase : "") +
     ".jsonl";
 const rows = existsSync(log)
@@ -100,6 +111,11 @@ for (const [i, c] of allCases.entries())
     if (
         allCases.findIndex((d) => d.id === c.id) !== i ||
         !["intent", "reply"].includes(c.mode) ||
+        (captions &&
+            (!["pl", "en"].includes(c.lang) ||
+                !versions.worktree.media.image.assets
+                    .concat(JSON.parse(read("catalogue/gifs.json")))
+                    .some((a) => a.asset_id === c.asset_id))) ||
         !(c.text || c.emotion) ||
         (c.emotion && Object.keys(c.emotion).join() !== emotions.join()) ||
         (c.pick != null && !emotions.includes(c.pick))
@@ -110,14 +126,19 @@ for (const [v, d] of Object.entries(versions))
         if (emotions.some((e) => !d.media[m].assets.some((a) => a.emotion === e)))
             throw Error(`No ${m} spread in ${v}`);
 const job = (c, m, v, cycle) => {
-    const { request, validPick, promptHash, media } = versions[v],
+    const { request, validPick, captionRequest, validCaption, promptHash, media } = versions[v],
         { assets, hash } = media[m];
     const shift = cycle ? (cycle * 97) % assets.length : 0;
     const pool = shift ? [...assets.slice(shift), ...assets.slice(0, shift)] : assets;
-    const req = request(
-        { mode: c.mode, text: c.text, example_id: null, emotion: c.emotion, media: m },
-        pool,
-    );
+    const input = { mode: c.mode, text: c.text, example_id: null, emotion: c.emotion, media: m };
+    const asset = captions
+        ? [...assets, ...JSON.parse(read("catalogue/gifs.json"))].find(
+              (a) => a.asset_id === c.asset_id,
+          )
+        : null;
+    const req = captions
+        ? captionRequest({ ...input, exclude: [], language: c.lang, asset })
+        : request(input, pool);
     const messages = [
         {
             role: "system",
@@ -146,7 +167,7 @@ const job = (c, m, v, cycle) => {
             : {}),
     };
     const key = sha(JSON.stringify([v, hash, options, c.id, cycle]));
-    return { key, options, pool, shift, assets, hash, validPick, promptHash };
+    return { key, options, pool, shift, assets, hash, validPick, validCaption, promptHash };
 };
 const report = () => {
     const byKey = new Map(rows.map((r) => [r.key, r]));
@@ -230,13 +251,21 @@ const save = (r) => {
 outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
     for (const [index, c] of cases.entries())
         for (const m of order)
-            for (const v of (index + cycle) % 2 ? ["worktree", "base"] : ["base", "worktree"]) {
-                const { key, options, pool, shift, assets, hash, validPick, promptHash } = job(
-                    c,
-                    m,
-                    v,
-                    cycle,
-                );
+            for (const v of ((index + cycle) % 2
+                ? ["worktree", "base"]
+                : ["base", "worktree"]
+            ).filter((name) => versions[name])) {
+                const {
+                    key,
+                    options,
+                    pool,
+                    shift,
+                    assets,
+                    hash,
+                    validPick,
+                    validCaption,
+                    promptHash,
+                } = job(c, m, v, cycle);
                 if (done.has(key)) continue;
                 if (sent >= limit || capped()) break outer;
                 await sleep(Math.max(0, last + EVAL.paceMs - Date.now()));
@@ -336,18 +365,26 @@ outer: for (let cycle = 0; values["until-quota"] || cycle === 0; cycle++)
                 }
                 const ids = emotions.map((e) => out?.[e]),
                     byId = new Map(pool.map((a) => [a.asset_id, a]));
-                const valid =
-                    out?.status === "OK" &&
-                    emotions.includes(out.pick) &&
-                    validPick(ids, pool) &&
-                    emotions.every((e, i) => byId.get(ids[i])?.emotion === e) &&
-                    Object.keys(out).length === 6;
+                const caption = typeof out?.caption === "string" ? out.caption.trim() : null;
+                const valid = captions
+                    ? (out?.status === "BLOCKED" ||
+                          (out?.status === "OK" &&
+                              !c.blocked &&
+                              validCaption(caption) &&
+                              !c.forbid.some((w) => caption.toLowerCase().includes(w)))) &&
+                      Object.keys(out).length === 2
+                    : out?.status === "OK" &&
+                      emotions.includes(out.pick) &&
+                      validPick(ids, pool) &&
+                      emotions.every((e, i) => byId.get(ids[i])?.emotion === e) &&
+                      Object.keys(out).length === 6;
                 save({
                     ...meta,
                     status: valid ? "ok" : "invalid",
                     finish: choice?.finish_reason ?? null,
                     response: content.slice(0, 6000),
                     pick: out?.pick ?? null,
+                    caption,
                     picks: Object.fromEntries(
                         emotions.map((e, i) => [e, byId.get(ids[i]) ?? ids[i] ?? null]),
                     ),

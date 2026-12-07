@@ -11,8 +11,8 @@ import {
 import { recall, remember } from "../lib/preferences.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import { $, clearErrors, hide, post, setError } from "./flow-browser.ts";
-import { bindPad, mood } from "./flow-pad.ts";
-import { bindResults } from "./flow-results.ts";
+import { bindPad, mood, type RoundBody } from "./flow-pad.ts";
+import { bindResults, type Direction } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
 const flow = $("flow");
@@ -139,23 +139,33 @@ function loader(on: boolean) {
     if (on) roundStatus.focus();
 }
 
-async function requestRound() {
+let last: { body: RoundBody; text: string } | null = null;
+
+async function requestRound(direction?: Direction, shown: string[] = []) {
     if (results.busy || form.inert) return;
     stopListening();
     clearErrors();
-    const t = text.value.trim();
-    const emotion = pad.emotion();
+    let t = text.value.trim();
+    let emotion = pad.emotion();
     const [x, y] = pad.point;
-    pad.settle();
-    if (!t && !emotion) return (setError("text", labels.required), text.focus());
-    if (t.length > CONFIG.TEXT_MAX)
-        return (setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`), text.focus());
-    const body = {
-        mode,
-        emotion,
-        media,
-        ...(example && t === example.text ? { example_id: example.id } : { text: t }),
-    };
+    let body: RoundBody;
+    if (direction && last) {
+        body = (await import("./flow-media.ts")).rerollBody(last.body, direction, shown);
+        t = last.text;
+        emotion = body.emotion;
+    } else {
+        pad.settle();
+        if (!t && !emotion) return (setError("text", labels.required), text.focus());
+        if (t.length > CONFIG.TEXT_MAX)
+            return (setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`), text.focus());
+        body = {
+            mode,
+            emotion,
+            media,
+            ...(example && t === example.text ? { example_id: example.id } : { text: t }),
+        };
+    }
+    last = { body, text: t };
     saveDraft();
     if (form.hidden) show(false);
     let restore = document.activeElement === submit ? submit : text;
@@ -179,7 +189,8 @@ async function requestRound() {
             data.options.length !== CONFIG.OPTIONS
         )
             throw new Error();
-        results.receive(data.token, data.options);
+        results.receive(data.token, data.options, { text: t, emotion });
+        if (direction) return show(true, document.activeElement === roundStatus);
         $("asked-text").textContent = t || feeling(emotion);
         for (const chip of document.querySelectorAll<HTMLElement>("[data-asked]"))
             chip.hidden = chip.dataset.asked !== mode;
@@ -245,15 +256,19 @@ if (hasStt()) {
     });
 }
 
-const results = bindResults(labels, (restart) => {
-    if (restart) {
-        text.value = "";
-        example = undefined;
-        saveDraft(null);
-        pad.reset();
-    }
-    clearErrors();
-    hide();
-    show(false);
-});
+const results = bindResults(
+    labels,
+    (restart) => {
+        if (restart) {
+            text.value = "";
+            example = undefined;
+            saveDraft(null);
+            pad.reset();
+        }
+        clearErrors();
+        hide();
+        show(false);
+    },
+    (direction, shown) => void requestRound(direction, shown),
+);
 submit.disabled = false;
