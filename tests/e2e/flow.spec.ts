@@ -117,6 +117,7 @@ test("draft, pad, answers, caption, media, re-roll cancelled by Edit and languag
     await expect(q("#snackbar-alert")).toHaveText("");
     await q("#text").fill("second round");
     await q("#submit").click();
+    await expect(q("#choices")).toBeVisible();
     await q(".tile").first().press("Enter");
     await expect(q("#atypical")).toBeVisible();
     expect(sent.choices).toHaveLength(2);
@@ -136,6 +137,7 @@ test("a successful copy replaces the already-picked notice", async ({ page }) =>
     await page.goto("/en/intent");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
+    await expect(page.locator("#choices")).toBeVisible();
     await page.locator(".tile").first().press("Enter");
     await expect(page.locator("#snackbar-status")).toHaveText(/already has a choice/);
     await tool(page, "t1-2", "link");
@@ -174,6 +176,7 @@ test("dictation sends the text shown and stops changing the box after sending", 
         );
     await say("thanks for the help", false);
     await page.locator("#submit").click();
+    await expect(page.locator("#choices")).toBeVisible();
     await say("thanks for the help today", true);
     await expect(page.locator("#choices")).toBeVisible();
     expect(sent.rounds[0]!.text).toBe("thanks for the help");
@@ -190,6 +193,7 @@ test("copy and download accept an image served as image/jpg", async ({ page }) =
     await page.goto("/en/intent");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
+    await expect(page.locator("#choices")).toBeVisible();
     await page.locator(".tile").first().press("Enter");
     await tool(page, "t1-2", "copy");
     await expect(page.locator("#snackbar-status")).toHaveText("Copied");
@@ -203,6 +207,7 @@ test("GIF copy and Copy link fail with the same notice and Open action", async (
     await page.goto("/en/intent");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
+    await expect(page.locator("#choices")).toBeVisible();
     await cell(page, "t1-1").locator(".tile").press("Enter");
     await expect(page.locator("#snackbar-alert")).toHaveText("Copy failed");
     await expect(page.locator("#snackbar-button")).toHaveText("Open");

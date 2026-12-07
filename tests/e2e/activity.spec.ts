@@ -9,6 +9,7 @@ async function pick(page: Page, alt: string) {
     await page.goto("/en/intent");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
+    await expect(page.locator("#choices")).toBeVisible();
     await cell(page, alt).locator(".tile").press("Enter");
     await expect(page.locator("#atypical")).toBeVisible();
 }

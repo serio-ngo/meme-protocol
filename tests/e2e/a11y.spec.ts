@@ -19,6 +19,7 @@ test("start, results, error notice, caption editing and full-size viewer pass WC
     await axe(page);
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
+    await expect(page.locator("#choices")).toBeVisible();
     await cell(page, "t1-0").locator(".tile").press("Enter");
     await expect(page.locator("#atypical")).toBeVisible();
     await axe(page);
