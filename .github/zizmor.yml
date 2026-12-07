@@ -1,0 +1,12 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        serio-ngo/serio-focus/*: ref-pin
+  secrets-inherit:
+    ignore:
+      - agent.yml
+      - lifecycle.yml
+  dangerous-triggers:
+    ignore:
+      - agent.yml:8

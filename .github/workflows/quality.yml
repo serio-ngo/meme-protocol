@@ -77,7 +77,7 @@ jobs:
           echo "url=https://$alias-$HOST/" >> "$GITHUB_OUTPUT"
 
   repository:
-    name: Workflow lint and secret scan
+    name: Workflow lint, Renovate config and secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -93,6 +93,14 @@ jobs:
           -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo
           rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
           -color -ignore '^unexpected key "queue" for "concurrency" section\.'
+      - name: zizmor
+        run: >-
+          docker run --rm --network none --user "$(id -u):$(id -g)"
+          -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo
+          ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+          --offline --min-severity medium --config .github/zizmor.yml .github/workflows
+      - name: Renovate config
+        run: npx --yes --package renovate@45.20.1 -- renovate-config-validator --strict
       - name: Gitleaks
         run: >-
           docker run --rm --network none --user "$(id -u):$(id -g)"
