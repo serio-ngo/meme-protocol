@@ -10,6 +10,12 @@ export type RoundBody = {
     exclude?: string[];
 };
 
+// Keep the next request in memory only while these results are open.
+export const nextReroll = (body: RoundBody, shown: string[]) => ({
+    ...body,
+    exclude: [...new Set([...(body.exclude ?? []), ...shown])],
+});
+
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 export const emotionAt = (x: number, y: number): Emotion => {
@@ -21,6 +27,16 @@ export const emotionAt = (x: number, y: number): Emotion => {
         calm: value(y - 0.5),
     };
 };
+
+export function rerollEmotion(
+    original: Emotion | null,
+    direction: keyof typeof CONFIG.REROLL,
+): Emotion {
+    const emotion = { ...(original ?? emotionAt(0.5, 0.5)) };
+    for (const key of CONFIG.REROLL[direction])
+        emotion[key] = Math.min(CONFIG.EMOTION_MAX, emotion[key] + CONFIG.REROLL_EMOTION_STEP);
+    return emotion;
+}
 
 export const mood = (e: Emotion) => {
     const top = EMOTIONS.reduce((best, key) => (e[key] > e[best] ? key : best), EMOTIONS[0]);
@@ -108,16 +124,16 @@ export function bindPad(onRelease: () => void, busy: () => boolean) {
         }
     });
     pad.addEventListener("pointerleave", () => pad.dataset.phase === "hover" && cancel());
-    pad.addEventListener("pointerup", () => {
+    pad.addEventListener("pointerup", (e) => {
         if (!held) return;
-        if (pad.dataset.phase !== "drag") return cancel();
+        const send = pad.dataset.phase === "drag";
+        place(...at(e), false);
         clearTimeout(timer);
         held = false;
         chosen = true;
         saved = [x, y];
-        place(x, y, false);
-        phase("sent");
-        release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
+        phase(send ? "sent" : "set");
+        if (send) release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
     });
     for (const type of ["pointercancel", "lostpointercapture"])
         pad.addEventListener(type, () => held && cancel());

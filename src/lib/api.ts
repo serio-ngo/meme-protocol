@@ -59,9 +59,11 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                   : null;
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
-    if (Number(req.headers.get("content-length")) > SERVER.BODY_MAX)
+    const bodyMax = route === "rounds" ? SERVER.ROUNDS_BODY_MAX : SERVER.BODY_MAX;
+    if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });
-    const { success } = await env.RL_ROUNDS.limit({
+    const limiter = route === "captions" ? env.RL_CAPTIONS : env.RL_ROUNDS;
+    const { success } = await limiter.limit({
         key: network(req.headers.get("cf-connecting-ip") ?? "local"),
     });
     if (!success) return json(429, { error: errors.rateLimit }, { "retry-after": "60" });
@@ -74,7 +76,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         if (reader) {
             for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
                 bytes += chunk.value.byteLength;
-                if (bytes > SERVER.BODY_MAX) {
+                if (bytes > bodyMax) {
                     void reader.cancel().catch(() => {});
                     return json(413, { error: errors.bodyTooLong });
                 }
@@ -117,6 +119,8 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         );
         return json(200, (body as { single?: unknown }).single === true ? { top, random } : round);
     } catch (e) {
+        if (e instanceof Error && e.message === "reroll_exhausted")
+            return json(409, { error: errors.invalid });
         console.log(
             JSON.stringify({
                 event: "round_failed",

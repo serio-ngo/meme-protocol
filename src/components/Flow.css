@@ -192,8 +192,10 @@
   }
   .feel {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--axis-size);
-    grid-template-rows: auto var(--axis-size);
+    position: relative;
+    grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem;
+    grid-template-rows: 1.5rem auto 1.5rem;
+    place-items: center;
     overflow: hidden;
     border: 1.5px solid var(--line);
     border-radius: 16px;
@@ -209,6 +211,8 @@
     --hx: -9;
     --hy: -9;
     position: relative;
+    grid-area: 2 / 2;
+    width: 100%;
     aspect-ratio: 1;
     cursor: crosshair;
     touch-action: none;
@@ -307,48 +311,47 @@
     animation: pad-pulse var(--pulse) var(--ease);
   }
   .axis {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    min-height: 0;
-    padding: 0 8px;
-  }
-  .axis.pad-x {
-    grid-area: 2 / 1;
-  }
-  .axis.pad-y {
-    grid-column: 2;
-    grid-row: 1;
-    flex-direction: column;
-    padding: 8px 0;
+    display: contents;
   }
   .end {
-    flex: none;
     color: var(--muted);
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1;
   }
-  .pad-y .end {
+  .pad-x .end {
     writing-mode: vertical-rl;
+  }
+  [data-emotion="sadness"] {
+    grid-area: 2 / 1;
+    justify-self: end;
     transform: rotate(180deg);
+  }
+  [data-emotion="joy"] {
+    grid-area: 2 / 3;
+    justify-self: start;
+  }
+  [data-emotion="surprise"] {
+    grid-area: 1 / 2;
+  }
+  [data-emotion="calm"] {
+    grid-area: 3 / 2;
   }
   .end.strong {
     color: var(--accent-text);
   }
-  .axis:has(input:focus-visible) {
+  .axis:has(input:focus-visible) .end {
     outline: 2px solid var(--accent-text);
-    outline-offset: -3px;
+    outline-offset: 2px;
   }
   .pad-y input {
     writing-mode: vertical-lr;
     direction: rtl;
   }
   .reset {
-    grid-area: 2 / 2;
+    position: absolute;
+    bottom: 0;
+    right: 0;
     display: grid;
     place-items: center;
     width: 44px;

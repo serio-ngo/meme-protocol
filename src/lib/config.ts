@@ -13,6 +13,10 @@ export const CONFIG = {
     TEXT_MAX: 1_000,
     OPTIONS: 4,
     EMOTION_MAX: 100,
+    REROLL_EMOTION_STEP: 8,
+    REROLL: { sadder: ["sadness", "calm"], happier: ["joy", "surprise"] },
+    REROLL_DOTS: 15,
+    REROLL_DRAG: { trigger: 0.8, edgePx: 4 },
     PAD_HOLD_MS: 350,
     PAD_PULSE_MS: 300,
     SNACKBAR_MS: 6_000,
@@ -22,10 +26,7 @@ export const CONFIG = {
     PAD_INSET_PX: 10,
     GLYPH_CELLS: 5,
     CAPTION_MAX: 40,
-    REROLL_STEP: 15,
-    REROLL: { sadder: ["sadness", "calm"], happier: ["joy", "surprise"] },
-    REROLL_DOTS: 15,
-    REROLL_DRAG: { trigger: 0.8, edgePx: 4 },
+    REROLL_HISTORY_MAX: 64,
     MENU_GAP_PX: 6,
     CAPTION_DRAW: {
         size: 0.08,
@@ -70,15 +71,17 @@ export const DECOR = {
 export const GIF_MIME = "image/gif";
 
 export const REQUEST_TIMEOUT_MS = 8_000;
+export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-07-visible-act-main-act",
-    EFFORT: "low",
+    PROMPT_VERSION: "2026-12-07-medium-pick",
+    PICK_EFFORT: "medium",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
     ROUND_TTL_MS: 30 * 60_000,
     BODY_MAX: 4_096,
+    ROUNDS_BODY_MAX: 8_192,
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
     MEDIA_ORIGINS: ["https://i.imgflip.com", CONFIG.GIPHY.origin],
@@ -88,7 +91,8 @@ export const SERVER = {
     STATS_MIN_ROUNDS: 20,
     CAPTION: {
         model: "claude-haiku-5-5",
-        promptVersion: "2026-12-07-captions-short-reply",
+        promptVersion: "2026-12-07-captions-vision",
+        effort: "low",
         maxTokens: 1024,
     },
 } as const;

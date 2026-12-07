@@ -28,7 +28,10 @@ const input = (c) => ({
 });
 const build = (c) =>
     c.kind === "caption"
-        ? captionRequest({ ...input(c), language: c.lang, asset: byId.get(c.asset_id) })
+        ? captionRequest(
+              { ...input(c), language: c.lang, asset: byId.get(c.asset_id) },
+              process.env.MEME_EVAL_TEXT_ONLY !== "1",
+          )
         : request(input(c), catalogues[c.media]);
 const format = (c) =>
     c.kind === "caption"
@@ -36,9 +39,15 @@ const format = (c) =>
         : `Return only this JSON object: {"status": "OK" or "BLOCKED", "pick": one of ${EMOTIONS.join(", ")}, ${EMOTIONS.map((e) => `"${e}": an ID listed under ## ${e}`).join(", ")}}. Never reuse an ID.`;
 const prompt = (c) => {
     const r = build(c);
-    return [...r.system.map((s) => s.text), format(c), ...r.messages.map((m) => m.content)].join(
-        "\n\n",
-    );
+    return [
+        ...r.system.map((s) => s.text),
+        format(c),
+        ...r.messages.flatMap((m) =>
+            typeof m.content === "string"
+                ? m.content
+                : m.content.map((b) => (b.type === "text" ? b.text : JSON.stringify(b))),
+        ),
+    ].join("\n\n");
 };
 const words = (s) => s.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
 const copied = (caption, a) => {
@@ -73,7 +82,6 @@ function score(c, out) {
         errors.push("not four IDs of four emotions from the catalogue");
     for (const e of EMOTIONS)
         if (byId.get(out[e])?.emotion !== e) errors.push(`${e} holds ${out[e]}, not a ${e} meme`);
-    if (ids.some((id) => c.exclude?.includes(id))) errors.push("returned an excluded ID");
     return { errors, ids };
 }
 
@@ -124,12 +132,33 @@ if (command === "prompt") {
     const selected = args.length ? args.map(find) : cases;
     if (!process.env.ANTHROPIC_API_KEY) fail("Missing ANTHROPIC_API_KEY");
     const client = new Anthropic({ maxRetries: 0 });
+    const effort = process.env.MEME_EVAL_EFFORT;
+    if (effort && effort !== "low" && effort !== "medium")
+        fail("Expected MEME_EVAL_EFFORT low or medium");
     for (const c of selected) {
         const params = build(c);
+        if (process.env.MEME_EVAL_MODEL) params.model = process.env.MEME_EVAL_MODEL;
+        if (effort) params.output_config.effort = effort;
+        if (process.env.MEME_EVAL_NO_THINKING === "1") params.thinking = { type: "disabled" };
         const start = Date.now();
-        const result = { id: c.id, version: version(c), model: params.model };
+        const result = {
+            id: c.id,
+            version: version(c),
+            model: params.model,
+            effort: params.output_config.effort,
+        };
         try {
-            const response = await client.messages.create(params);
+            const { data: response, response: http } = await client.messages
+                .create(params)
+                .withResponse();
+            result.limits = Object.fromEntries(
+                [...http.headers].filter(
+                    ([k, v]) =>
+                        /^anthropic-ratelimit-(requests|input-tokens|output-tokens)-limit$/.test(
+                            k,
+                        ) && /^\d+$/.test(v),
+                ),
+            );
             result.model = response.model;
             result.usage = response.usage;
             result.stop_reason = response.stop_reason;

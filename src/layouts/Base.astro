@@ -175,5 +175,6 @@ const locale = language === "pl" ? "pl_PL" : "en_US";
     for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-language]"))
         link.onclick = () => {
             keep(link.hreflang);
+            link.hash = location.hash;
         };
 </script>

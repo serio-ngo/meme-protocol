@@ -1,4 +1,4 @@
-import { CONFIG } from "../lib/config.ts";
+import { CLIENT_TIMEOUT_MS, CONFIG } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { Stats } from "../lib/chart-data.ts";
 
@@ -85,10 +85,10 @@ export function clearErrors() {
     if ($("snackbar").classList.contains("error")) hide();
 }
 
-export async function post(path: string, body: object, signal?: AbortSignal) {
+export async function post(path: string, body: object) {
     const res = await fetch(path, {
         method: "POST",
-        signal,
+        signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
         headers: {
             "content-type": "application/json",
             "accept-language": document.documentElement.lang,

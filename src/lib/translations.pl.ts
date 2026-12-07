@@ -61,7 +61,7 @@ export const pl = {
         copyFailed: "Błąd kopiowania",
         expired: "Runda wygasła",
         result: "Wynik",
-        random: "Losowo · bez AI",
+        random: "Brak wyboru AI",
         match: "Ten sam wybór",
         dictate: "Dyktuj",
         listening: "Słucham…",
@@ -137,7 +137,7 @@ export const plTerms = {
         "Te firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
     cookiesTitle: "Ciasteczka",
     cookies:
-        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, tryb i format. Szkic zostaje w karcie. Rozszerzenie Chrome wysyła zaznaczony tekst do doboru memu dopiero po wybraniu „Odpowiedz memem”. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
+        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, tryb i format. Rozszerzenie Chrome wysyła zaznaczony tekst do doboru memu dopiero po wybraniu „Odpowiedz memem”. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
     availabilityTitle: "Dostępność serwisu",
     availability:
         "Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny, pokazujemy cztery losowe memy i mówimy o tym.",

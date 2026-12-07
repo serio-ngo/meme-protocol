@@ -6,7 +6,6 @@ import {
     DOUBLE_CLICK_MS,
     PREF,
     type Emotion,
-    REQUEST_TIMEOUT_MS,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
@@ -32,7 +31,7 @@ export function showStats(data: Stats) {
 export function bindResults(
     labels: FlowCopy,
     returnToComposer: (restart: boolean) => void,
-    reroll: (direction: Direction, shown: string[]) => void,
+    reroll: (direction: Direction) => void,
 ) {
     const copy = createClipboard(labels);
     const media = () => import("./flow-media.ts");
@@ -53,6 +52,7 @@ export function bindResults(
         });
     let sending = false;
     let ended = false;
+    let canReroll = false;
     const answerButtons = document.querySelectorAll<HTMLButtonElement>("[data-atypical]");
     const forget = $("forget-answer");
     const close = $("atypical-close");
@@ -67,8 +67,7 @@ export function bindResults(
         atypical.classList.toggle("away", !e!.isIntersecting && e!.boundingClientRect.bottom <= 0),
     );
     const stored = () => recall(PREF.answer, CONFIG.ATYPICAL);
-    const showAnswer = () => {
-        const answer = stored();
+    const showAnswer = (answer: string | undefined) => {
         atypical.classList.toggle("floating", answer === undefined);
         for (const button of answerButtons)
             button.ariaPressed = String(button.dataset.atypical === answer);
@@ -150,7 +149,9 @@ export function bindResults(
         void media().then(
             (m) => {
                 cells.forEach((cell, i) => m.bindTools(cell, options[i]!, tools));
-                m.bindReroll($("reroll"), go);
+                m.bindReroll($("reroll"), (direction) => {
+                    if (!sending && canReroll) reroll(direction);
+                });
                 view();
             },
             () => notify(labels.retry, true),
@@ -167,8 +168,9 @@ export function bindResults(
               : labels.random;
         $("summary-description").textContent = different ? ai.alt : "";
         $("none").hidden = true;
-        $("reroll").hidden = atypical.hidden = false;
-        showAnswer();
+        $("reroll").hidden = !canReroll;
+        atypical.hidden = false;
+        showAnswer(stored());
         away.disconnect();
         away.observe(grid.firstElementChild!);
         $("end-title").focus();
@@ -182,9 +184,6 @@ export function bindResults(
 
     $("none").onclick = () => choose(null);
     $("edit").onclick = () => leave(false);
-    const go = (direction: Direction) => {
-        if (!sending) reroll(direction, ids());
-    };
     const setAnswer = async (answer: string | null) => {
         if (pending) return;
         const round = receipt;
@@ -192,21 +191,20 @@ export function bindResults(
             if (answer !== null && !answeredRound && round) {
                 pending = true;
                 atypical.setAttribute("aria-busy", "true");
-                const { status, data } = await post(
-                    ANSWER_URL,
-                    { receipt: round, atypical: answer },
-                    AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-                );
+                const { status, data } = await post(ANSWER_URL, {
+                    receipt: round,
+                    atypical: answer,
+                });
                 if (status !== 200 || !data.stats) throw new Error();
                 if (round === receipt) {
                     answeredRound = true;
                     showStats(data.stats);
                 }
             }
-            if (!remember(PREF.answer, answer)) throw new Error();
-            showAnswer();
+            remember(PREF.answer, answer);
+            if (round === receipt) showAnswer(answer ?? undefined);
         } catch {
-            notify(labels.retry, true);
+            if (round === receipt) notify(labels.retry, true);
         } finally {
             pending = false;
             atypical.removeAttribute("aria-busy");
@@ -226,12 +224,18 @@ export function bindResults(
         get busy() {
             return sending;
         },
-        receive(roundToken: string, roundOptions: Option[], roundAsked: Asked) {
+        receive(
+            roundToken: string,
+            roundOptions: Option[],
+            roundAsked: Asked,
+            rerollAvailable: boolean,
+        ) {
             token = roundToken;
             receipt = "";
             asked = roundAsked;
             picked = null;
             options = roundOptions;
+            canReroll = rerollAvailable;
             renderOptions();
         },
     };

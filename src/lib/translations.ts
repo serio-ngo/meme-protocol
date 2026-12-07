@@ -133,7 +133,7 @@ const en = {
         copyFailed: "Copy failed",
         expired: "Round expired",
         result: "Results",
-        random: "Random · No AI",
+        random: "No AI pick",
         match: "Same pick",
         dictate: "Dictate",
         listening: "Listening…",
@@ -209,7 +209,7 @@ const enTerms = {
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",
     cookies:
-        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. Your draft stays in the tab. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
+        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
         "The service comes without a guarantee. When meme selection is unavailable, we show four random memes and tell you.",

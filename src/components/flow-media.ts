@@ -1,16 +1,8 @@
-import {
-    CAPTION_STYLE,
-    CAPTION_URL,
-    CONFIG,
-    GIF_MIME,
-    SWIPE_CLOSE_PX,
-    type Emotion,
-} from "../lib/config.ts";
+import { CAPTION_STYLE, CAPTION_URL, CONFIG, GIF_MIME, SWIPE_CLOSE_PX } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, notify, post } from "./flow-browser.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
-import type { RoundBody } from "./flow-pad.ts";
 import type { Asked, Direction } from "./flow-results.ts";
 
 type Tools = {
@@ -41,7 +33,7 @@ function drawCaption(context: CanvasRenderingContext2D, caption: string, w: numb
     const text = caption.toLocaleUpperCase(document.documentElement.lang);
     const draw = CONFIG.CAPTION_DRAW;
     const max = w * draw.width;
-    let size = w * draw.size;
+    let size = Math.min(w * draw.size, h / (2 * draw.line + 1));
     let lines: string[] = [];
     for (; size > draw.minPx; size *= draw.shrink) {
         context.font = `900 ${size}px ${CAPTION_STYLE.font}`;
@@ -56,6 +48,7 @@ function drawCaption(context: CanvasRenderingContext2D, caption: string, w: numb
         if (lines.length <= 2 && lines.every((l) => context.measureText(l).width <= max)) break;
     }
     context.textAlign = "center";
+    context.textBaseline = "bottom";
     context.lineJoin = "round";
     context.lineWidth = size * draw.stroke;
     context.strokeStyle = CAPTION_STYLE.stroke;
@@ -68,12 +61,15 @@ function drawCaption(context: CanvasRenderingContext2D, caption: string, w: numb
 }
 
 export const toPng = async (blob: Blob, caption = ""): Promise<Blob> => {
-    if (blob.type === "image/png" && !caption) return blob;
+    const bmp = await createImageBitmap(blob);
+    if (blob.type === "image/png" && !caption) {
+        bmp.close();
+        return blob;
+    }
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("canvas");
-    const bmp = await createImageBitmap(blob);
     try {
+        if (!context) throw new Error("canvas");
         canvas.width = bmp.width;
         canvas.height = bmp.height;
         context.drawImage(bmp, 0, 0);
@@ -81,21 +77,20 @@ export const toPng = async (blob: Blob, caption = ""): Promise<Blob> => {
         bmp.close();
     }
     if (caption) drawCaption(context, caption, canvas.width, canvas.height);
-    return new Promise((ok, fail) =>
-        canvas.toBlob((b) => (b ? ok(b) : fail(new Error("png"))), "image/png"),
-    );
+    return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("png")))));
 };
 
 export async function mediaBlob(o: Option) {
-    const response = await fetch(o.url, { mode: "cors" });
-    if (!response.ok) throw new Error(String(response.status));
+    const response = await fetch(o.url);
+    if (!response.ok || response.headers.get("content-type")?.split(";")[0] !== o.mime)
+        throw new Error("media");
     return response.blob();
 }
 
 export async function captioned(o: Option, caption: string) {
     const blob = await mediaBlob(o);
-    if (o.mime !== GIF_MIME) return caption ? toPng(blob, caption) : blob;
-    if (blob.type !== GIF_MIME) throw new Error("mime");
+    if (o.mime !== GIF_MIME && caption) return toPng(blob, caption);
+    (await createImageBitmap(blob)).close();
     return blob;
 }
 
@@ -187,12 +182,14 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
     };
     tool("copy").onclick = act(() => copy(o, text()));
     tool("download").onclick = act(() => download(o, labels, text()));
-    tool("link").onclick = act(() =>
-        navigator.clipboard.writeText(o.url).then(
-            () => notify(labels.copied),
-            () => notify(labels.copyFailed, true),
-        ),
-    );
+    tool("link").onclick = act(async () => {
+        try {
+            await navigator.clipboard.writeText(o.url);
+            notify(labels.copied);
+        } catch {
+            notify(labels.copyFailed, true);
+        }
+    });
     tool("send").onclick = act(() => share(prepared ?? captioned(o, text()), labels));
     tool("full").onclick = act(() => openViewer(cell));
     const lock = (on: boolean) => {
@@ -240,21 +237,6 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
         }
     };
 }
-
-export const raise = (emotion: Emotion | null, lift: readonly (keyof Emotion)[]): Emotion => {
-    const base = emotion ?? { joy: 0, sadness: 0, surprise: 0, calm: 0 };
-    const up = (key: keyof Emotion) =>
-        lift.includes(key)
-            ? Math.min(CONFIG.EMOTION_MAX, base[key] + CONFIG.REROLL_STEP)
-            : base[key];
-    return { joy: up("joy"), sadness: up("sadness"), surprise: up("surprise"), calm: up("calm") };
-};
-
-export const rerollBody = (body: RoundBody, direction: Direction, shown: string[]): RoundBody => ({
-    ...body,
-    emotion: raise(body.emotion, CONFIG.REROLL[direction]),
-    exclude: shown,
-});
 
 export function bindReroll(strip: HTMLElement, go: (direction: Direction) => void) {
     const handle = strip.querySelector<HTMLElement>(".handle")!;

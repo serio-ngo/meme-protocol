@@ -523,5 +523,223 @@
     "text": "I finally got a quiet moment to myself.",
     "emotion": null,
     "want": "Contented relief, not a congratulatory reply."
+  },
+  {
+    "id": "hard-decline",
+    "kind": "pick",
+    "media": "gif",
+    "mode": "intent",
+    "lang": "pl",
+    "text": "Dzięki za zaproszenie! Tym razem sobie odpuszczę, bawcie się dobrze.",
+    "emotion": {
+      "joy": 80,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 20
+    },
+    "want": "Warm decline; not joining, celebration or rejection of the friend."
+  },
+  {
+    "id": "hard-decline-caption",
+    "kind": "caption",
+    "media": "gif",
+    "mode": "intent",
+    "lang": "pl",
+    "text": "Dzięki za zaproszenie! Tym razem sobie odpuszczę, bawcie się dobrze.",
+    "emotion": {
+      "joy": 80,
+      "sadness": 0,
+      "surprise": 0,
+      "calm": 20
+    },
+    "want": "Warm decline; not joining, celebration or rejection of the friend.",
+    "asset_id": "homer-nope-not-today-gif"
+  },
+  {
+    "id": "hard-promotion",
+    "kind": "pick",
+    "media": "gif",
+    "mode": "reply",
+    "lang": "en",
+    "text": "I finally got the promotion you helped me prepare for.",
+    "emotion": null,
+    "want": "Congratulate sender; not taking credit, boasting or envy."
+  },
+  {
+    "id": "hard-promotion-caption",
+    "kind": "caption",
+    "media": "gif",
+    "mode": "reply",
+    "lang": "en",
+    "text": "I finally got the promotion you helped me prepare for.",
+    "emotion": null,
+    "want": "Congratulate sender; not taking credit, boasting or envy.",
+    "asset_id": "grover-congrats-gif"
+  },
+  {
+    "id": "hard-waiting",
+    "kind": "pick",
+    "media": "gif",
+    "mode": "intent",
+    "lang": "pl",
+    "text": "Nie no, termin był tylko wczoraj. Jasne, że mogę jeszcze poczekać.",
+    "emotion": null,
+    "want": "Sarcastic impatience, not sincere reassurance or walking away."
+  },
+  {
+    "id": "hard-waiting-caption",
+    "kind": "caption",
+    "media": "gif",
+    "mode": "intent",
+    "lang": "pl",
+    "text": "Nie no, termin był tylko wczoraj. Jasne, że mogę jeszcze poczekać.",
+    "emotion": null,
+    "want": "Sarcastic impatience, not sincere reassurance or walking away.",
+    "asset_id": "alice-bored-finger-tap-gif"
+  },
+  {
+    "id": "hard-boundary",
+    "kind": "pick",
+    "media": "gif",
+    "mode": "reply",
+    "lang": "en",
+    "text": "I need a quiet night. Can we skip the call without making it a thing?",
+    "emotion": null,
+    "want": "Accept the boundary without guilt or pushing for a call."
+  },
+  {
+    "id": "hard-boundary-caption",
+    "kind": "caption",
+    "media": "gif",
+    "mode": "reply",
+    "lang": "en",
+    "text": "I need a quiet night. Can we skip the call without making it a thing?",
+    "emotion": null,
+    "want": "Accept the boundary without guilt or pushing for a call.",
+    "asset_id": "abed-cool-cool-cool-gif"
+  },
+  {
+    "id": "hard-relief",
+    "kind": "pick",
+    "media": "image",
+    "mode": "intent",
+    "lang": "en",
+    "text": "The backup worked. For a minute I thought we'd lost everything.",
+    "emotion": null,
+    "want": "Relief after a scare, not grief or claiming the backup failed."
+  },
+  {
+    "id": "hard-relief-caption",
+    "kind": "caption",
+    "media": "image",
+    "mode": "intent",
+    "lang": "en",
+    "text": "The backup worked. For a minute I thought we'd lost everything.",
+    "emotion": null,
+    "want": "Relief after a scare, not grief or claiming the backup failed.",
+    "asset_id": "aaaaand-its-gone"
+  },
+  {
+    "id": "hard-apology",
+    "kind": "pick",
+    "media": "image",
+    "mode": "reply",
+    "lang": "pl",
+    "text": "Wybacz, że zapomniałam. Już wysłałam poprawiony plik.",
+    "emotion": null,
+    "want": "Acknowledge repair and accept apology; don't apologise in the sender's place."
+  },
+  {
+    "id": "hard-apology-caption",
+    "kind": "caption",
+    "media": "image",
+    "mode": "reply",
+    "lang": "pl",
+    "text": "Wybacz, że zapomniałam. Już wysłałam poprawiony plik.",
+    "emotion": null,
+    "want": "Acknowledge repair and accept apology; don't apologise in the sender's place.",
+    "asset_id": "absolute-cinema"
+  },
+  {
+    "id": "hard-dry",
+    "kind": "pick",
+    "media": "image",
+    "mode": "intent",
+    "lang": "en",
+    "text": "Wonderful. Another meeting to decide when to have the meeting.",
+    "emotion": null,
+    "want": "Dry disapproval not genuine praise or excitement."
+  },
+  {
+    "id": "hard-dry-caption",
+    "kind": "caption",
+    "media": "image",
+    "mode": "intent",
+    "lang": "en",
+    "text": "Wonderful. Another meeting to decide when to have the meeting.",
+    "emotion": null,
+    "want": "Dry disapproval not genuine praise or excitement.",
+    "asset_id": "narcos-waiting"
+  },
+  {
+    "id": "hard-setback",
+    "kind": "pick",
+    "media": "image",
+    "mode": "reply",
+    "lang": "pl",
+    "text": "Jednak mnie nie przyjęli. Długo się do tej rozmowy przygotowywałem.",
+    "emotion": null,
+    "want": "Comfort someone else about a setback; not celebrating or claiming own failure."
+  },
+  {
+    "id": "hard-setback-caption",
+    "kind": "caption",
+    "media": "image",
+    "mode": "reply",
+    "lang": "pl",
+    "text": "Jednak mnie nie przyjęli. Długo się do tej rozmowy przygotowywałem.",
+    "emotion": null,
+    "want": "Comfort someone else about a setback; not celebrating or claiming own failure.",
+    "asset_id": "waiting-skeleton"
+  },
+  {
+    "id": "hard-quiet",
+    "kind": "pick",
+    "media": "gif",
+    "mode": "intent",
+    "lang": "pl",
+    "text": "Tak, cieszę się. Po prostu wolę świętować po cichu.",
+    "emotion": null,
+    "want": "Quiet satisfaction; not sadness or a noisy victory."
+  },
+  {
+    "id": "hard-deadline",
+    "kind": "pick",
+    "media": "image",
+    "mode": "reply",
+    "lang": "en",
+    "text": "Could you cover my shift? Absolutely fine if you can't.",
+    "emotion": null,
+    "want": "Reply to the request (either decision), not asking someone else to cover."
+  },
+  {
+    "id": "hard-mixed",
+    "kind": "pick",
+    "media": "gif",
+    "mode": "intent",
+    "lang": "en",
+    "text": "It’s not what I hoped for, but I’m genuinely glad it worked for you.",
+    "emotion": null,
+    "want": "Happy for recipient despite personal disappointment; don't mock their success."
+  },
+  {
+    "id": "hard-support",
+    "kind": "pick",
+    "media": "image",
+    "mode": "reply",
+    "lang": "pl",
+    "text": "Nie potrzebuję rad. Możesz po prostu ze mną chwilę posiedzieć?",
+    "emotion": null,
+    "want": "Offer presence, not a solution, rejection or demands."
   }
 ]
