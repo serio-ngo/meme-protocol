@@ -120,7 +120,8 @@ const en = {
         sadder: "Re-roll sadder",
         happier: "Re-roll happier",
         atypical: "Are you neurodivergent?",
-        localAnswer: "If you answer, we save your consent and answer only in this browser.",
+        localAnswer:
+            "Answering lets us save it with your round results. This browser remembers it.",
         forgetAnswer: "Delete answer",
         yes: "Yes",
         no: "No",
@@ -141,6 +142,8 @@ const en = {
         stats: "Statistics",
         rounds: "Rounds",
         votes: "Votes",
+        skipped: "No answer",
+        noCompare: "No comparison",
         different: "Different from AI",
         joy: "Joy",
         sadness: "Sadness",
@@ -193,7 +196,7 @@ const enTerms = {
         "We do not store your text. Please leave out personal or confidential information.",
     researchTitle: "What we record",
     research:
-        "For each round, we record the mode, example (if used), memes shown and their order, AI's choice, your choice, time, and technical details such as the model and prompt versions and the reason for any random selection. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. If you choose to answer, your consent and answer stay in this browser and are not sent to the server. Use “Delete answer” to remove them.",
+        "For each round, we record the mode, example (if used), memes shown and their order, AI's choice, your choice, time, and technical details such as the model and prompt versions and the reason for any random selection. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
     recipientsTitle: "Data recipients",
     cloudflare: "Cloudflare processes data on our behalf to host the service and store round data.",
     anthropic: "Anthropic processes the text from each round to select memes and write captions.",

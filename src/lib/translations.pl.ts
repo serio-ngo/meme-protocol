@@ -48,7 +48,8 @@ export const pl = {
         sadder: "Przelosuj smutniej",
         happier: "Przelosuj weselej",
         atypical: "Czy jesteś osobą neuroatypową?",
-        localAnswer: "Jeśli odpowiesz, zapiszemy zgodę i odpowiedź tylko w tej przeglądarce.",
+        localAnswer:
+            "Odpowiedź to zgoda na zapisanie jej z wynikami rund. Ta przeglądarka ją zapamięta.",
         forgetAnswer: "Usuń odpowiedź",
         yes: "Tak",
         no: "Nie",
@@ -69,6 +70,8 @@ export const pl = {
         stats: "Statystyki",
         rounds: "Rundy",
         votes: "Głosy",
+        skipped: "Bez odpowiedzi",
+        noCompare: "Bez porównania",
         different: "Inny wybór niż AI",
         joy: "Radość",
         sadness: "Smutek",
@@ -121,7 +124,7 @@ export const plTerms = {
         "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
     researchTitle: "Co zapisujemy",
     research:
-        "Przy każdej rundzie zapisujemy: tryb, użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, wybór AI, Twój wybór, czas oraz dane techniczne: wersję modelu i instrukcji oraz powód, dla którego memy były losowe. Nie zapisujemy adresu IP ani identyfikatora osoby. Wynik rundy zapisujemy też wtedy, gdy pominiesz pytanie na końcu. Jeśli dobrowolnie odpowiesz, zgoda i odpowiedź zostaną tylko w tej przeglądarce i nie trafią na serwer. Możesz je usunąć przyciskiem „Usuń odpowiedź”.",
+        "Przy każdej rundzie zapisujemy: tryb, użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, wybór AI, Twój wybór, czas oraz dane techniczne: wersję modelu i instrukcji oraz powód, dla którego memy były losowe. Nie zapisujemy adresu IP ani identyfikatora osoby. Wynik rundy zapisujemy też wtedy, gdy pominiesz pytanie na końcu. Na końcu możesz dobrowolnie odpowiedzieć, czy jesteś osobą neuroatypową. Kliknięcie odpowiedzi oznacza zgodę na zapisanie jej z tą rundą. Przeglądarka zapamięta zgodę i odpowiedź i dołączy ją do kolejnych rund. Przycisk „Usuń odpowiedź” usuwa je z przeglądarki; kolejne rundy zapisujemy bez niej. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później wskazać ani usunąć na prośbę.",
     recipientsTitle: "Odbiorcy danych",
     cloudflare:
         "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.",

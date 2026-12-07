@@ -1,7 +1,7 @@
-import { CONFIG, SERVER } from "./config.ts";
+import { STATS_GROUPS, SERVER } from "./config.ts";
 
-type Answer = (typeof CONFIG.ATYPICAL)[number];
 type Group = { atypical: string; n: number; eligible: number; differ: number };
+export type Count = { rounds: number; same: number; different: number };
 
 const share = (part: number, whole: number) =>
     whole < SERVER.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole);
@@ -12,16 +12,24 @@ export async function stats(db: D1Database) {
         .all<Group>();
     const sum = (groups: Group[], key: "n" | "eligible" | "differ") =>
         groups.reduce((total, g) => total + g[key], 0);
-    const votes = results.filter((g) => g.atypical !== "");
-    const by = (f: (g: Group | undefined) => number | null) =>
-        Object.fromEntries(
-            CONFIG.ATYPICAL.map((a) => [a, f(results.find((g) => g.atypical === a))]),
-        ) as Record<Answer, number | null>;
+    const count = (key: string): Count => {
+        const g = results.find((r) => (r.atypical || "skipped") === key);
+        return {
+            rounds: g?.n ?? 0,
+            same: (g?.eligible ?? 0) - (g?.differ ?? 0),
+            different: g?.differ ?? 0,
+        };
+    };
     return {
         rounds: sum(results, "n"),
-        votes: sum(votes, "n"),
-        answers: by((g) => share(g?.n ?? 0, sum(votes, "n"))),
+        votes: sum(
+            results.filter((g) => g.atypical !== ""),
+            "n",
+        ),
         different: share(sum(results, "differ"), sum(results, "eligible")),
-        differentBy: by((g) => share(g?.differ ?? 0, g?.eligible ?? 0)),
+        groups: Object.fromEntries(STATS_GROUPS.map((k) => [k, count(k)])) as Record<
+            (typeof STATS_GROUPS)[number],
+            Count
+        >,
     };
 }

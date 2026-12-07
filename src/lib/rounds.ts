@@ -253,6 +253,8 @@ export async function createRound(
 
 const shown = (round: Round, pick: unknown): pick is string =>
     pick === "none" || round.asset_ids.includes(pick as string);
+const answer = (value: unknown) =>
+    value == null ? null : CONFIG.ATYPICAL.find((a) => a === value);
 
 export async function choose(
     db: D1Database,
@@ -265,8 +267,10 @@ export async function choose(
     const b = (body ?? {}) as Record<string, unknown>;
     const round = await unseal(b.token, secret);
     if (!round || round.expires_at <= now) return { status: 410, body: { error: flow.expired } };
-    if (!shown(round, b.asset_id)) return { status: 400, body: { error: errors.invalid } };
-    await writeRound(db, round, b.asset_id, now);
+    const atypical = answer(b.atypical);
+    if (!shown(round, b.asset_id) || atypical === undefined)
+        return { status: 400, body: { error: errors.invalid } };
+    await writeRound(db, round, b.asset_id, now, atypical);
     const ai_pick = round.ai_pick ?? "random";
     return {
         status: 200,
@@ -288,16 +292,23 @@ export async function save(
 ): Promise<{ status: number; body: object }> {
     const b = (body ?? {}) as Record<string, unknown>;
     const round = await unseal(b.receipt, secret);
-    if (!round || !shown(round, round.human_pick))
+    const atypical = answer(b.atypical);
+    if (!round || !shown(round, round.human_pick) || atypical === undefined)
         return { status: 400, body: { error: COPY[language].errors.invalid } };
-    await writeRound(db, round, round.human_pick, now);
+    await writeRound(db, round, round.human_pick, now, atypical);
     return { status: 200, body: {} };
 }
 
-async function writeRound(db: D1Database, round: Round, pick: string, now: number) {
+async function writeRound(
+    db: D1Database,
+    round: Round,
+    pick: string,
+    now: number,
+    atypical: string | null,
+) {
     await db
         .prepare(
-            "INSERT OR IGNORE INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL",
         )
         .bind(
             round.id,
@@ -314,7 +325,7 @@ async function writeRound(db: D1Database, round: Round, pick: string, now: numbe
             round.cost_usd,
             round.latency_ms,
             pick,
-            null,
+            atypical,
             now,
         )
         .run();

@@ -171,6 +171,8 @@ export const DOUBLE_CLICK_MS = 500;
 export const SWIPE_CLOSE_PX = 80;
 export const CHOICE_URL = "/api/choices";
 export const CAPTION_URL = "/api/captions";
+export const ANSWER_URL = "/api/answers";
+export const STATS_GROUPS = [...CONFIG.ATYPICAL, "skipped"] as const;
 export const ROUTES = {
     terms: "/terms",
     imageRights: "/terms#images",
@@ -178,6 +180,6 @@ export const ROUTES = {
     api: "/api/",
     rounds: ROUND_URL,
     choices: CHOICE_URL,
-    answers: "/api/answers",
+    answers: ANSWER_URL,
     captions: CAPTION_URL,
 } as const;

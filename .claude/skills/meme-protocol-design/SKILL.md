@@ -24,6 +24,11 @@ Make it easy to express intent or reply with a meme. Keep the interface quiet so
 - Use a discreet, clearly named source/rights entry. The source page and the media file are not interchangeable. Do not remove required attribution or paint the SERIO mark onto third-party artwork.
 - Design loading, no match, unavailable media, failed copy, and success states that say what actually happened. Preserve draft text when retrying. Never show a success state in place of a failed action.
 
+## Research data: the core feature
+
+- Every stored round is a person-versus-AI result: the human pick and the AI pick of the same round. Never drop either, and never keep the round only in the browser.
+- The neurodivergence answer goes to the server with consent. When the browser already holds the consent, the pick sends the full round with the answer. When the person answers for the first time, the app sends a one-time update of that stored round. Remembering the answer in the browser exists to send it with later rounds, never to keep it from the server. Copy and terms must say exactly this.
+
 ## Review and handoff
 
 - Verify at 320 and 390 CSS px and at a desktop width: no overflow, no clipped labels, clear primary action, and a stable results grid. Check PL and EN, keyboard order, visible focus, accessible names and alt text. Aim for 44 x 44 CSS px for touch controls; check WCAG AA contrast where applicable. Do not rely on color alone.

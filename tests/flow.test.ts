@@ -106,13 +106,54 @@ test("statistics show both shares and the split bar, and hide the bar below the 
     const node = (id: string) =>
         (nodes[id] ??= Object.assign(
             { textContent: "", hidden: true },
-            { style: { setProperty: (_: string, v: string) => (nodes[id]!.share = v) } },
+            {
+                style: { setProperty: (_: string, v: string) => (nodes[id]!.share = v) },
+                querySelector: () => node(`${id}:count`),
+                querySelectorAll: () =>
+                    [0, 1, 2].map((i) =>
+                        Object.assign(node(`${id}:${i}`), {
+                            lastElementChild: node(`${id}:${i}:n`),
+                        }),
+                    ),
+            },
         ));
     Object.assign(globalThis, {
         document: { documentElement: { lang: "pl" }, getElementById: node },
     });
-    const stats = { rounds: 64, votes: 0, answers: {}, different: 73, differentBy: {} };
+    const none = { rounds: 0, same: 0, different: 0 };
+    const stats = {
+        rounds: 64,
+        votes: 8,
+        different: 73,
+        groups: {
+            yes: { rounds: 8, same: 2, different: 5 },
+            no: none,
+            unknown: none,
+            skipped: { rounds: 56, same: 14, different: 42 },
+        },
+    };
     showStats(stats);
+    assert.deepEqual(
+        [
+            nodes["group-yes:count"]!.textContent,
+            nodes["group-yes"]!.share,
+            nodes["group-skipped"]!.share,
+            nodes.votes!.textContent,
+        ],
+        ["8", `${(100 * 8) / 56}%`, "100%", "8"],
+    );
+    assert.deepEqual(
+        [0, 1, 2].map((i) => [
+            nodes[`group-yes:${i}:n`]!.textContent,
+            nodes[`group-yes:${i}`]!.hidden,
+        ]),
+        [
+            ["2", false],
+            ["5", false],
+            ["1", false],
+        ],
+    );
+    assert.equal(nodes["group-no:2"]!.hidden, true);
     assert.deepEqual(
         [nodes.same!.textContent, nodes.different!.textContent, nodes.rounds!.textContent],
         ["27%", "73%", "64"],

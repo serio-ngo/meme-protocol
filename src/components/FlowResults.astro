@@ -1,5 +1,5 @@
 ---
-import { CONFIG, MODES, ROUTES } from "../lib/config.ts";
+import { CONFIG, MODES, ROUTES, STATS_GROUPS } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
 import Pixel from "./Pixel.astro";
 import "./FlowResults.css";
@@ -92,8 +92,38 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
             </dl>
             <span class="bar" id="bar" aria-hidden="true"></span>
             <p class="hint">
-                {copy.rounds}: <span id="rounds"></span>
+                {copy.rounds}: <span id="rounds"></span> · {copy.votes}: <span id="votes"></span>
             </p>
+            <figure class="groups">
+                <figcaption>{copy.atypical}</figcaption>
+                <ul class="legend" aria-hidden="true">
+                    <li class="same">{copy.match}</li>
+                    <li class="different">{copy.different}</li>
+                    <li class="other">{copy.noCompare}</li>
+                </ul>
+                <ul class="rows">
+                    {STATS_GROUPS.map((group) => (
+                        <li id={`group-${group}`}>
+                            <span>{copy[group]}</span>
+                            <b />
+                            <span class="track">
+                                <i class="same">
+                                    <span class="visually-hidden">{copy.match}: </span>
+                                    <span />
+                                </i>
+                                <i class="different">
+                                    <span class="visually-hidden">{copy.different}: </span>
+                                    <span />
+                                </i>
+                                <i class="other">
+                                    <span class="visually-hidden">{copy.noCompare}: </span>
+                                    <span />
+                                </i>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </figure>
         </div>
     </section>
     <fieldset class="card" id="atypical" hidden>
