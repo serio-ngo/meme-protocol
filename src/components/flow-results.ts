@@ -26,7 +26,7 @@ export function showStats(data: Stats) {
     const groups = Object.values(data.groups);
     const total = (part: Part) => groups.reduce((sum, g) => sum + g[part], 0);
     const bars = { ...data.groups, total: { same: total("same"), different: total("different") } };
-    for (const bar of STATS_BARS)
+    for (const bar of Object.keys(STATS_BARS) as (keyof typeof STATS_BARS)[])
         for (const part of ["same", "different"] as const) {
             const segment = $(`${bar}-${part}`);
             segment.style.flexGrow = String(bars[bar][part]);

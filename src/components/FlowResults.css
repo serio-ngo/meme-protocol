@@ -550,22 +550,30 @@
     font-variant-numeric: tabular-nums;
   }
   .track > span {
-    flex: 0 0 4.5rem;
+    flex: 0 0 6.5rem;
     align-self: center;
     font-weight: 700;
   }
   .track i {
     display: flex;
-    flex: 1 1 0;
+    flex: 1 1 auto;
     align-items: center;
     justify-content: center;
     gap: 0.3em;
-    min-width: max-content;
+    white-space: nowrap;
     padding: 0.45rem 0.5rem;
     border-radius: 4px;
     background: var(--swatch);
     color: var(--seg-text);
     font-style: normal;
+  }
+  @media (width < 40rem) {
+    .track {
+      flex-wrap: wrap;
+    }
+    .track > span {
+      flex-basis: 100%;
+    }
   }
   .track i[hidden] {
     display: none;

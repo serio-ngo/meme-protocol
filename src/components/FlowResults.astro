@@ -81,14 +81,14 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
         </h2>
         <figure class="groups">
             <figcaption class="visually-hidden">{copy.atypical}</figcaption>
-            {STATS_BARS.map((bar) => (
+            {Object.entries(STATS_BARS).map(([bar, label]) => (
                 <p class="track">
-                    <span>{bar === "total" ? copy.rounds : copy[bar]}</span>
+                    <span>{copy[label]}</span>
                     <i id={`${bar}-same`} class="same" hidden>
-                        <span class="visually-hidden">{copy.match}:</span> <b /> = AI
+                        <b /> {copy.match}
                     </i>
                     <i id={`${bar}-different`} class="different" hidden>
-                        <span class="visually-hidden">{copy.different}:</span> <b /> ≠ AI
+                        <b /> {copy.different}
                     </i>
                 </p>
             ))}
