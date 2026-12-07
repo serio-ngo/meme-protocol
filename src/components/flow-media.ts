@@ -1,5 +1,5 @@
 import {
-    BRAND,
+    CAPTION_STYLE,
     CAPTION_URL,
     CONFIG,
     GIF_MIME,
@@ -44,7 +44,7 @@ function drawCaption(context: CanvasRenderingContext2D, caption: string, w: numb
     let size = w * draw.size;
     let lines: string[] = [];
     for (; size > draw.minPx; size *= draw.shrink) {
-        context.font = `900 ${size}px ${BRAND.fonts.caption}`;
+        context.font = `900 ${size}px ${CAPTION_STYLE.font}`;
         lines = text.split("\n").flatMap((part) =>
             part.split(/\s+/).reduce<string[]>((out, word) => {
                 const line = out.length ? `${out.at(-1)} ${word}` : word;
@@ -58,8 +58,8 @@ function drawCaption(context: CanvasRenderingContext2D, caption: string, w: numb
     context.textAlign = "center";
     context.lineJoin = "round";
     context.lineWidth = size * draw.stroke;
-    context.strokeStyle = BRAND.night;
-    context.fillStyle = BRAND.onAccent;
+    context.strokeStyle = CAPTION_STYLE.stroke;
+    context.fillStyle = CAPTION_STYLE.fill;
     lines.forEach((line, i) => {
         const y = h * draw.base - (lines.length - 1 - i) * size * draw.line;
         context.strokeText(line, w / 2, y);

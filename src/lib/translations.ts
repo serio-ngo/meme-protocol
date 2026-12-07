@@ -140,6 +140,8 @@ const en = {
         voiceDenied: "No access to the microphone.",
         voiceFailed: "The microphone failed. Try again.",
         stats: "Statistics",
+        agreement: "Agreement with AI. The percentage by each dot is the group’s share of rounds.",
+        compared: "Rounds compared",
         neurodivergent: "Neurodivergent",
         neurotypical: "Neurotypical",
         total: "Total",

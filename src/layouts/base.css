@@ -1,3 +1,6 @@
+@import "@fontsource-variable/libre-franklin";
+@import "@fontsource-variable/pixelify-sans";
+
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
@@ -116,10 +119,14 @@ a {
 .logo img {
   width: 1.15em;
   height: 1.15em;
+  transform: translateY(0.135em);
 }
 @media (max-width: 21rem) {
   .brand .wordmark {
     display: none;
+  }
+  .brand .logo img {
+    transform: none;
   }
 }
 .foundation {
@@ -267,4 +274,100 @@ article {
 .languages a:hover {
   color: var(--accent-text);
   text-decoration: underline;
+}
+
+#stats {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+#stats :is(h1, h2) {
+  margin: 0;
+  font-size: 2rem;
+}
+.groups {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) 4ch;
+  align-items: center;
+  gap: 0.45rem 0.45rem;
+  margin: 0.7rem 0 0;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.groups figcaption,
+.stats-foot {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+.groups > b {
+  text-align: end;
+}
+.stats-rail {
+  position: relative;
+  height: 2.5rem;
+  margin-inline: 0.875rem;
+  clip-path: inset(0 -0.875rem);
+  background: linear-gradient(var(--line), var(--line)) center bottom 0.875rem / 100% 1px no-repeat;
+}
+.stats-rail::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.75rem 0;
+  left: var(--overall);
+  border-inline-start: 1px dashed var(--muted);
+}
+.stats-rail :is(small, i) {
+  position: absolute;
+  left: var(--position);
+}
+.stats-rail small {
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 0.625rem;
+  line-height: 1;
+  color: var(--muted);
+}
+.stats-rail i {
+  top: calc(100% - 0.875rem);
+  width: calc(1.75rem * var(--size));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--dot);
+}
+#yes-point {
+  --dot: var(--accent-text);
+}
+#no-point {
+  --dot: #2060a3;
+}
+#unknown-point {
+  --dot: #7653a6;
+}
+#skipped-point {
+  --dot: #596c35;
+}
+.stats-axis {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+.stats-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.stats-reference::before {
+  content: "";
+  display: inline-block;
+  height: 0.65em;
+  margin-inline-end: 0.35em;
+  border-inline-start: 1px dashed currentColor;
+}
+@media (forced-colors: active) {
+  .stats-rail i {
+    background: CanvasText;
+  }
 }

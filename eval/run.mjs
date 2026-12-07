@@ -44,7 +44,8 @@ const words = (s) => s.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
 const copied = (caption, a) => {
     const own = words(caption),
         meme = new Set(words([a.meaning, a.alt, ...a.keywords].join(" ")));
-    return own.length > 0 && own.filter((w) => meme.has(w)).length / own.length >= 0.5;
+    const overlap = own.filter((w) => meme.has(w)).length;
+    return overlap >= 3 && overlap / own.length >= 0.5;
 };
 
 function score(c, out) {

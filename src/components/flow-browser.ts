@@ -1,8 +1,6 @@
 import { CONFIG } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
-import type { stats } from "../lib/stats.ts";
-
-export type Stats = Awaited<ReturnType<typeof stats>>;
+import type { Stats } from "../lib/chart-data.ts";
 
 export function setSource(link: HTMLAnchorElement, url: string, label: string) {
     link.href = url;
@@ -25,13 +23,6 @@ type Action = { label: string; run: () => void };
 type Icon = "clock" | "restart";
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-
-export const statText = (value: number | null | undefined, language: string, share: boolean) =>
-    value == null
-        ? "—"
-        : new Intl.NumberFormat(language, share ? { style: "percent" } : {}).format(
-              share ? value / 100 : value,
-          );
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let sticky = false;
@@ -94,9 +85,10 @@ export function clearErrors() {
     if ($("snackbar").classList.contains("error")) hide();
 }
 
-export async function post(path: string, body: object) {
+export async function post(path: string, body: object, signal?: AbortSignal) {
     const res = await fetch(path, {
         method: "POST",
+        signal,
         headers: {
             "content-type": "application/json",
             "accept-language": document.documentElement.lang,

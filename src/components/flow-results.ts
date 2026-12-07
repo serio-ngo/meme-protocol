@@ -1,19 +1,19 @@
+import { chartData, type Stats } from "../lib/chart-data.ts";
 import {
     ANSWER_URL,
     CHOICE_URL,
     CONFIG,
     DOUBLE_CLICK_MS,
     PREF,
-    STATS_BARS,
     type Emotion,
+    REQUEST_TIMEOUT_MS,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, hide, notify, post, setSource, statText, type Stats } from "./flow-browser.ts";
+import { $, hide, notify, post, setSource } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
 
-type Part = "same" | "different";
 export type Mark = "human" | "ai" | "same" | "dim";
 export type Direction = keyof typeof CONFIG.REROLL;
 export type Asked = { text: string; emotion: Emotion | null };
@@ -22,17 +22,10 @@ export const marks = (ids: string[], human: string | null, ai: string): Mark[] =
     ids.map((id) => (id === human ? (id === ai ? "same" : "human") : id === ai ? "ai" : "dim"));
 
 export function showStats(data: Stats) {
-    const language = document.documentElement.lang;
-    const groups = Object.values(data.groups);
-    const total = (part: Part) => groups.reduce((sum, g) => sum + g[part], 0);
-    const bars = { ...data.groups, total: { same: total("same"), different: total("different") } };
-    for (const bar of Object.keys(STATS_BARS) as (keyof typeof STATS_BARS)[])
-        for (const part of ["same", "different"] as const) {
-            const segment = $(`${bar}-${part}`);
-            segment.style.flexGrow = String(bars[bar][part]);
-            segment.hidden = !bars[bar][part];
-            segment.querySelector("b")!.textContent = statText(bars[bar][part], language, false);
-        }
+    chartData(data, document.documentElement.lang, (id, value, style) => {
+        if (style) $(id).style.cssText = value;
+        else $(id).textContent = value;
+    });
     $("stats").hidden = false;
 }
 
@@ -62,10 +55,16 @@ export function bindResults(
     let ended = false;
     const answerButtons = document.querySelectorAll<HTMLButtonElement>("[data-atypical]");
     const forget = $("forget-answer");
+    const close = $("atypical-close");
     const atypical = $("atypical");
-    const dock = () => atypical.classList.remove("floating");
+    let pending = false;
+    let answeredRound = false;
+    const dock = () => {
+        if (document.activeElement === close) answerButtons[0]?.focus({ preventScroll: true });
+        atypical.classList.remove("floating");
+    };
     const away = new IntersectionObserver(([e]) =>
-        atypical.classList.toggle("away", !e!.isIntersecting),
+        atypical.classList.toggle("away", !e!.isIntersecting && e!.boundingClientRect.bottom <= 0),
     );
     const stored = () => recall(PREF.answer, CONFIG.ATYPICAL);
     const showAnswer = () => {
@@ -82,8 +81,8 @@ export function bindResults(
             ...options.map((o) => {
                 const cell = tile.cloneNode(true) as HTMLElement;
                 for (const img of cell.querySelectorAll("img")) img.src = o.url;
-                cell.querySelector<HTMLImageElement>(".tile img")!.alt = o.alt;
                 const pick = cell.querySelector<HTMLButtonElement>(".tile")!;
+                pick.querySelector("img")!.alt = o.alt;
                 pick.ariaLabel = `${labels.humanPick}: ${o.alt}`;
                 pick.onclick = (e) => {
                     const mouse = e.pointerType === "mouse";
@@ -99,7 +98,7 @@ export function bindResults(
         zoom = null;
         choices.classList.remove("picked");
         $("none").hidden = false;
-        $("reroll").hidden = $("atypical").hidden = $("random").hidden = $("stats").hidden = true;
+        $("reroll").hidden = atypical.hidden = $("random").hidden = $("stats").hidden = true;
     }
 
     async function choose(o: Option | null, mouse = false) {
@@ -108,6 +107,7 @@ export function bindResults(
         hide();
         void media();
         if (o) void copy(o);
+        const priorAnswer = stored();
         const hold = mouse && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
         sending = true;
         const edit = $<HTMLButtonElement>("edit");
@@ -116,7 +116,7 @@ export function bindResults(
             const { status, data } = await post(CHOICE_URL, {
                 token,
                 asset_id: o?.asset_id ?? "none",
-                atypical: stored(),
+                atypical: priorAnswer,
             });
             if (status === 410) {
                 notify(labels.expired, true, { label: labels.again, run: restart }, "restart");
@@ -124,6 +124,7 @@ export function bindResults(
             }
             if (status !== 200 || !data.ai_pick || !data.stats) throw new Error();
             receipt = data.receipt ?? "";
+            answeredRound = priorAnswer !== undefined;
             await hold;
             renderEnd(data.ai_pick, data.stats);
         } catch {
@@ -166,7 +167,7 @@ export function bindResults(
               : labels.random;
         $("summary-description").textContent = different ? ai.alt : "";
         $("none").hidden = true;
-        $("reroll").hidden = $("atypical").hidden = false;
+        $("reroll").hidden = atypical.hidden = false;
         showAnswer();
         away.disconnect();
         away.observe(grid.firstElementChild!);
@@ -185,18 +186,35 @@ export function bindResults(
         if (!sending) reroll(direction, ids());
     };
     const setAnswer = async (answer: string | null) => {
-        const sent =
-            answer === null ||
-            stored() ||
-            !receipt ||
-            (await post(ANSWER_URL, { receipt, atypical: answer }).catch(() => ({ status: 0 })))
-                .status === 200;
-        if (sent && remember(PREF.answer, answer)) showAnswer();
-        else notify(labels.retry, true);
+        if (pending) return;
+        const round = receipt;
+        try {
+            if (answer !== null && !answeredRound && round) {
+                pending = true;
+                atypical.setAttribute("aria-busy", "true");
+                const { status, data } = await post(
+                    ANSWER_URL,
+                    { receipt: round, atypical: answer },
+                    AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+                );
+                if (status !== 200 || !data.stats) throw new Error();
+                if (round === receipt) {
+                    answeredRound = true;
+                    showStats(data.stats);
+                }
+            }
+            if (!remember(PREF.answer, answer)) throw new Error();
+            showAnswer();
+        } catch {
+            notify(labels.retry, true);
+        } finally {
+            pending = false;
+            atypical.removeAttribute("aria-busy");
+        }
     };
     for (const button of answerButtons)
         button.onclick = () => void setAnswer(button.dataset.atypical!);
-    $("atypical-close").onclick = dock;
+    close.onclick = dock;
     atypical.onkeydown = (e) => e.key === "Escape" && dock();
     forget.onclick = () => {
         void setAnswer(null);

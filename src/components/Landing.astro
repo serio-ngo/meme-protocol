@@ -13,10 +13,10 @@ const steps: [IconName, string][] = [
     ["pad", copy.show],
     ["pick", copy.pick],
 ];
-const terms = localPath(language, ROUTES.terms);
+const statistics = localPath(language, ROUTES.stats);
 const perks: [IconName, string, string][] = [
-    ["people", copy.everyone, terms],
-    ["noAds", copy.noAds, terms],
+    ["people", copy.everyone, statistics],
+    ["noAds", copy.noAds, statistics],
     ["code", copy.open, BRAND.source],
 ];
 const accent = (text: string) => text.split(/(?<!\p{L})(mem\p{L}*)/iu);
@@ -76,7 +76,7 @@ const research: [IconName, string][] = [
                 </li>
             ))}
         </ul>
-        <a class="button primary" href={localPath(language, ROUTES.research)}>
+        <a class="button primary" href={statistics}>
             {flow.stats}
             <Pixel name="arrow" />
         </a>

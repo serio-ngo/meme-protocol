@@ -109,6 +109,10 @@
       "extension/background.js",
       "extension/result.js"
     ],
+    "ignoreDependencies": [
+      "@fontsource-variable/libre-franklin",
+      "@fontsource-variable/pixelify-sans"
+    ],
     "ignoreExportsUsedInFile": true
   },
   "cspell": {

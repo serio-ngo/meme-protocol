@@ -1,9 +1,17 @@
 ---
-import "@fontsource-variable/libre-franklin";
-import "@fontsource-variable/pixelify-sans";
+import baseStyles from "./base.css?url";
 import Brand from "../components/Brand.astro";
-import Pixel from "../components/Pixel.astro";
-import { BRAND, LANGUAGE_NAMES, LANGUAGES, MANIFEST, PREF, ROUTES } from "../lib/config.ts";
+import ActionIcon from "../components/ActionIcon.astro";
+import {
+    BRAND,
+    HOME_DESCRIPTIONS,
+    LANGUAGE_NAMES,
+    LANGUAGES,
+    MANIFEST,
+    PREF,
+    ROUTES,
+    SOCIAL_CARD,
+} from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
 interface Props {
@@ -14,7 +22,10 @@ interface Props {
 }
 const { title, language, path } = Astro.props;
 const copy = COPY[language];
-const { description = copy.home } = Astro.props;
+const { description = HOME_DESCRIPTIONS[language] } = Astro.props;
+const canonical = new URL(localPath(language, path), Astro.site);
+const socialImage = new URL(SOCIAL_CARD.image, Astro.site);
+const locale = language === "pl" ? "pl_PL" : "en_US";
 ---
 
 <!doctype html>
@@ -55,11 +66,34 @@ const { description = copy.home } = Astro.props;
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
         <meta id="description" name="description" content={description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={BRAND.name} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:locale" content={locale} />
+        <meta property="og:locale:alternate" content={language === "pl" ? "en_US" : "pl_PL"} />
+        <meta property="og:image" content={socialImage} />
+        <meta property="og:image:alt" content={BRAND.name} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content={String(SOCIAL_CARD.width)} />
+        <meta property="og:image:height" content={String(SOCIAL_CARD.height)} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={socialImage} />
+        <meta name="twitter:image:alt" content={BRAND.name} />
+        <link rel="stylesheet" href={baseStyles} />
         <link rel="icon" href={BRAND.icon} type="image/svg+xml" />
         <link rel="manifest" href={MANIFEST.path} />
         <link rel="apple-touch-icon" sizes="180x180" href={BRAND.appleIcon} />
-        <link rel="canonical" href={new URL(localPath(language, path), Astro.site)} />
+        <link rel="canonical" href={canonical} />
         <meta name="theme-color" content={BRAND.accent} />
+        <link
+            rel="alternate"
+            hreflang="x-default"
+            href={new URL(localPath("pl", path), Astro.site)}
+        />
         {LANGUAGES.map((l) => (
             <link rel="alternate" hreflang={l} href={new URL(localPath(l, path), Astro.site)} />
         ))}
@@ -75,11 +109,11 @@ const { description = copy.home } = Astro.props;
             <div class="header-end">
                 <a
                     class="stats-link"
-                    href={localPath(language, ROUTES.research)}
-                    aria-label={TERMS[language].researchTitle}
-                    title={TERMS[language].researchTitle}
+                    href={localPath(language, ROUTES.stats)}
+                    aria-label={copy.flow.stats}
+                    title={copy.flow.stats}
                 >
-                    <Pixel name="chart" />
+                    <ActionIcon name="chart" />
                 </a>
                 <nav class="languages" aria-label={copy.flow.language}>
                     {LANGUAGES.filter((l) => l !== language).map((l) => (
@@ -125,10 +159,6 @@ const { description = copy.home } = Astro.props;
         </footer>
     </body>
 </html>
-
-<style is:global>
-    @import "./base.css";
-</style>
 
 <script>
     const { languageKey, enHome } = document.documentElement.dataset;

@@ -69,12 +69,14 @@ export const DECOR = {
 
 export const GIF_MIME = "image/gif";
 
+export const REQUEST_TIMEOUT_MS = 8_000;
+
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
     PROMPT_VERSION: "2026-12-07-visible-act-main-act",
     EFFORT: "low",
     MAX_TOKENS: 2048,
-    TIMEOUT_MS: 8_000,
+    TIMEOUT_MS: REQUEST_TIMEOUT_MS,
     ROUND_TTL_MS: 30 * 60_000,
     BODY_MAX: 4_096,
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
@@ -86,9 +88,22 @@ export const SERVER = {
     STATS_MIN_ROUNDS: 20,
     CAPTION: {
         model: "claude-haiku-5-5",
-        promptVersion: "2026-12-07-captions-reply-task",
+        promptVersion: "2026-12-07-captions-short-reply",
         maxTokens: 1024,
     },
+} as const;
+
+export const SOCIAL_CARD = { image: "/og-card.png", width: 1200, height: 630 } as const;
+
+export const HOME_DESCRIPTIONS = {
+    pl: "Napisz, co chcesz przekazać, albo wklej wiadomość. Wybierz mem lub GIF z czterech propozycji.",
+    en: "Write what you want to say or paste a message. Choose a meme or GIF from four suggestions.",
+} as const;
+
+export const CAPTION_STYLE = {
+    font: "Impact, 'Arial Black', sans-serif",
+    stroke: "#111111",
+    fill: "#ffffff",
 } as const;
 
 export const BRAND = {
@@ -113,7 +128,7 @@ export const BRAND = {
     text: "#111111",
     background: "#fcfafb",
     surface: "#f3eef0",
-    onAccent: "#ffffff",
+    onAccent: CAPTION_STYLE.fill,
     border: "#e7d8de",
     card: "#ffffff",
     inkSoft: "#4a423a",
@@ -122,14 +137,14 @@ export const BRAND = {
     dangerTint: "#f2b8b5",
     grid: "#f7f2f4",
     muted: "#6b6258",
-    night: "#111111",
+    night: CAPTION_STYLE.stroke,
     nightText: "#fcfafb",
     nightAccent: "#f08fb5",
     nightMuted: "#d9cfd3",
     fonts: {
         display: "Pixelify Sans Variable",
         body: "Libre Franklin Variable",
-        caption: "Impact, 'Arial Black', sans-serif",
+        caption: CAPTION_STYLE.font,
     },
 } as const;
 
@@ -166,8 +181,14 @@ export const CHOICE_URL = "/api/choices";
 export const CAPTION_URL = "/api/captions";
 export const ANSWER_URL = "/api/answers";
 export const STATS_GROUPS = [...CONFIG.ATYPICAL, "skipped"] as const;
-export const STATS_BARS = { yes: "neurodivergent", no: "neurotypical", total: "total" } as const;
+export const STATS_ROWS = {
+    yes: "neurodivergent",
+    no: "neurotypical",
+    unknown: "unknown",
+    skipped: "skipped",
+} as const;
 export const ROUTES = {
+    stats: "/stats",
     terms: "/terms",
     imageRights: "/terms#images",
     research: "/terms#research",
