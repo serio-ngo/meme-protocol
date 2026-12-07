@@ -61,7 +61,7 @@
         "dist/client/_astro/*.js",
         "!dist/client/_astro/flow-media.*.js"
       ],
-      "limit": "6.7 kB",
+      "limit": "6.75 kB",
       "gzip": true
     },
     {

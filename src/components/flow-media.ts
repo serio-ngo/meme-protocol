@@ -136,8 +136,12 @@ export function openViewer(cell: HTMLElement) {
     viewer.insertBefore(cell, viewer.firstChild);
     viewer.appendChild($("snackbar"));
     let start = 0;
-    viewer.onpointerdown = (e) => (start = e.clientY);
-    viewer.onpointerup = (e) => e.clientY - start > SWIPE_CLOSE_PX && viewer.close();
+    viewer.ontouchstart = (e) => (start = e.touches[0]!.clientY);
+    viewer.ontouchend = (e) =>
+        visualViewport!.scale === 1 &&
+        !(e.target as Element).closest("textarea") &&
+        e.changedTouches[0]!.clientY - start > SWIPE_CLOSE_PX &&
+        viewer.close();
     viewer.onclose = () => {
         spot.replaceWith(cell);
         $("flow").appendChild($("snackbar"));
@@ -146,6 +150,7 @@ export function openViewer(cell: HTMLElement) {
         )?.focus();
     };
     viewer.showModal();
+    $("viewer-close").focus();
 }
 
 export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt, asked }: Tools) {

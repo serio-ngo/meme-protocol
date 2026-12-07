@@ -12,7 +12,7 @@ export type Asked = { text: string; emotion: Emotion | null };
 export const marks = (ids: string[], human: string | null, ai: string): Mark[] =>
     ids.map((id) => (id === human ? (id === ai ? "same" : "human") : id === ai ? "ai" : "dim"));
 
-function showStats(data: Stats) {
+export function showStats(data: Stats) {
     const language = document.documentElement.lang;
     const different = data.different;
     $("rounds").textContent = statText(data.rounds, language, false);
@@ -51,6 +51,9 @@ export function bindResults(
     const forget = $("forget-answer");
     const atypical = $("atypical");
     const dock = () => atypical.classList.remove("floating");
+    const away = new IntersectionObserver(([e]) =>
+        atypical.classList.toggle("away", !e!.isIntersecting),
+    );
     const showAnswer = () => {
         const answer = recall(PREF.answer, CONFIG.ATYPICAL);
         atypical.classList.toggle("floating", answer === undefined);
@@ -71,7 +74,7 @@ export function bindResults(
                 pick.onclick = (e) => {
                     const mouse = e.pointerType === "mouse";
                     if (!mouse || e.detail < 2) return void choose(o, mouse);
-                    zoom = cell;
+                    if (sending || ended) zoom = cell;
                     if (ended) view();
                 };
                 setSource(cell.querySelector("a")!, o.url, labels.source);
@@ -109,6 +112,7 @@ export function bindResults(
             await hold;
             renderEnd(data.ai_pick, data.stats);
         } catch {
+            zoom = null;
             notify(labels.retry, true);
         } finally {
             sending = false;
@@ -149,6 +153,8 @@ export function bindResults(
         $("none").hidden = true;
         $("reroll").hidden = $("atypical").hidden = false;
         showAnswer();
+        away.disconnect();
+        away.observe(grid.firstElementChild!);
         $("end-title").focus();
         showStats(data);
     }

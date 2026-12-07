@@ -94,6 +94,7 @@ export const SERVER = {
 export const BRAND = {
     foundation: "https://serio.org.pl",
     source: "https://github.com/serio-ngo/meme-protocol",
+    mark: "/meme-protocol-mark.svg",
     icon: "/favicon.svg",
     appleIcon: "/apple-touch-icon.png",
     logo: "/serio-logo.svg",
