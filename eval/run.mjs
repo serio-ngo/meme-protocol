@@ -5,7 +5,7 @@ import { captionRequest, request, validCaption, validPick } from "../src/lib/sel
 
 const dir = ".wrangler/eval";
 const json = (p, fallback) =>
-    existsSync(p) ? JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, "")) : fallback;
+    existsSync(p) ? JSON.parse(readFileSync(p, "utf8").replace(/^\uFEFF/, "")) : fallback;
 const cases = json("eval/cases.json");
 const catalogues = Object.fromEntries(
     ["image", "gif"].map((m) => [m, json(`catalogue/${m === "gif" ? "gifs" : "images"}.json`)]),
@@ -112,7 +112,7 @@ if (command === "prompt") {
     console.log(`${args.length || cases.length} prompts in ${dir}/prompts`);
 } else if (command === "check") {
     const c = find(args[0]);
-    let out = null;
+    let out;
     try {
         out = JSON.parse(args[1].replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ""));
     } catch {

@@ -71,7 +71,7 @@ export const GIF_MIME = "image/gif";
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-07-visible-act-reply-final",
+    PROMPT_VERSION: "2026-12-07-visible-act-main-act",
     EFFORT: "low",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: 8_000,
@@ -86,7 +86,7 @@ export const SERVER = {
     STATS_MIN_ROUNDS: 20,
     CAPTION: {
         model: "claude-haiku-5-5",
-        promptVersion: "2026-12-07-captions-no-message-task",
+        promptVersion: "2026-12-07-captions-reply-task",
         maxTokens: 1024,
     },
 } as const;
@@ -140,13 +140,6 @@ export const PREF = {
     mode: "meme:mode",
     media: "meme:media",
     answer: "meme:local-answer",
-} as const;
-export const EVAL = {
-    base: "origin/main",
-    model: "@cf/zai-org/glm-4.7-flash",
-    budgetNeurons: 9000,
-    maxTokens: 650,
-    paceMs: 3200,
 } as const;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
