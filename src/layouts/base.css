@@ -305,8 +305,8 @@ article {
 .stats-rail {
   position: relative;
   height: 2.5rem;
-  margin-inline: 0.875rem;
-  clip-path: inset(0 -0.875rem);
+  margin-inline: 2rem 0.875rem;
+  clip-path: inset(0 -0.875rem 0 -2rem);
   background: linear-gradient(var(--line), var(--line)) center bottom 0.875rem / 100% 1px no-repeat;
 }
 .stats-rail::before {
@@ -322,7 +322,7 @@ article {
 }
 .stats-rail small {
   top: 0;
-  transform: translateX(-50%);
+  transform: translateX(calc(-100% - 0.125rem));
   font-size: 0.625rem;
   line-height: 1;
   color: var(--muted);
@@ -349,6 +349,7 @@ article {
 }
 .stats-axis {
   grid-column: 2;
+  margin-inline: 2rem 0.875rem;
   display: flex;
   justify-content: space-between;
   color: var(--muted);

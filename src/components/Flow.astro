@@ -1,13 +1,5 @@
 ---
-import {
-    CONFIG,
-    MEDIA_FILTERS,
-    MODES,
-    ROUTES,
-    DECOR,
-    type Feeling,
-    type Mode,
-} from "../lib/config.ts";
+import { CONFIG, MEDIA_FILTERS, MODES, DECOR, type Feeling, type Mode } from "../lib/config.ts";
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import Backdrop from "./Backdrop.astro";
 import FlowResults from "./FlowResults.astro";
@@ -192,8 +184,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                 </button>
             </div>
             <p id="terms-note">
-                {copy.termsNotice}{" "}
-                <a href={localPath(language, ROUTES.terms)}>{TERMS[language].title}</a>.
+                {copy.termsNotice} {TERMS[language].title}.
             </p>
         </div>
         <noscript>

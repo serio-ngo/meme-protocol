@@ -1,6 +1,6 @@
 ---
 import { COPY, localPath, type Language } from "../lib/translations.ts";
-import { BRAND, DECOR, ROUTES } from "../lib/config.ts";
+import { DECOR, ROUTES } from "../lib/config.ts";
 import Backdrop from "./Backdrop.astro";
 import Pixel from "./Pixel.astro";
 import type { IconName } from "./pixels.ts";
@@ -13,11 +13,10 @@ const steps: [IconName, string][] = [
     ["pad", copy.show],
     ["pick", copy.pick],
 ];
-const statistics = localPath(language, ROUTES.stats);
-const perks: [IconName, string, string][] = [
-    ["people", copy.everyone, statistics],
-    ["noAds", copy.noAds, statistics],
-    ["code", copy.open, BRAND.source],
+const perks: [IconName, string][] = [
+    ["people", copy.everyone],
+    ["noAds", copy.noAds],
+    ["code", copy.open],
 ];
 const accent = (text: string) => text.split(/(?<!\p{L})(mem\p{L}*)/iu);
 const research: [IconName, string][] = [
@@ -49,14 +48,12 @@ const research: [IconName, string][] = [
             {accent(copy.says).map((part, i) => (i % 2 ? <span class="meme">{part}</span> : part))}
         </h2>
         <ul class="perks">
-            {perks.map(([icon, label, href]) => (
+            {perks.map(([icon, label]) => (
                 <li>
-                    <a href={href}>
-                        <span class="tile">
-                            <Pixel name={icon} />
-                        </span>
-                        {label}
-                    </a>
+                    <span class="tile">
+                        <Pixel name={icon} />
+                    </span>
+                    {label}
                 </li>
             ))}
         </ul>
@@ -76,7 +73,7 @@ const research: [IconName, string][] = [
                 </li>
             ))}
         </ul>
-        <a class="button primary" href={statistics}>
+        <a class="button primary" href={localPath(language, ROUTES.stats)}>
             {flow.stats}
             <Pixel name="arrow" />
         </a>
@@ -162,17 +159,11 @@ const research: [IconName, string][] = [
         color: var(--ink-2);
         font-size: 1.25rem;
     }
-    .perks li,
-    .perks a {
+    .perks li {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 1.1rem;
-    }
-    .perks a {
-        color: inherit;
-        text-decoration: underline 2px var(--line);
-        text-underline-offset: 6px;
     }
     .tile {
         display: grid;
@@ -181,27 +172,11 @@ const research: [IconName, string][] = [
         border: 2px solid var(--line);
         border-radius: 14px;
         background: var(--card);
-        transition:
-            border-color 200ms,
-            transform 200ms;
-    }
-    .perks a:is(:hover, :focus-visible) {
-        color: var(--accent-text);
-        text-decoration-color: currentColor;
-    }
-    .perks a:is(:hover, :focus-visible) .tile {
-        border-color: var(--accent);
-        transform: translateY(-4px);
     }
     .perks :global(.px) {
         width: 3.5rem;
         height: 3.5rem;
         color: var(--accent);
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .tile {
-            transition: none;
-        }
     }
     .research {
         --bg: var(--night);

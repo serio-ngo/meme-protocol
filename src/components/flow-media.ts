@@ -163,6 +163,7 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
     const text = () => caption.textContent;
     let prepared: Promise<Blob> | null = null;
     tool("share").popoverTargetElement = menu;
+    tool("copy").hidden = o.mime === GIF_MIME;
     tool("send").hidden = !canShare();
     menu.addEventListener("toggle", (e) => {
         if ((e as ToggleEvent).newState !== "open") return;
