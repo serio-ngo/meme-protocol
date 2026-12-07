@@ -134,7 +134,7 @@ test("the optional first answer updates statistics without adding a round or cha
     const seed: [string | null, string, string | null, number][] = [
         [a, a, "yes", 12], [a, b, "yes", 9], [a, "none", "yes", 3], [null, b, "yes", 2],
         [a, a, "no", 30], [a, b, "no", 10],
-        [a, b, "unknown", 5], [a, a, null, 4],
+        [a, b, "unknown", SERVER.STATS_MIN_ROUNDS - 1], [a, "none", "unknown", 3], [a, a, null, 4],
     ];
     for (const [ai, human, atypical, count] of seed) for (let i = 0; i < count; i++) insert.run(crypto.randomUUID(), ai, human, atypical);
     const rows = seed.flatMap(([ai, human, atypical, count]) => Array.from({ length: count }, () => ({ ai, human, atypical })));
@@ -145,23 +145,28 @@ test("the optional first answer updates statistics without adding a round or cha
         const group = all.filter((r) => (r.atypical ?? "skipped") === key);
         return [key, { rounds: group.length, same: group.filter((r) => eligible(r) && r.human === r.ai).length, different: group.filter((r) => eligible(r) && r.human !== r.ai).length }];
     }));
-    const revealedRows = [...rows, { ai: a, human: b, atypical: null }];
-    const expected = { rounds: revealedRows.length, votes: rows.filter((r) => r.atypical !== null).length, different: differ(revealedRows), groups: groups(revealedRows) };
+    const published = rows.filter((r) => r.atypical === "yes" || r.atypical === "no");
+    const expected = { rounds: published.length, votes: published.length, different: differ(published), groups: groups(published) };
     const env = { MEME_DB: db, ANTHROPIC_API_KEY: SECRET, RL_ROUNDS: limited } as unknown as Env;
     const { token } = await createRound(async () => selected, input, SECRET, Date.now(), catalogue);
     const queries = t.mock.method(db, "prepare");
     const reveal = await api(new Request(origin + ROUTES.choices, { method: "POST", body: JSON.stringify({ token, asset_id: b }) }), env, catalogue);
     const { receipt: sealed, ...revealed } = (await reveal.json()) as { receipt: string };
-    assert.deepEqual([reveal.status, revealed, queries.mock.callCount()], [HTTP.HTTP_STATUS_OK, { ai_pick: a, match: false, stats: expected }, 2]);
+    assert.deepEqual([reveal.status, revealed, queries.mock.callCount()], [HTTP.HTTP_STATUS_OK, { ai_pick: a, human_pick: b, match: false, stats: expected }, 2]);
     for (const atypical of ["yes", "no"]) {
         const saved = await api(new Request(origin + ROUTES.answers, { method: "POST", body: JSON.stringify({ receipt: sealed, atypical }) }), env, catalogue);
         assert.equal(saved.status, HTTP.HTTP_STATUS_OK);
         assert.deepEqual((await saved.json() as { stats: typeof expected }).stats.groups.yes, { rounds: 27, same: 12, different: 10 });
     }
     assert.equal(queries.mock.callCount(), 6);
+    const retry = await choose(db, { token, asset_id: a }, SECRET);
+    assert.equal(retry.status, HTTP.HTTP_STATUS_OK);
+    assert.deepEqual([Reflect.get(retry.body, "human_pick"), Reflect.get(retry.body, "match")], [b, false]);
     const after = await stats(db);
-    assert.deepEqual([after.rounds, after.votes], [expected.rounds, expected.votes + 1]);
-    assert.deepEqual([after.groups.yes, after.groups.skipped], [{ rounds: 27, same: 12, different: 10 }, { rounds: 4, same: 4, different: 0 }]);
+    assert.deepEqual([after.rounds, after.votes], [expected.rounds + 1, expected.votes + 1]);
+    assert.deepEqual([after.groups.yes, after.groups.skipped], [{ rounds: 27, same: 12, different: 10 }, { rounds: 0, same: 0, different: 0 }]);
+    insert.run(crypto.randomUUID(), a, a, "unknown");
+    assert.deepEqual((await stats(db)).groups.unknown, { rounds: SERVER.STATS_MIN_ROUNDS + 3, same: 1, different: SERVER.STATS_MIN_ROUNDS - 1 });
     const empty = { rounds: 0, same: 0, different: 0 };
     assert.deepEqual(await stats(d1(t)), { rounds: 0, votes: 0, different: null, groups: { yes: empty, no: empty, unknown: empty, skipped: empty } });
 });
@@ -173,8 +178,9 @@ test("reveals and saves accept only a sealed, shown pick and reject stale or for
     const [pick] = options;
     assert.ok(pick);
     const { receipt: sealed, ...revealed } = (await choose(db, { token, asset_id: pick.asset_id }, SECRET, now)).body as { receipt: string };
-    assert.deepEqual(revealed, { ai_pick: "random", match: false, stats: await stats(db) });
+    assert.deepEqual(revealed, { ai_pick: "random", human_pick: pick.asset_id, match: false, stats: await stats(db) });
     assert.notEqual(sealed, token);
+    assert.equal((await save(db, { receipt: sealed, atypical: "yes" }, SECRET, now + SERVER.ROUND_TTL_MS)).status, HTTP.HTTP_STATUS_GONE);
     assert.equal((await choose(db, { token, asset_id: "none" }, SECRET, now + SERVER.ROUND_TTL_MS)).status, HTTP.HTTP_STATUS_GONE);
     assert.equal((await choose(db, { token, asset_id: "none" }, crypto.randomUUID(), now)).status, HTTP.HTTP_STATUS_GONE);
     assert.equal((await choose(db, { token: `${token}x`, asset_id: "none" }, SECRET, now)).status, HTTP.HTTP_STATUS_GONE);
@@ -361,7 +367,7 @@ test("rerolls replace only seen emotions; never promote an unranked alternative 
         const { body } = await choose(db, { token: round.token, asset_id: ids[0] }, SECRET);
         assert.equal((body as { ai_pick: string }).ai_pick, repeated === selected[0] ? "random" : selected[0]);
         const skipped = (body as { stats: { groups: { skipped: { rounds: number; same: number; different: number } } } }).stats.groups.skipped;
-        assert.ok(skipped.rounds > 0);
+        assert.equal(skipped.rounds, 0);
         assert.equal(skipped.same + skipped.different, 0);
     }
     const post = (exclude: unknown) => new Request(origin + ROUTES.rounds, { method: "POST", body: JSON.stringify({ mode: intent, text: input.text, exclude }) });

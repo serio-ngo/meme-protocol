@@ -14,6 +14,7 @@ type ResponseData = {
     token?: string;
     options?: Option[];
     ai_pick?: string;
+    human_pick?: string;
     stats?: Stats;
     receipt?: string;
     caption?: string;

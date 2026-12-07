@@ -27,6 +27,7 @@ export const pl = {
         downloadFailed: "Nie udało się pobrać pliku.",
         none: "Żaden",
         retry: "Spróbuj ponownie",
+        alreadyPicked: "Ta runda ma już zapisany wybór. Pokazujemy zapisany wynik.",
         humanPick: "Twój wybór",
         aiPick: "AI",
         download: "Pobierz",
@@ -49,7 +50,9 @@ export const pl = {
         happier: "Przelosuj weselej",
         atypical: "Czy jesteś osobą neuroatypową?",
         localAnswer:
-            "Odpowiedź to zgoda na zapisanie jej z wynikami rund. Ta przeglądarka ją zapamięta.",
+            "Odpowiadając, zgadzasz się na zapis z wynikiem rundy. Zmiany dotyczą kolejnych rund.",
+        tabOnly: "Pamięć przeglądarki niedostępna. Zmiana działa tylko w tej karcie.",
+        previewOnly: "Podpis GIF-a widać tylko w podglądzie.",
         forgetAnswer: "Usuń odpowiedź",
         yes: "Tak",
         no: "Nie",

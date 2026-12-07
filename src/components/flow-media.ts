@@ -1,7 +1,7 @@
 import { CAPTION_STYLE, CAPTION_URL, CONFIG, GIF_MIME, SWIPE_CLOSE_PX } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, notify, post } from "./flow-browser.ts";
+import { $, hide, notify, post } from "./flow-browser.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
 import type { Asked, Direction } from "./flow-results.ts";
 
@@ -159,6 +159,7 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
     let prepared: Promise<Blob> | null = null;
     tool("share").popoverTargetElement = menu;
     tool("copy").hidden = o.mime === GIF_MIME;
+    cell.querySelector<HTMLElement>("[data-preview-only]")!.hidden = o.mime !== GIF_MIME;
     tool("send").hidden = !canShare();
     menu.addEventListener("toggle", (e) => {
         if ((e as ToggleEvent).newState !== "open") return;
@@ -200,6 +201,7 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
         $("reroll").inert = writing > 0;
     };
     write.onclick = async () => {
+        hide();
         lock(true);
         label.textContent = labels.writing;
         try {

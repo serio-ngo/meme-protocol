@@ -154,6 +154,9 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
                     <ActionIcon name="share" />
                 </button>
                 <div class="menu" popover>
+                    <small data-preview-only hidden>
+                        {copy.previewOnly}
+                    </small>
                     <button type="button" data-tool="copy">
                         <ActionIcon name="copy" />
                         {copy.copyImage}

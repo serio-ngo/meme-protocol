@@ -21,9 +21,11 @@ def app(context):
     expect.set_options(timeout=2500)
     page.add_init_script("""Object.defineProperty(navigator, 'clipboard', {value: undefined});
         sessionStorage.setItem('draft:intent', 'Old draft');
+        window.seedAnswer = Storage.prototype.setItem.bind(localStorage, 'meme:local-answer', 'yes');
+        Storage.prototype.removeItem = () => { throw Error('Storage disabled'); };
         Storage.prototype.setItem = () => { throw Error('Storage disabled'); };
         AbortSignal.timeout = () => (window.deadline = new AbortController()).signal;""")
-    rounds, pending, downloads, errors = [], {}, [], []
+    rounds, choices, pending, downloads, errors = [], [], {}, [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("download", lambda download: downloads.append(download))
     bad_media = False
@@ -39,11 +41,12 @@ def app(context):
                 pending["reroll"] = request
                 return
             return request.fulfill(json={"token": "test", "options": [
-                dict(asset_id=str(i), url=base + "/fixture.png", alt=str(i), mime="image/png")
+                dict(asset_id=str(i), url=base + "/fixture.png", alt=str(i), mime="image/gif" if i == 1 else "image/png")
                 for i in range(4)
             ]})
         if url.endswith("/api/choices"):
-            return request.fulfill(json=dict(ai_pick="0", stats=stats, receipt="test"))
+            choices.append(request.request.post_data_json)
+            return request.fulfill(json=dict(human_pick="1", ai_pick="0", stats=stats, receipt="test"))
         if url.endswith("/api/answers"):
             return request.fulfill(json=dict(stats=stats))
         if url.endswith("/api/captions"):
@@ -68,9 +71,16 @@ def app(context):
     assert len(rounds) == 1 and rounds[0]["emotion"]["joy"] > 0
     q(".tile").first.press("Enter")
     expect(q("#atypical")).to_be_visible()
+    expect(q(".cell").first).to_have_attribute("data-mark", "human")
+    expect(q(".tile img").first).to_have_attribute("alt", "1")
+    expect(q("#snackbar-button")).to_have_text("Copy link")
     q("[data-atypical=yes]").click()
     expect(q("[data-atypical=yes]")).to_have_attribute("aria-pressed", "true")
 
+    page.evaluate("window.seedAnswer()")
+    q("#forget-answer").click()
+    expect(q("#forget-answer")).to_be_hidden()
+    expect(q("#snackbar-alert")).to_contain_text("only in this tab")
     caption = q("[data-tool=caption]").first
     with page.expect_request("**/api/captions"):
         caption.click()
@@ -81,6 +91,15 @@ def app(context):
     expect(q("#edit")).to_be_enabled()
     expect(q("#snackbar-alert")).not_to_have_text("")
     assert not q("#reroll").evaluate("(el) => el.inert")
+
+    with page.expect_request("**/api/captions"):
+        caption.click()
+    pending.pop("caption").fulfill(json={"caption": "Good call"})
+    expect(q(".caption").first).to_have_text("Good call")
+    expect(q("#snackbar-alert")).to_have_text("")
+    q("[data-tool=share]").first.click()
+    expect(q("[data-preview-only]").first).to_be_visible()
+    page.keyboard.press("Escape")
 
     def tool(name):
         q("[data-tool=share]").first.click()
@@ -100,6 +119,12 @@ def app(context):
     pending["reroll"].abort()
     expect(q("#loader")).to_be_hidden()
     expect(q("#snackbar-alert")).to_have_text("")
+    q("#text").fill("second round")
+    q("#submit").click()
+    q(".tile").first.press("Enter")
+    expect(q("#atypical")).to_be_visible()
+    assert len(choices) == 2 and "atypical" not in choices[-1], choices
+    expect(q("[data-atypical=yes]")).to_have_attribute("aria-pressed", "false")
     page.goto(base + "/terms#research")
     q('header [data-language="en"]').click()
     expect(page).to_have_url(base + "/en/terms#research")

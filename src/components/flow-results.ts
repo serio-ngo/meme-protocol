@@ -4,6 +4,7 @@ import {
     CHOICE_URL,
     CONFIG,
     DOUBLE_CLICK_MS,
+    GIF_MIME,
     PREF,
     type Emotion,
 } from "../lib/config.ts";
@@ -66,7 +67,9 @@ export function bindResults(
     const away = new IntersectionObserver(([e]) =>
         atypical.classList.toggle("away", !e!.isIntersecting && e!.boundingClientRect.bottom <= 0),
     );
-    const stored = () => recall(PREF.answer, CONFIG.ATYPICAL);
+    let override: string | null | undefined;
+    const preference = () =>
+        override !== undefined ? (override ?? undefined) : recall(PREF.answer, CONFIG.ATYPICAL);
     const showAnswer = (answer: string | undefined) => {
         atypical.classList.toggle("floating", answer === undefined);
         for (const button of answerButtons)
@@ -102,11 +105,10 @@ export function bindResults(
 
     async function choose(o: Option | null, mouse = false) {
         if (sending || ended || choices.hidden) return;
-        picked = o;
         hide();
         void media();
-        if (o) void copy(o);
-        const priorAnswer = stored();
+        if (o) void copy(o, "", () => !ended || picked === o);
+        const priorAnswer = preference();
         const hold = mouse && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
         sending = true;
         const edit = $<HTMLButtonElement>("edit");
@@ -122,10 +124,29 @@ export function bindResults(
                 return;
             }
             if (status !== 200 || !data.ai_pick || !data.stats) throw new Error();
+            picked =
+                data.human_pick === undefined
+                    ? o
+                    : (options.find((opt) => opt.asset_id === data.human_pick) ?? null);
+            if (data.human_pick !== undefined && data.human_pick !== "none" && !picked)
+                throw new Error();
             receipt = data.receipt ?? "";
             answeredRound = priorAnswer !== undefined;
             await hold;
             renderEnd(data.ai_pick, data.stats);
+            if (picked !== o) {
+                const saved = picked;
+                notify(
+                    labels.alreadyPicked,
+                    true,
+                    saved
+                        ? {
+                              label: saved.mime === GIF_MIME ? labels.copyLink : labels.copyImage,
+                              run: () => void copy(saved),
+                          }
+                        : undefined,
+                );
+            }
         } catch {
             zoom = null;
             notify(labels.retry, true);
@@ -170,7 +191,7 @@ export function bindResults(
         $("none").hidden = true;
         $("reroll").hidden = !canReroll;
         atypical.hidden = false;
-        showAnswer(stored());
+        showAnswer(preference());
         away.disconnect();
         away.observe(grid.firstElementChild!);
         $("end-title").focus();
@@ -201,7 +222,12 @@ export function bindResults(
                     showStats(data.stats);
                 }
             }
-            remember(PREF.answer, answer);
+            override = undefined;
+            if (!remember(PREF.answer, answer)) {
+                override = answer;
+                if (answer !== null) remember(PREF.answer, null);
+                notify(labels.tabOnly, true);
+            }
             if (round === receipt) showAnswer(answer ?? undefined);
         } catch {
             if (round === receipt) notify(labels.retry, true);
