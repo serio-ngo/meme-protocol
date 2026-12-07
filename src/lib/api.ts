@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ROUTES, SERVER } from "./config.ts";
 import {
+    activity,
     byMedia,
     caption,
     captioner,
@@ -56,7 +57,9 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                 ? "answers"
                 : pathname === ROUTES.captions
                   ? "captions"
-                  : null;
+                  : pathname === ROUTES.activity
+                    ? "activity"
+                    : null;
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
     const bodyMax = route === "rounds" ? SERVER.ROUNDS_BODY_MAX : SERVER.BODY_MAX;
@@ -104,7 +107,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     if (route !== "rounds") {
         try {
-            const out = await (route === "choices" ? choose : save)(
+            const out = await { choices: choose, answers: save, activity }[route](
                 env.MEME_DB,
                 body,
                 secret,

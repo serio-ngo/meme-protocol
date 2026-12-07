@@ -1,4 +1,5 @@
 import {
+    ACTIVITY_MASK_MAX,
     CONFIG,
     DEFAULT_LANGUAGE,
     EMOTIONS,
@@ -140,6 +141,8 @@ type Round = {
     cost_usd: number;
     latency_ms: number | null;
     emotion?: Emotion | null;
+    is_reroll?: boolean;
+    media_kind?: MediaFilter;
     human_pick?: string;
 };
 
@@ -262,6 +265,8 @@ export async function createRound(
             cost_usd,
             latency_ms,
             emotion: input.emotion,
+            is_reroll: input.exclude.length > 0,
+            media_kind: input.media,
         },
         secret,
     );
@@ -330,6 +335,35 @@ export async function save(
     return { status: 200, body: { stats: await stats(db) } };
 }
 
+const isMasks = (v: unknown): v is number[] =>
+    Array.isArray(v) &&
+    v.length === CONFIG.OPTIONS &&
+    v.every((n) => Number.isInteger(n) && n >= 0 && n <= ACTIVITY_MASK_MAX);
+
+export async function activity(
+    db: D1Database,
+    body: unknown,
+    secret: string,
+    now = Date.now(),
+    language: Language = DEFAULT_LANGUAGE,
+): Promise<{ status: number; body: object }> {
+    const b = (body ?? {}) as Record<string, unknown>;
+    const round = await unseal(b.receipt, secret);
+    if (!round?.human_pick || !isMasks(b.masks))
+        return { status: 400, body: { error: COPY[language].errors.invalid } };
+    if (round.created_at + SERVER.ACTIVITY_TTL_MS <= now)
+        return { status: 410, body: { error: COPY[language].flow.expired } };
+    const m = b.masks;
+    const cards = m.map((_, i) => `card_${i}_flags`);
+    await db
+        .prepare(
+            `UPDATE rounds SET ${cards.map((c) => `${c} = ${c} | ?`).join(", ")} WHERE token = ? AND (${cards.map((c) => `${c} | ? <> ${c}`).join(" OR ")})`,
+        )
+        .bind(...m, round.id, ...m)
+        .run();
+    return { status: 200, body: {} };
+}
+
 async function writeRound(
     db: D1Database,
     round: Round,
@@ -340,7 +374,7 @@ async function writeRound(
     const comparedPick = round.fallback === null ? round.ai_pick : null;
     return db
         .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
+            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, is_reroll, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
         )
         .bind(
             round.id,
@@ -362,6 +396,8 @@ async function writeRound(
             ...EMOTIONS.map((e) => round.emotion?.[e] ?? null),
             emotionOf.get(comparedPick ?? "") ?? null,
             emotionOf.get(pick) ?? null,
+            round.is_reroll === undefined ? null : Number(round.is_reroll),
+            round.media_kind ?? null,
         )
         .first<{ human_pick: string }>();
 }

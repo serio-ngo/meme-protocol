@@ -1,0 +1,6 @@
+ALTER TABLE rounds ADD COLUMN is_reroll INTEGER;
+ALTER TABLE rounds ADD COLUMN media_kind TEXT;
+ALTER TABLE rounds ADD COLUMN card_0_flags INTEGER;
+ALTER TABLE rounds ADD COLUMN card_1_flags INTEGER;
+ALTER TABLE rounds ADD COLUMN card_2_flags INTEGER;
+ALTER TABLE rounds ADD COLUMN card_3_flags INTEGER;
