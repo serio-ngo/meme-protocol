@@ -59,7 +59,10 @@ test("captions and downloads mark AI, edited, manual and exported-with-caption b
     await ai.locator("[data-tool=caption]").click();
     await expect(ai.locator(".caption")).toHaveText("AI words");
     await ai.locator("[data-tool=edit]").click();
-    await ai.locator(".caption-input").fill("my words");
+    await ai.locator(".caption-input").fill("");
+    await ai.locator("[data-tool=done]").click();
+    await ai.locator("[data-tool=edit]").click();
+    await ai.locator(".caption-input").fill("from scratch");
     await ai.locator("[data-tool=done]").click();
     const own = cell(page, "t1-3");
     await own.locator("[data-tool=edit]").click();
@@ -79,7 +82,7 @@ test("captions and downloads mark AI, edited, manual and exported-with-caption b
                 masks: [
                     0,
                     bits("downloadStarted"),
-                    bits("aiGenerated", "aiEdited"),
+                    bits("aiGenerated", "aiEdited", "manual"),
                     bits("manual", "downloadStarted", "exportedWithCaption"),
                 ],
             },
@@ -119,8 +122,79 @@ test("unsent activity leaves in one keepalive request on pagehide", async ({ pag
     const { sent } = await app(page, { clipboard: true });
     await pick(page, "t1-0");
     await expect(page.locator("#snackbar-status")).toHaveText("Copied");
-    await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide")));
+    const flush = () => page.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide")));
+    const attempts: object[] = [];
+    await page.route("**/api/activity", (route) => {
+        attempts.push(route.request().postDataJSON().masks);
+        return attempts.length === 1 ? route.fulfill({ status: 503, json: {} }) : route.fallback();
+    });
+    const failure = page.waitForResponse(
+        (r) => r.url().endsWith("/api/activity") && r.status() === 503,
+    );
+    await flush();
+    await (await failure).finished();
+    await tool(page, "t1-2", "link");
+    await flush();
     await expect
         .poll(() => sent.activity)
-        .toEqual([{ receipt: "r-t1", masks: [bits("autoCopy"), 0, 0, 0] }]);
+        .toEqual([{ receipt: "r-t1", masks: [bits("autoCopy"), 0, bits("copyLink"), 0] }]);
+    await tool(page, "t1-2", "link");
+    await tool(page, "t1-1", "link");
+    await flush();
+    await expect
+        .poll(() => attempts)
+        .toEqual([
+            [bits("autoCopy"), 0, 0, 0],
+            [bits("autoCopy"), 0, bits("copyLink"), 0],
+            [0, bits("copyLink"), 0, 0],
+        ]);
+});
+
+test("sharing after a pending caption completes uses the displayed PNG", async ({ page }) => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => (release = resolve));
+    const { sent } = await app(page, {
+        clipboard: false,
+        captions: async (route) => {
+            await pending;
+            await route.fulfill({ json: { caption: "AI words" } });
+        },
+    });
+    await pick(page, "t1-0");
+    await page.evaluate(() => {
+        navigator.share = async ({ files } = {}) => {
+            document.body.dataset.shared = JSON.stringify(
+                Array.from(new Uint8Array(await files![0]!.arrayBuffer())),
+            );
+        };
+    });
+    const ai = cell(page, "t1-2");
+    await ai.locator("[data-tool=caption]").click();
+    const prepared = page.waitForResponse((r) => r.url().endsWith("/fixture-2.png"));
+    await ai.locator("[data-tool=share]").click();
+    await (await prepared).finished();
+    release();
+    await expect(ai.locator(".caption")).toHaveText("AI words");
+    await ai.locator("[data-tool=send]").click();
+    const body = page.locator("body");
+    await expect(body).toHaveAttribute("data-shared", /./);
+    const shared = await body.getAttribute("data-shared");
+    expect(shared).not.toBe(JSON.stringify(Array.from(png)));
+    await body.evaluate((el) => el.removeAttribute("data-shared"));
+    await tool(page, "t1-2", "send");
+    await expect(body).toHaveAttribute("data-shared", shared!);
+    await page.locator("#edit").click();
+    await expect
+        .poll(() => sent.activity)
+        .toEqual([
+            {
+                receipt: "r-t1",
+                masks: [
+                    0,
+                    0,
+                    bits("aiGenerated", "nativeShareCompleted", "exportedWithCaption"),
+                    0,
+                ],
+            },
+        ]);
 });

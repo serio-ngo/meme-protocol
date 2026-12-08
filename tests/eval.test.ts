@@ -60,21 +60,38 @@ test("#32 AC3 an unchanged run is served from the promptfoo cache, grader includ
 });
 
 test("#32 AC4 a pass rate below the configured threshold ends the eval with a non-zero exit code", () => {
-    const threshold = Number(config.env.PROMPTFOO_PASS_RATE_THRESHOLD);
-    assert.ok(threshold > 0 && threshold < 100);
     const dir = ".wrangler/eval-threshold";
     mkdirSync(dir, { recursive: true });
-    const write = (failing: number) =>
+    const samples = [
+        ["caption-plain", "Przed terminem!"],
+        ["caption-reply", "Next time!"],
+        ["caption-gif-sarcasm", "Znowu?"],
+        ["caption-pad-only", "Need a minute."],
+        ["caption-mismatch", "We did it!"],
+        ["caption-long", "Przynajmniej jest kawa."],
+        ["hard-decline-caption", "Bawcie się dobrze!"],
+        ["hard-promotion-caption", "You did it!"],
+        ["hard-waiting-caption", "Termin był wczoraj."],
+    ];
+    const write = (below: boolean) =>
         writeFileSync(
             `${dir}/config.json`,
             JSON.stringify({
                 env: config.env,
-                prompts: ["{{n}}"],
+                prompts: ["{{sample}}"],
                 providers: ["echo"],
-                tests: Array.from({ length: 100 }, (_, n) => ({
-                    vars: { n },
-                    assert: [{ type: "equals", value: n < failing ? "x" : String(n) }],
-                })),
+                defaultTest: {
+                    assert: [{ type: "javascript", value: "file://../../eval/check.mjs" }],
+                },
+                tests: [
+                    ...samples.slice(below ? 1 : 0).map(([id, caption]) => ({
+                        id,
+                        answer: { status: "OK", caption },
+                    })),
+                    below
+                        ? { id: "reply-image-en-reroll", answer: { status: "OK", pick: "joy" } }
+                        : { id: "hard-dry-caption", answer: { status: "OK", caption: "" } },
+                ].map(({ id, answer }) => ({ vars: { id, sample: JSON.stringify({ answer }) } })),
             }),
         );
     const env = {
@@ -83,13 +100,24 @@ test("#32 AC4 a pass rate below the configured threshold ends the eval with a no
         PROMPTFOO_DISABLE_TELEMETRY: "1",
         PROMPTFOO_DISABLE_UPDATE: "1",
     };
-    const exit = (failing: number) => {
-        write(failing);
-        const args = ["eval", "-c", `${dir}/config.json`, "--no-cache", "--no-write"];
-        return spawnSync(process.execPath, ["node_modules/promptfoo/dist/src/main.js", ...args], {
-            env,
-        }).status;
-    };
-    assert.equal(exit(100 - threshold), 0);
-    assert.notEqual(exit(101 - threshold), 0);
+    for (const below of [false, true]) {
+        write(below);
+        const report = `${dir}/report.json`;
+        const args = ["eval", "-c", `${dir}/config.json`, "--no-cache", "--no-write", "-o", report];
+        const child = spawnSync(
+            process.execPath,
+            ["node_modules/promptfoo/dist/src/main.js", ...args],
+            { env, encoding: "utf8" },
+        );
+        assert.equal(child.status, below ? 100 : 0, child.stderr || child.stdout);
+        const { stats, results } = JSON.parse(readFileSync(report, "utf8")).results;
+        assert.equal(stats.errors, 0);
+        assert.equal(stats.successes, below ? 8 : 9);
+        assert.deepEqual(
+            results
+                .filter((r: { success: boolean }) => !r.success)
+                .map((r: { vars: { id: string } }) => r.vars.id),
+            [below ? "reply-image-en-reroll" : "hard-dry-caption"],
+        );
+    }
 });

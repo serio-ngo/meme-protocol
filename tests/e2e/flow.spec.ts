@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TERMS } from "../../src/lib/translations.ts";
-import { app, cell, option, png, tool } from "./app.ts";
+import { app, cell, option, png, stats, tool } from "./app.ts";
 
 test("draft, pad, answers, caption, media, re-roll cancelled by Edit and language", async ({
     page,
@@ -62,6 +62,7 @@ test("draft, pad, answers, caption, media, re-roll cancelled by Edit and languag
     await expect(q("#pad")).toHaveAttribute("data-phase", "set");
     await q("#submit").click();
     await expect(q("#choices")).toBeVisible();
+    expect(sent.rounds).toHaveLength(1);
     expect((sent.rounds[0]!.emotion as { joy: number }).joy).toBeGreaterThan(0);
     await q(".tile").first().press("Enter");
     await expect(q("#atypical")).toBeVisible();
@@ -235,6 +236,29 @@ test("a round response without four complete options shows the retry notice and 
     await page.locator("#submit").click();
     await expect(page.locator("#snackbar-alert")).toHaveText("Try again");
     await expect(page.locator(".cell")).toHaveCount(0);
+});
+
+test("malformed stats leave the choice retryable", async ({ page }) => {
+    const { errors } = await app(page);
+    await page.route(
+        "**/api/choices",
+        (route) =>
+            route.fulfill({
+                json: {
+                    ai_pick: "t1-0",
+                    stats: { ...stats, groups: { ...stats.groups, yes: null } },
+                },
+            }),
+        { times: 1 },
+    );
+    await page.goto("/en/intent");
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    await page.locator("#none").click();
+    await expect(page.locator("#snackbar-alert")).toHaveText("Try again");
+    await page.locator("#none").click();
+    await expect(page.locator("#stats")).toBeVisible();
+    expect(errors).toEqual([]);
 });
 
 test("the terms disclose re-roll, media and per-card activity in both languages", async ({

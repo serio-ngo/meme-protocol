@@ -21,12 +21,22 @@ const home = !$("intent");
 let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
 let media: MediaFilter = recall(PREF.media, MEDIA_FILTERS) ?? MEDIA_FILTERS[0];
 const parse = (key: "copy" | "examples"): unknown => JSON.parse(flow.dataset[key] ?? "null");
-const isCopy = (value: unknown): value is FlowCopy => isData(value);
+const isCopy = (value: unknown): value is FlowCopy =>
+    isData(value) &&
+    Array.isArray(value.mood) &&
+    value.mood.length === 3 &&
+    value.mood.every((part) => typeof part === "string") &&
+    "termsNotice media image gif mode intent reply examples message prompt limit submit loading javascript downloadFailed none retry alreadyPicked humanPick aiPick download open source edit again copyImage copyLink share captionAi writing editCaption caption done captionFailed reroll sadder happier atypical localAnswer tabOnly previewOnly forgetAnswer yes no unknown anonymous details required copied copyFailed expired result random match dictate listening voiceDenied voiceFailed stats agreement compared neurodivergent neurotypical total skipped different joy sadness surprise calm neutral fullscreen close language"
+        .split(" ")
+        .every((key) => typeof value[key] === "string");
 const copy = parse("copy");
 if (!isCopy(copy)) throw new Error("data-copy");
 const labels = copy;
 const examples = parse("examples");
-const isExample = (value: unknown): value is Example => isData(value);
+const isExample = (value: unknown): value is Example =>
+    isData(value) &&
+    MODES.some((mode) => mode === value.mode) &&
+    ["id", "label", "text"].every((key) => typeof value[key] === "string");
 const samples = Array.isArray(examples) ? examples.filter(isExample) : [];
 const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);
 let example = samples.find((sample) => sample.id === asked && (home || sample.mode === mode));

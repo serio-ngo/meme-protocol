@@ -33,8 +33,10 @@ export function showStats(data: Stats) {
 }
 
 const media = () => import("./flow-media.ts");
-const masks = new Map<string, number[]>();
-const receipts = new Map<string, string>();
+const slots = () => Array<number>(CONFIG.OPTIONS).fill(0);
+const newActivity = () => ({ receipt: "", sent: slots(), pending: slots() });
+let activity = newActivity();
+const dirty = new Set<typeof activity>();
 let settle: ReturnType<typeof setTimeout> | undefined;
 let labels: FlowCopy;
 let clipboard: ReturnType<typeof createClipboard>;
@@ -42,7 +44,6 @@ let leave: (restart: boolean) => void;
 let reroll: (direction: Direction) => void;
 let away: IntersectionObserver;
 let token = "";
-let receipt = "";
 let asked: Asked;
 let options: Option[] = [];
 let picked: Option | null = null;
@@ -56,17 +57,35 @@ let override: string | null | undefined;
 
 const flush = () => {
     clearTimeout(settle);
-    for (const [round, m] of masks) {
-        const sealed = receipts.get(round);
-        if (!sealed) continue;
-        masks.delete(round);
-        void post(ACTIVITY_URL, { receipt: sealed, masks: m }, undefined, true).catch(() => {});
+    for (const round of dirty) {
+        if (!round.receipt) continue;
+        dirty.delete(round);
+        const masks = round.pending;
+        round.pending = slots();
+        masks.forEach((mask, i) => (round.sent[i] = (round.sent[i] ?? 0) | mask));
+        const retry = () => {
+            masks.forEach((mask, i) => {
+                round.sent[i] = (round.sent[i] ?? 0) & ~mask;
+                round.pending[i] = (round.pending[i] ?? 0) | mask;
+            });
+            dirty.add(round);
+        };
+        void post(ACTIVITY_URL, { receipt: round.receipt, masks }, undefined, true).then(
+            ({ status }) => {
+                if (status === 429 || status >= 500) retry();
+            },
+            retry,
+        );
     }
 };
-const track = (round: string, slot: number) => (bit: keyof typeof ACTIVITY) => {
-    const m = masks.get(round) ?? Array<number>(CONFIG.OPTIONS).fill(0);
-    m[slot] = (m[slot] ?? 0) | (1 << ACTIVITY[bit]);
-    masks.set(round, m);
+const track = (round: typeof activity, slot: number) => (bit: keyof typeof ACTIVITY) => {
+    const flag = 1 << ACTIVITY[bit];
+    if ((round.sent[slot] ?? 0) & flag) return;
+    round.pending[slot] = (round.pending[slot] ?? 0) | flag;
+    dirty.add(round);
+    scheduleFlush();
+};
+const scheduleFlush = () => {
     clearTimeout(settle);
     settle = setTimeout(flush, ACTIVITY_SETTLE_MS);
 };
@@ -120,7 +139,7 @@ function renderOptions() {
 function notifySaved() {
     const saved = picked;
     const gif = saved?.mime === GIF_MIME;
-    const mark = saved && track(token, options.indexOf(saved));
+    const mark = saved && track(activity, options.indexOf(saved));
     hide();
     notify(
         labels.alreadyPicked,
@@ -142,7 +161,7 @@ async function choose(o: Option | null, mouse = false) {
     hide();
     void media();
     if (o) {
-        const copied = track(token, options.indexOf(o));
+        const copied = track(activity, options.indexOf(o));
         void clipboard
             .copy(o, "", () => !ended || picked === o)
             .then((done) => done && copied("autoCopy"));
@@ -176,8 +195,8 @@ async function choose(o: Option | null, mouse = false) {
                 : (options.find((opt) => opt.asset_id === data.human_pick) ?? null);
         if (data.human_pick !== undefined && data.human_pick !== "none" && !picked)
             throw new Error();
-        receipt = str(data.receipt) ?? "";
-        receipts.set(token, receipt);
+        activity.receipt = str(data.receipt) ?? "";
+        if (dirty.has(activity)) scheduleFlush();
         answeredRound = priorAnswer !== undefined;
         await hold;
         renderEnd(aiPick, stats);
@@ -194,8 +213,8 @@ async function choose(o: Option | null, mouse = false) {
 function bindEnd(cells: HTMLElement[]) {
     void media().then(
         (m) => {
-            const round = token;
-            const tools = { labels, clipboard, receipt: () => receipt, asked: () => asked };
+            const round = activity;
+            const tools = { labels, clipboard, receipt: () => round.receipt, asked: () => asked };
             cells.forEach((cell, i) => {
                 const o = options[i];
                 if (o) m.bindTools(cell, o, { ...tools, track: track(round, i) });
@@ -250,7 +269,7 @@ function renderEnd(aiPick: string, data: Stats) {
 
 async function setAnswer(answer: string | null) {
     if (pending) return;
-    const round = receipt;
+    const round = activity.receipt;
     const atypical = $("atypical");
     try {
         if (answer !== null && !answeredRound && round) {
@@ -261,11 +280,11 @@ async function setAnswer(answer: string | null) {
                 atypical: answer,
             });
             if (status === 410) {
-                if (round === receipt) notify(labels.expired, true);
+                if (round === activity.receipt) notify(labels.expired, true);
                 return;
             }
             if (status !== 200 || !isStats(data.stats)) throw new Error();
-            if (round === receipt) {
+            if (round === activity.receipt) {
                 answeredRound = true;
                 showStats(data.stats);
             }
@@ -276,9 +295,9 @@ async function setAnswer(answer: string | null) {
             if (answer !== null) remember(PREF.answer, null);
             notify(labels.tabOnly, true);
         }
-        if (round === receipt) showAnswer(answer ?? undefined);
+        if (round === activity.receipt) showAnswer(answer ?? undefined);
     } catch {
-        if (round === receipt) notify(labels.retry, true);
+        if (round === activity.receipt) notify(labels.retry, true);
     } finally {
         pending = false;
         atypical.removeAttribute("aria-busy");
@@ -330,7 +349,8 @@ export function bindResults(
             rerollAvailable: boolean,
         ) {
             token = roundToken;
-            receipt = "";
+            if (!activity.receipt) dirty.delete(activity);
+            activity = newActivity();
             asked = roundAsked;
             picked = null;
             options = roundOptions;
