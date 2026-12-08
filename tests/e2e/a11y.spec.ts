@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { app, cell, option, tool } from "./app.ts";
+import { app, cell, tool } from "./app.ts";
 
 const axe = async (page: Page) =>
     expect(
@@ -41,14 +41,10 @@ for (const width of [320, 390])
         let release = () => {};
         const held = new Promise<void>((done) => (release = done));
         await app(page, {
-            rounds: async (body, route) => {
-                if (body.set !== "balanced") {
-                    await held;
-                    return route.fulfill({ status: 500, json: {} });
-                }
-                return route.fulfill({
-                    json: { token: "t1", options: [0, 1, 2, 3].map((i) => option(i, "t1")) },
-                });
+            set: async (i) => {
+                if (!i) return;
+                await held;
+                return "break";
             },
         });
         await page.goto("/en/intent");

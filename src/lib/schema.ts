@@ -44,7 +44,8 @@ export const RoundBody = v.object({
     example_id: v.optional(v.unknown()),
     emotion: v.nullish(Emotion),
     media: v.nullish(v.picklist(MEDIA_FILTERS)),
-    set: v.optional(v.picklist(SETS)),
+    from: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(SETS.length - 1))),
+    single: v.optional(v.unknown()),
     exclude: v.nullish(
         v.pipe(v.array(v.string()), v.maxLength(CONFIG.OPTIONS * (SETS.length - 1))),
     ),
@@ -69,8 +70,7 @@ export const CaptionBody = v.object({
 });
 export const ActivityBody = v.object({ masks: Masks });
 
-export const PickOutput = v.object({
-    status: v.literal("OK"),
+export const PickSet = v.object({
     pick: v.picklist(EMOTIONS),
     joy: v.string(),
     sadness: v.string(),

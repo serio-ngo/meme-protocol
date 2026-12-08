@@ -69,3 +69,20 @@ test("#28 AC4 AI edit rate and any export on cards with AI, manual or edited cap
         ],
     );
 });
+
+test("#199 AC1 an old None round stays in the round count but not in the agreement share", () => {
+    const old = new DatabaseSync(":memory:");
+    for (const file of readdirSync("migrations").sort())
+        old.exec(readFileSync(`migrations/${file}`, "utf8"));
+    old.exec(`INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES
+  ('hit', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'a', 0, 0, 0, 0),
+  ('none', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'none', 0, 0, 0, 0)`);
+    const weekly = readFileSync("analysis/activity.sql", "utf8").split(/;\s*$/m)[1]!;
+    assert.deepEqual(
+        old
+            .prepare(weekly)
+            .all()
+            .map((r) => [r.rounds, r.agreed, r.agreed_of, r.agreed_pct]),
+        [[2, 1, 1, 100]],
+    );
+});

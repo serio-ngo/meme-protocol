@@ -68,15 +68,15 @@ export const DECOR = {
 
 export const GIF_MIME = "image/gif";
 
-export const REQUEST_TIMEOUT_MS = 15_000;
+export const REQUEST_TIMEOUT_MS = 30_000;
 export const RETRIES = 1;
 export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-08-three-sets-intensity-sarcasm",
+    PROMPT_VERSION: "2026-12-08-one-call-sets",
     PICK_EFFORT: "medium",
-    MAX_TOKENS: 2048,
+    MAX_TOKENS: 6144,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
     ROUND_TTL_MS: 30 * 60_000,
     ACTIVITY_TTL_MS: 24 * 60 * 60_000,

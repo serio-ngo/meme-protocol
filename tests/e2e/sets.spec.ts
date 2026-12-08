@@ -1,13 +1,8 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
-import { CONFIG, SETS, type SetType } from "../../src/lib/config.ts";
+import { expect, test, type Page } from "@playwright/test";
+import { CONFIG } from "../../src/lib/config.ts";
 import { COPY } from "../../src/lib/translations.ts";
-import { app, cell, option } from "./app.ts";
+import { app, cell, stats } from "./app.ts";
 
-const token = (body: Record<string, unknown>) => `t${SETS.indexOf(body.set as SetType) + 1}`;
-const reply = (body: Record<string, unknown>, route: Route) =>
-    route.fulfill({
-        json: { token: token(body), options: [0, 1, 2, 3].map((i) => option(i, token(body))) },
-    });
 const button = (page: Page, n: number) => page.locator(`[data-set='${n - 1}']`);
 const alts = (page: Page) =>
     page.locator(".tile img").evaluateAll((all) => all.map((i) => (i as HTMLImageElement).alt));
@@ -27,18 +22,13 @@ function gate() {
     return { closed, open };
 }
 
-test("#199 AC1 one submit requests three sets in order, each excluding every earlier meme", async ({
-    page,
-}) => {
-    const { sent } = await app(page, { rounds: reply });
+test("#199 AC1 one submit sends one request that carries all three sets", async ({ page }) => {
+    const { sent } = await app(page);
     await submit(page);
-    await expect.poll(() => sent.rounds.length).toBe(3);
-    expect(sent.rounds.map((r) => r.set)).toEqual([...SETS]);
-    expect(sent.rounds.map((r) => (r.exclude as string[]).length)).toEqual([0, 4, 8]);
-    expect(sent.rounds[2]!.exclude).toEqual([
-        ...[0, 1, 2, 3].map((i) => `t1-${i}`),
-        ...[0, 1, 2, 3].map((i) => `t2-${i}`),
-    ]);
+    await expect(button(page, 3)).toHaveAttribute("data-state", "ready");
+    expect(sent.rounds).toHaveLength(1);
+    expect(sent.rounds[0]).toMatchObject({ from: 0, exclude: [] });
+    expect(sent.rounds[0]).not.toHaveProperty("set");
     const seen = new Set<string>();
     for (const n of [1, 2, 3]) {
         await button(page, n).click();
@@ -51,9 +41,8 @@ test("#199 AC1 one submit requests three sets in order, each excluding every ear
 test("#199 AC2 set 1 shows at once while sets 2 and 3 show a loading mark", async ({ page }) => {
     const wait = gate();
     await app(page, {
-        rounds: async (body, route) => {
-            if (body.set !== "balanced") await wait.closed;
-            return reply(body, route);
+        set: async (i) => {
+            if (i) await wait.closed;
         },
     });
     await submit(page);
@@ -75,30 +64,33 @@ test("#199 AC2 a failed set marks the later set failed and Try again restarts th
     page,
 }) => {
     let fail = true;
+    const wait = gate();
     const { sent } = await app(page, {
-        rounds: (body, route) =>
-            fail && body.set === "literal"
-                ? route.fulfill({ status: 500, json: {} })
-                : reply(body, route),
+        set: async (i) => {
+            if (!fail && i === 1) await wait.closed;
+            return fail && i === 1 ? "break" : undefined;
+        },
     });
     await submit(page);
     await expect(button(page, 3)).toHaveAttribute("data-state", "failed");
     await expect(button(page, 2)).toHaveAccessibleName(/Literal.*Try again/);
-    expect(sent.rounds.map((r) => r.set)).toEqual(["balanced", "literal"]);
+    expect(sent.rounds).toHaveLength(1);
     await button(page, 3).click();
     await expect(page.locator("#set-retry")).toBeVisible();
     fail = false;
     await page.locator("#set-retry").click();
     await expect(page.locator("#set-status")).toHaveText("Loading…");
+    wait.open();
     await expect(cell(page, "t3-0")).toBeVisible();
-    expect(sent.rounds.map((r) => (r.exclude as string[]).length)).toEqual([0, 4, 4, 8]);
+    expect(sent.rounds).toHaveLength(2);
+    expect(sent.rounds[1]).toMatchObject({ from: 1, exclude: [0, 1, 2, 3].map((i) => `t1-${i}`) });
     await expect(button(page, 2)).toHaveAttribute("data-state", "ready");
 });
 
 test("#199 AC3 each picked set is its own round and the answer reaches every picked round", async ({
     page,
 }) => {
-    const { sent } = await app(page, { rounds: reply });
+    const { sent } = await app(page);
     await submit(page);
     await pick(page, "t1-0");
     await expect(page.locator("#atypical")).toBeVisible();
@@ -123,7 +115,6 @@ test("#199 AC3 a set picked while the answer is being saved gets the answer too"
 }) => {
     const wait = gate();
     const { sent } = await app(page, {
-        rounds: reply,
         answers: async () => (await wait.closed, 200),
     });
     await submit(page);
@@ -146,7 +137,6 @@ test("#199 AC3 a set whose pick was in flight when the answer was given still ge
 }) => {
     const wait = gate();
     const { sent } = await app(page, {
-        rounds: reply,
         choices: async (body) => {
             if (body.token === "t2") await wait.closed;
         },
@@ -172,7 +162,6 @@ test("#199 AC3 an expired set is not owed again and the other answers and the pr
     page,
 }) => {
     const { sent } = await app(page, {
-        rounds: reply,
         answers: (body) => (body.receipt === "r-t1" ? 410 : 200),
     });
     await submit(page);
@@ -192,7 +181,7 @@ test("#199 AC3 an expired set is not owed again and the other answers and the pr
 });
 
 test("#199 AC4 a pick cannot be changed and the other sets stay reachable", async ({ page }) => {
-    const { sent } = await app(page, { rounds: reply });
+    const { sent } = await app(page);
     await submit(page);
     await pick(page, "t1-2");
     await expect(cell(page, "t1-2")).toHaveAttribute("data-mark", "human");
@@ -209,7 +198,7 @@ test("#199 AC4 a pick cannot be changed and the other sets stay reachable", asyn
 test("#199 AC5 an unpicked set opens the selection and a picked set opens its result", async ({
     page,
 }) => {
-    await app(page, { rounds: reply });
+    await app(page);
     await submit(page);
     await pick(page, "t1-1");
     await expect(page.locator("#choices")).toHaveClass(/picked/);
@@ -243,7 +232,7 @@ test.describe("#199 AC6 screen and set changes animate", () => {
         page,
     }) => {
         await page.addInitScript(count);
-        await app(page, { rounds: reply });
+        await app(page);
         await submit(page);
         expect(await moves(page)).toBe(0);
         await button(page, 2).click();
@@ -263,7 +252,7 @@ test.describe("#199 AC6 screen and set changes animate", () => {
         test.use({ reducedMotion: "reduce" });
         test("switching is instant", async ({ page }) => {
             await page.addInitScript(count);
-            await app(page, { rounds: reply });
+            await app(page);
             await submit(page);
             await expect(button(page, 3)).toHaveAttribute("data-state", "ready");
             expect(
@@ -282,7 +271,7 @@ test.describe("#199 AC6 screen and set changes animate", () => {
 test("#199 AC7 the active and picked sets are marked and named in English and Polish", async ({
     page,
 }) => {
-    await app(page, { rounds: reply });
+    await app(page);
     await submit(page);
     await expect(page.getByRole("navigation", { name: COPY.en.flow.sets })).toBeVisible();
     await expect(button(page, 1)).toHaveAttribute("aria-current", "true");
@@ -309,7 +298,7 @@ test("#199 AC7 the active and picked sets are marked and named in English and Po
 });
 
 test("#199 AC8 the old extra controls are gone from the screen", async ({ page }) => {
-    await app(page, { rounds: reply });
+    await app(page);
     await submit(page);
     await expect(page.locator("#pick-row > *")).toHaveCount(1);
     await expect(page.locator("#pick-row .rights")).toBeVisible();
@@ -318,16 +307,7 @@ test("#199 AC8 the old extra controls are gone from the screen", async ({ page }
 test("#199 a random set shows the no-AI-pick notice before the pick, a model set does not", async ({
     page,
 }) => {
-    await app(page, {
-        rounds: (body, route) =>
-            route.fulfill({
-                json: {
-                    token: token(body),
-                    options: [0, 1, 2, 3].map((i) => option(i, token(body))),
-                    random: body.set === "literal",
-                },
-            }),
-    });
+    await app(page, { set: (i) => ({ random: i === 1 }) });
     await submit(page);
     await expect(page.locator("#random")).toBeHidden();
     await button(page, 2).click();
@@ -341,7 +321,7 @@ test("#199 a random set shows the no-AI-pick notice before the pick, a model set
 test("#199 the global count never goes backwards when switching between picked sets", async ({
     page,
 }) => {
-    await app(page, { rounds: reply });
+    await app(page);
     await submit(page);
     await pick(page, "t1-0");
     await expect(page.locator("#stats-compared")).toHaveText("1");
@@ -352,4 +332,51 @@ test("#199 the global count never goes backwards when switching between picked s
     await button(page, 1).click();
     await expect(button(page, 1)).toHaveAttribute("aria-current", "true");
     await expect(page.locator("#stats-compared")).toHaveText("2");
+});
+
+test("#199 a retry after a break in the middle asks only for the missing sets and excludes the shown ones", async ({
+    page,
+}) => {
+    let fail = true;
+    const { sent } = await app(page, { set: (i) => (fail && i === 2 ? "break" : undefined) });
+    await submit(page);
+    await expect(button(page, 3)).toHaveAttribute("data-state", "failed");
+    await expect(button(page, 2)).toHaveAttribute("data-state", "ready");
+    await button(page, 3).click();
+    fail = false;
+    await page.locator("#set-retry").click();
+    await expect(cell(page, "t3-0")).toBeVisible();
+    expect(sent.rounds[1]).toMatchObject({
+        from: 2,
+        exclude: ["t1", "t2"].flatMap((t) => [0, 1, 2, 3].map((i) => `${t}-${i}`)),
+    });
+});
+
+test("#199 the chart keeps the newer votes when an older answer reply arrives after it", async ({
+    page,
+}) => {
+    const wait = gate();
+    const reply = (votes: number, same: number) => ({
+        stats: {
+            ...stats,
+            rounds: 2,
+            votes,
+            groups: { ...stats.groups, yes: { rounds: 4, same, different: 4 - same } },
+        },
+    });
+    await app(page);
+    await page.route("**/api/answers", async (route) => {
+        const old = route.request().postDataJSON().receipt === "r-t1";
+        if (old) await wait.closed;
+        return route.fulfill({ json: reply(old ? 1 : 2, old ? 1 : 2) });
+    });
+    await submit(page);
+    await pick(page, "t1-0");
+    await button(page, 2).click();
+    await pick(page, "t2-0");
+    await page.locator("[data-atypical=yes]").click();
+    await expect.poll(() => page.locator("#atypical[aria-busy]").count()).toBe(1);
+    wait.open();
+    await expect(page.locator("#atypical[aria-busy]")).toHaveCount(0);
+    await expect(page.locator("#yes-percent")).toHaveText("50%");
 });

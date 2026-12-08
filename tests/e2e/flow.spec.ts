@@ -34,12 +34,7 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
                     ? { contentType: "text/html", body: "Not an image" }
                     : { contentType: "image/png", body: png },
             ),
-        rounds: (body, route) =>
-            body.set !== "balanced"
-                ? new Promise(() => {})
-                : route.fulfill({
-                      json: { token: "t", options: [0, 1, 2, 3].map((i) => option(i, "t")) },
-                  }),
+        set: (i) => (i ? new Promise(() => {}) : undefined),
         captions: (route) =>
             new Promise(
                 (done) =>
@@ -66,7 +61,7 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
     await q(".tile").first().press("Enter");
     await expect(q("#atypical")).toBeVisible();
     await expect(q(".cell").first()).toHaveAttribute("data-mark", "human");
-    await expect(q(".tile img").first()).toHaveAttribute("alt", "t-1");
+    await expect(q(".tile img").first()).toHaveAttribute("alt", "t1-1");
     await expect(q("#snackbar-button")).toHaveText("Copy link");
     await q("[data-atypical=yes]").click();
     await expect(q("[data-atypical=yes]")).toHaveAttribute("aria-pressed", "true");
@@ -94,19 +89,18 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
     await q("[data-tool=share]").first().click();
     await expect(q("[data-preview-only]").first()).toBeHidden();
     await page.keyboard.press("Escape");
-    await tool(page, "t-1", "link");
+    await tool(page, "t1-1", "link");
     await expect(q("#snackbar-alert")).toHaveText("Copy failed");
     bad = true;
     const downloads: unknown[] = [];
     page.on("download", (d) => downloads.push(d));
-    await tool(page, "t-1", "download");
+    await tool(page, "t1-1", "download");
     await expect(q("#snackbar-alert")).toHaveText("GIF captions are preview only.");
     expect(downloads).toHaveLength(0);
 
-    const aborted = page.waitForEvent("requestfailed", (r) => r.url().endsWith("/api/rounds"));
     await q("#edit").focus();
     await page.keyboard.press("Enter");
-    await aborted;
+    await expect.poll(() => sent.aborts).toBe(1);
     await expect(q("#form")).toBeVisible();
     expect(await q("#form").evaluate((el) => (el as HTMLElement).inert)).toBe(false);
     await expect(q("#loader")).toBeHidden();
@@ -215,16 +209,13 @@ test("a round response without four complete options shows the retry notice and 
     page,
 }) => {
     await app(page, {
-        rounds: (_, route) =>
-            route.fulfill({
-                json: {
-                    token: "t",
-                    options: [0, 1, 2, 3].map((i) => ({
-                        ...option(i, "t"),
-                        mime: i ? "image/png" : undefined,
-                    })),
-                },
-            }),
+        set: () => ({
+            options: (token) =>
+                [0, 1, 2, 3].map((i) => ({
+                    ...option(i, token),
+                    mime: i ? "image/png" : undefined,
+                })),
+        }),
     });
     await page.goto("/en/intent");
     await page.locator("#text").fill("hi");

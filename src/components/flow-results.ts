@@ -68,7 +68,12 @@ let away: IntersectionObserver;
 let sets: Round[] = SETS.map(newRound);
 let latest: Stats | null = null;
 const keep = (stats: Stats) => {
-    if (!latest || stats.rounds >= latest.rounds) latest = stats;
+    if (
+        !latest ||
+        stats.rounds > latest.rounds ||
+        (stats.rounds === latest.rounds && stats.votes >= latest.votes)
+    )
+        latest = stats;
 };
 let current = 0;
 let generation = 0;

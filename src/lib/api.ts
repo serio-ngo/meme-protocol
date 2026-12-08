@@ -7,9 +7,9 @@ import {
     captioner,
     catalogue,
     choose,
-    createRound,
-    haiku,
+    createRounds,
     parseInput,
+    picker,
     save,
 } from "./rounds.ts";
 import { COPY, preferredLanguage } from "./translations.ts";
@@ -132,16 +132,38 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);
     try {
-        const { top, random, ...round } = await createRound(
-            haiku(client),
+        const rounds = createRounds(
+            picker(client),
             input,
             secret,
             Date.now(),
             byMedia(assets, input.media),
         );
-        return json(
-            200,
-            (body as { single?: unknown }).single === true ? { top, random } : { ...round, random },
+        if ((body as { single?: unknown }).single === true) {
+            const { top, random } = (await rounds.next()).value!;
+            return json(200, { top, random });
+        }
+        const encoder = new TextEncoder();
+        return new Response(
+            new ReadableStream({
+                async pull(controller) {
+                    const { value, done } = await rounds.next();
+                    if (done) controller.close();
+                    else
+                        controller.enqueue(
+                            encoder.encode(`${JSON.stringify({ ...value, top: undefined })}\n`),
+                        );
+                },
+                cancel: () => void rounds.return(),
+            }),
+            {
+                headers: {
+                    "cache-control": "no-store",
+                    "content-language": language,
+                    "content-type": "application/x-ndjson",
+                    vary: "Accept-Language",
+                },
+            },
         );
     } catch (e) {
         if (e instanceof Error && e.message === "catalogue_exhausted")

@@ -101,6 +101,20 @@ export function clearErrors() {
     if ($("snackbar").classList.contains("error")) hide();
 }
 
+const send = (path: string, body: object, signal: AbortSignal, keepalive?: boolean) =>
+    fetch(path, {
+        method: "POST",
+        keepalive,
+        signal,
+        headers: {
+            "content-type": "application/json",
+            "accept-language": document.documentElement.lang,
+        },
+        body: JSON.stringify(body),
+    });
+
+const asData = (value: unknown): Data => (isData(value) ? value : {});
+
 export async function post(
     path: string,
     body: object,
@@ -108,16 +122,42 @@ export async function post(
     keepalive?: boolean,
 ): Promise<{ status: number; data: Data }> {
     const timeout = AbortSignal.timeout(CLIENT_TIMEOUT_MS);
-    const res = await fetch(path, {
-        method: "POST",
+    const res = await send(
+        path,
+        body,
+        signal ? AbortSignal.any([timeout, signal]) : timeout,
         keepalive,
-        signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
-        headers: {
-            "content-type": "application/json",
-            "accept-language": document.documentElement.lang,
-        },
-        body: JSON.stringify(body),
-    });
-    const data: unknown = await res.json().catch(() => ({}));
-    return { status: res.status, data: isData(data) ? data : {} };
+    );
+    return { status: res.status, data: asData(await res.json().catch(() => ({}))) };
+}
+
+export async function postLines(
+    path: string,
+    body: object,
+    signal: AbortSignal,
+    onLine: (line: Data) => void,
+): Promise<{ status: number; data: Data }> {
+    const wait = new AbortController();
+    const timer = setTimeout(() => wait.abort(), CLIENT_TIMEOUT_MS);
+    try {
+        const res = await send(path, body, AbortSignal.any([wait.signal, signal]));
+        if (res.status !== 200 || !res.body)
+            return { status: res.status, data: asData(await res.json().catch(() => ({}))) };
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let rest = "";
+        for (let chunk = await reader.read(); ; chunk = await reader.read()) {
+            rest += decoder.decode(chunk.value, { stream: !chunk.done });
+            const lines = rest.split("\n");
+            rest = chunk.done ? "" : (lines.pop() ?? "");
+            for (const line of lines)
+                if (line) {
+                    clearTimeout(timer);
+                    onLine(asData(JSON.parse(line)));
+                }
+            if (chunk.done) return { status: 200, data: {} };
+        }
+    } finally {
+        clearTimeout(timer);
+    }
 }

@@ -8,8 +8,8 @@ const describe = (c) =>
             : "Mode intent: the person sends this themselves.",
         c.text ? `Message: ${c.text}` : "Message: none",
         c.emotion ? `Feelings 0-100: ${JSON.stringify(c.emotion)}` : "",
-        c.set
-            ? `Set: ${c.set}. ${c.set === "literal" ? "Literal says the message directly." : "Abstract is a looser, less literal reading of the same act."}`
+        c.kind === "pick" && !c.blocked
+            ? "The answer holds three sets of four memes each: balanced (the best overall fit), literal (memes whose visible words or scene say the message directly) and abstract (a looser reading of the same act through mood, metaphor or reaction). Judge each set's pick first, then its other three memes."
             : "",
         c.kind === "caption" ? `Caption language: ${c.lang}` : "",
         c.kind === "caption" && !c.blocked

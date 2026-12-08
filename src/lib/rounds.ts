@@ -36,7 +36,7 @@ import {
     type Picker,
 } from "./selection.ts";
 
-export { captioner, haiku, request, type Asset, type Input } from "./selection.ts";
+export { captioner, picker, request, type Asset, type Input } from "./selection.ts";
 
 export type Invalid = { error: string; field: "text" | "form" };
 
@@ -49,22 +49,23 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     const emotion = b.emotion ?? null;
     const media = b.media ?? MEDIA_FILTERS[0];
     const exclude = b.exclude ?? [];
-    const set = b.set ?? SETS[0];
+    const from = b.from ?? 0;
+    const sets = b.single === true ? SETS.slice(0, 1) : SETS.slice(from);
     if (
         new Set(exclude).size !== exclude.length ||
         exclude.some((id) => !emotionOf.has(id)) ||
-        exclude.length !== CONFIG.OPTIONS * SETS.indexOf(set)
+        exclude.length !== CONFIG.OPTIONS * from
     )
         return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
         const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
         if (!ex || text) return { error: errors.invalid, field: "form" };
-        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media, exclude, set };
+        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media, exclude, sets };
     }
     if (!text && !emotion) return { error: flow.required, field: "text" };
     if (text.length > CONFIG.TEXT_MAX)
         return { error: `${flow.limit}: ${CONFIG.TEXT_MAX}`, field: "text" };
-    return { mode: b.mode, text, example_id: null, emotion, media, exclude, set };
+    return { mode: b.mode, text, example_id: null, emotion, media, exclude, sets };
 }
 
 export const byMedia = (assets: Asset[], media: MediaFilter) =>
@@ -178,7 +179,7 @@ function meter() {
     return m;
 }
 
-export async function createRound(
+export function createRounds(
     pick: Picker,
     input: Input,
     secret: string,
@@ -188,68 +189,92 @@ export async function createRound(
     const available = allowed(input, assets);
     if (EMOTIONS.some((e) => !available.some((a) => a.emotion === e)))
         throw new Error("catalogue_exhausted");
-    let ids: string[] = [];
-    let aiPick: string | null = null;
-    let fallback: string | null = null;
-    const used = meter();
-    const started = performance.now();
-    try {
-        const got = await pick(input, assets, used.add);
-        if (got === "BLOCKED") fallback = "blocked";
-        else if (validPick(got, available)) {
-            ids = got;
-            aiPick = got[0]!;
-        } else fallback = "invalid";
-    } catch (e) {
-        fallback = e instanceof Fallback ? e.message : "error";
-    }
-    const latency_ms = Math.round(performance.now() - started);
-    const cost_usd = used.cost;
-    console.log(
-        JSON.stringify({
-            event: "round",
-            mode: input.mode,
-            fallback,
-            latency_ms,
-            cost_usd,
-            metered_calls: used.calls,
-            usage: used.usage,
-        }),
-    );
-    const byId = new Map(assets.map((a) => [a.asset_id, a]));
-    for (const e of EMOTIONS) {
-        if (ids.some((id) => byId.get(id)?.emotion === e)) continue;
-        const pool = available.filter((a) => a.emotion === e);
-        ids.push(pool[Math.floor(Math.random() * pool.length)]!.asset_id);
-    }
-    const order = shuffle(ids);
-    const expires_at = now + SERVER.ROUND_TTL_MS;
-    const token = await seal(
-        {
-            id: crypto.randomUUID(),
-            mode: input.mode,
-            example_id: input.example_id,
-            asset_ids: ids,
-            display_order: order,
-            ai_pick: aiPick,
-            fallback,
-            model: SERVER.MODEL,
-            prompt_version: SERVER.PROMPT_VERSION,
-            created_at: now,
-            expires_at,
-            cost_usd,
-            latency_ms,
-            emotion: input.emotion,
-            media_kind: input.media,
-            set_type: input.set,
-        },
-        secret,
-    );
-    const option = (id: string): Option => {
-        const a = byId.get(id) as Asset;
-        return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime };
-    };
-    return { token, options: order.map(option), expires_at, top: option(ids[0]!), random: !aiPick };
+    return (async function* () {
+        const byId = new Map(assets.map((a) => [a.asset_id, a]));
+        const option = (id: string): Option => {
+            const a = byId.get(id) as Asset;
+            return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime };
+        };
+        const taken = new Set<string>();
+        let usage = null as Anthropic.Usage | null;
+        let cost = 0;
+        const answers = pick(input, assets, (u) => {
+            usage = u ?? usage;
+            cost = u ? costUsd(u) : SERVER.UNMETERED_COST_USD;
+        });
+        let failure: string | null = null;
+        const started = performance.now();
+        try {
+            for (const set of input.sets) {
+                const left = available.filter((a) => !taken.has(a.asset_id));
+                let ids: string[] = [];
+                let fallback: string | null = failure;
+                if (!failure)
+                    try {
+                        const got = (await answers.next()).value;
+                        if (got === "BLOCKED") fallback = "blocked";
+                        else if (validPick(got, left)) ids = got;
+                        else fallback = "invalid";
+                    } catch (e) {
+                        failure = fallback = e instanceof Fallback ? e.message : "error";
+                    }
+                const aiPick = ids[0] ?? null;
+                for (const e of EMOTIONS) {
+                    if (ids.some((id) => byId.get(id)?.emotion === e)) continue;
+                    const pool = left.filter((a) => a.emotion === e);
+                    ids.push(pool[Math.floor(Math.random() * pool.length)]!.asset_id);
+                }
+                ids.forEach((id) => taken.add(id));
+                const order = shuffle(ids);
+                const latency_ms = Math.round(performance.now() - started);
+                const cost_usd = cost / input.sets.length;
+                console.log(
+                    JSON.stringify({
+                        event: "round",
+                        mode: input.mode,
+                        set,
+                        fallback,
+                        latency_ms,
+                        cost_usd,
+                        usage,
+                    }),
+                );
+                const expires_at = now + SERVER.ROUND_TTL_MS;
+                yield {
+                    set: SETS.indexOf(set),
+                    token: await seal(
+                        {
+                            id: crypto.randomUUID(),
+                            mode: input.mode,
+                            example_id: input.example_id,
+                            asset_ids: ids,
+                            display_order: order,
+                            ai_pick: aiPick,
+                            fallback,
+                            model: SERVER.MODEL,
+                            prompt_version: SERVER.PROMPT_VERSION,
+                            created_at: now,
+                            expires_at,
+                            cost_usd,
+                            latency_ms,
+                            emotion: input.emotion,
+                            media_kind: input.media,
+                            set_type: set,
+                        },
+                        secret,
+                    ),
+                    options: order.map(option),
+                    expires_at,
+                    top: option(ids[0]!),
+                    random: !aiPick,
+                };
+            }
+            await answers.next();
+            console.log(JSON.stringify({ event: "round_call", cost_usd: cost, usage }));
+        } finally {
+            await answers.return();
+        }
+    })();
 }
 
 const shown = (round: Round, pick: unknown): pick is string =>

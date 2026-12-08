@@ -5,14 +5,22 @@ import {
     MODES,
     PREF,
     ROUND_URL,
-    SETS,
     type Emotion,
     type MediaFilter,
     type Mode,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
-import { $, clearErrors, hide, isData, post, roundOptions, setError, str } from "./flow-browser.ts";
+import {
+    $,
+    clearErrors,
+    hide,
+    isData,
+    postLines,
+    roundOptions,
+    setError,
+    str,
+} from "./flow-browser.ts";
 import { bindPad, mood, type RoundBody } from "./flow-pad.ts";
 import { bindResults } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
@@ -171,24 +179,31 @@ function settleRound(restore: HTMLElement) {
     if (focus && !form.hidden) restore.focus();
 }
 
-async function fillSets(from: number, body: RoundBody, signal: AbortSignal) {
-    for (let i = from; i < SETS.length; i++) {
-        try {
-            const { status, data } = await post(
-                ROUND_URL,
-                { ...body, set: SETS[i], exclude: results.ids(i) },
-                signal,
-            );
-            const token = str(data.token);
-            const options = roundOptions(data.options);
-            if (status !== 200 || token === undefined || !options) throw new Error();
+async function fillSets(
+    from: number,
+    body: RoundBody,
+    signal: AbortSignal,
+    begin?: (receive: () => void) => void,
+) {
+    let next = from;
+    const reply = await postLines(
+        ROUND_URL,
+        { ...body, from, exclude: results.ids(from) },
+        signal,
+        (line) => {
+            const token = str(line.token);
+            const options = roundOptions(line.options);
+            if (token === undefined || !options) throw new Error();
             if (signal.aborted) return;
-            results.receive(i, token, options, data.random === true);
-        } catch {
-            if (!signal.aborted) results.fail(i);
-            return;
-        }
-    }
+            const receive = () => results.receive(next, token, options, line.random === true);
+            if (begin && next === from) begin(receive);
+            else receive();
+            next++;
+        },
+    ).catch(() => undefined);
+    if (reply && reply.status !== 200 && !from) return reply;
+    if (!next) throw new Error();
+    if (!signal.aborted) results.fail(next);
 }
 
 async function requestRound() {
@@ -205,31 +220,24 @@ async function requestRound() {
     const call = (inflight = new AbortController());
     loader(true);
     try {
-        const { status, data } = await post(
-            ROUND_URL,
-            { ...body, set: SETS[0], exclude: [] },
-            call.signal,
-        );
-        if (status !== 200) {
-            const field = data.field === "text" ? "text" : "form";
+        const failed = await fillSets(0, body, call.signal, (receive) => {
+            batch = { body, signal: call.signal };
+            results.start({ text: t, emotion });
+            receive();
+            drawAsked(t, emotion, point);
+            show(true, document.activeElement === roundStatus);
+            settleRound(restore);
+        });
+        if (failed) {
+            const field = failed.data.field === "text" ? "text" : "form";
             if (field === "text") restore = text;
             setError(
                 field,
-                str(data.error) ?? labels.retry,
+                str(failed.data.error) ?? labels.retry,
                 undefined,
-                status === 429 ? "clock" : undefined,
+                failed.status === 429 ? "clock" : undefined,
             );
-            return;
         }
-        const token = str(data.token);
-        const options = roundOptions(data.options);
-        if (token === undefined || !options) throw new Error();
-        batch = { body, signal: call.signal };
-        results.start({ text: t, emotion });
-        results.receive(0, token, options, data.random === true);
-        drawAsked(t, emotion, point);
-        show(true, document.activeElement === roundStatus);
-        void fillSets(1, body, call.signal);
     } catch {
         if (call.signal.aborted) return;
         setError("form", labels.retry, { label: labels.retry, run: () => void requestRound() });

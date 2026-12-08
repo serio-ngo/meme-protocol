@@ -18,8 +18,8 @@ SELECT day, week, mode, media, set_type, slot, asset_id, picked, ai_picked,
 FROM cards ORDER BY day, week, mode, slot;
 
 SELECT strftime('%G-W%V', created_at / 1000, 'unixepoch') AS week, set_type, COUNT(*) AS rounds,
-  SUM(human_pick = ai_pick) AS agreed, COUNT(ai_pick) AS agreed_of,
-  ROUND(100.0 * SUM(human_pick = ai_pick) / COUNT(ai_pick), 1) AS agreed_pct
+  SUM(human_pick = ai_pick) AS agreed, SUM(ai_pick IS NOT NULL AND human_pick <> 'none') AS agreed_of,
+  ROUND(100.0 * SUM(human_pick = ai_pick) / SUM(ai_pick IS NOT NULL AND human_pick <> 'none'), 1) AS agreed_pct
 FROM rounds WHERE card_0_flags IS NOT NULL GROUP BY week, set_type ORDER BY week, set_type;
 
 WITH cards AS (
