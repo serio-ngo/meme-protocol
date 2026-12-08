@@ -212,8 +212,14 @@ async function requestRound(direction?: Direction, rerolled?: string) {
         const token = str(data.token);
         const options = roundOptions(data.options);
         if (token === undefined || !options) throw new Error();
-        last = { body: { ...body, exclude: options.map((o) => o.asset_id) }, text: t };
-        results.receive(token, options, { text: t, emotion });
+        const exclude = [...new Set([...(body.exclude ?? []), ...options.map((o) => o.asset_id)])];
+        last = { body: { ...body, exclude }, text: t };
+        results.receive(
+            token,
+            options,
+            { text: t, emotion },
+            exclude.length <= CONFIG.REROLL_HISTORY_MAX,
+        );
         if (!direction) drawAsked(t, emotion, point);
         show(true, document.activeElement === roundStatus);
     } catch {

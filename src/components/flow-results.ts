@@ -50,6 +50,7 @@ let options: Option[] = [];
 let picked: Option | null = null;
 let zoom: HTMLElement | null = null;
 let sending = false;
+let canReroll = false;
 let ended = false;
 let pending = false;
 let answeredRound = false;
@@ -212,7 +213,7 @@ function bindEnd(cells: HTMLElement[]) {
                 if (o) m.bindTools(cell, o, { ...tools, track: track(round, i) });
             });
             m.bindReroll($("reroll"), (direction) => {
-                if (sending) return;
+                if (sending || !canReroll) return;
                 flush();
                 reroll(direction, round.receipt);
             });
@@ -250,7 +251,8 @@ function renderEnd(aiPick: string, data: Stats) {
           : labels.random;
     $("summary-description").textContent = different ? ai.alt : "";
     $("none").hidden = true;
-    $("reroll").hidden = $("atypical").hidden = false;
+    $("reroll").hidden = !canReroll;
+    $("atypical").hidden = false;
     showAnswer(preference());
     away.disconnect();
     away.observe(lead);
@@ -333,13 +335,19 @@ export function bindResults(
         get busy() {
             return sending;
         },
-        receive(roundToken: string, roundOptions: Option[], roundAsked: Asked) {
+        receive(
+            roundToken: string,
+            roundOptions: Option[],
+            roundAsked: Asked,
+            rerollAvailable: boolean,
+        ) {
             token = roundToken;
             if (!activity.receipt) dirty.delete(activity);
             activity = newActivity();
             asked = roundAsked;
             picked = null;
             options = roundOptions;
+            canReroll = rerollAvailable;
             renderOptions();
         },
     };

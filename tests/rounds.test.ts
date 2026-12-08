@@ -126,24 +126,21 @@ async function chosen(
     };
 }
 
-test("#24 AC1 a re-roll sends shown catalogue IDs in their own block; system blocks and schema stay the same", () => {
+test("#24 AC1 a re-roll leaves the banned IDs out of the catalogue the model sees and keeps the schema", () => {
     const plain = request(input, images);
-    const reroll = request(
-        { ...input, exclude: [four[0]!, four[0]!, "not-in-catalogue", four[1]!] },
-        images,
-    );
-    assert.deepEqual(reroll.system, plain.system);
+    const reroll = request({ ...input, exclude: [four[0]!, four[1]!] }, images);
     assert.deepEqual(reroll.output_config, plain.output_config);
-    const [message, shown, ...rest] = reroll.messages[0]!.content as {
-        type: string;
-        text: string;
-    }[];
-    assert.deepEqual(message, (plain.messages[0]!.content as object[])[0]);
-    assert.deepEqual(JSON.parse(shown!.text), { already_shown: [four[0], four[1]] });
-    assert.equal(rest.length + (plain.messages[0]!.content as object[]).length, 1);
+    assert.deepEqual(reroll.messages, plain.messages);
+    const [prompt, catalogueBlock] = reroll.system as { text: string; cache_control?: object }[];
+    assert.deepEqual(prompt, (plain.system as object[])[0]);
+    assert.ok(!catalogueBlock!.text.includes(`${four[0]}:`));
+    assert.ok(!catalogueBlock!.text.includes(`${four[1]}:`));
+    assert.ok(catalogueBlock!.text.includes(`${four[2]}:`));
+    assert.equal(catalogueBlock!.cache_control, undefined);
+    assert.ok((plain.system as { cache_control?: object }[])[1]!.cache_control);
 });
 
-test("#24 AC2 a re-roll bans the four shown IDs, asks once more on a banned pick and flags only the old round", async (t) => {
+test("#24 AC2 a re-roll bans shown IDs, asks once more when the model still names one and flags only the old round", async (t) => {
     const db = d1(t);
     const old = await chosen(db);
     await markRerolled(db, old.receipt, SECRET);

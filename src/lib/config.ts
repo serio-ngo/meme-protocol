@@ -27,6 +27,7 @@ export const CONFIG = {
     GLYPH_CELLS: 5,
     CAPTION_MAX: 40,
     MENU_GAP_PX: 6,
+    REROLL_HISTORY_MAX: 64,
     CAPTION_DRAW: {
         size: 0.08,
         width: 0.92,
@@ -75,7 +76,7 @@ export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-07-medium-pick-shown-block",
+    PROMPT_VERSION: "2026-12-08-medium-pick-filtered-catalogue",
     PICK_EFFORT: "medium",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,

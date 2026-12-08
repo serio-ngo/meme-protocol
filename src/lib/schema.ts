@@ -44,7 +44,7 @@ export const RoundBody = v.object({
     example_id: v.optional(v.unknown()),
     emotion: v.nullish(Emotion),
     media: v.nullish(v.picklist(MEDIA_FILTERS)),
-    exclude: v.nullish(v.pipe(v.array(v.string()), v.maxLength(CONFIG.OPTIONS))),
+    exclude: v.nullish(v.pipe(v.array(v.string()), v.maxLength(CONFIG.REROLL_HISTORY_MAX))),
     rerolled: v.optional(v.string()),
 });
 
