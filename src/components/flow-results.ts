@@ -29,7 +29,7 @@ type Round = {
     cells: HTMLElement[];
     picked: Option | null;
     ai: string;
-    stats: Stats | null;
+    random: boolean;
     activity: { receipt: string; masks: number[] };
     answered: boolean;
 };
@@ -54,7 +54,7 @@ const newRound = (): Round => ({
     cells: [],
     picked: null,
     ai: "",
-    stats: null,
+    random: false,
     activity: { receipt: "", masks: slots() },
     answered: false,
 });
@@ -66,6 +66,10 @@ let leave: (restart: boolean) => void;
 let retry: (from: number) => void;
 let away: IntersectionObserver;
 let sets: Round[] = SETS.map(newRound);
+let latest: Stats | null = null;
+const keep = (stats: Stats) => {
+    if (!latest || stats.rounds >= latest.rounds) latest = stats;
+};
 let current = 0;
 let generation = 0;
 let asked: Asked;
@@ -185,14 +189,13 @@ function render() {
     $("choices").classList.toggle("picked", end);
     $("atypical").hidden = !end;
     $("stats").hidden = true;
-    $("random").hidden = true;
+    $("random").hidden = !round.random;
     $("summary-label").textContent = $("summary-description").textContent = "";
     if (ready) $("options").replaceChildren(...round.cells);
     away.disconnect();
     if (!end) return;
     const ai = round.options.find((o) => o.asset_id === round.ai);
     const different = ai && ai !== round.picked;
-    $("random").hidden = !!ai;
     $("summary-label").textContent = different
         ? labels.aiPick + ":"
         : ai
@@ -201,7 +204,7 @@ function render() {
     $("summary-description").textContent = different ? ai.alt : "";
     showAnswer(preference());
     if (round.cells[0]) away.observe(round.cells[0]);
-    if (round.stats) showStats(round.stats);
+    if (latest) showStats(latest);
 }
 
 function notifySaved(round: Round) {
@@ -265,7 +268,7 @@ async function choose(round: Round, o: Option, mouse = false) {
         await hold;
         round.picked = human;
         round.ai = aiPick;
-        round.stats = stats;
+        keep(stats);
         finish(round);
         const now = preference();
         if (!round.answered && now !== undefined) void setAnswer(now);
@@ -343,14 +346,13 @@ async function setAnswer(answer: string | null) {
                         if (status !== 200 || !isStats(data.stats))
                             return status === 200 ? 500 : status;
                         r.answered = true;
-                        r.stats = data.stats;
+                        keep(data.stats);
                         return status;
                     }),
                 );
                 failed = replies.some((status) => status !== 200 && status !== 410);
             }
-            const shown = sets[current]?.stats;
-            if (batch === generation && shown && sets[current]?.picked) showStats(shown);
+            if (batch === generation && latest && sets[current]?.picked) showStats(latest);
             if (failed) throw new Error();
         }
         override = undefined;
@@ -378,13 +380,14 @@ const api = {
         for (const r of sets) if (!r.activity.receipt) dirty.delete(r.activity);
         generation++;
         sets = SETS.map(newRound);
+        latest = null;
         current = 0;
         asked = roundAsked;
     },
-    receive(index: number, token: string, options: Option[]) {
+    receive(index: number, token: string, options: Option[], random: boolean) {
         const round = sets[index];
         if (!round) return;
-        Object.assign(round, { token, options, status: "ready" });
+        Object.assign(round, { token, options, random, status: "ready" });
         buildCells(round);
         if (index !== current) mark();
         else if (index) {

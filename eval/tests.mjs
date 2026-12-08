@@ -13,7 +13,7 @@ const describe = (c) =>
             : "",
         c.kind === "caption" ? `Caption language: ${c.lang}` : "",
         c.kind === "caption" && !c.blocked
-            ? `Judge the caption against the selected asset's supplied catalogue description, not unseen pixels or GIF frames. Style: ${CAPTION_VOICE}`
+            ? `Judge the caption against the selected asset's supplied catalogue description, not unseen pixels or GIF frames. The person chose this meme and the caption step cannot change it: never fail the case for the meme itself; judge whether the caption makes the pair say what the person means. Style: ${CAPTION_VOICE}`
             : "",
     ]
         .filter(Boolean)

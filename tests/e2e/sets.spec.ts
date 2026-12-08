@@ -308,9 +308,48 @@ test("#199 AC7 the active and picked sets are marked and named in English and Po
     await expect(button(page, 1)).toHaveAttribute("aria-current", "true");
 });
 
-test("#199 AC8 re-roll and None are gone from the screen", async ({ page }) => {
+test("#199 AC8 the old extra controls are gone from the screen", async ({ page }) => {
     await app(page, { rounds: reply });
     await submit(page);
-    await expect(page.locator("#reroll, #none, [data-reroll]")).toHaveCount(0);
-    await expect(page.locator("#choices")).not.toContainText(/re-roll|none/i);
+    await expect(page.locator("#pick-row > *")).toHaveCount(1);
+    await expect(page.locator("#pick-row .rights")).toBeVisible();
+});
+
+test("#199 a random set shows the no-AI-pick notice before the pick, a model set does not", async ({
+    page,
+}) => {
+    await app(page, {
+        rounds: (body, route) =>
+            route.fulfill({
+                json: {
+                    token: token(body),
+                    options: [0, 1, 2, 3].map((i) => option(i, token(body))),
+                    random: body.set === "literal",
+                },
+            }),
+    });
+    await submit(page);
+    await expect(page.locator("#random")).toBeHidden();
+    await button(page, 2).click();
+    await expect(cell(page, "t2-0")).toBeVisible();
+    await expect(page.locator("#random")).toBeVisible();
+    await button(page, 3).click();
+    await expect(cell(page, "t3-0")).toBeVisible();
+    await expect(page.locator("#random")).toBeHidden();
+});
+
+test("#199 the global count never goes backwards when switching between picked sets", async ({
+    page,
+}) => {
+    await app(page, { rounds: reply });
+    await submit(page);
+    await pick(page, "t1-0");
+    await expect(page.locator("#stats-compared")).toHaveText("1");
+    await button(page, 2).click();
+    await expect(cell(page, "t2-0")).toBeVisible();
+    await pick(page, "t2-0");
+    await expect(page.locator("#stats-compared")).toHaveText("2");
+    await button(page, 1).click();
+    await expect(button(page, 1)).toHaveAttribute("aria-current", "true");
+    await expect(page.locator("#stats-compared")).toHaveText("2");
 });

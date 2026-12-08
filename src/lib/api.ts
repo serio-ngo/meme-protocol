@@ -139,7 +139,10 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
             Date.now(),
             byMedia(assets, input.media),
         );
-        return json(200, (body as { single?: unknown }).single === true ? { top, random } : round);
+        return json(
+            200,
+            (body as { single?: unknown }).single === true ? { top, random } : { ...round, random },
+        );
     } catch (e) {
         if (e instanceof Error && e.message === "catalogue_exhausted")
             return json(409, { error: errors.invalid });

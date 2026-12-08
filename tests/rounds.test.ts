@@ -143,13 +143,24 @@ test("#199 AC1 literal and abstract requests carry their Set line in the user me
     assert.notEqual(hints[0], hints[1]);
 });
 
-test("#199 AC2 a request leaves the banned IDs out of the catalogue the model sees", () => {
+test("#199 AC2 every set sends the same cached catalogue and the excluded IDs go in the user message", async () => {
     const plain = request(input, images);
-    const next = request({ ...input, set: "literal", exclude: four }, images);
-    const [, catalogueBlock] = next.system as { text: string; cache_control?: object }[];
-    assert.ok(!catalogueBlock!.text.includes(`${four[0]}:`));
-    assert.equal(catalogueBlock!.cache_control, undefined);
-    assert.ok((plain.system as { cache_control?: object }[])[1]!.cache_control);
+    const eight = [...four, ...EMOTIONS.map((e) => first(e, four))];
+    for (const [set, exclude] of [
+        ["literal", four],
+        ["abstract", eight],
+    ] as const) {
+        const next = request({ ...input, set, exclude }, images);
+        assert.deepEqual(next.system, plain.system);
+        assert.deepEqual(next.output_config, plain.output_config);
+        assert.ok((next.system as { cache_control?: object }[])[1]!.cache_control);
+        const content = next.messages[0]!.content as string;
+        for (const id of exclude) assert.ok(content.includes(id));
+    }
+    const fresh = EMOTIONS.map((e) => first(e, four));
+    const { pick, sent } = model(answerWith(four), answerWith(fresh));
+    assert.deepEqual(await pick({ ...input, set: "literal", exclude: four }, images), fresh);
+    assert.equal(sent.length, 2);
 });
 
 test("#199 AC3 exclude must be unique and hold four IDs per earlier set", () => {
@@ -191,10 +202,10 @@ test("#199 AC4 three chained rounds give twelve distinct IDs, one per emotion pe
         await choose(db, { token: round.token, asset_id: ids[0] }, SECRET);
     }
     assert.equal(new Set(seen).size, 12);
-    assert.deepEqual(db.rows("SELECT set_type, is_reroll FROM rounds ORDER BY rowid"), [
-        { set_type: "balanced", is_reroll: null },
-        { set_type: "literal", is_reroll: null },
-        { set_type: "abstract", is_reroll: null },
+    assert.deepEqual(db.rows("SELECT set_type FROM rounds ORDER BY rowid"), [
+        { set_type: "balanced" },
+        { set_type: "literal" },
+        { set_type: "abstract" },
     ]);
 });
 
@@ -240,17 +251,16 @@ test("#24 AC4 a database failure on choices, answers or activity answers 503 JSO
     }
 });
 
-test("#26 AC1 chosen rounds store media kind, no re-roll and four zero masks; unchosen rounds store nothing", async (t) => {
+test("#26 AC1 chosen rounds store media kind and four zero masks; unchosen rounds store nothing", async (t) => {
     const db = d1(t);
     await chosen(db);
     await createRound(async () => four, input, SECRET, Date.now(), images);
     assert.deepEqual(
         db.rows(
-            "SELECT is_reroll, set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags FROM rounds",
+            "SELECT set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags FROM rounds",
         ),
         [
             {
-                is_reroll: null,
                 set_type: "balanced",
                 media_kind: "image",
                 card_0_flags: 0,

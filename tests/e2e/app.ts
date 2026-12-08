@@ -88,7 +88,13 @@ export async function app(page: Page, o: Options = {}) {
                 json: {
                     human_pick: o.pick === undefined ? b.asset_id : `${b.token}-${o.pick}`,
                     ai_pick: `${b.token}-0`,
-                    stats,
+                    stats: {
+                        ...stats,
+                        groups: {
+                            ...stats.groups,
+                            yes: { rounds: 0, same: sent.choices.length, different: 0 },
+                        },
+                    },
                     receipt: `r-${b.token}`,
                 },
             });

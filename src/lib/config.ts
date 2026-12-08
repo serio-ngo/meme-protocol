@@ -74,7 +74,7 @@ export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-08-three-sets",
+    PROMPT_VERSION: "2026-12-08-three-sets-intensity-sarcasm",
     PICK_EFFORT: "medium",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
@@ -91,7 +91,7 @@ export const SERVER = {
     STATS_MIN_ROUNDS: 20,
     CAPTION: {
         model: "claude-haiku-5-5",
-        promptVersion: "2026-12-08-captions-reaction",
+        promptVersion: "2026-12-08-captions-own-words",
         effort: "low",
         maxTokens: 1024,
     },

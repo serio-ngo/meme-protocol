@@ -183,7 +183,7 @@ async function fillSets(from: number, body: RoundBody, signal: AbortSignal) {
             const options = roundOptions(data.options);
             if (status !== 200 || token === undefined || !options) throw new Error();
             if (signal.aborted) return;
-            results.receive(i, token, options);
+            results.receive(i, token, options, data.random === true);
         } catch {
             if (!signal.aborted) results.fail(i);
             return;
@@ -226,7 +226,7 @@ async function requestRound() {
         if (token === undefined || !options) throw new Error();
         batch = { body, signal: call.signal };
         results.start({ text: t, emotion });
-        results.receive(0, token, options);
+        results.receive(0, token, options, data.random === true);
         drawAsked(t, emotion, point);
         show(true, document.activeElement === roundStatus);
         void fillSets(1, body, call.signal);
