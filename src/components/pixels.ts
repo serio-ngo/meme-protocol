@@ -286,5 +286,5 @@ export const SPRITES = memes.map((bitmap) => {
                 );
         }),
     );
-    return { w: bitmap[0]!.length, h: bitmap.length, parts };
+    return { w: bitmap[0]?.length ?? 0, h: bitmap.length, parts };
 });

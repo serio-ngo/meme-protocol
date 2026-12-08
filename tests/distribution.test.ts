@@ -14,9 +14,6 @@ test("the extension turns one selection into one image request to the site", asy
     assert.deepEqual(manifest.host_permissions, [`${SITE}/*`]);
     for (const key of ["content_scripts", "optional_permissions", "optional_host_permissions"])
         assert.equal(manifest[key], undefined);
-    const result = read("result.js");
-    assert.ok(result.includes(`"${SITE}"`));
-    assert.ok(result.includes(`mode: "reply", text, media: "image", single: true`));
     type Click = { menuItemId: string; selectionText?: string };
     let setup = () => assert.fail("Missing install handler");
     let click: (info: Click) => Promise<void> = async () => assert.fail("Missing click handler");

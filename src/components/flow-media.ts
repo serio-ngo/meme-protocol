@@ -1,18 +1,28 @@
-import { CAPTION_STYLE, CAPTION_URL, CONFIG, GIF_MIME, SWIPE_CLOSE_PX } from "../lib/config.ts";
+import {
+    ACTIVITY,
+    CAPTION_STYLE,
+    CAPTION_URL,
+    CONFIG,
+    GIF_MIME,
+    SWIPE_CLOSE_PX,
+} from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, hide, notify, post } from "./flow-browser.ts";
+import { $, hide, notify, post, query } from "./flow-browser.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
 import type { Asked, Direction } from "./flow-results.ts";
 
+export type Track = (bit: keyof typeof ACTIVITY) => void;
+
 type Tools = {
     labels: FlowCopy;
-    copy: ReturnType<typeof createClipboard>;
+    clipboard: ReturnType<typeof createClipboard>;
     receipt: () => string;
     asked: () => Asked;
+    track: Track;
 };
 
-export const tidyCaption = (text: string) => {
+const tidyCaption = (text: string) => {
     const [first = "", ...rest] = text.trim().split(/\s*\n\s*/);
     return [first, rest.join(" ")].filter(Boolean).join("\n").slice(0, CONFIG.CAPTION_MAX).trim();
 };
@@ -82,12 +92,12 @@ export const toPng = async (blob: Blob, caption = ""): Promise<Blob> => {
 
 export async function mediaBlob(o: Option) {
     const response = await fetch(o.url);
-    if (!response.ok || response.headers.get("content-type")?.split(";")[0] !== o.mime)
+    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/"))
         throw new Error("media");
     return response.blob();
 }
 
-export async function captioned(o: Option, caption: string) {
+async function captioned(o: Option, caption: string) {
     const blob = await mediaBlob(o);
     if (o.mime !== GIF_MIME && caption) return toPng(blob, caption);
     (await createImageBitmap(blob)).close();
@@ -101,7 +111,7 @@ const file = (blob: Blob) =>
         { type: blob.type },
     );
 
-export async function download(o: Option, labels: FlowCopy, caption: string) {
+async function download(o: Option, labels: FlowCopy, caption: string) {
     try {
         const meme = file(await captioned(o, caption));
         const link = document.createElement("a");
@@ -110,16 +120,20 @@ export async function download(o: Option, labels: FlowCopy, caption: string) {
         link.download = meme.name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
+        return true;
     } catch {
-        notify(labels.downloadFailed, true);
+        notify(labels.retry, true);
+        return false;
     }
 }
 
-export async function share(blob: Promise<Blob>, labels: FlowCopy) {
+async function share(blob: Promise<Blob>, labels: FlowCopy) {
     try {
         await navigator.share({ files: [file(await blob)] });
+        return true;
     } catch (e) {
         if ((e as Error).name !== "AbortError") notify(labels.retry, true);
+        return false;
     }
 }
 
@@ -131,11 +145,11 @@ export function openViewer(cell: HTMLElement) {
     viewer.insertBefore(cell, viewer.firstChild);
     viewer.appendChild($("snackbar"));
     let start = 0;
-    viewer.ontouchstart = (e) => (start = e.touches[0]!.clientY);
+    viewer.ontouchstart = (e) => (start = e.touches[0]?.clientY ?? start);
     viewer.ontouchend = (e) =>
-        visualViewport!.scale === 1 &&
+        visualViewport?.scale === 1 &&
         !(e.target as Element).closest("textarea") &&
-        e.changedTouches[0]!.clientY - start > SWIPE_CLOSE_PX &&
+        (e.changedTouches[0]?.clientY ?? start) - start > SWIPE_CLOSE_PX &&
         viewer.close();
     viewer.onclose = () => {
         spot.replaceWith(cell);
@@ -148,61 +162,40 @@ export function openViewer(cell: HTMLElement) {
     $("viewer-close").focus();
 }
 
-export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt, asked }: Tools) {
-    const tool = (name: string) => cell.querySelector<HTMLButtonElement>(`[data-tool=${name}]`)!;
-    const caption = cell.querySelector<HTMLElement>(".caption")!;
-    const input = cell.querySelector<HTMLTextAreaElement>(".caption-input")!;
-    const menu = cell.querySelector<HTMLElement>(".menu")!;
-    const write = tool("caption");
-    const label = write.querySelector(".label")!;
-    const text = () => caption.textContent;
-    let prepared: Promise<Blob> | null = null;
-    tool("share").popoverTargetElement = menu;
-    tool("copy").hidden = o.mime === GIF_MIME;
-    cell.querySelector<HTMLElement>("[data-preview-only]")!.hidden = o.mime !== GIF_MIME;
-    tool("send").hidden = !canShare();
-    menu.addEventListener("toggle", (e) => {
-        if ((e as ToggleEvent).newState !== "open") return;
-        const r = tool("share").getBoundingClientRect();
-        const gap = CONFIG.MENU_GAP_PX;
-        const { clientWidth, clientHeight } = document.documentElement;
-        const below = r.bottom + gap + menu.offsetHeight <= clientHeight;
-        menu.style.top = `${below ? r.bottom + gap : Math.max(gap, r.top - gap - menu.offsetHeight)}px`;
-        menu.style.left = `${Math.max(gap, Math.min(r.right - menu.offsetWidth, clientWidth - menu.offsetWidth - gap))}px`;
-        addEventListener("scroll", () => menu.matches(":popover-open") && menu.hidePopover(), {
-            once: true,
-            passive: true,
-        });
-        if (tool("send").hidden) return;
-        prepared = captioned(o, text());
-        prepared.catch(() => {});
+const tool = (cell: HTMLElement, name: string) =>
+    query<HTMLButtonElement>(cell, `[data-tool=${name}]`);
+
+function placeMenu(menu: HTMLElement, anchor: HTMLElement) {
+    const r = anchor.getBoundingClientRect();
+    const gap = CONFIG.MENU_GAP_PX;
+    const { clientWidth, clientHeight } = document.documentElement;
+    const below = r.bottom + gap + menu.offsetHeight <= clientHeight;
+    menu.style.top = `${below ? r.bottom + gap : Math.max(gap, r.top - gap - menu.offsetHeight)}px`;
+    menu.style.left = `${Math.max(gap, Math.min(r.right - menu.offsetWidth, clientWidth - menu.offsetWidth - gap))}px`;
+    addEventListener("scroll", () => menu.matches(":popover-open") && menu.hidePopover(), {
+        once: true,
+        passive: true,
     });
-    const act = (run: () => unknown) => () => {
-        menu.hidePopover();
-        void run();
-    };
-    tool("copy").onclick = act(() => copy(o, text()));
-    tool("download").onclick = act(() => download(o, labels, text()));
-    tool("link").onclick = act(async () => {
-        try {
-            await navigator.clipboard.writeText(o.url);
-            notify(labels.copied);
-        } catch {
-            notify(labels.copyFailed, true);
-        }
-    });
-    tool("send").onclick = act(() => share(prepared ?? captioned(o, text()), labels));
-    tool("full").onclick = act(() => openViewer(cell));
-    const lock = (on: boolean) => {
-        writing += on ? 1 : -1;
-        write.disabled = tool("edit").disabled = on;
-        write.ariaBusy = on ? "true" : null;
-        $<HTMLButtonElement>("edit").disabled = writing > 0;
-        $("reroll").inert = writing > 0;
-    };
+}
+
+function lock(cell: HTMLElement, on: boolean) {
+    const write = tool(cell, "caption");
+    writing += on ? 1 : -1;
+    write.disabled = tool(cell, "edit").disabled = on;
+    write.ariaBusy = on ? "true" : null;
+    $<HTMLButtonElement>("edit").disabled = writing > 0;
+    $("reroll").inert = writing > 0;
+}
+
+function bindCaption(cell: HTMLElement, o: Option, { labels, receipt, asked, track }: Tools) {
+    const caption = query(cell, ".caption");
+    const input = query<HTMLTextAreaElement>(cell, ".caption-input");
+    const write = tool(cell, "caption");
+    const label = query(write, ".label");
+    let fromAi = false;
     write.onclick = async () => {
         hide();
-        lock(true);
+        lock(cell, true);
         label.textContent = labels.writing;
         try {
             const { status, data } = await post(CAPTION_URL, {
@@ -212,25 +205,32 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
             });
             if (status !== 200 || typeof data.caption !== "string") throw data.error;
             caption.textContent = tidyCaption(data.caption);
+            fromAi = !!caption.textContent;
+            track("aiGenerated");
         } catch (error) {
-            notify(typeof error === "string" ? error : labels.captionFailed, true);
+            notify(typeof error === "string" ? error : labels.retry, true);
         } finally {
-            lock(false);
+            lock(cell, false);
             label.textContent = labels.captionAi;
             write.focus();
         }
     };
     const finish = (save: boolean) => {
-        if (save) caption.textContent = tidyCaption(input.value);
+        const next = tidyCaption(input.value);
+        if (save && next !== caption.textContent) {
+            caption.textContent = next;
+            track(fromAi ? "aiEdited" : "manual");
+            if (!next) fromAi = false;
+        }
         cell.classList.remove("editing");
-        tool("edit").focus();
+        tool(cell, "edit").focus();
     };
-    tool("edit").onclick = () => {
-        input.value = text();
+    tool(cell, "edit").onclick = () => {
+        input.value = caption.textContent;
         cell.classList.add("editing");
         input.focus();
     };
-    tool("done").onclick = () => finish(true);
+    tool(cell, "done").onclick = () => finish(true);
     input.onkeydown = (e) => {
         if (e.key === "Escape") finish(false);
         else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
@@ -240,8 +240,57 @@ export function bindTools(cell: HTMLElement, o: Option, { labels, copy, receipt,
     };
 }
 
+export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
+    query(cell, ".tools").inert = false;
+    const { labels, clipboard, track } = tools;
+    const caption = query(cell, ".caption");
+    const menu = query(cell, ".menu");
+    const text = () => caption.textContent;
+    let prepared: { text: string; blob: Promise<Blob> } | undefined;
+    const exported = (bit: "copyImage" | "downloadStarted" | "nativeShareCompleted") => {
+        const rendered = o.mime !== GIF_MIME && text();
+        return (done: boolean) => {
+            if (!done) return;
+            track(bit);
+            if (rendered) track("exportedWithCaption");
+        };
+    };
+    const trigger = tool(cell, "share");
+    const send = tool(cell, "send");
+    trigger.popoverTargetElement = menu;
+    tool(cell, "copy").hidden = o.mime === GIF_MIME;
+    query(cell, "[data-preview-only]").hidden = o.mime !== GIF_MIME;
+    send.hidden = !canShare();
+    menu.addEventListener("toggle", (e) => {
+        if ((e as ToggleEvent).newState !== "open") return;
+        placeMenu(menu, trigger);
+        if (send.hidden) return;
+        const current = text();
+        prepared = { text: current, blob: captioned(o, current) };
+        prepared.blob.catch(() => {});
+    });
+    const act = (run: () => unknown) => () => {
+        menu.hidePopover();
+        void run();
+    };
+    tool(cell, "copy").onclick = act(() => clipboard.copy(o, text()).then(exported("copyImage")));
+    tool(cell, "download").onclick = act(() =>
+        download(o, labels, text()).then(exported("downloadStarted")),
+    );
+    tool(cell, "link").onclick = act(() =>
+        clipboard.link(o).then((done) => done && track("copyLink")),
+    );
+    send.onclick = act(() =>
+        share(prepared?.text === text() ? prepared.blob : captioned(o, text()), labels).then(
+            exported("nativeShareCompleted"),
+        ),
+    );
+    tool(cell, "full").onclick = act(() => openViewer(cell));
+    bindCaption(cell, o, tools);
+}
+
 export function bindReroll(strip: HTMLElement, go: (direction: Direction) => void) {
-    const handle = strip.querySelector<HTMLElement>(".handle")!;
+    const handle = query(strip, ".handle");
     for (const face of strip.querySelectorAll<HTMLButtonElement>("[data-reroll]"))
         face.onclick = () => go(face.dataset.reroll as Direction);
     let drag: { start: number; max: number; dx: number } | null = null;

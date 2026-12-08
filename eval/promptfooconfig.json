@@ -1,0 +1,21 @@
+{
+  "description": "Meme Protocol picks and captions",
+  "env": {
+    "PROMPTFOO_PASS_RATE_THRESHOLD": "90"
+  },
+  "evaluateOptions": {
+    "cache": true,
+    "maxConcurrency": 1
+  },
+  "prompts": ["{{id}}"],
+  "providers": ["file://provider.mjs"],
+  "defaultTest": {
+    "options": {
+      "provider": {
+        "id": "anthropic:messages:claude-sonnet-5-5",
+        "label": "grader"
+      }
+    }
+  },
+  "tests": "file://tests.mjs"
+}

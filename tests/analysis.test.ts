@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+
+const db = new DatabaseSync(":memory:");
+for (const file of readdirSync("migrations").sort())
+    db.exec(readFileSync(`migrations/${file}`, "utf8"));
+db.exec(`INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, is_reroll, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES
+  ('legacy', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'a', NULL, NULL, NULL, NULL, NULL, NULL),
+  ('one', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'b', 0, 'image', 19, 328, 36, 0),
+  ('two', 'reply', '[]', '["e","f","g","h"]', NULL, 'm', 'p', 1796688000000, 0, 'none', 1, 'gif', 0, 128, 0, 1)`);
+const [cards, rounds, exports, captions] = readFileSync("analysis/activity.sql", "utf8")
+    .split(/;\s*$/m)
+    .filter((sql) => sql.trim())
+    .map((sql) => db.prepare(sql).all());
+
+test("#28 AC1 one row per displayed card of instrumented rounds with its flags", () => {
+    const row = (r: Record<string, unknown>) => Object.values(r).slice(0, 9).join(" ");
+    const flags = (r: object) => Object.values(r).slice(9).join("");
+    assert.deepEqual(
+        [cards!.length, row(cards![1]!), row(cards![4]!)],
+        [8, "2026-12-07 2026-W50 intent image 0 1 b 1 0", "2026-12-08 2026-W50 reply gif 1 0 e 0 "],
+    );
+    assert.deepEqual([flags(cards![0]!), flags(cards![1]!)], ["110010000", "000100101"]);
+});
+
+test("#28 AC2 per week the completed rounds and the None and re-roll shares", () => {
+    assert.deepEqual(
+        rounds!.map((r) => [r.rounds, r.none_rounds, r.none_of, r.reroll_rounds, r.reroll_of]),
+        [[2, 1, 2, 1, 2]],
+    );
+});
+
+test("#28 AC3 export rate and rendered-caption count split by picked, media and re-roll", () => {
+    assert.deepEqual(
+        exports!.map((r) => [
+            r.picked,
+            r.media,
+            r.reroll,
+            r.exported,
+            r.cards,
+            r.exported_with_caption,
+        ]),
+        [
+            [1, "image", 0, 1, 1, 1],
+            [0, "gif", 1, 1, 4, 0],
+            [0, "image", 0, 2, 3, 0],
+        ],
+    );
+});
+
+test("#28 AC4 AI edit rate and any export on cards with AI, manual or edited captions", () => {
+    assert.deepEqual(
+        captions!.map((r) => [r.measure, r.part, r.whole]),
+        [
+            ["ai_edit_rate", 1, 2],
+            ["any_export_ai_card", 1, 2],
+            ["any_export_edited_card", 1, 1],
+            ["any_export_manual_card", 1, 1],
+        ],
+    );
+});

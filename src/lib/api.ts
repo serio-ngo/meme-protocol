@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { ROUTES, SERVER } from "./config.ts";
+import { RETRIES, ROUTES, SERVER } from "./config.ts";
 import {
+    activity,
     byMedia,
     caption,
     captioner,
@@ -8,6 +9,7 @@ import {
     choose,
     createRound,
     haiku,
+    markRerolled,
     parseInput,
     save,
 } from "./rounds.ts";
@@ -56,13 +58,20 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                 ? "answers"
                 : pathname === ROUTES.captions
                   ? "captions"
-                  : null;
+                  : pathname === ROUTES.activity
+                    ? "activity"
+                    : null;
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
     const bodyMax = route === "rounds" ? SERVER.ROUNDS_BODY_MAX : SERVER.BODY_MAX;
     if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });
-    const limiter = route === "captions" ? env.RL_CAPTIONS : env.RL_ROUNDS;
+    const limiter =
+        route === "captions"
+            ? env.RL_CAPTIONS
+            : route === "rounds"
+              ? env.RL_ROUNDS
+              : env.RL_RECORDS;
     const { success } = await limiter.limit({
         key: network(req.headers.get("cf-connecting-ip") ?? "local"),
     });
@@ -91,24 +100,43 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     const secret = env.ANTHROPIC_API_KEY || (localSecret ??= crypto.randomUUID());
     const client = env.ANTHROPIC_API_KEY
-        ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
+        ? new Anthropic({
+              apiKey: env.ANTHROPIC_API_KEY,
+              maxRetries: RETRIES,
+          })
         : null;
     if (route === "captions") {
         const out = await caption(captioner(client), body, secret, Date.now(), language, assets);
         return json(out.status, out.body);
     }
     if (route !== "rounds") {
-        const out = await (route === "choices" ? choose : save)(
-            env.MEME_DB,
-            body,
-            secret,
-            Date.now(),
-            language,
-        );
-        return json(out.status, out.body);
+        try {
+            const out = await { choices: choose, answers: save, activity }[route](
+                env.MEME_DB,
+                body,
+                secret,
+                Date.now(),
+                language,
+            );
+            return json(out.status, out.body);
+        } catch (e) {
+            console.log(
+                JSON.stringify({
+                    event: "record_failed",
+                    route,
+                    reason: e instanceof Error ? e.message : "error",
+                }),
+            );
+            return json(503, { error: flow.retry });
+        }
     }
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);
+    const { rerolled } = body as { rerolled?: string };
+    if (rerolled)
+        await markRerolled(env.MEME_DB, rerolled, secret).catch(() =>
+            console.log(JSON.stringify({ event: "record_failed", route: "reroll" })),
+        );
     try {
         const { top, random, ...round } = await createRound(
             haiku(client),

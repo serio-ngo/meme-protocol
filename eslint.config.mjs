@@ -26,6 +26,16 @@ export default [
         languageOptions: { globals: globals.browser },
     },
     {
+        files: ["src/components/**/*.ts"],
+        rules: {
+            "max-lines-per-function": [
+                "error",
+                { max: 60, skipBlankLines: true, skipComments: true },
+            ],
+            "@typescript-eslint/no-non-null-assertion": "error",
+        },
+    },
+    {
         files: ["src/components/Flow.astro"],
         rules: {
             "astro/jsx-a11y/no-autofocus": "off",

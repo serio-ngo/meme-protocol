@@ -5,13 +5,14 @@ import {
     MODES,
     PREF,
     ROUND_URL,
+    type Emotion,
     type MediaFilter,
     type Mode,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
-import { $, clearErrors, hide, post, setError } from "./flow-browser.ts";
-import { bindPad, mood, nextReroll, rerollEmotion, type RoundBody } from "./flow-pad.ts";
+import { $, clearErrors, hide, isData, post, roundOptions, setError, str } from "./flow-browser.ts";
+import { bindPad, mood, rerollEmotion, type RoundBody } from "./flow-pad.ts";
 import { bindResults, type Direction } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
@@ -19,8 +20,14 @@ const flow = $("flow");
 const home = !$("intent");
 let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
 let media: MediaFilter = recall(PREF.media, MEDIA_FILTERS) ?? MEDIA_FILTERS[0];
-const labels: FlowCopy = JSON.parse(flow.dataset.copy as string);
-const samples: Example[] = JSON.parse(flow.dataset.examples as string);
+const parse = (key: "copy" | "examples"): unknown => JSON.parse(flow.dataset[key] ?? "null");
+const isCopy = (value: unknown): value is FlowCopy => isData(value);
+const copy = parse("copy");
+if (!isCopy(copy)) throw new Error("data-copy");
+const labels = copy;
+const examples = parse("examples");
+const isExample = (value: unknown): value is Example => isData(value);
+const samples = Array.isArray(examples) ? examples.filter(isExample) : [];
 const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);
 let example = samples.find((sample) => sample.id === asked && (home || sample.mode === mode));
 if (example) mode = example.mode;
@@ -35,7 +42,6 @@ const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]"
 if (example) text.value = example.text;
 
 const show = (results: boolean, focus = true) => {
-    if (!results) last = null;
     form.hidden = results;
     $("choices").hidden = !results;
     document.querySelector(".landing")?.toggleAttribute("hidden", results);
@@ -66,7 +72,7 @@ for (const button of modeButtons) {
         if (detail) {
             const path = (url: string) => url.replace(/\/(intent|reply)\/?$/, "/" + mode);
             history.replaceState(null, "", path(location.pathname));
-            document.title = detail.dataset.title!;
+            document.title = detail.dataset.title ?? document.title;
             $<HTMLMetaElement>("description").content = detail.textContent.trim();
             for (const link of document.querySelectorAll<HTMLLinkElement | HTMLAnchorElement>(
                 "[rel=canonical],[hreflang]",
@@ -111,6 +117,13 @@ function loader(on: boolean) {
 }
 
 let last: { body: RoundBody; text: string } | null = null;
+let inflight: AbortController | null = null;
+
+const cancelRound = () => {
+    inflight?.abort();
+    inflight = null;
+    loader(false);
+};
 
 window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
@@ -119,89 +132,105 @@ window.addEventListener("pageshow", (event) => {
     if (form.hidden) show(false);
 });
 
-async function requestRound(direction?: Direction) {
+type Ask = { body: RoundBody; t: string; emotion: Emotion | null };
+
+function prepare(direction?: Direction): Ask | undefined {
+    if (direction) {
+        if (!last || !form.hidden) return;
+        return {
+            body: last.body,
+            t: last.text,
+            emotion: rerollEmotion(last.body.emotion, direction),
+        };
+    }
+    const t = text.value.trim();
+    const emotion = pad.emotion();
+    pad.settle();
+    if (!t && !emotion) return void (setError("text", labels.required), text.focus());
+    if (t.length > CONFIG.TEXT_MAX)
+        return void (setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`), text.focus());
+    const body: RoundBody = {
+        mode,
+        emotion,
+        media,
+        ...(example && t === example.text ? { example_id: example.id } : { text: t }),
+    };
+    return { body, t, emotion };
+}
+
+function drawAsked(t: string, emotion: Emotion | null, [x, y]: readonly [number, number]) {
+    $("asked-text").textContent = t || feeling(emotion);
+    for (const chip of document.querySelectorAll<HTMLElement>("[data-asked]"))
+        chip.hidden = chip.dataset.asked !== mode;
+    const glyph = $("asked-glyph");
+    const n = CONFIG.GLYPH_CELLS;
+    const cell = Math.min(n - 1, Math.floor(y * n)) * n + Math.min(n - 1, Math.floor(x * n));
+    glyph.hidden = !emotion;
+    glyph.ariaLabel = feeling(emotion);
+    glyph.ariaHidden = String(!t);
+    [...glyph.children].forEach((dot, i) => dot.classList.toggle("on", i === cell));
+}
+
+function settleRound(restore: HTMLElement, direction?: Direction) {
+    const focus = document.activeElement === roundStatus;
+    loader(false);
+    if (focus && !form.hidden) restore.focus();
+    else if (focus && direction)
+        document.querySelector<HTMLElement>(`[data-reroll=${direction}]`)?.focus();
+}
+
+async function requestRound(direction?: Direction, rerolled?: string) {
     if (results.busy || form.inert) return;
     stopListening();
     clearErrors();
-    let t = text.value.trim();
-    let emotion = pad.emotion();
-    const [x, y] = pad.point;
-    let body: RoundBody;
-    if (direction) {
-        if (!last || !form.hidden) return;
-        body = last.body;
-        t = last.text;
-        emotion = rerollEmotion(body.emotion, direction);
-    } else {
-        pad.settle();
-        if (!t && !emotion) return (setError("text", labels.required), text.focus());
-        if (t.length > CONFIG.TEXT_MAX)
-            return (setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`), text.focus());
-        body = {
-            mode,
-            emotion,
-            media,
-            ...(example && t === example.text ? { example_id: example.id } : { text: t }),
-        };
-    }
+    const point = pad.point;
+    const ask = prepare(direction);
+    if (!ask) return;
+    const { body, t, emotion } = ask;
     if (form.hidden && !direction) show(false);
     let restore = document.activeElement === submit ? submit : text;
+    const call = (inflight = new AbortController());
     loader(true);
     try {
-        const { status, data } = await post(ROUND_URL, direction ? { ...body, emotion } : body);
+        const { status, data } = await post(
+            ROUND_URL,
+            direction ? { ...body, emotion, rerolled } : body,
+            call.signal,
+        );
         if (direction && last?.body !== body) return;
         if (status !== 200) {
             const field = data.field === "text" ? "text" : "form";
             if (field === "text") restore = text;
             setError(
                 field,
-                data.error ?? labels.retry,
+                str(data.error) ?? labels.retry,
                 undefined,
                 status === 429 ? "clock" : undefined,
             );
             return;
         }
-        if (
-            typeof data.token !== "string" ||
-            !Array.isArray(data.options) ||
-            data.options.length !== CONFIG.OPTIONS
-        )
-            throw new Error();
-        const next = nextReroll(
-            body,
-            data.options.map((o) => o.asset_id),
-        );
-        last = { body: next, text: t };
+        const token = str(data.token);
+        const options = roundOptions(data.options);
+        if (token === undefined || !options) throw new Error();
+        const exclude = [...new Set([...(body.exclude ?? []), ...options.map((o) => o.asset_id)])];
+        last = { body: { ...body, exclude }, text: t };
         results.receive(
-            data.token,
-            data.options,
+            token,
+            options,
             { text: t, emotion },
-            next.exclude.length <= CONFIG.REROLL_HISTORY_MAX,
+            exclude.length <= CONFIG.REROLL_HISTORY_MAX,
         );
-        if (direction) return show(true, document.activeElement === roundStatus);
-        $("asked-text").textContent = t || feeling(emotion);
-        for (const chip of document.querySelectorAll<HTMLElement>("[data-asked]"))
-            chip.hidden = chip.dataset.asked !== mode;
-        const glyph = $("asked-glyph");
-        const n = CONFIG.GLYPH_CELLS;
-        const cell = Math.min(n - 1, Math.floor(y * n)) * n + Math.min(n - 1, Math.floor(x * n));
-        glyph.hidden = !emotion;
-        glyph.ariaLabel = feeling(emotion);
-        glyph.ariaHidden = String(!t);
-        [...glyph.children].forEach((dot, i) => dot.classList.toggle("on", i === cell));
+        if (!direction) drawAsked(t, emotion, point);
         show(true, document.activeElement === roundStatus);
     } catch {
-        if (direction && last?.body !== body) return;
+        if (call.signal.aborted || (direction && last?.body !== body)) return;
         setError("form", labels.retry, {
             label: labels.retry,
             run: () => void requestRound(direction),
         });
     } finally {
-        const focus = document.activeElement === roundStatus;
-        loader(false);
-        if (focus && !form.hidden) restore.focus();
-        else if (focus && direction)
-            document.querySelector<HTMLElement>(`[data-reroll=${direction}]`)?.focus();
+        if (inflight === call) inflight = null;
+        if (!call.signal.aborted) settleRound(restore, direction);
     }
 }
 
@@ -242,7 +271,7 @@ if (hasStt()) {
             },
             () => toggle(false),
             (reason) => {
-                setError("text", DENIED.has(reason) ? labels.voiceDenied : labels.voiceFailed);
+                setError("text", DENIED.has(reason) ? labels.voiceDenied : labels.retry);
                 toggle(false);
             },
         );
@@ -252,6 +281,7 @@ if (hasStt()) {
 const results = bindResults(
     labels,
     (restart) => {
+        cancelRound();
         if (restart) {
             text.value = "";
             example = undefined;
@@ -261,6 +291,6 @@ const results = bindResults(
         hide();
         show(false);
     },
-    (direction) => void requestRound(direction),
+    (direction, receipt) => void requestRound(direction, receipt),
 );
 submit.disabled = false;

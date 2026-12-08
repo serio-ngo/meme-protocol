@@ -26,8 +26,8 @@ export const CONFIG = {
     PAD_INSET_PX: 10,
     GLYPH_CELLS: 5,
     CAPTION_MAX: 40,
-    REROLL_HISTORY_MAX: 64,
     MENU_GAP_PX: 6,
+    REROLL_HISTORY_MAX: 64,
     CAPTION_DRAW: {
         size: 0.08,
         width: 0.92,
@@ -35,7 +35,7 @@ export const CONFIG = {
         minPx: 6,
         stroke: 0.16,
         line: 1.05,
-        base: 0.95,
+        base: 0.99,
     },
 } as const;
 
@@ -70,16 +70,18 @@ export const DECOR = {
 
 export const GIF_MIME = "image/gif";
 
-export const REQUEST_TIMEOUT_MS = 8_000;
+export const REQUEST_TIMEOUT_MS = 15_000;
+export const RETRIES = 1;
 export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-07-medium-pick",
+    PROMPT_VERSION: "2026-12-08-medium-pick-filtered-catalogue",
     PICK_EFFORT: "medium",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
     ROUND_TTL_MS: 30 * 60_000,
+    ACTIVITY_TTL_MS: 24 * 60 * 60_000,
     BODY_MAX: 4_096,
     ROUNDS_BODY_MAX: 8_192,
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
@@ -91,7 +93,7 @@ export const SERVER = {
     STATS_MIN_ROUNDS: 20,
     CAPTION: {
         model: "claude-haiku-5-5",
-        promptVersion: "2026-12-07-captions-vision",
+        promptVersion: "2026-12-08-captions-reaction",
         effort: "low",
         maxTokens: 1024,
     },
@@ -184,6 +186,19 @@ export const SWIPE_CLOSE_PX = 80;
 export const CHOICE_URL = "/api/choices";
 export const CAPTION_URL = "/api/captions";
 export const ANSWER_URL = "/api/answers";
+export const ACTIVITY_URL = "/api/activity";
+export const ACTIVITY = {
+    aiGenerated: 0,
+    aiEdited: 1,
+    manual: 2,
+    autoCopy: 3,
+    copyImage: 4,
+    copyLink: 5,
+    downloadStarted: 6,
+    nativeShareCompleted: 7,
+    exportedWithCaption: 8,
+} as const;
+export const ACTIVITY_SETTLE_MS = 5_000;
 export const STATS_GROUPS = [...CONFIG.ATYPICAL, "skipped"] as const;
 export const STATS_ROWS = {
     yes: "neurodivergent",
@@ -201,4 +216,5 @@ export const ROUTES = {
     choices: CHOICE_URL,
     answers: ANSWER_URL,
     captions: CAPTION_URL,
+    activity: ACTIVITY_URL,
 } as const;

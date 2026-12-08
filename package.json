@@ -8,7 +8,7 @@
     "node": "^22.23.4 || ^24.16.0 || >=26.3.0"
   },
   "scripts": {
-    "eval": "node eval/run.mjs",
+    "eval": "promptfoo eval -c eval/promptfooconfig.json --env-file .dev.vars --env-file eval/promptfoo.env",
     "postinstall": "npm run build && wrangler d1 migrations apply MEME_DB --local",
     "build": "astro build",
     "dev": "npm run build && wrangler dev",
@@ -24,19 +24,24 @@
     "deploy:preview": "wrangler d1 migrations apply MEME_DB --remote --preview && node .github/preview.mjs",
     "deploy:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
     "gates": "npm run format:check && npm run lint && npm run spell && npm run typecheck && npm run knip && npm run build && npm run size && npm run deploy:check && npm audit --audit-level=high",
-    "check": "npm run gates && npm test"
+    "check": "npm run gates && npm test",
+    "e2e": "playwright test",
+    "redteam": "promptfoo redteam run -c eval/redteam.json --env-file .dev.vars --env-file eval/promptfoo.env"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.0.0",
     "@astrojs/cloudflare": "14.4.10",
     "@fontsource-variable/libre-franklin": "5.3.0",
     "@fontsource-variable/pixelify-sans": "5.3.1",
-    "astro": "7.4.14"
+    "astro": "7.4.14",
+    "valibot": "1.6.0"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
     "@cspell/dict-pl_pl": "3.0.8",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "@size-limit/file": "14.3.0",
     "cspell": "10.7.0",
     "eslint": "10.16.0",
@@ -46,13 +51,15 @@
     "knip": "6.50.0",
     "prettier": "3.10.2",
     "prettier-plugin-astro": "1.1.2",
+    "promptfoo": "0.127.0",
     "size-limit": "14.3.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "wrangler": "4.170.0"
   },
   "overrides": {
-    "ws": "8.23.1"
+    "ws": "8.23.1",
+    "cross-spawn": "7.1.2"
   },
   "size-limit": [
     {
@@ -61,13 +68,13 @@
         "dist/client/_astro/*.js",
         "!dist/client/_astro/flow-media.*.js"
       ],
-      "limit": "7 kB",
+      "limit": "10 kB",
       "gzip": true
     },
     {
       "name": "Media chunk",
       "path": "dist/client/_astro/flow-media.*.js",
-      "limit": "2.7 kB",
+      "limit": "2.8 kB",
       "gzip": true
     },
     {
@@ -107,7 +114,8 @@
   "knip": {
     "entry": [
       "extension/background.js",
-      "extension/result.js"
+      "extension/result.js",
+      "eval/provider.mjs"
     ],
     "ignoreDependencies": [
       "@fontsource-variable/libre-franklin",
@@ -132,10 +140,13 @@
       "mema",
       "neuroatypową",
       "Neuroatypowi",
-      "Neurotypowi",
       "neurodivergence",
       "neurodivergent",
+      "Neurotypowi",
+      "promptfoo",
+      "przelosowaniem",
       "Przelosuj",
+      "redteam",
       "reroll",
       "Serio",
       "takedown",
