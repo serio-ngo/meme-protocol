@@ -51,7 +51,9 @@ export async function mediaBlob(o: Option, signal?: AbortSignal, capped = false)
         throw new Error("media");
     if (capped && gifCeiling({ bytes: Number(response.headers.get("content-length")) }))
         throw new Error("size");
-    return response.blob();
+    const blob = await response.blob();
+    if (capped && gifCeiling({ bytes: blob.size })) throw new Error("size");
+    return blob;
 }
 
 async function captioned(o: Option, caption: string) {

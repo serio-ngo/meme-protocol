@@ -154,6 +154,24 @@ for (const share of ["ok", "abort"] as const)
         );
     });
 
+test("a re-roll removes the pending Share action and sends no share", async ({ page }) => {
+    await app(page, { clipboard: true });
+    const masks: number[][] = [];
+    page.on(
+        "request",
+        (r) => r.url().endsWith("/api/activity") && masks.push(r.postDataJSON().masks),
+    );
+    await pick(page);
+    await caption(page, "words");
+    await menu(page, "send");
+    await expect(page.locator("#snackbar-button")).toHaveText("Share");
+    await page.locator("[data-reroll=sadder]").click();
+    await expect(cell(page, "t2-0")).toBeVisible();
+    await expect(page.locator("#snackbar-button")).toBeHidden();
+    await expect.poll(() => masks.length).toBeGreaterThan(0);
+    expect(masks.flat().some((m) => m & (1 << ACTIVITY.nativeShareCompleted))).toBe(false);
+});
+
 const huge = Buffer.from(gif);
 huge.writeUInt16LE(4000, 6);
 huge.writeUInt16LE(4000, 8);

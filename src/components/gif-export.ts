@@ -60,23 +60,25 @@ export async function exportGif(
         show(labels.loading, cancel);
         const blob = await mediaBlob(o, stop.signal, true);
         const meme = file(await encodeGif(blob, caption, progress, stop.signal));
-        stop.abort();
         if (!send) {
             hide();
             save(meme);
+            stop.abort();
             return true;
         }
         return await new Promise<boolean>((ok) =>
             show(labels.done, {
                 label: labels.share,
-                run: () =>
-                    navigator.share({ files: [meme] }).then(
+                run: () => {
+                    stop.abort();
+                    return navigator.share({ files: [meme] }).then(
                         () => ok(true),
                         (e) => {
                             if (e.name !== "AbortError") notify(labels.retry, true);
                             ok(false);
                         },
-                    ),
+                    );
+                },
             }),
         );
     } catch {
