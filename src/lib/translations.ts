@@ -98,6 +98,7 @@ const en = {
         javascript: "Enable JavaScript",
         none: "None",
         retry: "Try again",
+        cancel: "Cancel",
         alreadyPicked: "This round already has a choice. Showing the saved result.",
         humanPick: "Your pick",
         aiPick: "AI",
@@ -179,7 +180,7 @@ const en = {
 const enTerms = {
     title: "Terms of use",
     description: "Meme Protocol terms of use, image sources and data.",
-    effective: "Effective 7 December 2026.",
+    effective: "Effective 8 December 2026.",
     publisherTitle: "Publisher and contact",
     publisher:
         "Meme Protocol is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at",
@@ -189,6 +190,7 @@ const enTerms = {
     imagesTitle: "Image sources and rights",
     images: "The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source file. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
     takedown: "We will remove it.",
+    gifUse: "You may download and share captioned GIFs only for non-commercial use and only as permitted by the rights to the original.",
     textTitle: "Your text",
     textBeforeLink:
         "Our server sends your text to Anthropic, which picks four images from our catalogue and, when you ask, writes a caption. Anthropic handles storage according to its",

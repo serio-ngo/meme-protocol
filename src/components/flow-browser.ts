@@ -61,7 +61,7 @@ export function hide() {
     $("snackbar-button").hidden = true;
 }
 
-export function notify(text: string, error = false, action?: Action, icon?: Icon) {
+export function notify(text: string, error = false, action?: Action, icon?: Icon, keep = error) {
     const bar = $("snackbar");
     const button = $<HTMLButtonElement>("snackbar-button");
     if (!error && bar.classList.contains("error")) return;
@@ -82,7 +82,7 @@ export function notify(text: string, error = false, action?: Action, icon?: Icon
         };
     }
     bar.classList.add("open");
-    sticky = error;
+    sticky = keep;
     if (!bar.dataset.bound) {
         bar.dataset.bound = "true";
         bar.addEventListener("focusin", () => clearTimeout(timer));

@@ -28,8 +28,11 @@ export function createClipboard(labels: FlowCopy) {
             ? link(option, relevant)
             : run(
                   () => {
-                      const png = import("./flow-media.ts").then((m) =>
-                          m.mediaBlob(option).then((blob) => m.toPng(blob, caption)),
+                      const png = Promise.all([
+                          import("./flow-media.ts"),
+                          import("./caption-png.ts"),
+                      ]).then(([m, c]) =>
+                          m.mediaBlob(option).then((blob) => c.toPng(blob, caption)),
                       );
                       void png.catch(() => {});
                       return navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);

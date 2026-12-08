@@ -99,6 +99,27 @@ export const SERVER = {
     },
 } as const;
 
+export const GIF_EXPORT = {
+    inputBytes: 5 * 1024 * 1024,
+    frames: 100,
+    pixels: 15_000_000,
+    outputBytes: 10 * 1024 * 1024,
+    minDelayMs: 100,
+} as const;
+
+export function gifCeiling(so: {
+    bytes?: number;
+    frames?: number;
+    pixels?: number;
+    output?: number;
+}) {
+    if ((so.bytes ?? 0) > GIF_EXPORT.inputBytes) return "bytes";
+    if ((so.frames ?? 0) > GIF_EXPORT.frames) return "frames";
+    if ((so.pixels ?? 0) > GIF_EXPORT.pixels) return "pixels";
+    if ((so.output ?? 0) > GIF_EXPORT.outputBytes) return "output";
+    return null;
+}
+
 export const SOCIAL_CARD = { image: "/og-card.png", width: 1200, height: 630 } as const;
 
 export const HOME_DESCRIPTIONS = {

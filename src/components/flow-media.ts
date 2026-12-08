@@ -1,11 +1,4 @@
-import {
-    ACTIVITY,
-    CAPTION_STYLE,
-    CAPTION_URL,
-    CONFIG,
-    GIF_MIME,
-    SWIPE_CLOSE_PX,
-} from "../lib/config.ts";
+import { ACTIVITY, CAPTION_URL, CONFIG, GIF_MIME, SWIPE_CLOSE_PX } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, post, query } from "./flow-browser.ts";
@@ -28,70 +21,24 @@ const tidyCaption = (text: string) => {
 };
 
 let writing = 0;
+let active: AbortController | undefined;
+export function stopExport() {
+    if (!active) return;
+    active.abort();
+    active = undefined;
+    hide();
+}
 
-const canShare = () => {
+const canShare = (type: string) => {
     try {
-        return !!navigator.canShare?.({
-            files: [new File([""], "meme.png", { type: "image/png" })],
-        });
+        return !!navigator.canShare?.({ files: [new File([""], "meme", { type })] });
     } catch {
         return false;
     }
 };
 
-function drawCaption(context: CanvasRenderingContext2D, caption: string, w: number, h: number) {
-    const text = caption.toLocaleUpperCase(document.documentElement.lang);
-    const draw = CONFIG.CAPTION_DRAW;
-    const max = w * draw.width;
-    let size = Math.min(w * draw.size, h / (2 * draw.line + 1));
-    let lines: string[] = [];
-    for (; size > draw.minPx; size *= draw.shrink) {
-        context.font = `900 ${size}px ${CAPTION_STYLE.font}`;
-        lines = text.split("\n").flatMap((part) =>
-            part.split(/\s+/).reduce<string[]>((out, word) => {
-                const line = out.length ? `${out.at(-1)} ${word}` : word;
-                if (out.length && context.measureText(line).width > max) out.push(word);
-                else out[Math.max(0, out.length - 1)] = line;
-                return out;
-            }, []),
-        );
-        if (lines.length <= 2 && lines.every((l) => context.measureText(l).width <= max)) break;
-    }
-    context.textAlign = "center";
-    context.textBaseline = "bottom";
-    context.lineJoin = "round";
-    context.lineWidth = size * draw.stroke;
-    context.strokeStyle = CAPTION_STYLE.stroke;
-    context.fillStyle = CAPTION_STYLE.fill;
-    lines.forEach((line, i) => {
-        const y = h * draw.base - (lines.length - 1 - i) * size * draw.line;
-        context.strokeText(line, w / 2, y);
-        context.fillText(line, w / 2, y);
-    });
-}
-
-export const toPng = async (blob: Blob, caption = ""): Promise<Blob> => {
-    const bmp = await createImageBitmap(blob);
-    if (blob.type === "image/png" && !caption) {
-        bmp.close();
-        return blob;
-    }
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    try {
-        if (!context) throw new Error("canvas");
-        canvas.width = bmp.width;
-        canvas.height = bmp.height;
-        context.drawImage(bmp, 0, 0);
-    } finally {
-        bmp.close();
-    }
-    if (caption) drawCaption(context, caption, canvas.width, canvas.height);
-    return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("png")))));
-};
-
-export async function mediaBlob(o: Option) {
-    const response = await fetch(o.url);
+export async function mediaBlob(o: Option, signal?: AbortSignal) {
+    const response = await fetch(o.url, { signal });
     if (!response.ok || !response.headers.get("content-type")?.startsWith("image/"))
         throw new Error("media");
     return response.blob();
@@ -99,30 +46,34 @@ export async function mediaBlob(o: Option) {
 
 async function captioned(o: Option, caption: string) {
     const blob = await mediaBlob(o);
-    if (o.mime !== GIF_MIME && caption) return toPng(blob, caption);
+    if (o.mime !== GIF_MIME && caption)
+        return import("./caption-png.ts").then((m) => m.toPng(blob, caption));
     (await createImageBitmap(blob)).close();
     return blob;
 }
 
-const file = (blob: Blob) =>
+export const file = (blob: Blob) =>
     new File(
         [blob],
         blob.type === GIF_MIME ? "meme.gif" : blob.type === "image/png" ? "meme.png" : "meme.jpg",
         { type: blob.type },
     );
 
+export function save(meme: File) {
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(meme);
+    link.href = url;
+    link.download = meme.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
+}
+
 async function download(o: Option, labels: FlowCopy, caption: string) {
     try {
-        const meme = file(await captioned(o, caption));
-        const link = document.createElement("a");
-        const url = URL.createObjectURL(meme);
-        link.href = url;
-        link.download = meme.name;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
+        save(file(await captioned(o, caption)));
         return true;
-    } catch {
-        notify(labels.retry, true);
+    } catch (e) {
+        if ((e as Error).name !== "AbortError") notify(labels.retry, true);
         return false;
     }
 }
@@ -240,6 +191,22 @@ function bindCaption(cell: HTMLElement, o: Option, { labels, receipt, asked, tra
     };
 }
 
+const toGif = (o: Option, labels: FlowCopy, caption: string, sending: boolean, track: Track) =>
+    import("./gif-export.ts").then((m) => {
+        stopExport();
+        const mine = (active = new AbortController());
+        return m
+            .exportGif(
+                o,
+                labels,
+                caption,
+                mine,
+                sending,
+                () => void download(o, labels, "").then((done) => done && track("downloadStarted")),
+            )
+            .finally(() => active === mine && (active = undefined));
+    });
+
 export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     query(cell, ".tools").inert = false;
     const { labels, clipboard, track } = tools;
@@ -248,7 +215,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     const text = () => caption.textContent;
     let prepared: { text: string; blob: Promise<Blob> } | undefined;
     const exported = (bit: "copyImage" | "downloadStarted" | "nativeShareCompleted") => {
-        const rendered = o.mime !== GIF_MIME && text();
+        const rendered = text();
         return (done: boolean) => {
             if (!done) return;
             track(bit);
@@ -257,16 +224,17 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     };
     const trigger = tool(cell, "share");
     const send = tool(cell, "send");
+    const gif = o.mime === GIF_MIME;
     trigger.popoverTargetElement = menu;
-    tool(cell, "copy").hidden = o.mime === GIF_MIME;
-    query(cell, "[data-preview-only]").hidden = o.mime !== GIF_MIME;
-    send.hidden = !canShare();
+    tool(cell, "copy").hidden = gif;
+    query(cell, "[data-preview-only]").hidden =
+        !gif || ("ImageDecoder" in self && "Worker" in self);
+    send.hidden = !canShare(gif ? GIF_MIME : "image/png");
     menu.addEventListener("toggle", (e) => {
         if ((e as ToggleEvent).newState !== "open") return;
         placeMenu(menu, trigger);
-        if (send.hidden) return;
-        const current = text();
-        prepared = { text: current, blob: captioned(o, current) };
+        if (send.hidden || (gif && text())) return;
+        prepared = { text: text(), blob: captioned(o, text()) };
         prepared.blob.catch(() => {});
     });
     const act = (run: () => unknown) => () => {
@@ -275,21 +243,29 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     };
     tool(cell, "copy").onclick = act(() => clipboard.copy(o, text()).then(exported("copyImage")));
     tool(cell, "download").onclick = act(() =>
-        download(o, labels, text()).then(exported("downloadStarted")),
+        gif && text()
+            ? toGif(o, labels, text(), false, track).then(exported("downloadStarted"))
+            : download(o, labels, text()).then(exported("downloadStarted")),
     );
     tool(cell, "link").onclick = act(() =>
         clipboard.link(o).then((done) => done && track("copyLink")),
     );
     send.onclick = act(() =>
-        share(prepared?.text === text() ? prepared.blob : captioned(o, text()), labels).then(
-            exported("nativeShareCompleted"),
-        ),
+        gif && text()
+            ? toGif(o, labels, text(), true, track).then(exported("nativeShareCompleted"))
+            : share(prepared?.text === text() ? prepared.blob : captioned(o, text()), labels).then(
+                  exported("nativeShareCompleted"),
+              ),
     );
     tool(cell, "full").onclick = act(() => openViewer(cell));
     bindCaption(cell, o, tools);
 }
 
-export function bindReroll(strip: HTMLElement, go: (direction: Direction) => void) {
+export function bindReroll(strip: HTMLElement, reroll: (direction: Direction) => void) {
+    const go = (direction: Direction) => {
+        stopExport();
+        reroll(direction);
+    };
     const handle = query(strip, ".handle");
     for (const face of strip.querySelectorAll<HTMLButtonElement>("[data-reroll]"))
         face.onclick = () => go(face.dataset.reroll as Direction);
