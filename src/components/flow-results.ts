@@ -429,6 +429,7 @@ export function bindResults(
     document.querySelectorAll<HTMLButtonElement>("[data-set]").forEach((button, i) => {
         button.onclick = () => {
             if (i === current) return;
+            hide();
             current = i;
             move(render);
         };
