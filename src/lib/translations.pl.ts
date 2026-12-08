@@ -26,6 +26,7 @@ export const pl = {
         javascript: "Włącz JavaScript",
         none: "Żaden",
         retry: "Spróbuj ponownie",
+        cancel: "Anuluj",
         alreadyPicked: "Ta runda ma już zapisany wybór. Pokazujemy zapisany wynik.",
         humanPick: "Twój wybór",
         aiPick: "AI",
@@ -108,7 +109,7 @@ export const pl = {
 export const plTerms = {
     title: "Regulamin",
     description: "Zasady korzystania z Meme Protocol, pochodzenie memów i dane.",
-    effective: "Obowiązuje od 7 grudnia 2026 r.",
+    effective: "Obowiązuje od 8 grudnia 2026 r.",
     publisherTitle: "Wydawca i kontakt",
     publisher:
         "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
@@ -118,6 +119,7 @@ export const plTerms = {
     imagesTitle: "Źródła i prawa do obrazów",
     images: "Obrazy to szablony memów opublikowane w serwisie Imgflip, a animowane GIF-y – w serwisie GIPHY. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip lub GIPHY, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. GIF-y z GIPHY mają znak Powered By GIPHY. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
     takedown: "Usuniemy go.",
+    gifUse: "GIF-y z podpisem można pobierać i udostępniać wyłącznie do użytku niekomercyjnego, w granicach praw do oryginału.",
     textTitle: "Twój tekst",
     textBeforeLink:
         "Żeby dobrać memy, serwer wysyła Twój tekst do firmy Anthropic, która dobiera cztery obrazy z naszego katalogu, a na Twoją prośbę pisze podpis. Anthropic przechowuje dane na zasadach ze swojej",

@@ -94,7 +94,7 @@ test("draft, pad, answers, caption, media, re-roll cancelled by Edit and languag
     await expect(q(".caption").first()).toHaveText("Good call");
     await expect(q("#snackbar-alert")).toHaveText("");
     await q("[data-tool=share]").first().click();
-    await expect(q("[data-preview-only]").first()).toBeVisible();
+    await expect(q("[data-preview-only]").first()).toBeHidden();
     await page.keyboard.press("Escape");
     await tool(page, "t-1", "link");
     await expect(q("#snackbar-alert")).toHaveText("Copy failed");
@@ -102,7 +102,7 @@ test("draft, pad, answers, caption, media, re-roll cancelled by Edit and languag
     const downloads: unknown[] = [];
     page.on("download", (d) => downloads.push(d));
     await tool(page, "t-1", "download");
-    await expect(q("#snackbar-alert")).toHaveText("Try again");
+    await expect(q("#snackbar-alert")).toHaveText("GIF captions are preview only.");
     expect(downloads).toHaveLength(0);
 
     const reroll = page.waitForRequest("**/api/rounds");
@@ -247,4 +247,7 @@ test("the terms disclose re-roll, media and per-card activity in both languages"
     await expect(page.locator("#research + p")).toContainText("We do not store caption text.");
     await page.goto("/terms");
     await expect(page.locator("#research + p")).toHaveText(TERMS.pl.research);
+    await expect(page.locator("#images + p")).toContainText(TERMS.pl.gifUse);
+    await page.goto("/en/terms");
+    await expect(page.locator("#images + p")).toContainText(TERMS.en.gifUse);
 });

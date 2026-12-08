@@ -34,6 +34,7 @@
     "@fontsource-variable/libre-franklin": "5.3.0",
     "@fontsource-variable/pixelify-sans": "5.3.1",
     "astro": "7.4.14",
+    "gifenc": "1.0.3",
     "valibot": "1.6.0"
   },
   "devDependencies": {
@@ -66,9 +67,16 @@
       "name": "Browser JavaScript",
       "path": [
         "dist/client/_astro/*.js",
-        "!dist/client/_astro/flow-media.*.js"
+        "!dist/client/_astro/flow-media.*.js",
+        "!dist/client/_astro/gif-*.js"
       ],
       "limit": "10 kB",
+      "gzip": true
+    },
+    {
+      "name": "GIF encoder",
+      "path": "dist/client/_astro/gif-*.js",
+      "limit": "7 kB",
       "gzip": true
     },
     {

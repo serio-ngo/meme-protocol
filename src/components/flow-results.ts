@@ -206,6 +206,7 @@ async function choose(o: Option | null, mouse = false) {
 function bindEnd(cells: HTMLElement[]) {
     void media().then(
         (m) => {
+            m.stopExport();
             const round = activity;
             const tools = { labels, clipboard, receipt: () => round.receipt, asked: () => asked };
             cells.forEach((cell, i) => {
@@ -307,6 +308,7 @@ export function bindResults(
     reroll = rerollRound;
     leave = (restart) => {
         if (sending) return;
+        void media().then((m) => m.stopExport());
         flush();
         returnToComposer(restart);
     };
