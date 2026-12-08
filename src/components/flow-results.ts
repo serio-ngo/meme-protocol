@@ -301,7 +301,6 @@ function finish(round: Round) {
     const cells = round.cells;
     void media().then(
         (m) => {
-            m.stopExport();
             const tools = {
                 labels,
                 clipboard,
