@@ -241,6 +241,7 @@ function bindCaption(cell: HTMLElement, o: Option, { labels, receipt, asked, tra
 }
 
 export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
+    query(cell, ".tools").inert = false;
     const { labels, clipboard, track } = tools;
     const caption = query(cell, ".caption");
     const menu = query(cell, ".menu");
