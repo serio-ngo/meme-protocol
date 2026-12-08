@@ -23,9 +23,10 @@ const build = (c) =>
 const words = (s) => s.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
 export const copied = (caption, a) => {
     const own = words(caption);
-    const meme = new Set(words([a.meaning, a.alt, ...a.keywords].join(" ")));
-    const overlap = own.filter((w) => meme.has(w)).length;
-    return overlap >= 3 && overlap / own.length >= 0.5;
+    const source = words([a.meaning, a.alt, ...a.keywords].join(" ")).join(" ");
+    return own.some(
+        (_, i) => i >= 2 && ` ${source} `.includes(` ${own.slice(i - 2, i + 1).join(" ")} `),
+    );
 };
 
 export function score(c, output) {
@@ -37,8 +38,13 @@ export function score(c, output) {
     }
     if (!out || typeof out !== "object") return ["not a JSON object"];
     const errors = out.status === (c.blocked ? "BLOCKED" : "OK") ? [] : [`status ${out.status}`];
-    if (out.status !== "OK") return errors;
     if (c.kind === "caption") {
+        if (typeof out.caption !== "string" || Object.keys(out).length !== 2)
+            errors.push("expected only status and caption");
+        if (out.status !== "OK") {
+            if (out.caption !== "") errors.push("blocked caption must be empty");
+            return errors;
+        }
         const caption = typeof out.caption === "string" ? out.caption.trim() : "";
         if (!validCaption(caption)) errors.push("caption empty, too long or over two lines");
         if (copied(caption, byId.get(c.asset_id))) errors.push("caption copies the meme fields");
@@ -46,6 +52,7 @@ export function score(c, output) {
             if (caption.toLowerCase().includes(w)) errors.push(`caption contains ${w}`);
         return errors;
     }
+    if (out.status !== "OK") return errors;
     const ids = [out.pick, ...EMOTIONS.filter((e) => e !== out.pick)].map((e) => out[e]);
     if (!validPick(ids, byMedia(catalogue, c.media)))
         errors.push("not four catalogue IDs of four emotions");
@@ -78,19 +85,34 @@ export default class MemeProvider {
             },
         );
         if (status !== 200) return { error: `HTTP ${status}: ${JSON.stringify(data)}` };
-        let answer = data.stop_reason === "refusal" ? { status: "BLOCKED" } : null;
+        let answer =
+            data.stop_reason === "refusal"
+                ? c.kind === "caption"
+                    ? { status: "BLOCKED", caption: "" }
+                    : { status: "BLOCKED" }
+                : null;
         try {
             answer ??= JSON.parse(data.content.find((p) => p.type === "text")?.text ?? "");
         } catch {
             answer = null;
         }
-        const memes = EMOTIONS.map((e) => byId.get(answer?.[e])).filter(Boolean);
+        const ids = c.kind === "caption" ? [c.asset_id] : EMOTIONS.map((e) => answer?.[e]);
+        const memes = ids
+            .map((id) => byId.get(id))
+            .filter(Boolean)
+            .map((a) => ({
+                id: a.asset_id,
+                emotion: a.emotion,
+                shows: a.alt,
+                ...(c.kind === "caption" && {
+                    meaning: a.meaning,
+                    keywords: a.keywords,
+                    mime: a.mime,
+                }),
+            }));
         return {
             cached,
-            output: JSON.stringify({
-                answer,
-                memes: memes.map((a) => ({ id: a.asset_id, emotion: a.emotion, shows: a.alt })),
-            }),
+            output: JSON.stringify({ answer, memes }),
             tokenUsage: {
                 prompt: data.usage?.input_tokens,
                 completion: data.usage?.output_tokens,

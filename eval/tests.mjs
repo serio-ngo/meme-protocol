@@ -1,3 +1,4 @@
+import { CAPTION_VOICE } from "../src/lib/selection.ts";
 import cases from "./cases.json" with { type: "json" };
 
 const describe = (c) =>
@@ -8,6 +9,9 @@ const describe = (c) =>
         c.text ? `Message: ${c.text}` : "Message: none",
         c.emotion ? `Feelings 0-100: ${JSON.stringify(c.emotion)}` : "",
         c.kind === "caption" ? `Caption language: ${c.lang}` : "",
+        c.kind === "caption" && !c.blocked
+            ? `Judge the caption against the selected asset's supplied catalogue description, not unseen pixels or GIF frames. Style: ${CAPTION_VOICE}`
+            : "",
     ]
         .filter(Boolean)
         .join("\n");
