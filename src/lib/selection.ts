@@ -248,13 +248,8 @@ async function call(
 }
 
 export const haiku =
-    (
-        client: Client | null,
-        timeoutMs: number = SERVER.TIMEOUT_MS,
-        tries: number = SERVER.PICK_TRIES,
-    ): Picker =>
+    (client: Client | null, timeoutMs: number = SERVER.TIMEOUT_MS): Picker =>
     async (input, assets, meter) => {
-        const started = performance.now();
         const out = await call(client, request(input, assets), timeoutMs, meter);
         if (out === "BLOCKED" || out.status === "BLOCKED") return "BLOCKED";
         const parsed = v.safeParse(PickOutput, out);
@@ -262,12 +257,6 @@ export const haiku =
         const { pick } = parsed.output;
         const ids = [pick, ...EMOTIONS.filter((e) => e !== pick)].map((e) => parsed.output[e]);
         if (!validPick(ids, assets)) throw new Fallback("invalid");
-        if (tries > 1 && input.exclude.includes(ids[0] ?? ""))
-            return haiku(client, Math.floor(timeoutMs - (performance.now() - started)), tries - 1)(
-                input,
-                assets,
-                meter,
-            ).catch(() => ids);
         return ids;
     };
 

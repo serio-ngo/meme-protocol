@@ -32,7 +32,8 @@ WITH cards AS (
   WHERE r.card_0_flags IS NOT NULL
 )
 SELECT week, picked, media, reroll, SUM(f & 240 > 0) AS exported, COUNT(*) AS cards,
-  ROUND(100.0 * SUM(f & 240 > 0) / COUNT(*), 1) AS export_pct
+  ROUND(100.0 * SUM(f & 240 > 0) / COUNT(*), 1) AS export_pct,
+  SUM(f & 256 > 0) AS exported_with_caption
 FROM cards GROUP BY week, picked, media, reroll ORDER BY week, picked DESC, media, reroll;
 
 WITH cards AS (
@@ -42,8 +43,8 @@ WITH cards AS (
   WHERE r.card_0_flags IS NOT NULL
 ), rates (week, measure, part, whole) AS (
   SELECT week, 'ai_edit_rate', SUM(f & 2 > 0), COUNT(*) FROM cards WHERE f & 1 GROUP BY week
-  UNION ALL SELECT week, 'export_ai', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 1 GROUP BY week
-  UNION ALL SELECT week, 'export_manual', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 4 GROUP BY week
-  UNION ALL SELECT week, 'export_edited', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 2 GROUP BY week
+  UNION ALL SELECT week, 'any_export_ai_card', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 1 GROUP BY week
+  UNION ALL SELECT week, 'any_export_manual_card', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 4 GROUP BY week
+  UNION ALL SELECT week, 'any_export_edited_card', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 2 GROUP BY week
 )
 SELECT week, measure, part, whole, ROUND(100.0 * part / whole, 1) AS pct FROM rates ORDER BY week, measure;

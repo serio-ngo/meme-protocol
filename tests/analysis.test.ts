@@ -32,25 +32,32 @@ test("#28 AC2 per week the completed rounds and the None and re-roll shares", ()
     );
 });
 
-test("#28 AC3 export rate split by picked, media and re-roll, never counting auto-copy", () => {
+test("#28 AC3 export rate and rendered-caption count split by picked, media and re-roll", () => {
     assert.deepEqual(
-        exports!.map((r) => [r.picked, r.media, r.reroll, r.exported, r.cards]),
+        exports!.map((r) => [
+            r.picked,
+            r.media,
+            r.reroll,
+            r.exported,
+            r.cards,
+            r.exported_with_caption,
+        ]),
         [
-            [1, "image", 0, 1, 1],
-            [0, "gif", 1, 1, 4],
-            [0, "image", 0, 2, 3],
+            [1, "image", 0, 1, 1, 1],
+            [0, "gif", 1, 1, 4, 0],
+            [0, "image", 0, 2, 3, 0],
         ],
     );
 });
 
-test("#28 AC4 the AI edit rate and export rates of AI, hand-written and edited captions", () => {
+test("#28 AC4 AI edit rate and any export on cards with AI, manual or edited captions", () => {
     assert.deepEqual(
         captions!.map((r) => [r.measure, r.part, r.whole]),
         [
             ["ai_edit_rate", 1, 2],
-            ["export_ai", 1, 2],
-            ["export_edited", 1, 1],
-            ["export_manual", 1, 1],
+            ["any_export_ai_card", 1, 2],
+            ["any_export_edited_card", 1, 1],
+            ["any_export_manual_card", 1, 1],
         ],
     );
 });

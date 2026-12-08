@@ -142,16 +142,33 @@ test("#24 AC1 a re-roll sends shown catalogue IDs in their own block; system blo
     assert.equal(rest.length + (plain.messages[0]!.content as object[]).length, 1);
 });
 
-test("#24 AC2 re-rolls keep the model's pick and ask once more when it names a shown meme", async (t) => {
+test("#24 AC2 two re-rolls are separate choices with twelve unseen cards and three model calls", async (t) => {
     const db = d1(t);
     const fresh = EMOTIONS.map((e) => first(e, four));
-    const { pick, sent } = model(answerWith(four), answerWith(fresh));
-    const round = await chosen(db, four, Date.now(), pick);
-    assert.equal(sent.length, 2);
-    assert.equal(round.ai_pick, fresh[0]);
-    assert.deepEqual(db.rows("SELECT ai_pick, fallback FROM rounds"), [
-        { ai_pick: fresh[0], fallback: null },
-    ]);
+    const { pick, sent } = model(
+        answerWith(four),
+        answerWith([four[0]!, ...fresh.slice(1)]),
+        answerWith(four),
+    );
+    const seen: string[] = [];
+    for (let i = 0; i < 3; i++) {
+        const round = await chosen(db, seen, Date.now(), pick);
+        const ids = round.options.map((o) => o.asset_id);
+        assert.equal(sent.length, i + 1);
+        assert.equal(round.ai_pick, i ? "random" : four[0]);
+        if (i === 1) assert.ok(fresh.slice(1).every((id) => ids.includes(id)));
+        seen.push(...ids);
+        assert.equal(new Set(seen).size, 4 * (i + 1));
+    }
+    assert.deepEqual(
+        db.rows(
+            "SELECT is_reroll, COUNT(*) AS n FROM rounds GROUP BY is_reroll ORDER BY is_reroll",
+        ),
+        [
+            { is_reroll: 0, n: 1 },
+            { is_reroll: 1, n: 2 },
+        ],
+    );
 });
 
 test("#24 AC3 choices, answers and activity use the records limiter, not the rounds allowance", async () => {
