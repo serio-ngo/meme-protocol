@@ -89,7 +89,7 @@ test("captions and downloads mark AI, edited, manual and exported-with-caption b
         ]);
 });
 
-test("an action that ends after a re-roll is sent with the round it started in", async ({
+test("an action that ends after switching set is sent with the round it started in", async ({
     page,
 }) => {
     let release: () => void = () => {};
@@ -105,17 +105,14 @@ test("an action that ends after a re-roll is sent with the round it started in",
     await pick(page, "t1-1");
     hold = true;
     await tool(page, "t1-2", "copy");
-    await page.locator("[data-reroll=sadder]").click();
+    await page.locator("[data-set='1']").click();
     await expect(cell(page, "t2-0")).toBeVisible();
     release();
     await expect(page.locator("#snackbar-status")).toHaveText("Copied");
     await page.locator("#edit").click();
     await expect
         .poll(() => sent.activity)
-        .toEqual([
-            { receipt: "r-t1", masks: [0, bits("autoCopy"), 0, 0] },
-            { receipt: "r-t1", masks: [0, 0, bits("copyImage"), 0] },
-        ]);
+        .toEqual([{ receipt: "r-t1", masks: [0, bits("autoCopy"), bits("copyImage"), 0] }]);
 });
 
 test("unsent activity leaves on pagehide and is sent once more after a server error", async ({

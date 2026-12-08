@@ -53,6 +53,31 @@ test("#32 AC2 picks need valid JSON, catalogue IDs and no shown ID; captions nee
         );
 });
 
+test("#199 literal and abstract cases cover both modes and media and exclude earlier sets", () => {
+    for (const [set, index] of [
+        ["literal", 1],
+        ["abstract", 2],
+    ] as const) {
+        const own = cases.filter((c: { set?: string }) => c.set === set);
+        for (const key of ["mode", "media"])
+            assert.ok(new Set(own.map((c: Record<string, string>) => c[key])).size >= 2);
+        for (const c of own) {
+            assert.equal(c.exclude.length, 4 * index);
+            for (let g = 0; g < index; g++)
+                assert.deepEqual(
+                    c.exclude
+                        .slice(4 * g, 4 * g + 4)
+                        .map(
+                            (id: string) =>
+                                byMedia(catalogue, c.media).find((a) => a.asset_id === id)?.emotion,
+                        )
+                        .sort(),
+                    [...EMOTIONS].sort(),
+                );
+        }
+    }
+});
+
 test("#32 AC3 an unchanged run is served from the promptfoo cache, grader included", () => {
     assert.equal(config.evaluateOptions.cache, true);
     assert.equal(config.evaluateOptions.maxConcurrency, 1);

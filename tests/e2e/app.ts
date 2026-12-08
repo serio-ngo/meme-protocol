@@ -24,7 +24,8 @@ type Options = {
     pick?: number;
     rounds?: (body: Record<string, unknown>, route: Route) => Promise<void> | void;
     captions?: (route: Route) => Promise<void> | void;
-    answers?: () => number;
+    choices?: (body: Record<string, unknown>) => Promise<void>;
+    answers?: (body: Record<string, unknown>) => number | Promise<number>;
 };
 
 export const option = (i: number, token: string, mime = i === 1 ? "image/gif" : "image/png") => ({
@@ -38,6 +39,7 @@ export async function app(page: Page, o: Options = {}) {
     const sent = {
         rounds: [] as Record<string, unknown>[],
         choices: [] as object[],
+        answers: [] as object[],
         activity: [] as { receipt: string; masks: number[] }[],
     };
     const errors: string[] = [];
@@ -81,6 +83,7 @@ export async function app(page: Page, o: Options = {}) {
         if (pathname === "/api/choices") {
             const b = body();
             sent.choices.push(b);
+            await o.choices?.(b);
             return route.fulfill({
                 json: {
                     human_pick: o.pick === undefined ? b.asset_id : `${b.token}-${o.pick}`,
@@ -90,8 +93,10 @@ export async function app(page: Page, o: Options = {}) {
                 },
             });
         }
-        if (pathname === "/api/answers")
-            return route.fulfill({ status: o.answers?.() ?? 200, json: { stats } });
+        if (pathname === "/api/answers") {
+            sent.answers.push(body());
+            return route.fulfill({ status: (await o.answers?.(body())) ?? 200, json: { stats } });
+        }
         if (pathname === "/api/captions")
             return o.captions
                 ? o.captions(route)

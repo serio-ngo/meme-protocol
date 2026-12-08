@@ -9,7 +9,6 @@ import {
     choose,
     createRound,
     haiku,
-    markRerolled,
     parseInput,
     save,
 } from "./rounds.ts";
@@ -132,11 +131,6 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);
-    const { rerolled } = body as { rerolled?: string };
-    if (rerolled)
-        await markRerolled(env.MEME_DB, rerolled, secret).catch(() =>
-            console.log(JSON.stringify({ event: "record_failed", route: "reroll" })),
-        );
     try {
         const { top, random, ...round } = await createRound(
             haiku(client),
@@ -147,7 +141,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         );
         return json(200, (body as { single?: unknown }).single === true ? { top, random } : round);
     } catch (e) {
-        if (e instanceof Error && e.message === "reroll_exhausted")
+        if (e instanceof Error && e.message === "catalogue_exhausted")
             return json(409, { error: errors.invalid });
         console.log(
             JSON.stringify({

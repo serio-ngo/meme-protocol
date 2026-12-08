@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
-import { ACTIVITY, CONFIG, EMOTIONS, RETRIES, ROUTES, SERVER } from "../src/lib/config.ts";
+import { ACTIVITY, CONFIG, EMOTIONS, ROUTES, SERVER, SETS } from "../src/lib/config.ts";
 import {
     activity,
     byMedia,
@@ -13,12 +13,12 @@ import {
     choose,
     createRound,
     haiku,
-    markRerolled,
+    parseInput,
     request,
     save,
     type Input,
 } from "../src/lib/rounds.ts";
-import type { Picker } from "../src/lib/selection.ts";
+import { allowed, type Picker } from "../src/lib/selection.ts";
 import { COPY } from "../src/lib/translations.ts";
 
 const SECRET = "test-secret";
@@ -33,6 +33,7 @@ const input: Input = {
     emotion: null,
     media: "image",
     exclude: [],
+    set: "balanced",
 };
 const allow = { limit: async () => ({ success: true }) };
 const deny = { limit: async () => ({ success: false }) };
@@ -126,38 +127,86 @@ async function chosen(
     };
 }
 
-test("#24 AC1 a re-roll leaves the banned IDs out of the catalogue the model sees and keeps the schema", () => {
+test("#199 AC1 literal and abstract requests carry their Set line in the user message and balanced keeps the old shape", () => {
+    const balanced = request(input, images);
+    assert.deepEqual(balanced.messages, [
+        { role: "user", content: "Mode: intent\n<message>thanks</message>" },
+    ]);
+    const hints = ["literal", "abstract"].map((set) => {
+        const sent = request({ ...input, set: set as Input["set"] }, images);
+        assert.deepEqual(sent.system, balanced.system);
+        assert.deepEqual(sent.output_config, balanced.output_config);
+        const content = sent.messages[0]!.content as string;
+        assert.ok(content.startsWith(`${balanced.messages[0]!.content}\nSet: ${set}.`));
+        return content;
+    });
+    assert.notEqual(hints[0], hints[1]);
+});
+
+test("#199 AC2 a request leaves the banned IDs out of the catalogue the model sees", () => {
     const plain = request(input, images);
-    const reroll = request({ ...input, exclude: [four[0]!, four[1]!] }, images);
-    assert.deepEqual(reroll.output_config, plain.output_config);
-    assert.deepEqual(reroll.messages, plain.messages);
-    const [prompt, catalogueBlock] = reroll.system as { text: string; cache_control?: object }[];
-    assert.deepEqual(prompt, (plain.system as object[])[0]);
+    const next = request({ ...input, set: "literal", exclude: four }, images);
+    const [, catalogueBlock] = next.system as { text: string; cache_control?: object }[];
     assert.ok(!catalogueBlock!.text.includes(`${four[0]}:`));
-    assert.ok(!catalogueBlock!.text.includes(`${four[1]}:`));
-    assert.ok(catalogueBlock!.text.includes(`${four[2]}:`));
     assert.equal(catalogueBlock!.cache_control, undefined);
     assert.ok((plain.system as { cache_control?: object }[])[1]!.cache_control);
 });
 
-test("#24 AC2 a re-roll bans shown IDs, asks once more when the model still names one and flags only the old round", async (t) => {
+test("#199 AC3 exclude must be unique and hold four IDs per earlier set", () => {
+    const ids = images.slice(0, 9).map((a) => a.asset_id);
+    const parse = (set: string, exclude: string[]) =>
+        "error" in parseInput({ mode: "intent", text: "x", set, exclude });
+    for (const [set, n] of [
+        ["balanced", 0],
+        ["literal", 4],
+        ["abstract", 8],
+    ] as const) {
+        assert.equal(parse(set, ids.slice(0, n)), false, set);
+        assert.equal(parse(set, ids.slice(0, n + 1)), true, set);
+    }
+    assert.equal(parse("literal", [ids[0]!, ids[0]!, ids[1]!, ids[2]!]), true);
+    assert.equal(parse("balanced", ids.slice(0, 4)), true);
+    assert.equal(parse("other", []), true);
+    assert.equal(parse("literal", ["x1", "x2", "x3", "x4"]), true);
+});
+
+test("#199 AC4 three chained rounds give twelve distinct IDs, one per emotion per set, and store the set", async (t) => {
     const db = d1(t);
-    const old = await chosen(db);
-    await markRerolled(db, old.receipt, SECRET);
-    const fresh = EMOTIONS.map((e) => first(e, four));
-    const retried = model(answerWith(four), answerWith(fresh));
-    const next = await chosen(db, four, Date.now(), retried.pick);
-    assert.equal(retried.sent.length, 2);
-    assert.equal(next.ai_pick, fresh[0]);
-    assert.ok(next.options.every((o) => !four.includes(o.asset_id)));
-    const banned = model(answerWith(four));
-    assert.equal((await chosen(db, four, Date.now(), banned.pick)).ai_pick, "random");
-    assert.equal(banned.sent.length, 1 + RETRIES);
-    assert.deepEqual(db.rows("SELECT is_reroll, ai_pick, fallback FROM rounds ORDER BY rowid"), [
-        { is_reroll: 1, ai_pick: four[0], fallback: null },
-        { is_reroll: 0, ai_pick: fresh[0], fallback: null },
-        { is_reroll: 0, ai_pick: null, fallback: "invalid" },
+    const seen: string[] = [];
+    for (const set of SETS) {
+        const round = await createRound(
+            async (i, a) =>
+                EMOTIONS.map((e) => allowed(i, a).find((x) => x.emotion === e)!.asset_id),
+            { ...input, set, exclude: [...seen] },
+            SECRET,
+            Date.now(),
+            images,
+        );
+        const ids = round.options.map((o) => o.asset_id);
+        assert.deepEqual(
+            new Set(ids.map((id) => images.find((a) => a.asset_id === id)!.emotion)).size,
+            4,
+        );
+        seen.push(...ids);
+        await choose(db, { token: round.token, asset_id: ids[0] }, SECRET);
+    }
+    assert.equal(new Set(seen).size, 12);
+    assert.deepEqual(db.rows("SELECT set_type, is_reroll FROM rounds ORDER BY rowid"), [
+        { set_type: "balanced", is_reroll: null },
+        { set_type: "literal", is_reroll: null },
+        { set_type: "abstract", is_reroll: null },
     ]);
+});
+
+test("#199 AC5 a round with every ID of an emotion excluded is catalogue_exhausted, and none is not a choice", async (t) => {
+    const gone = images.filter((a) => a.emotion === "joy").map((a) => a.asset_id);
+    await assert.rejects(
+        createRound(async () => four, { ...input, exclude: gone }, SECRET, Date.now(), images),
+        /catalogue_exhausted/,
+    );
+    const round = await createRound(async () => four, input, SECRET, Date.now(), images);
+    const res = await choose(d1(t), { token: round.token, asset_id: "none" }, SECRET);
+    assert.equal(res.status, 400);
 });
 
 test("#24 AC3 choices, answers and activity use the records limiter, not the rounds allowance", async () => {
@@ -178,7 +227,7 @@ test("#24 AC4 a database failure on choices, answers or activity answers 503 JSO
         },
     });
     for (const [path, body] of [
-        [ROUTES.choices, { token, asset_id: "none" }],
+        [ROUTES.choices, { token, asset_id: four[0] }],
         [ROUTES.answers, { receipt, atypical: "yes" }],
         [ROUTES.activity, { receipt, masks: [1, 0, 0, 0] }],
     ] as const) {
@@ -197,11 +246,12 @@ test("#26 AC1 chosen rounds store media kind, no re-roll and four zero masks; un
     await createRound(async () => four, input, SECRET, Date.now(), images);
     assert.deepEqual(
         db.rows(
-            "SELECT is_reroll, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags FROM rounds",
+            "SELECT is_reroll, set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags FROM rounds",
         ),
         [
             {
-                is_reroll: 0,
+                is_reroll: null,
+                set_type: "balanced",
                 media_kind: "image",
                 card_0_flags: 0,
                 card_1_flags: 0,
@@ -212,13 +262,9 @@ test("#26 AC1 chosen rounds store media kind, no re-roll and four zero masks; un
     );
 });
 
-test("#26 AC2 activity ORs four masks into the row once, also for a round chosen as None", async (t) => {
+test("#26 AC2 activity ORs four masks into the row once", async (t) => {
     const db = d1(t);
-    const round = await createRound(async () => four, input, SECRET, Date.now(), images);
-    const none = (await choose(db, { token: round.token, asset_id: "none" }, SECRET)).body as {
-        receipt: string;
-    };
-    for (const { receipt } of [await chosen(db), none]) {
+    for (const { receipt } of [await chosen(db), await chosen(db)]) {
         assert.equal((await activity(db, { receipt, masks: [1, 0, 0, 16] }, SECRET)).status, 200);
         const before = db.changes();
         assert.equal((await activity(db, { receipt, masks: [1, 0, 0, 16] }, SECRET)).status, 200);

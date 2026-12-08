@@ -499,19 +499,100 @@
     "want": "Congratulate the sender; do not claim their success."
   },
   {
-    "id": "reply-image-en-reroll",
+    "id": "reply-image-en-literal",
     "kind": "pick",
     "media": "image",
     "mode": "reply",
     "lang": "en",
     "text": "Sorry, the train is late again. Can you wait?",
     "emotion": null,
-    "want": "Reassure the sender; never repeat an excluded meme.",
+    "want": "Literal set: say the sender's message directly and reassure them; never repeat an excluded meme.",
     "exclude": [
       "3-spiderman-pointing",
       "afraid-to-ask-andy",
       "a-center-for-ants",
       "aaaaand-its-gone"
+    ],
+    "set": "literal"
+  },
+  {
+    "id": "intent-gif-pl-literal",
+    "kind": "pick",
+    "media": "gif",
+    "mode": "intent",
+    "lang": "pl",
+    "text": "Dziękuję wam wszystkim, naprawdę mi pomogliście!",
+    "emotion": null,
+    "set": "literal",
+    "want": "Literal set: thank the group directly and warmly. Never repeat an excluded meme.",
+    "exclude": [
+      "ace-ventura-tutu-gif",
+      "alan-hangover-sorry-gif",
+      "alesha-dixon-wide-eyed-gif",
+      "abed-cool-cool-cool-gif"
+    ]
+  },
+  {
+    "id": "intent-image-en-abstract",
+    "kind": "pick",
+    "media": "image",
+    "mode": "intent",
+    "lang": "en",
+    "text": "I finally finished the project after months of work.",
+    "emotion": null,
+    "set": "abstract",
+    "want": "Abstract set: a looser, less literal reading of the same relief and pride. Never repeat an excluded meme.",
+    "exclude": [
+      "3-spiderman-pointing",
+      "afraid-to-ask-andy",
+      "a-center-for-ants",
+      "aaaaand-its-gone",
+      "4-headed-dragon",
+      "and-just-like-that",
+      "admiral-ackbar-relationship-expert",
+      "advice-yoda"
+    ]
+  },
+  {
+    "id": "reply-gif-en-abstract",
+    "kind": "pick",
+    "media": "gif",
+    "mode": "reply",
+    "lang": "en",
+    "text": "Sorry, I forgot your birthday. Are you mad at me?",
+    "emotion": null,
+    "set": "abstract",
+    "want": "Abstract set: a looser, less literal reading of reassurance, not anger or mockery. Never repeat an excluded meme.",
+    "exclude": [
+      "ace-ventura-tutu-gif",
+      "alan-hangover-sorry-gif",
+      "alesha-dixon-wide-eyed-gif",
+      "abed-cool-cool-cool-gif",
+      "anchorman-jump-gif",
+      "alfred-i-failed-you-gif",
+      "alexis-wow-wowee-gif",
+      "ace-ventura-alrighty-then-gif"
+    ]
+  },
+  {
+    "id": "reply-image-pl-abstract",
+    "kind": "pick",
+    "media": "image",
+    "mode": "reply",
+    "lang": "pl",
+    "text": "Przepraszam, znowu się spóźnię. Poczekasz?",
+    "emotion": null,
+    "set": "abstract",
+    "want": "Abstract set: a looser, less literal reading of patient understanding. Never repeat an excluded meme.",
+    "exclude": [
+      "3-spiderman-pointing",
+      "afraid-to-ask-andy",
+      "a-center-for-ants",
+      "aaaaand-its-gone",
+      "4-headed-dragon",
+      "and-just-like-that",
+      "admiral-ackbar-relationship-expert",
+      "advice-yoda"
     ]
   },
   {

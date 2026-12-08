@@ -7,7 +7,6 @@ export type RoundBody = {
     media: MediaFilter;
     example_id?: string;
     text?: string;
-    exclude?: string[];
 };
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -21,16 +20,6 @@ export const emotionAt = (x: number, y: number): Emotion => {
         calm: value(y - 0.5),
     };
 };
-
-export function rerollEmotion(
-    original: Emotion | null,
-    direction: keyof typeof CONFIG.REROLL,
-): Emotion {
-    const emotion = { ...(original ?? emotionAt(0.5, 0.5)) };
-    for (const key of CONFIG.REROLL[direction])
-        emotion[key] = Math.min(CONFIG.EMOTION_MAX, emotion[key] + CONFIG.REROLL_EMOTION_STEP);
-    return emotion;
-}
 
 export const mood = (e: Emotion) => {
     const top = EMOTIONS.reduce((best, key) => (e[key] > e[best] ? key : best), EMOTIONS[0]);

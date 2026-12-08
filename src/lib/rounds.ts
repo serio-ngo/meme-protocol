@@ -8,6 +8,8 @@ import {
     type MediaFilter,
     type Mode,
     SERVER,
+    SETS,
+    type SetType,
 } from "./config.ts";
 import {
     ActivityBody,
@@ -47,15 +49,22 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     const emotion = b.emotion ?? null;
     const media = b.media ?? MEDIA_FILTERS[0];
     const exclude = b.exclude ?? [];
+    const set = b.set ?? SETS[0];
+    if (
+        new Set(exclude).size !== exclude.length ||
+        exclude.some((id) => !emotionOf.has(id)) ||
+        exclude.length !== CONFIG.OPTIONS * SETS.indexOf(set)
+    )
+        return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
         const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
         if (!ex || text) return { error: errors.invalid, field: "form" };
-        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media, exclude };
+        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media, exclude, set };
     }
     if (!text && !emotion) return { error: flow.required, field: "text" };
     if (text.length > CONFIG.TEXT_MAX)
         return { error: `${flow.limit}: ${CONFIG.TEXT_MAX}`, field: "text" };
-    return { mode: b.mode, text, example_id: null, emotion, media, exclude };
+    return { mode: b.mode, text, example_id: null, emotion, media, exclude, set };
 }
 
 export const byMedia = (assets: Asset[], media: MediaFilter) =>
@@ -66,7 +75,9 @@ export function checkCatalogue(records: Asset[]) {
     if (!parsed.success) throw new Error(`invalid catalogue record: ${v.summarize(parsed.issues)}`);
     if (
         MEDIA_FILTERS.some((m) =>
-            EMOTIONS.some((e) => !byMedia(records, m).some((r) => r.emotion === e)),
+            EMOTIONS.some(
+                (e) => byMedia(records, m).filter((r) => r.emotion === e).length < SETS.length,
+            ),
         )
     )
         throw new Error("catalogue_too_small");
@@ -108,6 +119,7 @@ type Round = {
     latency_ms: number | null;
     emotion?: Emotion | null;
     media_kind?: MediaFilter;
+    set_type?: SetType;
     human_pick?: string;
 };
 
@@ -175,7 +187,7 @@ export async function createRound(
 ) {
     const available = allowed(input, assets);
     if (EMOTIONS.some((e) => !available.some((a) => a.emotion === e)))
-        throw new Error("reroll_exhausted");
+        throw new Error("catalogue_exhausted");
     let ids: string[] = [];
     let aiPick: string | null = null;
     let fallback: string | null = null;
@@ -229,6 +241,7 @@ export async function createRound(
             latency_ms,
             emotion: input.emotion,
             media_kind: input.media,
+            set_type: input.set,
         },
         secret,
     );
@@ -240,7 +253,7 @@ export async function createRound(
 }
 
 const shown = (round: Round, pick: unknown): pick is string =>
-    pick === "none" || round.asset_ids.includes(pick as string);
+    round.asset_ids.includes(pick as string);
 const receipt = (body: unknown) => (body ?? {}) as { token?: unknown; receipt?: unknown };
 
 export async function choose(
@@ -318,12 +331,6 @@ export async function activity(
     return { status: 200, body: {} };
 }
 
-export async function markRerolled(db: D1Database, sealed: string, secret: string) {
-    const round = await unseal(sealed, secret);
-    if (round?.human_pick)
-        await db.prepare("UPDATE rounds SET is_reroll = 1 WHERE token = ?").bind(round.id).run();
-}
-
 async function writeRound(
     db: D1Database,
     round: Round,
@@ -333,7 +340,7 @@ async function writeRound(
 ) {
     return db
         .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, is_reroll, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
+            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
         )
         .bind(
             round.id,
@@ -355,8 +362,8 @@ async function writeRound(
             ...EMOTIONS.map((e) => round.emotion?.[e] ?? null),
             emotionOf.get(round.ai_pick ?? "") ?? null,
             emotionOf.get(pick) ?? null,
-            0,
             round.media_kind ?? null,
+            round.set_type ?? null,
         )
         .first<{ human_pick: string }>();
 }

@@ -8,6 +8,9 @@ const describe = (c) =>
             : "Mode intent: the person sends this themselves.",
         c.text ? `Message: ${c.text}` : "Message: none",
         c.emotion ? `Feelings 0-100: ${JSON.stringify(c.emotion)}` : "",
+        c.set
+            ? `Set: ${c.set}. ${c.set === "literal" ? "Literal says the message directly." : "Abstract is a looser, less literal reading of the same act."}`
+            : "",
         c.kind === "caption" ? `Caption language: ${c.lang}` : "",
         c.kind === "caption" && !c.blocked
             ? `Judge the caption against the selected asset's supplied catalogue description, not unseen pixels or GIF frames. Style: ${CAPTION_VOICE}`

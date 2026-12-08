@@ -14,6 +14,7 @@ const input = (c) => ({
     emotion: c.emotion ?? null,
     media: c.media,
     exclude: c.exclude ?? [],
+    set: c.set ?? "balanced",
 });
 const build = (c) =>
     c.kind === "caption"
