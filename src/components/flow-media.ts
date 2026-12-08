@@ -122,7 +122,7 @@ async function download(o: Option, labels: FlowCopy, caption: string) {
         setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
         return true;
     } catch {
-        notify(labels.downloadFailed, true);
+        notify(labels.retry, true);
         return false;
     }
 }
@@ -208,7 +208,7 @@ function bindCaption(cell: HTMLElement, o: Option, { labels, receipt, asked, tra
             fromAi = !!caption.textContent;
             track("aiGenerated");
         } catch (error) {
-            notify(typeof error === "string" ? error : labels.captionFailed, true);
+            notify(typeof error === "string" ? error : labels.retry, true);
         } finally {
             lock(cell, false);
             label.textContent = labels.captionAi;

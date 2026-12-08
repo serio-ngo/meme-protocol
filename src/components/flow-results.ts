@@ -9,6 +9,7 @@ import {
     DOUBLE_CLICK_MS,
     GIF_MIME,
     PREF,
+    RETRIES,
     type Emotion,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
@@ -34,14 +35,14 @@ export function showStats(data: Stats) {
 
 const media = () => import("./flow-media.ts");
 const slots = () => Array<number>(CONFIG.OPTIONS).fill(0);
-const newActivity = () => ({ receipt: "", sent: slots(), pending: slots() });
+const newActivity = () => ({ receipt: "", masks: slots() });
 let activity = newActivity();
 const dirty = new Set<typeof activity>();
 let settle: ReturnType<typeof setTimeout> | undefined;
 let labels: FlowCopy;
 let clipboard: ReturnType<typeof createClipboard>;
 let leave: (restart: boolean) => void;
-let reroll: (direction: Direction) => void;
+let reroll: (direction: Direction, receipt: string) => void;
 let away: IntersectionObserver;
 let token = "";
 let asked: Asked;
@@ -50,38 +51,26 @@ let picked: Option | null = null;
 let zoom: HTMLElement | null = null;
 let sending = false;
 let ended = false;
-let canReroll = false;
 let pending = false;
 let answeredRound = false;
 let override: string | null | undefined;
 
+const send = (receipt: string, masks: number[], tries = RETRIES): Promise<unknown> =>
+    post(ACTIVITY_URL, { receipt, masks }, undefined, true).then(
+        ({ status }) => status >= 500 && tries && send(receipt, masks, tries - 1),
+        () => tries && send(receipt, masks, tries - 1),
+    );
 const flush = () => {
     clearTimeout(settle);
     for (const round of dirty) {
         if (!round.receipt) continue;
         dirty.delete(round);
-        const masks = round.pending;
-        round.pending = slots();
-        masks.forEach((mask, i) => (round.sent[i] = (round.sent[i] ?? 0) | mask));
-        const retry = () => {
-            masks.forEach((mask, i) => {
-                round.sent[i] = (round.sent[i] ?? 0) & ~mask;
-                round.pending[i] = (round.pending[i] ?? 0) | mask;
-            });
-            dirty.add(round);
-        };
-        void post(ACTIVITY_URL, { receipt: round.receipt, masks }, undefined, true).then(
-            ({ status }) => {
-                if (status === 429 || status >= 500) retry();
-            },
-            retry,
-        );
+        void send(round.receipt, round.masks);
+        round.masks = slots();
     }
 };
 const track = (round: typeof activity, slot: number) => (bit: keyof typeof ACTIVITY) => {
-    const flag = 1 << ACTIVITY[bit];
-    if ((round.sent[slot] ?? 0) & flag) return;
-    round.pending[slot] = (round.pending[slot] ?? 0) | flag;
+    round.masks[slot] = (round.masks[slot] ?? 0) | (1 << ACTIVITY[bit]);
     dirty.add(round);
     scheduleFlush();
 };
@@ -117,7 +106,10 @@ function renderOptions() {
             const cell = tile.cloneNode(true) as HTMLElement;
             for (const img of cell.querySelectorAll("img")) img.src = o.url;
             const pick = query<HTMLButtonElement>(cell, ".tile");
-            query<HTMLImageElement>(pick, "img").alt = o.alt;
+            const img = query<HTMLImageElement>(pick, "img");
+            img.alt = o.alt;
+            img.onload = () =>
+                cell.style.setProperty("--ratio", String(img.naturalHeight / img.naturalWidth));
             pick.ariaLabel = `${labels.humanPick}: ${o.alt}`;
             pick.onclick = (e) => {
                 const mouse = e.pointerType === "mouse";
@@ -220,9 +212,9 @@ function bindEnd(cells: HTMLElement[]) {
                 if (o) m.bindTools(cell, o, { ...tools, track: track(round, i) });
             });
             m.bindReroll($("reroll"), (direction) => {
-                if (sending || !canReroll) return;
+                if (sending) return;
                 flush();
-                reroll(direction);
+                reroll(direction, round.receipt);
             });
             view();
         },
@@ -258,8 +250,7 @@ function renderEnd(aiPick: string, data: Stats) {
           : labels.random;
     $("summary-description").textContent = different ? ai.alt : "";
     $("none").hidden = true;
-    $("reroll").hidden = !canReroll;
-    $("atypical").hidden = false;
+    $("reroll").hidden = $("atypical").hidden = false;
     showAnswer(preference());
     away.disconnect();
     away.observe(lead);
@@ -307,7 +298,7 @@ async function setAnswer(answer: string | null) {
 export function bindResults(
     copy: FlowCopy,
     returnToComposer: (restart: boolean) => void,
-    rerollRound: (direction: Direction) => void,
+    rerollRound: (direction: Direction, receipt: string) => void,
 ) {
     labels = copy;
     clipboard = createClipboard(copy);
@@ -342,19 +333,13 @@ export function bindResults(
         get busy() {
             return sending;
         },
-        receive(
-            roundToken: string,
-            roundOptions: Option[],
-            roundAsked: Asked,
-            rerollAvailable: boolean,
-        ) {
+        receive(roundToken: string, roundOptions: Option[], roundAsked: Asked) {
             token = roundToken;
             if (!activity.receipt) dirty.delete(activity);
             activity = newActivity();
             asked = roundAsked;
             picked = null;
             options = roundOptions;
-            canReroll = rerollAvailable;
             renderOptions();
         },
     };

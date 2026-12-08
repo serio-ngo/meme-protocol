@@ -26,7 +26,6 @@ export const CONFIG = {
     PAD_INSET_PX: 10,
     GLYPH_CELLS: 5,
     CAPTION_MAX: 40,
-    REROLL_HISTORY_MAX: 64,
     MENU_GAP_PX: 6,
     CAPTION_DRAW: {
         size: 0.08,
@@ -35,7 +34,7 @@ export const CONFIG = {
         minPx: 6,
         stroke: 0.16,
         line: 1.05,
-        base: 0.95,
+        base: 0.99,
     },
 } as const;
 
@@ -71,6 +70,7 @@ export const DECOR = {
 export const GIF_MIME = "image/gif";
 
 export const REQUEST_TIMEOUT_MS = 15_000;
+export const RETRIES = 1;
 export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
@@ -79,7 +79,6 @@ export const SERVER = {
     PICK_EFFORT: "medium",
     MAX_TOKENS: 2048,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
-    CAPTION_RETRIES: 2,
     ROUND_TTL_MS: 30 * 60_000,
     ACTIVITY_TTL_MS: 24 * 60 * 60_000,
     BODY_MAX: 4_096,

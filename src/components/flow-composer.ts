@@ -12,7 +12,7 @@ import {
 import { recall, remember } from "../lib/preferences.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import { $, clearErrors, hide, isData, post, roundOptions, setError, str } from "./flow-browser.ts";
-import { bindPad, mood, nextReroll, rerollEmotion, type RoundBody } from "./flow-pad.ts";
+import { bindPad, mood, rerollEmotion, type RoundBody } from "./flow-pad.ts";
 import { bindResults, type Direction } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
@@ -21,22 +21,12 @@ const home = !$("intent");
 let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
 let media: MediaFilter = recall(PREF.media, MEDIA_FILTERS) ?? MEDIA_FILTERS[0];
 const parse = (key: "copy" | "examples"): unknown => JSON.parse(flow.dataset[key] ?? "null");
-const isCopy = (value: unknown): value is FlowCopy =>
-    isData(value) &&
-    Array.isArray(value.mood) &&
-    value.mood.length === 3 &&
-    value.mood.every((part) => typeof part === "string") &&
-    "termsNotice media image gif mode intent reply examples message prompt limit submit loading javascript downloadFailed none retry alreadyPicked humanPick aiPick download open source edit again copyImage copyLink share captionAi writing editCaption caption done captionFailed reroll sadder happier atypical localAnswer tabOnly previewOnly forgetAnswer yes no unknown anonymous details required copied copyFailed expired result random match dictate listening voiceDenied voiceFailed stats agreement compared neurodivergent neurotypical total skipped different joy sadness surprise calm neutral fullscreen close language"
-        .split(" ")
-        .every((key) => typeof value[key] === "string");
+const isCopy = (value: unknown): value is FlowCopy => isData(value);
 const copy = parse("copy");
 if (!isCopy(copy)) throw new Error("data-copy");
 const labels = copy;
 const examples = parse("examples");
-const isExample = (value: unknown): value is Example =>
-    isData(value) &&
-    MODES.some((mode) => mode === value.mode) &&
-    ["id", "label", "text"].every((key) => typeof value[key] === "string");
+const isExample = (value: unknown): value is Example => isData(value);
 const samples = Array.isArray(examples) ? examples.filter(isExample) : [];
 const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);
 let example = samples.find((sample) => sample.id === asked && (home || sample.mode === mode));
@@ -189,7 +179,7 @@ function settleRound(restore: HTMLElement, direction?: Direction) {
         document.querySelector<HTMLElement>(`[data-reroll=${direction}]`)?.focus();
 }
 
-async function requestRound(direction?: Direction) {
+async function requestRound(direction?: Direction, rerolled?: string) {
     if (results.busy || form.inert) return;
     stopListening();
     clearErrors();
@@ -204,7 +194,7 @@ async function requestRound(direction?: Direction) {
     try {
         const { status, data } = await post(
             ROUND_URL,
-            direction ? { ...body, emotion } : body,
+            direction ? { ...body, emotion, rerolled } : body,
             call.signal,
         );
         if (direction && last?.body !== body) return;
@@ -222,17 +212,8 @@ async function requestRound(direction?: Direction) {
         const token = str(data.token);
         const options = roundOptions(data.options);
         if (token === undefined || !options) throw new Error();
-        const next = nextReroll(
-            body,
-            options.map((o) => o.asset_id),
-        );
-        last = { body: next, text: t };
-        results.receive(
-            token,
-            options,
-            { text: t, emotion },
-            next.exclude.length <= CONFIG.REROLL_HISTORY_MAX,
-        );
+        last = { body: { ...body, exclude: options.map((o) => o.asset_id) }, text: t };
+        results.receive(token, options, { text: t, emotion });
         if (!direction) drawAsked(t, emotion, point);
         show(true, document.activeElement === roundStatus);
     } catch {
@@ -284,7 +265,7 @@ if (hasStt()) {
             },
             () => toggle(false),
             (reason) => {
-                setError("text", DENIED.has(reason) ? labels.voiceDenied : labels.voiceFailed);
+                setError("text", DENIED.has(reason) ? labels.voiceDenied : labels.retry);
                 toggle(false);
             },
         );
@@ -304,6 +285,6 @@ const results = bindResults(
         hide();
         show(false);
     },
-    (direction) => void requestRound(direction),
+    (direction, receipt) => void requestRound(direction, receipt),
 );
 submit.disabled = false;

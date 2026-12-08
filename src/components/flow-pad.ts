@@ -10,12 +10,6 @@ export type RoundBody = {
     exclude?: string[];
 };
 
-// Keep the next request in memory only while these results are open.
-export const nextReroll = (body: RoundBody, shown: string[]) => ({
-    ...body,
-    exclude: [...new Set([...(body.exclude ?? []), ...shown])],
-});
-
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 export const emotionAt = (x: number, y: number): Emotion => {

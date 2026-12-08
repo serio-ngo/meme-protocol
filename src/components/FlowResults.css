@@ -97,6 +97,7 @@
   }
   .frame {
     position: relative;
+    container-type: size;
     aspect-ratio: 4 / 3;
     overflow: hidden;
     background: var(--surface);
@@ -199,7 +200,7 @@
     position: absolute;
     left: 4%;
     right: 4%;
-    bottom: max(2.5rem, 12cqi);
+    bottom: calc(max(0px, (100cqh - 100cqw * var(--ratio, 0.75)) / 2) + 1cqi);
     margin: 0;
     color: var(--on-accent);
     font: 900 8cqi/1.2 var(--caption);

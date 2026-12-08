@@ -24,7 +24,6 @@ export const pl = {
         submit: "Pokaż memy",
         loading: "Wczytywanie…",
         javascript: "Włącz JavaScript",
-        downloadFailed: "Nie udało się pobrać pliku.",
         none: "Żaden",
         retry: "Spróbuj ponownie",
         alreadyPicked: "Ta runda ma już zapisany wybór. Pokazujemy zapisany wynik.",
@@ -44,7 +43,6 @@ export const pl = {
         editCaption: "Edytuj podpis",
         caption: "Podpis",
         done: "Gotowe",
-        captionFailed: "Nie udało się napisać podpisu.",
         reroll: "Przelosuj",
         sadder: "Przelosuj smutniej",
         happier: "Przelosuj weselej",
@@ -69,7 +67,6 @@ export const pl = {
         dictate: "Dyktuj",
         listening: "Słucham…",
         voiceDenied: "Brak dostępu do mikrofonu.",
-        voiceFailed: "Mikrofon nie działa. Spróbuj jeszcze raz.",
         stats: "Statystyki",
         agreement:
             "Zgodność wyborów z AI. Procent przy punkcie to udział grupy w pokazanych pomiarach.",
@@ -105,7 +102,6 @@ export const pl = {
         bodyTooLong: "Przekroczono limit",
         invalid: "Błędne dane",
         rateLimit: "Spróbuj za minutę",
-        conflict: "Już zapisano",
     },
 };
 

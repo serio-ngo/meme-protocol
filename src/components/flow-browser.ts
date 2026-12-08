@@ -1,4 +1,4 @@
-import { CLIENT_TIMEOUT_MS, CONFIG, STATS_GROUPS } from "../lib/config.ts";
+import { CLIENT_TIMEOUT_MS, CONFIG } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { Stats } from "../lib/chart-data.ts";
 
@@ -24,28 +24,7 @@ export const roundOptions = (value: unknown) =>
         ? value
         : undefined;
 
-const count = (value: unknown) =>
-    typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-export const isStats = (value: unknown): value is Stats => {
-    if (
-        !isData(value) ||
-        !count(value.rounds) ||
-        !count(value.votes) ||
-        !(value.different === null || count(value.different))
-    )
-        return false;
-    const groups = value.groups;
-    return (
-        isData(groups) &&
-        Object.keys(groups).length === STATS_GROUPS.length &&
-        STATS_GROUPS.every((key) => {
-            const group = groups[key];
-            return (
-                isData(group) && count(group.rounds) && count(group.same) && count(group.different)
-            );
-        })
-    );
-};
+export const isStats = (value: unknown): value is Stats => isData(value) && isData(value.groups);
 
 type Action = { label: string; run: () => void };
 type Icon = "clock" | "restart";

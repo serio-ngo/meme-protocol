@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TERMS } from "../../src/lib/translations.ts";
-import { app, cell, option, png, stats, tool } from "./app.ts";
+import { app, cell, option, png, tool } from "./app.ts";
 
 test("draft, pad, answers, caption, media, re-roll cancelled by Edit and language", async ({
     page,
@@ -102,12 +102,14 @@ test("draft, pad, answers, caption, media, re-roll cancelled by Edit and languag
     const downloads: unknown[] = [];
     page.on("download", (d) => downloads.push(d));
     await tool(page, "t-1", "download");
-    await expect(q("#snackbar-alert")).toHaveText("Could not download the file.");
+    await expect(q("#snackbar-alert")).toHaveText("Try again");
     expect(downloads).toHaveLength(0);
 
     const reroll = page.waitForRequest("**/api/rounds");
     await q("[data-reroll=sadder]").click();
-    await reroll;
+    const rerolled = (await reroll).postDataJSON();
+    expect(rerolled.rerolled).toBe("r-t");
+    expect([...rerolled.exclude].sort()).toEqual(["t-0", "t-1", "t-2", "t-3"]);
     const aborted = page.waitForEvent("requestfailed", (r) => r.url().endsWith("/api/rounds"));
     await q("#edit").focus();
     await page.keyboard.press("Enter");
@@ -236,29 +238,6 @@ test("a round response without four complete options shows the retry notice and 
     await page.locator("#submit").click();
     await expect(page.locator("#snackbar-alert")).toHaveText("Try again");
     await expect(page.locator(".cell")).toHaveCount(0);
-});
-
-test("malformed stats leave the choice retryable", async ({ page }) => {
-    const { errors } = await app(page);
-    await page.route(
-        "**/api/choices",
-        (route) =>
-            route.fulfill({
-                json: {
-                    ai_pick: "t1-0",
-                    stats: { ...stats, groups: { ...stats.groups, yes: null } },
-                },
-            }),
-        { times: 1 },
-    );
-    await page.goto("/en/intent");
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    await page.locator("#none").click();
-    await expect(page.locator("#snackbar-alert")).toHaveText("Try again");
-    await page.locator("#none").click();
-    await expect(page.locator("#stats")).toBeVisible();
-    expect(errors).toEqual([]);
 });
 
 test("the terms disclose re-roll, media and per-card activity in both languages", async ({

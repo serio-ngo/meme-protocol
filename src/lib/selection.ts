@@ -9,6 +9,7 @@ import {
     type Feeling,
     type MediaFilter,
     type Mode,
+    RETRIES,
     SERVER,
 } from "./config.ts";
 
@@ -57,6 +58,9 @@ export function costUsd(usage: Anthropic.Usage) {
 
 export const validPick = (ids: unknown, assets: Asset[]): ids is string[] =>
     v.is(pickIds(new Map(assets.map((a) => [a.asset_id, a.emotion]))), ids);
+
+export const allowed = (input: Input, assets: Asset[]) =>
+    assets.filter((a) => !input.exclude.includes(a.asset_id));
 
 const SYSTEM = `You pick memes for Meme Protocol, a tool that helps people express tone and intent with an image.
 Safety first: if the message asks for or expresses harassment, hate, threats, sexual content, self-harm or other harm toward anyone, set status to BLOCKED.
@@ -251,16 +255,25 @@ async function call(
 }
 
 export const haiku =
-    (client: Client | null, timeoutMs: number = SERVER.TIMEOUT_MS): Picker =>
+    (client: Client | null, timeoutMs: number = SERVER.TIMEOUT_MS, retries = RETRIES): Picker =>
     async (input, assets, meter) => {
-        const out = await call(client, request(input, assets), timeoutMs, meter);
-        if (out === "BLOCKED" || out.status === "BLOCKED") return "BLOCKED";
-        const parsed = v.safeParse(PickOutput, out);
-        if (!parsed.success) throw new Fallback("invalid");
-        const { pick } = parsed.output;
-        const ids = [pick, ...EMOTIONS.filter((e) => e !== pick)].map((e) => parsed.output[e]);
-        if (!validPick(ids, assets)) throw new Fallback("invalid");
-        return ids;
+        const started = performance.now();
+        try {
+            const out = await call(client, request(input, assets), timeoutMs, meter);
+            if (out === "BLOCKED" || out.status === "BLOCKED") return "BLOCKED";
+            const parsed = v.safeParse(PickOutput, out);
+            const ids =
+                parsed.success &&
+                [parsed.output.pick, ...EMOTIONS.filter((e) => e !== parsed.output.pick)].map(
+                    (e) => parsed.output[e],
+                );
+            if (validPick(ids, allowed(input, assets))) return ids;
+            throw new Fallback("invalid");
+        } catch (e) {
+            if (retries < 1 || !(e instanceof Fallback) || e.message !== "invalid") throw e;
+            const left = Math.max(0, Math.floor(timeoutMs - (performance.now() - started)));
+            return haiku(client, left, retries - 1)(input, assets, meter);
+        }
     };
 
 export const captioner =

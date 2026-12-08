@@ -24,6 +24,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import GIFS from "../../catalogue/gifs.json" with { type: "json" };
 import IMAGES from "../../catalogue/images.json" with { type: "json" };
 import {
+    allowed,
     costUsd,
     Fallback,
     validPick,
@@ -106,7 +107,6 @@ type Round = {
     cost_usd: number;
     latency_ms: number | null;
     emotion?: Emotion | null;
-    is_reroll?: boolean;
     media_kind?: MediaFilter;
     human_pick?: string;
 };
@@ -173,8 +173,7 @@ export async function createRound(
     now = Date.now(),
     assets = catalogue,
 ) {
-    const excluded = new Set(input.exclude);
-    const available = assets.filter((a) => !excluded.has(a.asset_id));
+    const available = allowed(input, assets);
     if (EMOTIONS.some((e) => !available.some((a) => a.emotion === e)))
         throw new Error("reroll_exhausted");
     let ids: string[] = [];
@@ -185,10 +184,9 @@ export async function createRound(
     try {
         const got = await pick(input, assets, used.add);
         if (got === "BLOCKED") fallback = "blocked";
-        else if (validPick(got, assets)) {
-            ids = got.filter((id) => !excluded.has(id));
-            aiPick = ids.includes(got[0]!) ? got[0]! : null;
-            if (ids.length !== got.length) fallback = "reroll";
+        else if (validPick(got, available)) {
+            ids = got;
+            aiPick = got[0]!;
         } else fallback = "invalid";
     } catch (e) {
         fallback = e instanceof Fallback ? e.message : "error";
@@ -230,7 +228,6 @@ export async function createRound(
             cost_usd,
             latency_ms,
             emotion: input.emotion,
-            is_reroll: input.exclude.length > 0,
             media_kind: input.media,
         },
         secret,
@@ -321,6 +318,12 @@ export async function activity(
     return { status: 200, body: {} };
 }
 
+export async function markRerolled(db: D1Database, sealed: string, secret: string) {
+    const round = await unseal(sealed, secret);
+    if (round?.human_pick)
+        await db.prepare("UPDATE rounds SET is_reroll = 1 WHERE token = ?").bind(round.id).run();
+}
+
 async function writeRound(
     db: D1Database,
     round: Round,
@@ -352,7 +355,7 @@ async function writeRound(
             ...EMOTIONS.map((e) => round.emotion?.[e] ?? null),
             emotionOf.get(round.ai_pick ?? "") ?? null,
             emotionOf.get(pick) ?? null,
-            round.is_reroll === undefined ? null : Number(round.is_reroll),
+            0,
             round.media_kind ?? null,
         )
         .first<{ human_pick: string }>();
@@ -404,5 +407,5 @@ export async function caption(
     );
     return text
         ? { status: 200, body: { caption: text } }
-        : { status: 503, body: { error: flow.captionFailed } };
+        : { status: 503, body: { error: flow.retry } };
 }

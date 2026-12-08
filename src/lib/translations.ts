@@ -96,7 +96,6 @@ const en = {
         submit: "Show memes",
         loading: "Loading…",
         javascript: "Enable JavaScript",
-        downloadFailed: "Could not download the file.",
         none: "None",
         retry: "Try again",
         alreadyPicked: "This round already has a choice. Showing the saved result.",
@@ -116,7 +115,6 @@ const en = {
         editCaption: "Edit caption",
         caption: "Caption",
         done: "Done",
-        captionFailed: "Could not write a caption.",
         reroll: "Re-roll",
         sadder: "Re-roll sadder",
         happier: "Re-roll happier",
@@ -140,7 +138,6 @@ const en = {
         dictate: "Dictate",
         listening: "Listening…",
         voiceDenied: "No access to the microphone.",
-        voiceFailed: "The microphone failed. Try again.",
         stats: "Statistics",
         agreement:
             "Agreement with AI. The percentage by each dot is the group’s share of the measurements shown.",
@@ -176,7 +173,6 @@ const en = {
         bodyTooLong: "Too much data",
         invalid: "Invalid data",
         rateLimit: "Retry in 1 min",
-        conflict: "Already saved",
     },
 };
 
