@@ -14,13 +14,26 @@ export function drawCaption(
     let lines: string[] = [];
     for (; size > draw.minPx; size *= draw.shrink) {
         context.font = `900 ${size}px ${CAPTION_STYLE.font}`;
+        const fit = (word: string) =>
+            context.measureText(word).width <= max
+                ? [word]
+                : [...word].reduce<string[]>((out, ch) => {
+                      const next = `${out.at(-1) ?? ""}${ch}`;
+                      if (out.length && context.measureText(next).width <= max)
+                          out[out.length - 1] = next;
+                      else out.push(ch);
+                      return out;
+                  }, []);
         lines = text.split("\n").flatMap((part) =>
-            part.split(/\s+/).reduce<string[]>((out, word) => {
-                const line = out.length ? `${out.at(-1)} ${word}` : word;
-                if (out.length && context.measureText(line).width > max) out.push(word);
-                else out[Math.max(0, out.length - 1)] = line;
-                return out;
-            }, []),
+            part
+                .split(/\s+/)
+                .flatMap(fit)
+                .reduce<string[]>((out, word) => {
+                    const line = out.length ? `${out.at(-1)} ${word}` : word;
+                    if (out.length && context.measureText(line).width > max) out.push(word);
+                    else out[Math.max(0, out.length - 1)] = line;
+                    return out;
+                }, []),
         );
         if (lines.length <= 2 && lines.every((l) => context.measureText(l).width <= max)) break;
     }

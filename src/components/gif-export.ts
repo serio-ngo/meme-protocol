@@ -1,8 +1,28 @@
-import { GIF_EXPORT, GIF_MIME } from "../lib/config.ts";
+import { GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { hide, notify } from "./flow-browser.ts";
 import { file, mediaBlob, save } from "./flow-media.ts";
+
+async function capped(response: Response) {
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("size");
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    let bytes = Number(response.headers.get("content-length"));
+    if (!gifCeiling({ bytes })) {
+        bytes = 0;
+        for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+            bytes += chunk.value.length;
+            if (gifCeiling({ bytes })) break;
+            parts.push(chunk.value as Uint8Array<ArrayBuffer>);
+        }
+    }
+    if (gifCeiling({ bytes })) {
+        void reader.cancel();
+        throw new Error("size");
+    }
+    return new Blob(parts, { type: response.headers.get("content-type") ?? "" });
+}
 
 const supported = "ImageDecoder" in self && "Worker" in self;
 
@@ -58,7 +78,7 @@ export async function exportGif(
     try {
         if (!supported) throw new Error("unsupported");
         show(labels.loading, cancel);
-        const blob = await mediaBlob(o, stop.signal, true);
+        const blob = await mediaBlob(o, stop.signal, capped);
         const meme = file(await encodeGif(blob, caption, progress, stop.signal));
         if (!send) {
             hide();

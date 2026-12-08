@@ -202,3 +202,134 @@ for (const [name, image] of [
             expect(await mask(page)).toBe(bits("autoCopy", "manual", "downloadStarted"));
         } else expect(await mask(page)).toBe(bits("autoCopy", "manual"));
     });
+
+const le = (n: number) => [n & 255, n >> 8];
+const blocks = (data: number[]) =>
+    Array.from({ length: Math.ceil(data.length / 255) }, (_, i) => {
+        const part = data.slice(i * 255, i * 255 + 255);
+        return [part.length, ...part];
+    }).flat();
+const raw = (pixels: number, color: number) => {
+    const bits: number[] = [];
+    const put = (code: number) => [0, 1, 2].forEach((b) => bits.push((code >> b) & 1));
+    put(4);
+    for (let i = 0; i < pixels; i++) {
+        if (i && i % 2 === 0) put(4);
+        put(color);
+    }
+    put(5);
+    return Array.from({ length: Math.ceil(bits.length / 8) }, (_, i) =>
+        bits.slice(i * 8, i * 8 + 8).reduce((n, bit, j) => n | (bit << j), 0),
+    );
+};
+const frame = (dispose: number, delay: number, at: number, size: number, color: number) => [
+    0x21,
+    0xf9,
+    4,
+    dispose << 2,
+    ...le(delay),
+    0,
+    0,
+    0x2c,
+    ...le(at),
+    ...le(at),
+    ...le(size),
+    ...le(size),
+    0,
+    2,
+    ...blocks(raw(size * size, color)),
+    0,
+];
+const partial = Buffer.from([
+    ...Buffer.from("GIF89a"),
+    ...le(80),
+    ...le(80),
+    0x80,
+    0,
+    0,
+    255,
+    0,
+    0,
+    0,
+    255,
+    0,
+    0x21,
+    0xff,
+    11,
+    ...Buffer.from("NETSCAPE2.0"),
+    3,
+    1,
+    3,
+    0,
+    0,
+    ...frame(2, 10, 0, 80, 0),
+    ...frame(1, 25, 20, 40, 1),
+    0x3b,
+]);
+
+test("a partial frame keeps its uncovered pixel transparent with delays and loop count", async ({
+    page,
+}) => {
+    await app(page, {
+        clipboard: true,
+        image: (route, i) =>
+            route.fulfill(
+                i === 1
+                    ? { contentType: "image/gif", body: partial }
+                    : { contentType: "image/png", body: png },
+            ),
+    });
+    await pick(page);
+    await caption(page, "words");
+    const download = page.waitForEvent("download");
+    await menu(page, "download");
+    const out = [...readFileSync((await (await download).path())!)];
+    const info = await page.evaluate(async (data) => {
+        const decoder = new ImageDecoder({ data: new Uint8Array(data), type: "image/gif" });
+        await decoder.tracks.ready;
+        const { image } = await decoder.decode({ frameIndex: 1 });
+        const canvas = new OffscreenCanvas(image.displayWidth, image.displayHeight);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        return {
+            alpha: context.getImageData(0, 0, 1, 1).data[3],
+            loop: decoder.tracks.selectedTrack!.repetitionCount,
+            delay: Math.round(image.duration! / 1000),
+        };
+    }, out);
+    expect(info).toEqual({ alpha: 0, loop: 3, delay: 250 });
+});
+
+test("a caption of wide letters is broken inside the image", async ({ page }) => {
+    await app(page, { clipboard: true });
+    await pick(page);
+    await caption(page, "W".repeat(40));
+    const download = page.waitForEvent("download");
+    await menu(page, "download");
+    const out = [...readFileSync((await (await download).path())!)];
+    const same = await page.evaluate(
+        async ([a, b]) => {
+            const edges = async (data: number[]) => {
+                const decoder = new ImageDecoder({ data: new Uint8Array(data), type: "image/gif" });
+                await decoder.tracks.ready;
+                const list: string[] = [];
+                for (let i = 0; i < decoder.tracks.selectedTrack!.frameCount; i++) {
+                    const { image } = await decoder.decode({ frameIndex: i });
+                    const context = new OffscreenCanvas(120, 80).getContext("2d")!;
+                    context.drawImage(image, 0, 0);
+                    list.push(
+                        [
+                            context.getImageData(0, 0, 1, 80).data,
+                            context.getImageData(119, 0, 1, 80).data,
+                        ].join(),
+                    );
+                    image.close();
+                }
+                return list;
+            };
+            return JSON.stringify(await edges(a!)) === JSON.stringify(await edges(b!));
+        },
+        [out, [...gif]],
+    );
+    expect(same).toBe(true);
+});

@@ -1,11 +1,4 @@
-import {
-    ACTIVITY,
-    CAPTION_URL,
-    CONFIG,
-    GIF_MIME,
-    gifCeiling,
-    SWIPE_CLOSE_PX,
-} from "../lib/config.ts";
+import { ACTIVITY, CAPTION_URL, CONFIG, GIF_MIME, SWIPE_CLOSE_PX } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, post, query } from "./flow-browser.ts";
@@ -45,15 +38,11 @@ const canShare = (type: string) => {
     }
 };
 
-export async function mediaBlob(o: Option, signal?: AbortSignal, capped = false) {
+export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Response) => r.blob()) {
     const response = await fetch(o.url, { signal });
     if (!response.ok || !response.headers.get("content-type")?.startsWith("image/"))
         throw new Error("media");
-    if (capped && gifCeiling({ bytes: Number(response.headers.get("content-length")) }))
-        throw new Error("size");
-    const blob = await response.blob();
-    if (capped && gifCeiling({ bytes: blob.size })) throw new Error("size");
-    return blob;
+    return read(response);
 }
 
 async function captioned(o: Option, caption: string) {

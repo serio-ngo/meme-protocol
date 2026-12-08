@@ -55,7 +55,7 @@ async function encode({ bytes, type, caption, lang }: Job) {
                     repeat,
                     transparent: transparentIndex >= 0,
                     transparentIndex,
-                    dispose: transparentIndex >= 0 ? 2 : -1,
+                    dispose: 2,
                 });
             } finally {
                 image.close();
