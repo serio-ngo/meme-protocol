@@ -72,6 +72,7 @@ for (const width of [320, 390])
         await expect(page.locator("#set-retry")).toBeVisible();
         await axe(page);
         await page.locator("[data-set='0']").click();
+        await expect(cell(page, "t1-0").locator(".tile")).toBeVisible();
         await cell(page, "t1-0").locator(".tile").press("Enter");
         await expect(page.locator("[data-set='0']")).toHaveAttribute("data-state", "done");
         await axe(page);
