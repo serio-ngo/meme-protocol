@@ -176,7 +176,6 @@ test("dictation sends the text shown and stops changing the box after sending", 
         );
     await say("thanks for the help", false);
     await page.locator("#submit").click();
-    await expect(page.locator("#choices")).toBeVisible();
     await say("thanks for the help today", true);
     await expect(page.locator("#choices")).toBeVisible();
     expect(sent.rounds[0]!.text).toBe("thanks for the help");

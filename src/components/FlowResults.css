@@ -260,6 +260,9 @@
   .picked .tools {
     display: flex;
   }
+  .tools[inert] {
+    visibility: hidden;
+  }
   .tools > button {
     gap: 7px;
     padding: 0 16px 0 12px;
