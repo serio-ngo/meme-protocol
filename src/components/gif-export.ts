@@ -1,4 +1,4 @@
-import { GIF_MIME } from "../lib/config.ts";
+import { GIF_EXPORT, GIF_MIME } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { hide, notify } from "./flow-browser.ts";
@@ -45,45 +45,44 @@ export async function exportGif(
     original: () => void,
 ) {
     const cancel = { label: labels.cancel, run: () => stop.abort() };
+    const show = (text: string, action: { label: string; run: () => unknown }) => {
+        hide();
+        notify(text, false, action, undefined, true);
+    };
     let step = -1;
     const progress = (done: number, total: number) => {
-        const next = Math.floor((done * 10) / total);
+        const next = Math.floor((done * 100) / total / GIF_EXPORT.progressPct);
         if (next !== step)
-            notify(`${labels.loading} ${(step = next) * 10}%`, false, cancel, undefined, true);
+            show(`${labels.loading} ${(step = next) * GIF_EXPORT.progressPct}%`, cancel);
     };
     try {
         if (!supported) throw new Error("unsupported");
-        hide();
-        notify(labels.loading, false, cancel, undefined, true);
-        const blob = await mediaBlob(o, stop.signal);
+        show(labels.loading, cancel);
+        const blob = await mediaBlob(o, stop.signal, true);
         const meme = file(await encodeGif(blob, caption, progress, stop.signal));
+        stop.abort();
         if (!send) {
             hide();
             save(meme);
             return true;
         }
         return await new Promise<boolean>((ok) =>
-            notify(
-                labels.done,
-                false,
-                {
-                    label: labels.share,
-                    run: () =>
-                        navigator.share({ files: [meme] }).then(
-                            () => ok(true),
-                            (e) => {
-                                if (e.name !== "AbortError") notify(labels.retry, true);
-                                ok(false);
-                            },
-                        ),
-                },
-                undefined,
-                true,
-            ),
+            show(labels.done, {
+                label: labels.share,
+                run: () =>
+                    navigator.share({ files: [meme] }).then(
+                        () => ok(true),
+                        (e) => {
+                            if (e.name !== "AbortError") notify(labels.retry, true);
+                            ok(false);
+                        },
+                    ),
+            }),
         );
     } catch {
         if (!stop.signal.aborted)
             notify(labels.previewOnly, true, { label: labels.download, run: original });
+        stop.abort();
         return false;
     }
 }

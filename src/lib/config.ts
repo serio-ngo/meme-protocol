@@ -105,6 +105,7 @@ export const GIF_EXPORT = {
     pixels: 15_000_000,
     outputBytes: 10 * 1024 * 1024,
     minDelayMs: 100,
+    progressPct: 10,
 } as const;
 
 export function gifCeiling(so: {

@@ -1,4 +1,11 @@
-import { ACTIVITY, CAPTION_URL, CONFIG, GIF_MIME, SWIPE_CLOSE_PX } from "../lib/config.ts";
+import {
+    ACTIVITY,
+    CAPTION_URL,
+    CONFIG,
+    GIF_MIME,
+    gifCeiling,
+    SWIPE_CLOSE_PX,
+} from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, post, query } from "./flow-browser.ts";
@@ -23,10 +30,11 @@ const tidyCaption = (text: string) => {
 let writing = 0;
 let active: AbortController | undefined;
 export function stopExport() {
-    if (!active) return;
-    active.abort();
+    if (active && !active.signal.aborted) {
+        active.abort();
+        hide();
+    }
     active = undefined;
-    hide();
 }
 
 const canShare = (type: string) => {
@@ -37,10 +45,12 @@ const canShare = (type: string) => {
     }
 };
 
-export async function mediaBlob(o: Option, signal?: AbortSignal) {
+export async function mediaBlob(o: Option, signal?: AbortSignal, capped = false) {
     const response = await fetch(o.url, { signal });
     if (!response.ok || !response.headers.get("content-type")?.startsWith("image/"))
         throw new Error("media");
+    if (capped && gifCeiling({ bytes: Number(response.headers.get("content-length")) }))
+        throw new Error("size");
     return response.blob();
 }
 
@@ -195,16 +205,14 @@ const toGif = (o: Option, labels: FlowCopy, caption: string, sending: boolean, t
     import("./gif-export.ts").then((m) => {
         stopExport();
         const mine = (active = new AbortController());
-        return m
-            .exportGif(
-                o,
-                labels,
-                caption,
-                mine,
-                sending,
-                () => void download(o, labels, "").then((done) => done && track("downloadStarted")),
-            )
-            .finally(() => active === mine && (active = undefined));
+        return m.exportGif(
+            o,
+            labels,
+            caption,
+            mine,
+            sending,
+            () => void download(o, labels, "").then((done) => done && track("downloadStarted")),
+        );
     });
 
 export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
