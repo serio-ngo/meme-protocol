@@ -140,8 +140,8 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
             byMedia(assets, input.media),
         );
         if ((body as { single?: unknown }).single === true) {
-            const { top, random } = (await rounds.next()).value!;
-            return json(200, { top, random });
+            const { top, preset } = (await rounds.next()).value!;
+            return json(200, { top, preset });
         }
         const encoder = new TextEncoder();
         return new Response(

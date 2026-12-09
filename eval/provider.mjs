@@ -1,7 +1,7 @@
 import promptfoo from "promptfoo";
-import { EMOTIONS, SETS } from "../src/lib/config.ts";
+import { SETS } from "../src/lib/config.ts";
 import { byMedia, catalogue } from "../src/lib/rounds.ts";
-import { captionRequest, request, validCaption, validPick } from "../src/lib/selection.ts";
+import { captionRequest, request, setIds, validCaption, validPick } from "../src/lib/selection.ts";
 import cases from "./cases.json" with { type: "json" };
 
 const byId = new Map(catalogue.map((a) => [a.asset_id, a]));
@@ -30,8 +30,6 @@ export const copied = (caption, a) => {
     );
 };
 
-const idsOf = (set) => [set?.pick, ...EMOTIONS.filter((e) => e !== set?.pick)].map((e) => set?.[e]);
-
 export function score(c, output) {
     let out;
     try {
@@ -58,9 +56,10 @@ export function score(c, output) {
     if (out.status !== "OK") return errors;
     const all = [];
     for (const set of SETS) {
-        const ids = idsOf(out[set]);
-        if (!validPick(ids, byMedia(catalogue, c.media)))
-            errors.push(`${set}: not four catalogue IDs of four emotions`);
+        const pool = byMedia(catalogue, c.media);
+        const ids = setIds(out[set], set, pool);
+        if (!validPick(ids, pool))
+            errors.push(`${set}: not four different codes from its own part of the catalogue`);
         all.push(...ids);
     }
     if (new Set(all).size !== all.length) errors.push("a meme repeats across sets");
@@ -122,7 +121,12 @@ export default class MemeProvider {
             c.kind === "caption"
                 ? [show(c.asset_id)]
                 : Object.fromEntries(
-                      SETS.map((set) => [set, idsOf(answer?.[set]).map(show).filter(Boolean)]),
+                      SETS.map((set) => [
+                          set,
+                          setIds(answer?.[set], set, byMedia(catalogue, c.media))
+                              .map(show)
+                              .filter(Boolean),
+                      ]),
                   );
         return {
             cached,

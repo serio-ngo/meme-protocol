@@ -7,6 +7,7 @@ import {
     type Emotion,
     type MediaFilter,
     type Mode,
+    PRESETS,
     SERVER,
     SETS,
     type SetType,
@@ -29,6 +30,7 @@ import {
     allowed,
     costUsd,
     Fallback,
+    pool,
     validPick,
     type Asset,
     type Captioner,
@@ -74,14 +76,17 @@ export const byMedia = (assets: Asset[], media: MediaFilter) =>
 export function checkCatalogue(records: Asset[]) {
     const parsed = v.safeParse(Catalogue, records);
     if (!parsed.success) throw new Error(`invalid catalogue record: ${v.summarize(parsed.issues)}`);
-    if (
-        MEDIA_FILTERS.some((m) =>
-            EMOTIONS.some(
-                (e) => byMedia(records, m).filter((r) => r.emotion === e).length < SETS.length,
-            ),
-        )
-    )
-        throw new Error("catalogue_too_small");
+    for (const m of MEDIA_FILTERS)
+        for (const set of SETS) {
+            const own = new Set(pool(set, byMedia(records, m)).map((a) => a.asset_id));
+            const preset = PRESETS[m][set];
+            if (
+                preset.length !== CONFIG.OPTIONS ||
+                new Set(preset).size !== preset.length ||
+                preset.some((id) => !own.has(id))
+            )
+                throw new Error(`invalid_preset: ${m} ${set}`);
+        }
     return records;
 }
 
@@ -112,6 +117,7 @@ type Round = {
     display_order: string[];
     ai_pick: string | null;
     fallback: string | null;
+    error?: string | null;
     model: string;
     prompt_version: string;
     created_at: number;
@@ -187,7 +193,7 @@ export function createRounds(
     assets = catalogue,
 ) {
     const available = allowed(input, assets);
-    if (EMOTIONS.some((e) => !available.some((a) => a.emotion === e)))
+    if (input.sets.some((set) => pool(set, available).length < CONFIG.OPTIONS))
         throw new Error("catalogue_exhausted");
     return (async function* () {
         const byId = new Map(assets.map((a) => [a.asset_id, a]));
@@ -208,33 +214,18 @@ export function createRounds(
             for (const set of input.sets) {
                 const left = available.filter((a) => !taken.has(a.asset_id));
                 let ids: string[] = [];
-                let fallback: string | null = failure;
+                let error: string | null = failure;
                 if (!failure)
                     try {
                         const got = (await answers.next()).value;
-                        if (got === "BLOCKED") fallback = "blocked";
+                        if (got === "BLOCKED") error = "blocked";
                         else if (validPick(got, left)) ids = got;
-                        else {
-                            const fits = new Set(left.map((a) => a.asset_id));
-                            ids = (Array.isArray(got) ? got : []).filter(
-                                (id, i, all) =>
-                                    fits.has(id) &&
-                                    all.findIndex(
-                                        (x) => byId.get(x)?.emotion === byId.get(id)?.emotion,
-                                    ) === i,
-                            );
-                            fallback = ids.length && ids[0] === got?.[0] ? "partial" : "invalid";
-                            if (fallback === "invalid") ids = [];
-                        }
+                        else error = "invalid";
                     } catch (e) {
-                        failure = fallback = e instanceof Fallback ? e.message : "error";
+                        failure = error = e instanceof Fallback ? e.message : "error";
                     }
-                const aiPick = ids[0] ?? null;
-                for (const e of EMOTIONS) {
-                    if (ids.some((id) => byId.get(id)?.emotion === e)) continue;
-                    const pool = left.filter((a) => a.emotion === e);
-                    ids.push(pool[Math.floor(Math.random() * pool.length)]!.asset_id);
-                }
+                const fallback = error && "preset";
+                if (error) ids = [...PRESETS[input.media][set]];
                 ids.forEach((id) => taken.add(id));
                 const order = shuffle(ids);
                 const latency_ms = Math.round(performance.now() - started);
@@ -245,6 +236,7 @@ export function createRounds(
                         mode: input.mode,
                         set,
                         fallback,
+                        error,
                         latency_ms,
                         cost_usd,
                         usage,
@@ -260,8 +252,9 @@ export function createRounds(
                             example_id: input.example_id,
                             asset_ids: ids,
                             display_order: order,
-                            ai_pick: aiPick,
+                            ai_pick: ids[0]!,
                             fallback,
+                            error,
                             model: SERVER.MODEL,
                             prompt_version: SERVER.PROMPT_VERSION,
                             created_at: now,
@@ -277,7 +270,7 @@ export function createRounds(
                     options: order.map(option),
                     expires_at,
                     top: option(ids[0]!),
-                    random: !aiPick,
+                    preset: fallback !== null,
                 };
             }
             await answers.next();
@@ -376,7 +369,7 @@ async function writeRound(
 ) {
     return db
         .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
+            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
         )
         .bind(
             round.id,
@@ -400,6 +393,7 @@ async function writeRound(
             emotionOf.get(pick) ?? null,
             round.media_kind ?? null,
             round.set_type ?? null,
+            round.error ?? null,
         )
         .first<{ human_pick: string }>();
 }

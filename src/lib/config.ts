@@ -74,8 +74,8 @@ export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-08-one-call-sets",
-    PICK_EFFORT: "medium",
+    PROMPT_VERSION: "2026-12-09-set-pools",
+    PICK_EFFORT: "low",
     MAX_TOKENS: 6144,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
     ROUND_TTL_MS: 30 * 60_000,
@@ -96,6 +96,44 @@ export const SERVER = {
         maxTokens: 1024,
     },
 } as const;
+
+export const PRESETS: Record<MediaFilter, Record<SetType, readonly string[]>> = {
+    image: {
+        balanced: [
+            "satisfied-seal",
+            "barney-stinson-win",
+            "blankie-the-shocked-dog",
+            "baby-yoda-cry",
+        ],
+        literal: ["epic-handshake", "smiling-dolphin", "cat-shocked", "bulldogsad"],
+        abstract: [
+            "chuck-norris-approves",
+            "relaxed-office-guy",
+            "dogs-surprised",
+            "crying-peter-parker",
+        ],
+    },
+    gif: {
+        balanced: [
+            "ceelo-thats-cool-gif",
+            "cookie-monster-clap-gif",
+            "heidi-klum-wow-gif",
+            "peter-holding-back-tears-gif",
+        ],
+        literal: [
+            "grandpa-thumbs-up-gif",
+            "abed-cool-cool-cool-gif",
+            "cat-wait-what-gif",
+            "alyssa-dabbing-tears-gif",
+        ],
+        abstract: [
+            "shrek-content-shrug-gif",
+            "bunny-clapping-gif",
+            "janice-oh-my-god-gif",
+            "belle-teardrop-gif",
+        ],
+    },
+};
 
 export const GIF_EXPORT = {
     inputBytes: 5 * 1024 * 1024,

@@ -3,13 +3,22 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
-import { ACTIVITY, CONFIG, EMOTIONS, ROUTES, SERVER, SETS } from "../src/lib/config.ts";
+import {
+    ACTIVITY,
+    CONFIG,
+    PRESETS,
+    ROUTES,
+    SERVER,
+    SETS,
+    type SetType,
+} from "../src/lib/config.ts";
 import {
     activity,
     byMedia,
     caption,
     captioner,
     catalogue,
+    checkCatalogue,
     choose,
     createRounds,
     parseInput,
@@ -18,14 +27,16 @@ import {
     save,
     type Input,
 } from "../src/lib/rounds.ts";
-import { type Picker } from "../src/lib/selection.ts";
+import { codePattern, pool, SLOTS, type Picker } from "../src/lib/selection.ts";
 import { COPY } from "../src/lib/translations.ts";
 
 const SECRET = "test-secret";
 const images = byMedia(catalogue, "image");
-const first = (e: string, skip: string[] = []) =>
-    images.find((a) => a.emotion === e && !skip.includes(a.asset_id))!.asset_id;
-const four = EMOTIONS.map((e) => first(e));
+const own = (set: SetType) =>
+    pool(set, images)
+        .slice(0, CONFIG.OPTIONS)
+        .map((a) => a.asset_id);
+const four = own("balanced");
 const input: Input = {
     mode: "intent",
     text: "thanks",
@@ -111,14 +122,19 @@ const model = (text: string, gate?: Promise<void>) => {
     });
     return { pick, sent };
 };
-const setOf = (ids: string[]) => ({
-    pick: EMOTIONS[0],
-    ...Object.fromEntries(EMOTIONS.map((e, i) => [e, ids[i]])),
-});
-const answerWith = (sets: Record<string, string[]>, status = "OK") =>
+const codeOf = (set: SetType, id: string) => {
+    const i = pool(set, images).findIndex((a) => a.asset_id === id);
+    return i < 0 ? "x1" : `${set[0]}${i + 1}`;
+};
+const answerWith = (sets: Partial<Record<SetType, string[]>>, status = "OK") =>
     JSON.stringify({
         status,
-        ...Object.fromEntries(Object.entries(sets).map(([s, ids]) => [s, setOf(ids)])),
+        ...Object.fromEntries(
+            Object.entries(sets).map(([set, ids]) => [
+                set,
+                Object.fromEntries(SLOTS.map((slot, i) => [slot, codeOf(set as SetType, ids[i]!)])),
+            ]),
+        ),
     });
 const fixed = (...sets: (string[] | "BLOCKED")[]): Picker =>
     async function* () {
@@ -131,11 +147,7 @@ const lines = async (pick: Picker, own: Partial<Input> = {}, now = Date.now()) =
     return out;
 };
 const ids = (r: { options: { asset_id: string }[] }) => r.options.map((o) => o.asset_id);
-const next = (skip: string[]) => EMOTIONS.map((e) => first(e, skip));
-const three = () => {
-    const second = next(four);
-    return { balanced: four, literal: second, abstract: next([...four, ...second]) };
-};
+const three = () => ({ balanced: four, literal: own("literal"), abstract: own("abstract") });
 const pickFirst = (db: D1Database, r: { token: string; options: { asset_id: string }[] }) =>
     choose(db, { token: r.token, asset_id: r.options[0]!.asset_id }, SECRET);
 async function chosen(db: D1Database, now = Date.now(), pick: Picker = fixed(four)) {
@@ -192,31 +204,71 @@ test("#199 AC2 each set line is written as soon as its object completes in the s
     assert.equal(rest.length, 2);
 });
 
-test("#199 AC3 an invalid or repeating set falls back alone with its own reason, keeping a valid AI pick", async (t) => {
+test("#199 AC3 an unknown code or a repeated meme gives that set its preset with the error stored; nothing is random", async (t) => {
     const db = d1(t);
     const sets = three();
     const bad = { ...sets, literal: ["unknown-id", ...sets.literal.slice(1)] };
-    const repeat = { ...sets, abstract: [four[0]!, ...sets.abstract.slice(1)] };
-    const partial = { ...sets, literal: [...sets.literal.slice(0, 3), "unknown-id"] };
-    for (const answer of [bad, repeat, partial]) {
+    const repeat = { ...sets, abstract: [sets.abstract[0]!, ...sets.abstract.slice(0, 3)] };
+    for (const answer of [bad, repeat]) {
         const got = await lines(model(answerWith(answer)).pick, { sets: [...SETS] });
         assert.equal(new Set(got.flatMap(ids)).size, 12);
         for (const r of got) await pickFirst(db, r);
     }
+    const preset = (set: SetType) => ({
+        fallback: "preset",
+        error: "invalid",
+        ai_pick: PRESETS.image[set][0],
+    });
+    const model_ = (set: SetType) => ({ fallback: null, error: null, ai_pick: sets[set][0] });
+    assert.deepEqual(db.rows("SELECT fallback, error, ai_pick FROM rounds ORDER BY rowid"), [
+        model_("balanced"),
+        preset("literal"),
+        model_("abstract"),
+        model_("balanced"),
+        model_("literal"),
+        preset("abstract"),
+    ]);
     assert.deepEqual(
-        db.rows("SELECT set_type, fallback, ai_pick IS NULL AS random FROM rounds ORDER BY rowid"),
-        [
-            { set_type: "balanced", fallback: null, random: 0 },
-            { set_type: "literal", fallback: "invalid", random: 1 },
-            { set_type: "abstract", fallback: null, random: 0 },
-            { set_type: "balanced", fallback: null, random: 0 },
-            { set_type: "literal", fallback: null, random: 0 },
-            { set_type: "abstract", fallback: "invalid", random: 1 },
-            { set_type: "balanced", fallback: null, random: 0 },
-            { set_type: "literal", fallback: "partial", random: 0 },
-            { set_type: "abstract", fallback: null, random: 0 },
-        ],
+        JSON.parse(db.rows("SELECT asset_ids FROM rounds WHERE rowid = 2")[0]!.asset_ids as string),
+        PRESETS.image.literal,
     );
+});
+
+test("#199 every preset lies in its own set's part of the catalogue, and a catalogue without one fails to load", () => {
+    for (const [media, sets] of Object.entries(PRESETS))
+        for (const set of SETS) {
+            const ids = new Set(
+                pool(set, byMedia(catalogue, media as "image")).map((a) => a.asset_id),
+            );
+            assert.ok(
+                sets[set].every((id) => ids.has(id)),
+                `${media} ${set}`,
+            );
+        }
+    assert.throws(
+        () => checkCatalogue(catalogue.filter((a) => a.asset_id !== PRESETS.gif.literal[0])),
+        /invalid_preset/,
+    );
+});
+
+test("#199 each set's code pattern accepts exactly the codes of its own part of the catalogue", () => {
+    for (const set of SETS) {
+        const n = pool(set, images).length;
+        const re = new RegExp(codePattern(set, n));
+        const valid = Array.from({ length: n }, (_, i) => `${set[0]}${i + 1}`);
+        assert.ok(
+            valid.every((c) => re.test(c)),
+            set,
+        );
+        for (const c of [
+            `${set[0]}0`,
+            `${set[0]}${n + 1}`,
+            `${set[0]}01`,
+            `x${1}`,
+            `${set[0]}1000`,
+        ])
+            assert.equal(re.test(c), false, c);
+    }
 });
 
 test("#199 AC4 a blocked answer or a stream that breaks falls back for the sets it did not deliver", async (t) => {
@@ -235,15 +287,19 @@ test("#199 AC4 a blocked answer or a stream that breaks falls back for the sets 
     const cut = await lines(broken, { sets: [...SETS] });
     for (const r of [...blocked, ...cut]) await pickFirst(db, r);
     assert.deepEqual(
-        db.rows("SELECT fallback FROM rounds ORDER BY rowid").map((r) => r.fallback),
+        db.rows("SELECT error FROM rounds ORDER BY rowid").map((r) => r.error),
         ["blocked", "blocked", "blocked", null, "network", "network"],
     );
+    assert.deepEqual(
+        db.rows("SELECT fallback FROM rounds ORDER BY rowid").map((r) => r.fallback),
+        ["preset", "preset", "preset", null, "preset", "preset"],
+    );
+    assert.equal(db.rows("SELECT ai_pick FROM rounds WHERE ai_pick IS NULL").length, 0);
 });
 
-test("#199 AC5 from 1 with four excluded IDs asks for two sets and sends the shown IDs in the user message", async () => {
-    const second = next(four);
+test("#199 AC5 from 1 with four excluded IDs asks for two sets, each from its own part of the catalogue", async () => {
     const { pick, sent } = model(
-        answerWith({ literal: second, abstract: next([...four, ...second]) }),
+        answerWith({ literal: own("literal"), abstract: own("abstract") }),
     );
     const parsed = parseInput({ mode: "intent", text: "x", from: 1, exclude: four }) as Input;
     assert.deepEqual(parsed.sets, ["literal", "abstract"]);
@@ -253,7 +309,6 @@ test("#199 AC5 from 1 with four excluded IDs asks for two sets and sends the sho
     assert.equal(new Set(got.flatMap(ids)).size, 8);
     assert.ok(got.flatMap(ids).every((id) => !four.includes(id)));
     const content = sent[0]!.messages[0]!.content as string;
-    for (const id of four) assert.ok(content.includes(id));
     assert.ok(!content.includes("balanced: "));
 });
 
@@ -266,22 +321,21 @@ test("#199 AC6 single mode asks for the balanced set only", async () => {
     assert.deepEqual(ids(got[0]!).sort(), [...four].sort());
 });
 
-test("#199 AC7 every request shape sends the same cached system blocks and puts set lines and shown IDs in the user message", () => {
+test("#199 AC7 every request shape sends the same cached system blocks and puts set lines in the user message", () => {
     const plain = request({ ...input, sets: [...SETS] }, images);
-    const eight = [...four, ...next(four)];
-    for (const own of [
+    const eight = [...four, ...own("literal")];
+    for (const shape of [
         { sets: [...SETS] },
         { sets: SETS.slice(1), exclude: four },
         { sets: SETS.slice(2), exclude: eight },
         { sets: SETS.slice(0, 1) },
     ]) {
-        const sent = request({ ...input, ...own }, images);
+        const sent = request({ ...input, ...shape }, images);
         assert.deepEqual(sent.system, plain.system);
         assert.ok((sent.system as { cache_control?: object }[])[1]!.cache_control);
         const content = sent.messages[0]!.content as string;
-        for (const id of own.exclude ?? []) assert.ok(content.includes(id));
         for (const set of SETS)
-            assert.equal(content.includes(`\n${set}: `), (own.sets as string[]).includes(set));
+            assert.equal(content.includes(`\n${set}: `), (shape.sets as string[]).includes(set));
     }
 });
 
@@ -322,7 +376,7 @@ test("#199 AC9 the rounds route streams one NDJSON line per set and single mode 
         .split("\n")
         .map((l) => JSON.parse(l));
     assert.deepEqual(
-        got.map((l) => [l.set, l.random, l.options.length]),
+        got.map((l) => [l.set, l.preset, l.options.length]),
         [
             [0, true, 4],
             [1, true, 4],
@@ -331,13 +385,13 @@ test("#199 AC9 the rounds route streams one NDJSON line per set and single mode 
     );
     assert.equal(new Set(got.flatMap(ids)).size, 12);
     const single = await call(e, ROUTES.rounds, { mode: "intent", text: "x", single: true });
-    assert.deepEqual([single.status, Object.keys(single.body).sort()], [200, ["random", "top"]]);
+    assert.deepEqual([single.status, Object.keys(single.body).sort()], [200, ["preset", "top"]]);
     const bad = await call(e, ROUTES.rounds, { mode: "intent", text: "x", from: 1, exclude: [] });
     assert.equal(bad.status, 400);
 });
 
-test("#199 AC10 a round with every ID of an emotion excluded is catalogue_exhausted, and none is not a choice", async (t) => {
-    const gone = images.filter((a) => a.emotion === "joy").map((a) => a.asset_id);
+test("#199 AC10 a round with its set's part of the catalogue excluded is catalogue_exhausted, and none is not a choice", async (t) => {
+    const gone = pool("balanced", images).map((a) => a.asset_id);
     assert.throws(
         () => createRounds(fixed(four), { ...input, exclude: gone }, SECRET, Date.now(), images),
         /catalogue_exhausted/,
@@ -482,7 +536,7 @@ test("#30 AC2 bodies with a wrong type, an unknown mode or text over the limit a
     }
 });
 
-test("#30 AC3 an unknown AI pick falls back as invalid; a bad other slot keeps the AI pick as partial", async (t) => {
+test("#30 AC3 model output with an ID outside the catalogue or a repeated ID shows the preset with error invalid", async (t) => {
     const db = d1(t);
     for (const bad of [
         ["unknown-id", ...four.slice(1)],
@@ -491,10 +545,8 @@ test("#30 AC3 an unknown AI pick falls back as invalid; a bad other slot keeps t
         const { pick } = model(answerWith({ balanced: bad }));
         await chosen(db, Date.now(), pick);
     }
-    assert.deepEqual(db.rows("SELECT fallback, ai_pick FROM rounds"), [
-        { fallback: "invalid", ai_pick: null },
-        { fallback: "partial", ai_pick: four[0] },
-    ]);
+    const preset = { fallback: "preset", error: "invalid", ai_pick: PRESETS.image.balanced[0] };
+    assert.deepEqual(db.rows("SELECT fallback, error, ai_pick FROM rounds"), [preset, preset]);
 });
 
 test("a choice and an answer reach the statistics, also for groups below the old threshold", async (t) => {

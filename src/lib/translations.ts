@@ -134,7 +134,7 @@ const en = {
         copyFailed: "Copy failed",
         expired: "Round expired",
         result: "Results",
-        random: "No AI pick",
+        preset: "Fallback set, not matched by AI",
         match: "Same pick",
         dictate: "Dictate",
         listening: "Listening…",
@@ -199,7 +199,7 @@ const enTerms = {
         "We do not store your text. Please leave out personal or confidential information.",
     researchTitle: "What we record",
     research:
-        "For each round, we record the mode, example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the reason for any random selection. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
+        "For each round, we record the mode, example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the error when we showed a fallback set. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
     recipientsTitle: "Data recipients",
     cloudflare: "Cloudflare processes data on our behalf to host the service and store round data.",
     anthropic: "Anthropic processes the text from each round to select memes and write captions.",
@@ -212,7 +212,7 @@ const enTerms = {
         "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
-        "The service comes without a guarantee. When meme selection is unavailable, we show four random memes and tell you.",
+        "The service comes without a guarantee. When meme selection is unavailable or a request is blocked, we show a fixed fallback set and tell you.",
     licencesTitle: "Licences",
     licences: "The code is licensed under MIT. Image rights belong to their creators.",
     changesTitle: "Changes to these terms",

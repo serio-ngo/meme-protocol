@@ -9,7 +9,7 @@ npm ci
 npm run dev -- --local
 ```
 
-Without a key, picks are random. For AI selection, copy `.dev.vars.example` to `.dev.vars` and add an Anthropic API key.
+Without a key, every set shows its fixed preset. For AI selection, copy `.dev.vars.example` to `.dev.vars` and add an Anthropic API key.
 
 - **Chrome extension:** load [`extension/`](extension/) as an unpacked extension in `chrome://extensions`.
 - **Checks:** `npm run check`; browser tests: `npx playwright install chromium` once, then `npm run e2e`.

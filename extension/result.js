@@ -31,7 +31,7 @@ try {
     source.href = url.href;
     source.textContent = url.hostname;
     source.hidden = false;
-    notice.textContent = data.random ? i18n.getMessage("random") : "";
+    notice.textContent = data.preset ? i18n.getMessage("preset") : "";
 } catch (error) {
     notice.textContent =
         error instanceof Error && error.name === "Error" && error.message

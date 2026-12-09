@@ -71,20 +71,15 @@ export const CaptionBody = v.object({
 export const ActivityBody = v.object({ masks: Masks });
 
 export const PickSet = v.object({
-    pick: v.picklist(EMOTIONS),
-    joy: v.string(),
-    sadness: v.string(),
-    surprise: v.string(),
-    calm: v.string(),
+    pick: v.string(),
+    second: v.string(),
+    third: v.string(),
+    fourth: v.string(),
 });
 
-export const pickIds = (byEmotion: Map<string, string>) =>
+export const pickIds = (known: Set<string>) =>
     v.pipe(
         v.array(v.string()),
         v.length(CONFIG.OPTIONS),
-        v.check(
-            (ids) =>
-                ids.every((id) => byEmotion.has(id)) &&
-                new Set(ids.map((id) => byEmotion.get(id))).size === ids.length,
-        ),
+        v.check((ids) => ids.every((id) => known.has(id)) && new Set(ids).size === ids.length),
     );

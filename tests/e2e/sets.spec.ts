@@ -304,18 +304,18 @@ test("#199 AC8 the old extra controls are gone from the screen", async ({ page }
     await expect(page.locator("#pick-row .rights")).toBeVisible();
 });
 
-test("#199 a random set shows the no-AI-pick notice before the pick, a model set does not", async ({
+test("#199 a preset set shows the fallback notice before the pick, a model set does not", async ({
     page,
 }) => {
-    await app(page, { set: (i) => ({ random: i === 1 }) });
+    await app(page, { set: (i) => ({ preset: i === 1 }) });
     await submit(page);
-    await expect(page.locator("#random")).toBeHidden();
+    await expect(page.locator("#preset")).toBeHidden();
     await button(page, 2).click();
     await expect(cell(page, "t2-0")).toBeVisible();
-    await expect(page.locator("#random")).toBeVisible();
+    await expect(page.locator("#preset")).toBeVisible();
     await button(page, 3).click();
     await expect(cell(page, "t3-0")).toBeVisible();
-    await expect(page.locator("#random")).toBeHidden();
+    await expect(page.locator("#preset")).toBeHidden();
 });
 
 test("#199 the global count never goes backwards when switching between picked sets", async ({
