@@ -16,7 +16,7 @@ export const stats = {
     ),
 };
 
-type Line = "break" | { preset?: boolean; options?: (token: string) => unknown };
+type Line = "break" | { random?: boolean; options?: (token: string) => unknown };
 
 type Options = {
     clipboard?: boolean;
@@ -78,7 +78,7 @@ export async function app(page: Page, o: Options = {}) {
         const options = out?.options
             ? out.options(token)
             : [0, 1, 2, 3].map((j) => option(j, token, o.mime?.(j)));
-        return JSON.stringify({ set: i, token, options, preset: out?.preset === true });
+        return JSON.stringify({ set: i, token, options, random: out?.random === true });
     });
     await page.exposeFunction("__abort", () => void sent.aborts++);
     await page.addInitScript(() => {

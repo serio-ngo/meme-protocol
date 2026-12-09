@@ -270,7 +270,7 @@ export function createRounds(
                     options: order.map(option),
                     expires_at,
                     top: option(ids[0]!),
-                    preset: fallback !== null,
+                    random: fallback !== null,
                 };
             }
             await answers.next();

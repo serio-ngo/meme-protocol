@@ -195,7 +195,7 @@ async function fillSets(
             const options = roundOptions(line.options);
             if (token === undefined || !options) throw new Error();
             if (signal.aborted) return;
-            const receive = () => results.receive(next, token, options, line.preset === true);
+            const receive = () => results.receive(next, token, options, line.random === true);
             if (begin && next === from) begin(receive);
             else receive();
             next++;

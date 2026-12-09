@@ -63,7 +63,7 @@ export const pl = {
         copyFailed: "Błąd kopiowania",
         expired: "Runda wygasła",
         result: "Wynik",
-        preset: "Zestaw zastępczy, bez doboru AI",
+        random: "Zestaw zastępczy, bez doboru AI",
         match: "Ten sam wybór",
         dictate: "Dyktuj",
         listening: "Słucham…",

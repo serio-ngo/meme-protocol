@@ -340,6 +340,7 @@ export const picker = (client: Client | null, timeoutMs: number = SERVER.TIMEOUT
             fail(e, signal, meter);
         }
         for (; stop === "refusal" && done < input.sets.length; done++) yield "BLOCKED";
+        if (stop === "max_tokens" && done < input.sets.length) throw new Fallback("max_tokens");
     };
 
 export const captioner =

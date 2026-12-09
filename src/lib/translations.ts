@@ -134,7 +134,7 @@ const en = {
         copyFailed: "Copy failed",
         expired: "Round expired",
         result: "Results",
-        preset: "Fallback set, not matched by AI",
+        random: "Fallback set, not matched by AI",
         match: "Same pick",
         dictate: "Dictate",
         listening: "Listening…",

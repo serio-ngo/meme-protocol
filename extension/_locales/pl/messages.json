@@ -1,6 +1,6 @@
 {
   "reply": { "message": "Odpowiedz memem" },
   "loading": { "message": "Wczytywanie…" },
-  "preset": { "message": "Zestaw zastępczy · bez AI" },
+  "random": { "message": "Zestaw zastępczy · bez AI" },
   "failed": { "message": "Spróbuj ponownie" }
 }

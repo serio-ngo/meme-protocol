@@ -94,7 +94,7 @@ const call = async (e: Env, path: string, body: unknown) => {
         body: (await res.json()) as Record<string, unknown>,
     };
 };
-const sse = (text: string, gate?: Promise<void>) =>
+const sse = (text: string, gate?: Promise<void>, stop = "end_turn") =>
     async function* () {
         yield { type: "message_start", message: { usage: { input_tokens: 5, output_tokens: 1 } } };
         for (let i = 0; i < text.length; i += 7) {
@@ -106,7 +106,7 @@ const sse = (text: string, gate?: Promise<void>) =>
         }
         yield {
             type: "message_delta",
-            delta: { stop_reason: "end_turn" },
+            delta: { stop_reason: stop },
             usage: { output_tokens: 9 },
         };
     };
@@ -285,14 +285,31 @@ test("#199 AC4 a blocked answer or a stream that breaks falls back for the sets 
         },
     });
     const cut = await lines(broken, { sets: [...SETS] });
-    for (const r of [...blocked, ...cut]) await pickFirst(db, r);
+    const truncated = picker({
+        messages: {
+            create: async () =>
+                sse(text.slice(0, text.indexOf('"literal"')), undefined, "max_tokens")(),
+        },
+    });
+    const short = await lines(truncated, { sets: [...SETS] });
+    for (const r of [...blocked, ...cut, ...short]) await pickFirst(db, r);
     assert.deepEqual(
         db.rows("SELECT error FROM rounds ORDER BY rowid").map((r) => r.error),
-        ["blocked", "blocked", "blocked", null, "network", "network"],
+        [
+            "blocked",
+            "blocked",
+            "blocked",
+            null,
+            "network",
+            "network",
+            null,
+            "max_tokens",
+            "max_tokens",
+        ],
     );
     assert.deepEqual(
         db.rows("SELECT fallback FROM rounds ORDER BY rowid").map((r) => r.fallback),
-        ["preset", "preset", "preset", null, "preset", "preset"],
+        ["preset", "preset", "preset", null, "preset", "preset", null, "preset", "preset"],
     );
     assert.equal(db.rows("SELECT ai_pick FROM rounds WHERE ai_pick IS NULL").length, 0);
 });
@@ -376,7 +393,7 @@ test("#199 AC9 the rounds route streams one NDJSON line per set and single mode 
         .split("\n")
         .map((l) => JSON.parse(l));
     assert.deepEqual(
-        got.map((l) => [l.set, l.preset, l.options.length]),
+        got.map((l) => [l.set, l.random, l.options.length]),
         [
             [0, true, 4],
             [1, true, 4],
@@ -385,7 +402,7 @@ test("#199 AC9 the rounds route streams one NDJSON line per set and single mode 
     );
     assert.equal(new Set(got.flatMap(ids)).size, 12);
     const single = await call(e, ROUTES.rounds, { mode: "intent", text: "x", single: true });
-    assert.deepEqual([single.status, Object.keys(single.body).sort()], [200, ["preset", "top"]]);
+    assert.deepEqual([single.status, Object.keys(single.body).sort()], [200, ["random", "top"]]);
     const bad = await call(e, ROUTES.rounds, { mode: "intent", text: "x", from: 1, exclude: [] });
     assert.equal(bad.status, 400);
 });

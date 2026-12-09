@@ -29,7 +29,7 @@ type Round = {
     cells: HTMLElement[];
     picked: Option | null;
     ai: string;
-    preset: boolean;
+    random: boolean;
     activity: { receipt: string; masks: number[] };
     answered: boolean;
 };
@@ -54,7 +54,7 @@ const newRound = (): Round => ({
     cells: [],
     picked: null,
     ai: "",
-    preset: false,
+    random: false,
     activity: { receipt: "", masks: slots() },
     answered: false,
 });
@@ -194,14 +194,18 @@ function render() {
     $("choices").classList.toggle("picked", end);
     $("atypical").hidden = !end;
     $("stats").hidden = true;
-    $("preset").hidden = !round.preset;
+    $("random").hidden = !round.random;
     $("summary-label").textContent = $("summary-description").textContent = "";
     if (ready) $("options").replaceChildren(...round.cells);
     away.disconnect();
     if (!end) return;
     const ai = round.options.find((o) => o.asset_id === round.ai);
     const different = ai && ai !== round.picked;
-    $("summary-label").textContent = different ? labels.aiPick + ":" : labels.match;
+    $("summary-label").textContent = different
+        ? labels.aiPick + ":"
+        : ai
+          ? labels.match
+          : labels.random;
     $("summary-description").textContent = different ? ai.alt : "";
     showAnswer(preference());
     if (round.cells[0]) away.observe(round.cells[0]);
@@ -385,10 +389,10 @@ const api = {
         current = 0;
         asked = roundAsked;
     },
-    receive(index: number, token: string, options: Option[], preset: boolean) {
+    receive(index: number, token: string, options: Option[], random: boolean) {
         const round = sets[index];
         if (!round) return;
-        Object.assign(round, { token, options, preset, status: "ready" });
+        Object.assign(round, { token, options, random, status: "ready" });
         buildCells(round);
         if (index !== current) mark();
         else if (index) {
