@@ -79,7 +79,7 @@ let current = 0;
 let generation = 0;
 let asked: Asked;
 let zoom: HTMLElement | null = null;
-let sending = false;
+const sending = new Set<Round>();
 let pending = false;
 let override: string | null | undefined;
 
@@ -113,7 +113,7 @@ const syncEdit = () =>
             () => false,
         )
         .then((writing) => {
-            $<HTMLButtonElement>("edit").disabled = sending || writing;
+            $<HTMLButtonElement>("edit").disabled = sending.size > 0 || writing;
         });
 const view = () =>
     void media().then((m) => {
@@ -155,7 +155,7 @@ function buildCells(round: Round) {
         pick.onclick = (e) => {
             const mouse = e.pointerType === "mouse";
             if (!mouse || e.detail < 2) return void choose(round, o, mouse);
-            if (sending || round.picked) zoom = cell;
+            if (sending.has(round) || round.picked) zoom = cell;
             if (round.picked) view();
         };
         setSource(query<HTMLAnchorElement>(cell, "a"), o.url, labels.source);
@@ -233,7 +233,7 @@ function notifySaved(round: Round) {
 }
 
 async function choose(round: Round, o: Option, mouse = false) {
-    if (sending || round.picked || $("choices").hidden) return;
+    if (sending.has(round) || round.picked || $("choices").hidden) return;
     hide();
     void media();
     const copied = track(round.activity, round.options.indexOf(o));
@@ -242,7 +242,7 @@ async function choose(round: Round, o: Option, mouse = false) {
         .then((done) => done && copied("autoCopy"));
     const priorAnswer = preference();
     const hold = mouse && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
-    sending = true;
+    sending.add(round);
     syncEdit();
     try {
         const { status, data } = await post(CHOICE_URL, {
@@ -285,10 +285,10 @@ async function choose(round: Round, o: Option, mouse = false) {
         else mark();
         if (human !== o) notifySaved(round);
     } catch {
-        zoom = null;
+        if (sets[current] === round) zoom = null;
         notify(labels.retry, true);
     } finally {
-        sending = false;
+        sending.delete(round);
         syncEdit();
     }
 }
@@ -320,7 +320,7 @@ function finish(round: Round) {
                 const o = round.options[i];
                 if (o) m.bindTools(cell, o, { ...tools, track: track(round.activity, i) });
             });
-            view();
+            if (sets[current] === round) view();
         },
         () => notify(labels.retry, true),
     );
@@ -378,7 +378,7 @@ async function setAnswer(answer: string | null) {
 
 const api = {
     get busy() {
-        return sending;
+        return sending.size > 0;
     },
     ids: (before: number) => sets.slice(0, before).flatMap((r) => r.options.map((o) => o.asset_id)),
     start(roundAsked: Asked) {
@@ -419,7 +419,7 @@ export function bindResults(
     retry = retrySets;
     document.documentElement.style.setProperty("--switch", `${CONFIG.SWITCH_MS}ms`);
     leave = (restart) => {
-        if (sending) return;
+        if (sending.size) return;
         void media().then((m) => m.stopExport());
         flush();
         returnToComposer(restart);

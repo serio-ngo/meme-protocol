@@ -137,27 +137,25 @@ export async function postLines(
     signal: AbortSignal,
     onLine: (line: Data) => void,
 ): Promise<{ status: number; data: Data }> {
-    const wait = new AbortController();
-    const timer = setTimeout(() => wait.abort(), CLIENT_TIMEOUT_MS);
+    const timeout = AbortSignal.timeout(CLIENT_TIMEOUT_MS);
+    const res = await send(path, body, AbortSignal.any([timeout, signal]));
+    if (res.status !== 200 || !res.body)
+        return { status: res.status, data: asData(await res.json().catch(() => ({}))) };
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let rest = "";
     try {
-        const res = await send(path, body, AbortSignal.any([wait.signal, signal]));
-        if (res.status !== 200 || !res.body)
-            return { status: res.status, data: asData(await res.json().catch(() => ({}))) };
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let rest = "";
         for (let chunk = await reader.read(); ; chunk = await reader.read()) {
             rest += decoder.decode(chunk.value, { stream: !chunk.done });
             const lines = rest.split("\n");
             rest = chunk.done ? "" : (lines.pop() ?? "");
-            for (const line of lines)
-                if (line) {
-                    clearTimeout(timer);
-                    onLine(asData(JSON.parse(line)));
-                }
+            for (const line of lines) if (line) onLine(asData(JSON.parse(line)));
             if (chunk.done) return { status: 200, data: {} };
         }
+    } catch (error) {
+        void reader.cancel().catch(() => {});
+        throw error;
     } finally {
-        clearTimeout(timer);
+        reader.releaseLock();
     }
 }
