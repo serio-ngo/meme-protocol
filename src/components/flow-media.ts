@@ -3,7 +3,7 @@ import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, post, query } from "./flow-browser.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
-import type { Asked, Direction } from "./flow-results.ts";
+import type { Asked } from "./flow-results.ts";
 
 export type Track = (bit: keyof typeof ACTIVITY) => void;
 
@@ -13,6 +13,7 @@ type Tools = {
     receipt: () => string;
     asked: () => Asked;
     track: Track;
+    syncEdit: () => void;
 };
 
 const tidyCaption = (text: string) => {
@@ -130,16 +131,21 @@ function placeMenu(menu: HTMLElement, anchor: HTMLElement) {
     });
 }
 
-function lock(cell: HTMLElement, on: boolean) {
+export const writes = () => writing > 0;
+
+function lock(cell: HTMLElement, on: boolean, syncEdit: () => void) {
     const write = tool(cell, "caption");
     writing += on ? 1 : -1;
     write.disabled = tool(cell, "edit").disabled = on;
     write.ariaBusy = on ? "true" : null;
-    $<HTMLButtonElement>("edit").disabled = writing > 0;
-    $("reroll").inert = writing > 0;
+    syncEdit();
 }
 
-function bindCaption(cell: HTMLElement, o: Option, { labels, receipt, asked, track }: Tools) {
+function bindCaption(
+    cell: HTMLElement,
+    o: Option,
+    { labels, receipt, asked, track, syncEdit }: Tools,
+) {
     const caption = query(cell, ".caption");
     const input = query<HTMLTextAreaElement>(cell, ".caption-input");
     const write = tool(cell, "caption");
@@ -147,7 +153,7 @@ function bindCaption(cell: HTMLElement, o: Option, { labels, receipt, asked, tra
     let fromAi = false;
     write.onclick = async () => {
         hide();
-        lock(cell, true);
+        lock(cell, true, syncEdit);
         label.textContent = labels.writing;
         try {
             const { status, data } = await post(CAPTION_URL, {
@@ -162,7 +168,7 @@ function bindCaption(cell: HTMLElement, o: Option, { labels, receipt, asked, tra
         } catch (error) {
             notify(typeof error === "string" ? error : labels.retry, true);
         } finally {
-            lock(cell, false);
+            lock(cell, false, syncEdit);
             label.textContent = labels.captionAi;
             write.focus();
         }
@@ -258,35 +264,4 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     );
     tool(cell, "full").onclick = act(() => openViewer(cell));
     bindCaption(cell, o, tools);
-}
-
-export function bindReroll(strip: HTMLElement, reroll: (direction: Direction) => void) {
-    const go = (direction: Direction) => {
-        stopExport();
-        reroll(direction);
-    };
-    const handle = query(strip, ".handle");
-    for (const face of strip.querySelectorAll<HTMLButtonElement>("[data-reroll]"))
-        face.onclick = () => go(face.dataset.reroll as Direction);
-    let drag: { start: number; max: number; dx: number } | null = null;
-    const slide = (dx: number) => handle.style.setProperty("--dx", `${dx}px`);
-    handle.onpointerdown = (e) => {
-        if (e.button !== 0) return;
-        handle.setPointerCapture(e.pointerId);
-        const room = strip.getBoundingClientRect().width - handle.getBoundingClientRect().width;
-        drag = { start: e.clientX, max: room / 2 - CONFIG.REROLL_DRAG.edgePx, dx: 0 };
-    };
-    handle.onpointermove = (e) => {
-        if (!drag) return;
-        drag.dx = Math.max(-drag.max, Math.min(drag.max, e.clientX - drag.start));
-        slide(drag.dx);
-    };
-    handle.onpointerup = handle.onpointercancel = (e) => {
-        if (!drag) return;
-        const { dx, max } = drag;
-        drag = null;
-        slide(0);
-        if (e.type === "pointerup" && Math.abs(dx) >= max * CONFIG.REROLL_DRAG.trigger)
-            go(dx < 0 ? "sadder" : "happier");
-    };
 }

@@ -1,10 +1,12 @@
 export const MODES = ["intent", "reply"] as const;
 export const EMOTIONS = ["joy", "sadness", "surprise", "calm"] as const;
 export const MEDIA_FILTERS = ["image", "gif"] as const;
+export const SETS = ["balanced", "literal", "abstract"] as const;
 export type Mode = (typeof MODES)[number];
 export type Feeling = (typeof EMOTIONS)[number];
 export type Emotion = Record<Feeling, number>;
 export type MediaFilter = (typeof MEDIA_FILTERS)[number];
+export type SetType = (typeof SETS)[number];
 
 export const CONFIG = {
     CATALOGUE_LANGUAGE: "en",
@@ -13,10 +15,7 @@ export const CONFIG = {
     TEXT_MAX: 1_000,
     OPTIONS: 4,
     EMOTION_MAX: 100,
-    REROLL_EMOTION_STEP: 8,
-    REROLL: { sadder: ["sadness", "calm"], happier: ["joy", "surprise"] },
-    REROLL_DOTS: 15,
-    REROLL_DRAG: { trigger: 0.8, edgePx: 4 },
+    SWITCH_MS: 240,
     PAD_HOLD_MS: 350,
     PAD_PULSE_MS: 300,
     SNACKBAR_MS: 6_000,
@@ -27,7 +26,6 @@ export const CONFIG = {
     GLYPH_CELLS: 5,
     CAPTION_MAX: 40,
     MENU_GAP_PX: 6,
-    REROLL_HISTORY_MAX: 64,
     CAPTION_DRAW: {
         size: 0.08,
         width: 0.92,
@@ -70,15 +68,15 @@ export const DECOR = {
 
 export const GIF_MIME = "image/gif";
 
-export const REQUEST_TIMEOUT_MS = 15_000;
+export const REQUEST_TIMEOUT_MS = 30_000;
 export const RETRIES = 1;
 export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-08-medium-pick-filtered-catalogue",
-    PICK_EFFORT: "medium",
-    MAX_TOKENS: 2048,
+    PROMPT_VERSION: "2026-12-09-set-pools",
+    PICK_EFFORT: "low",
+    MAX_TOKENS: 6144,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
     ROUND_TTL_MS: 30 * 60_000,
     ACTIVITY_TTL_MS: 24 * 60 * 60_000,
@@ -93,11 +91,49 @@ export const SERVER = {
     STATS_MIN_ROUNDS: 20,
     CAPTION: {
         model: "claude-haiku-5-5",
-        promptVersion: "2026-12-08-captions-reaction",
+        promptVersion: "2026-12-08-captions-own-words",
         effort: "low",
         maxTokens: 1024,
     },
 } as const;
+
+export const PRESETS: Record<MediaFilter, Record<SetType, readonly string[]>> = {
+    image: {
+        balanced: [
+            "satisfied-seal",
+            "barney-stinson-win",
+            "blankie-the-shocked-dog",
+            "baby-yoda-cry",
+        ],
+        literal: ["epic-handshake", "smiling-dolphin", "cat-shocked", "bulldogsad"],
+        abstract: [
+            "chuck-norris-approves",
+            "relaxed-office-guy",
+            "dogs-surprised",
+            "crying-peter-parker",
+        ],
+    },
+    gif: {
+        balanced: [
+            "ceelo-thats-cool-gif",
+            "cookie-monster-clap-gif",
+            "heidi-klum-wow-gif",
+            "peter-holding-back-tears-gif",
+        ],
+        literal: [
+            "grandpa-thumbs-up-gif",
+            "abed-cool-cool-cool-gif",
+            "cat-wait-what-gif",
+            "alyssa-dabbing-tears-gif",
+        ],
+        abstract: [
+            "shrek-content-shrug-gif",
+            "bunny-clapping-gif",
+            "janice-oh-my-god-gif",
+            "belle-teardrop-gif",
+        ],
+    },
+};
 
 export const GIF_EXPORT = {
     inputBytes: 5 * 1024 * 1024,

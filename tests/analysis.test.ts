@@ -6,10 +6,10 @@ import { test } from "node:test";
 const db = new DatabaseSync(":memory:");
 for (const file of readdirSync("migrations").sort())
     db.exec(readFileSync(`migrations/${file}`, "utf8"));
-db.exec(`INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, is_reroll, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES
+db.exec(`INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES
   ('legacy', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'a', NULL, NULL, NULL, NULL, NULL, NULL),
-  ('one', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'b', 0, 'image', 19, 328, 36, 0),
-  ('two', 'reply', '[]', '["e","f","g","h"]', NULL, 'm', 'p', 1796688000000, 0, 'none', 1, 'gif', 0, 128, 0, 1)`);
+  ('one', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'b', 'literal', 'image', 19, 328, 36, 0),
+  ('two', 'reply', '[]', '["e","f","g","h"]', NULL, 'm', 'p', 1796688000000, 0, 'e', 'abstract', 'gif', 0, 128, 0, 1)`);
 const [cards, rounds, exports, captions] = readFileSync("analysis/activity.sql", "utf8")
     .split(/;\s*$/m)
     .filter((sql) => sql.trim())
@@ -20,32 +20,40 @@ test("#28 AC1 one row per displayed card of instrumented rounds with its flags",
     const flags = (r: object) => Object.values(r).slice(9).join("");
     assert.deepEqual(
         [cards!.length, row(cards![1]!), row(cards![4]!)],
-        [8, "2026-12-07 2026-W50 intent image 0 1 b 1 0", "2026-12-08 2026-W50 reply gif 1 0 e 0 "],
+        [
+            8,
+            "2026-12-07 2026-W50 intent image literal 1 b 1 0",
+            "2026-12-08 2026-W50 reply gif abstract 0 e 1 ",
+        ],
     );
     assert.deepEqual([flags(cards![0]!), flags(cards![1]!)], ["110010000", "000100101"]);
 });
 
-test("#28 AC2 per week the completed rounds and the None and re-roll shares", () => {
+test("#199 AC1 per week and set type the completed rounds and the human-AI agreement", () => {
     assert.deepEqual(
-        rounds!.map((r) => [r.rounds, r.none_rounds, r.none_of, r.reroll_rounds, r.reroll_of]),
-        [[2, 1, 2, 1, 2]],
+        rounds!.map((r) => [r.set_type, r.rounds, r.agreed, r.agreed_of]),
+        [
+            ["abstract", 1, null, 0],
+            ["literal", 1, 0, 1],
+        ],
     );
 });
 
-test("#28 AC3 export rate and rendered-caption count split by picked, media and re-roll", () => {
+test("#199 AC2 export rate and rendered-caption count split by picked, media and set type", () => {
     assert.deepEqual(
         exports!.map((r) => [
             r.picked,
             r.media,
-            r.reroll,
+            r.set_type,
             r.exported,
             r.cards,
             r.exported_with_caption,
         ]),
         [
-            [1, "image", 0, 1, 1, 1],
-            [0, "gif", 1, 1, 4, 0],
-            [0, "image", 0, 2, 3, 0],
+            [1, "gif", "abstract", 0, 1, 0],
+            [1, "image", "literal", 1, 1, 1],
+            [0, "gif", "abstract", 1, 3, 0],
+            [0, "image", "literal", 2, 3, 0],
         ],
     );
 });
@@ -59,5 +67,22 @@ test("#28 AC4 AI edit rate and any export on cards with AI, manual or edited cap
             ["any_export_edited_card", 1, 1],
             ["any_export_manual_card", 1, 1],
         ],
+    );
+});
+
+test("#199 AC1 an old None round stays in the round count but not in the agreement share", () => {
+    const old = new DatabaseSync(":memory:");
+    for (const file of readdirSync("migrations").sort())
+        old.exec(readFileSync(`migrations/${file}`, "utf8"));
+    old.exec(`INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES
+  ('hit', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'a', 0, 0, 0, 0),
+  ('none', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'none', 0, 0, 0, 0)`);
+    const weekly = readFileSync("analysis/activity.sql", "utf8").split(/;\s*$/m)[1]!;
+    assert.deepEqual(
+        old
+            .prepare(weekly)
+            .all()
+            .map((r) => [r.rounds, r.agreed, r.agreed_of, r.agreed_pct]),
+        [[2, 1, 1, 100]],
     );
 });

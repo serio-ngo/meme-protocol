@@ -1,5 +1,5 @@
 ---
-import { CONFIG, MODES, ROUTES } from "../lib/config.ts";
+import { CONFIG, MODES, ROUTES, SETS } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
 import StatsChart from "./StatsChart.astro";
 import Pixel from "./Pixel.astro";
@@ -13,7 +13,6 @@ interface Props {
 }
 const { copy, language, imageRights } = Astro.props;
 const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
-const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
 ---
 
 <div id="choices" hidden>
@@ -34,6 +33,23 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
             {copy.edit}
         </button>
     </div>
+    <nav class="sets" aria-label={copy.sets}>
+        {SETS.map((set, i) => (
+            <button type="button" data-set={i} data-state="loading">
+                <span class="mark">
+                    <span class="number">{i + 1}</span>
+                    <ActionIcon name="tick" />
+                    <span class="wait" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                    </span>
+                </span>
+                <span>{copy[set]}</span>
+                <span class="visually-hidden state" />
+            </button>
+        ))}
+    </nav>
     <h2 class="visually-hidden" tabindex="-1" id="end-title" aria-describedby="summary">
         {copy.result}
     </h2>
@@ -45,34 +61,18 @@ const dots = [...Array(CONFIG.REROLL_DOTS).keys()];
         {copy.random}
     </p>
     <div class="grid" id="options"></div>
-    <div class="row" id="pick-row">
-        <button type="button" class="outline" id="none">
-            {copy.none}
+    <div class="pending" id="set-state" hidden>
+        <span class="wait" id="set-wait" aria-hidden="true">
+            <i></i>
+            <i></i>
+            <i></i>
+        </span>
+        <p role="status" id="set-status"></p>
+        <button type="button" id="set-retry" hidden>
+            {copy.retry}
         </button>
-        <div
-            class="reroll"
-            id="reroll"
-            role="group"
-            aria-label={copy.reroll}
-            style={{ "--mid": (CONFIG.REROLL_DOTS - 1) / 2 }}
-            hidden
-        >
-            <span class="strip" aria-hidden="true">
-                {dots.map((i) => (
-                    <span style={{ "--i": i }} />
-                ))}
-            </span>
-            <button type="button" class="face" data-reroll="sadder" aria-label={copy.sadder}>
-                <ActionIcon name="sad" />
-            </button>
-            <span class="handle" aria-hidden="true">
-                <ActionIcon name="restart" />
-                {copy.reroll}
-            </span>
-            <button type="button" class="face" data-reroll="happier" aria-label={copy.happier}>
-                <ActionIcon name="happy" />
-            </button>
-        </div>
+    </div>
+    <div class="row" id="pick-row">
         <a class="rights" href={localPath(language, ROUTES.imageRights)}>
             {imageRights}
         </a>

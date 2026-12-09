@@ -11,9 +11,18 @@ import {
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
-import { $, clearErrors, hide, isData, post, roundOptions, setError, str } from "./flow-browser.ts";
-import { bindPad, mood, rerollEmotion, type RoundBody } from "./flow-pad.ts";
-import { bindResults, type Direction } from "./flow-results.ts";
+import {
+    $,
+    clearErrors,
+    hide,
+    isData,
+    postLines,
+    roundOptions,
+    setError,
+    str,
+} from "./flow-browser.ts";
+import { bindPad, mood, type RoundBody } from "./flow-pad.ts";
+import { bindResults } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
 const flow = $("flow");
@@ -116,7 +125,7 @@ function loader(on: boolean) {
     if (on) roundStatus.focus();
 }
 
-let last: { body: RoundBody; text: string } | null = null;
+let batch: { body: RoundBody; signal: AbortSignal } | null = null;
 let inflight: AbortController | null = null;
 
 const cancelRound = () => {
@@ -127,6 +136,7 @@ const cancelRound = () => {
 
 window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
+    cancelRound();
     text.value = "";
     example = undefined;
     if (form.hidden) show(false);
@@ -134,15 +144,7 @@ window.addEventListener("pageshow", (event) => {
 
 type Ask = { body: RoundBody; t: string; emotion: Emotion | null };
 
-function prepare(direction?: Direction): Ask | undefined {
-    if (direction) {
-        if (!last || !form.hidden) return;
-        return {
-            body: last.body,
-            t: last.text,
-            emotion: rerollEmotion(last.body.emotion, direction),
-        };
-    }
+function prepare(): Ask | undefined {
     const t = text.value.trim();
     const emotion = pad.emotion();
     pad.settle();
@@ -171,66 +173,76 @@ function drawAsked(t: string, emotion: Emotion | null, [x, y]: readonly [number,
     [...glyph.children].forEach((dot, i) => dot.classList.toggle("on", i === cell));
 }
 
-function settleRound(restore: HTMLElement, direction?: Direction) {
+function settleRound(restore: HTMLElement) {
     const focus = document.activeElement === roundStatus;
     loader(false);
     if (focus && !form.hidden) restore.focus();
-    else if (focus && direction)
-        document.querySelector<HTMLElement>(`[data-reroll=${direction}]`)?.focus();
 }
 
-async function requestRound(direction?: Direction, rerolled?: string) {
+async function fillSets(
+    from: number,
+    body: RoundBody,
+    signal: AbortSignal,
+    begin?: (receive: () => void) => void,
+) {
+    let next = from;
+    const reply = await postLines(
+        ROUND_URL,
+        { ...body, from, exclude: results.ids(from) },
+        signal,
+        (line) => {
+            const token = str(line.token);
+            const options = roundOptions(line.options);
+            if (token === undefined || !options) throw new Error();
+            if (signal.aborted) return;
+            const receive = () => results.receive(next, token, options, line.random === true);
+            if (begin && next === from) begin(receive);
+            else receive();
+            next++;
+        },
+    ).catch(() => undefined);
+    if (reply && reply.status !== 200 && !from) return reply;
+    if (!next) throw new Error();
+    if (!signal.aborted) results.fail(next);
+}
+
+async function requestRound() {
     if (results.busy || form.inert) return;
     stopListening();
     clearErrors();
     const point = pad.point;
-    const ask = prepare(direction);
+    const ask = prepare();
     if (!ask) return;
     const { body, t, emotion } = ask;
-    if (form.hidden && !direction) show(false);
+    if (form.hidden) show(false);
     let restore = document.activeElement === submit ? submit : text;
+    inflight?.abort();
     const call = (inflight = new AbortController());
     loader(true);
     try {
-        const { status, data } = await post(
-            ROUND_URL,
-            direction ? { ...body, emotion, rerolled } : body,
-            call.signal,
-        );
-        if (direction && last?.body !== body) return;
-        if (status !== 200) {
-            const field = data.field === "text" ? "text" : "form";
+        const failed = await fillSets(0, body, call.signal, (receive) => {
+            batch = { body, signal: call.signal };
+            results.start({ text: t, emotion });
+            receive();
+            drawAsked(t, emotion, point);
+            show(true, document.activeElement === roundStatus);
+            settleRound(restore);
+        });
+        if (failed) {
+            const field = failed.data.field === "text" ? "text" : "form";
             if (field === "text") restore = text;
             setError(
                 field,
-                str(data.error) ?? labels.retry,
+                str(failed.data.error) ?? labels.retry,
                 undefined,
-                status === 429 ? "clock" : undefined,
+                failed.status === 429 ? "clock" : undefined,
             );
-            return;
         }
-        const token = str(data.token);
-        const options = roundOptions(data.options);
-        if (token === undefined || !options) throw new Error();
-        const exclude = [...new Set([...(body.exclude ?? []), ...options.map((o) => o.asset_id)])];
-        last = { body: { ...body, exclude }, text: t };
-        results.receive(
-            token,
-            options,
-            { text: t, emotion },
-            exclude.length <= CONFIG.REROLL_HISTORY_MAX,
-        );
-        if (!direction) drawAsked(t, emotion, point);
-        show(true, document.activeElement === roundStatus);
     } catch {
-        if (call.signal.aborted || (direction && last?.body !== body)) return;
-        setError("form", labels.retry, {
-            label: labels.retry,
-            run: () => void requestRound(direction),
-        });
+        if (call.signal.aborted) return;
+        setError("form", labels.retry, { label: labels.retry, run: () => void requestRound() });
     } finally {
-        if (inflight === call) inflight = null;
-        if (!call.signal.aborted) settleRound(restore, direction);
+        if (!call.signal.aborted) settleRound(restore);
     }
 }
 
@@ -291,6 +303,6 @@ const results = bindResults(
         hide();
         show(false);
     },
-    (direction, receipt) => void requestRound(direction, receipt),
+    (from) => batch && void fillSets(from, batch.body, batch.signal),
 );
 submit.disabled = false;

@@ -16,15 +16,18 @@ export const stats = {
     ),
 };
 
+type Line = "break" | { random?: boolean; options?: (token: string) => unknown };
+
 type Options = {
     clipboard?: boolean;
     share?: "ok" | "abort";
     mime?: (i: number) => string;
     image?: (route: Route, i: number) => Promise<void> | void;
     pick?: number;
-    rounds?: (body: Record<string, unknown>, route: Route) => Promise<void> | void;
+    set?: (i: number, body: Record<string, unknown>) => Promise<Line | void> | Line | void;
     captions?: (route: Route) => Promise<void> | void;
-    answers?: () => number;
+    choices?: (body: Record<string, unknown>) => Promise<void>;
+    answers?: (body: Record<string, unknown>) => number | Promise<number>;
 };
 
 export const option = (i: number, token: string, mime = i === 1 ? "image/gif" : "image/png") => ({
@@ -37,7 +40,9 @@ export const option = (i: number, token: string, mime = i === 1 ? "image/gif" : 
 export async function app(page: Page, o: Options = {}) {
     const sent = {
         rounds: [] as Record<string, unknown>[],
+        aborts: 0,
         choices: [] as object[],
+        answers: [] as object[],
         activity: [] as { receipt: string; masks: number[] }[],
     };
     const errors: string[] = [];
@@ -65,33 +70,75 @@ export async function app(page: Page, o: Options = {}) {
         [o.clipboard ?? null, o.share ?? "ok"] as const,
     );
     let n = 0;
+    await page.exposeFunction("__line", async (body: Record<string, unknown>, i: number) => {
+        if (i === body.from) sent.rounds.push(body);
+        const out = await o.set?.(i, body);
+        if (out === "break") return null;
+        const token = `t${++n}`;
+        const options = out?.options
+            ? out.options(token)
+            : [0, 1, 2, 3].map((j) => option(j, token, o.mime?.(j)));
+        return JSON.stringify({ set: i, token, options, random: out?.random === true });
+    });
+    await page.exposeFunction("__abort", () => void sent.aborts++);
+    await page.addInitScript(() => {
+        type Hooks = {
+            __line: (b: unknown, i: number) => Promise<string | null>;
+            __abort: () => void;
+        };
+        const hooks = window as unknown as Hooks;
+        const real = window.fetch.bind(window);
+        window.fetch = (input, init) => {
+            if (!String(input).endsWith("/api/rounds")) return real(input, init);
+            const body: { from: number } = JSON.parse(String(init?.body));
+            const signal = init?.signal;
+            const stream = new ReadableStream<Uint8Array>({
+                async start(controller) {
+                    signal?.addEventListener(
+                        "abort",
+                        () => (controller.error(signal.reason), hooks.__abort()),
+                        { once: true },
+                    );
+                    for (let i = body.from; i < 3; i++) {
+                        const line = await hooks.__line(body, i);
+                        if (signal?.aborted) return;
+                        if (line === null) return controller.error(new TypeError("broken"));
+                        controller.enqueue(new TextEncoder().encode(line + "\n"));
+                    }
+                    controller.close();
+                },
+            });
+            return Promise.resolve(new Response(stream));
+        };
+    });
     await page.route("**/*", async (route) => {
         const request: Request = route.request();
         const { pathname, origin } = new URL(request.url());
         if (origin !== new URL(test.info().project.use.baseURL!).origin) return route.abort();
         const body = () => request.postDataJSON();
-        if (pathname === "/api/rounds") {
-            sent.rounds.push(body());
-            if (o.rounds) return o.rounds(body(), route);
-            const token = `t${++n}`;
-            return route.fulfill({
-                json: { token, options: [0, 1, 2, 3].map((i) => option(i, token, o.mime?.(i))) },
-            });
-        }
         if (pathname === "/api/choices") {
             const b = body();
             sent.choices.push(b);
+            await o.choices?.(b);
             return route.fulfill({
                 json: {
                     human_pick: o.pick === undefined ? b.asset_id : `${b.token}-${o.pick}`,
                     ai_pick: `${b.token}-0`,
-                    stats,
+                    stats: {
+                        ...stats,
+                        groups: {
+                            ...stats.groups,
+                            yes: { rounds: 0, same: sent.choices.length, different: 0 },
+                        },
+                    },
                     receipt: `r-${b.token}`,
                 },
             });
         }
-        if (pathname === "/api/answers")
-            return route.fulfill({ status: o.answers?.() ?? 200, json: { stats } });
+        if (pathname === "/api/answers") {
+            sent.answers.push(body());
+            return route.fulfill({ status: (await o.answers?.(body())) ?? 200, json: { stats } });
+        }
         if (pathname === "/api/captions")
             return o.captions
                 ? o.captions(route)

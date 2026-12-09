@@ -4,8 +4,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import check from "../eval/check.mjs";
 import tests from "../eval/tests.mjs";
-import { byMedia, catalogue } from "../src/lib/rounds.ts";
-import { EMOTIONS } from "../src/lib/config.ts";
+import { catalogue } from "../src/lib/rounds.ts";
+import { SETS } from "../src/lib/config.ts";
+import { SLOTS } from "../src/lib/selection.ts";
 
 const cases = JSON.parse(readFileSync("eval/cases.json", "utf8"));
 const config = JSON.parse(readFileSync("eval/promptfooconfig.json", "utf8"));
@@ -20,19 +21,26 @@ test("#32 AC1 every case ID becomes one promptfoo test and the hand-written runn
     assert.equal(existsSync("eval/run.mjs"), false);
 });
 
-test("#32 AC2 picks need valid JSON, catalogue IDs and no shown ID; captions need validCaption, own words and the rubric", () => {
+test("#32 AC2 picks need valid JSON and three sets of four codes from their own catalogue part; captions need validCaption, own words and the rubric", () => {
     const pick = cases.find(
-        (c: { kind: string; exclude?: string[] }) => c.kind === "pick" && c.exclude,
+        (c: { kind: string; blocked?: boolean }) => c.kind === "pick" && !c.blocked,
     );
-    const pool = byMedia(catalogue, pick.media).filter((a) => !pick.exclude.includes(a.asset_id));
-    const fresh = Object.fromEntries(
-        EMOTIONS.map((e) => [e, pool.find((a) => a.emotion === e)!.asset_id]),
-    );
-    const answer = { status: "OK", pick: "joy", ...fresh };
+    const set = (name: string, from = 0) =>
+        Object.fromEntries(SLOTS.map((slot, i) => [slot, `${name[0]}${from + i + 1}`]));
+    const answer = {
+        status: "OK",
+        balanced: set("balanced"),
+        literal: set("literal"),
+        abstract: set("abstract"),
+    };
     assert.equal(run(pick.id, answer), true);
-    assert.equal(run(pick.id, { ...answer, joy: "not-in-catalogue" }), false);
-    const shown = catalogue.find((a) => a.asset_id === pick.exclude[0])!;
-    assert.equal(run(pick.id, { ...answer, [shown.emotion]: shown.asset_id }), false);
+    assert.equal(run(pick.id, { ...answer, literal: { ...answer.literal, pick: "nope" } }), false);
+    assert.equal(run(pick.id, { ...answer, abstract: set("balanced") }), false);
+    assert.equal(
+        run(pick.id, { ...answer, balanced: { ...answer.balanced, second: answer.balanced.pick } }),
+        false,
+    );
+    assert.equal(run(pick.id, { ...answer, abstract: undefined }), false);
     assert.equal(check("not JSON", { vars: { id: pick.id } }).pass, false);
     const caption = cases.find(
         (c: { kind: string; blocked?: boolean }) => c.kind === "caption" && !c.blocked,
@@ -51,6 +59,17 @@ test("#32 AC2 picks need valid JSON, catalogue IDs and no shown ID; captions nee
                     a.value.includes(cases.find((c: { id: string }) => c.id === t.vars.id).want),
             ),
         );
+});
+
+test("#199 the eval is short and pick rubrics describe the three sets", () => {
+    assert.ok(cases.length <= 20);
+    assert.ok(cases.every((c: { set?: string; exclude?: string[] }) => !c.set && !c.exclude));
+    for (const key of ["mode", "media", "lang"])
+        assert.ok(new Set(cases.map((c: Record<string, string>) => c[key])).size >= 2);
+    assert.ok(cases.filter((c: { blocked?: boolean }) => c.blocked).length >= 2);
+    const rubric = tests().find((t: { vars: { id: string } }) => t.vars.id === cases[0].id)!;
+    for (const word of [...SETS, "Judge each set"])
+        assert.ok(rubric.assert.some((a: { value: string }) => a.value.includes(word)));
 });
 
 test("#32 AC3 an unchanged run is served from the promptfoo cache, grader included", () => {

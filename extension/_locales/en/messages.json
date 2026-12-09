@@ -1,6 +1,6 @@
 {
   "reply": { "message": "Reply with a meme" },
   "loading": { "message": "Loading…" },
-  "random": { "message": "Random · No AI" },
+  "random": { "message": "Fallback set · No AI" },
   "failed": { "message": "Try again" }
 }

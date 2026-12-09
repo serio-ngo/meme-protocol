@@ -58,7 +58,7 @@
     background: var(--accent);
   }
   .edit,
-  .row button {
+  #set-retry {
     flex: none;
     padding: 0 16px;
     border: 1.5px solid var(--line);
@@ -66,6 +66,90 @@
     background: var(--card);
     color: var(--ink);
     font-size: 1rem;
+  }
+  .sets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    margin-top: 0.75rem;
+    padding: 3px;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+  }
+  .sets button {
+    gap: 2px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 600 clamp(0.6875rem, 3.2vw, 0.8125rem) / 1.2 var(--body);
+    white-space: nowrap;
+  }
+  .sets button[aria-current="true"] {
+    background: var(--night);
+    color: var(--on-accent);
+  }
+  .mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+  .sets .number {
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .sets :is(svg, .wait),
+  .sets :is([data-state="done"], [data-state="loading"]) .number {
+    display: none;
+  }
+  .sets [data-state="done"] svg,
+  .sets [data-state="loading"] .wait {
+    display: inline-flex;
+  }
+  .sets svg {
+    width: 12px;
+    height: 12px;
+  }
+  .wait {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .wait i {
+    width: 4px;
+    height: 4px;
+    background: currentColor;
+    animation: busy 1.2s infinite;
+  }
+  .wait i:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .wait i:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+  .pending {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 20rem;
+    margin-top: 1.25rem;
+    color: var(--ink-2);
+  }
+  .pending .wait {
+    gap: 6px;
+    color: var(--accent);
+  }
+  .pending .wait i {
+    width: 10px;
+    height: 10px;
+  }
+  .pending p {
+    margin: 0;
+    font-size: 0.875rem;
   }
   #random {
     margin: 1rem 0 0;
@@ -255,9 +339,6 @@
       opacity: 0;
     }
   }
-  .reroll[inert] {
-    opacity: 0.5;
-  }
   .picked .tools {
     display: flex;
   }
@@ -359,90 +440,6 @@
   .menu button:hover {
     background: var(--surface);
   }
-  .reroll {
-    position: relative;
-    flex: 1 1 100%;
-    max-width: 26rem;
-    height: 60px;
-    overflow: hidden;
-    border: 1.5px solid var(--night);
-    border-radius: 30px;
-    background: var(--card);
-  }
-  .strip {
-    position: absolute;
-    inset: 0 58px;
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    align-items: center;
-  }
-  .strip span {
-    --t: calc((var(--i) - var(--mid)) / var(--mid));
-    justify-self: center;
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
-    background: color-mix(
-      in srgb,
-      var(--accent) calc(max(var(--t), 0) * 45%),
-      color-mix(in srgb, var(--cool) calc(max(-1 * var(--t), 0) * 45%), var(--surface))
-    );
-  }
-  .reroll .face {
-    position: absolute;
-    top: 4px;
-    width: 50px;
-    height: 50px;
-    padding: 0;
-    border: 0;
-    border-radius: 25px;
-  }
-  .reroll [data-reroll="sadder"] {
-    left: 4px;
-    background: var(--cool-tint);
-    color: var(--cool);
-  }
-  .reroll [data-reroll="happier"] {
-    right: 4px;
-    background: var(--tint);
-    color: var(--accent);
-  }
-  .reroll .face svg {
-    width: 26px;
-    height: 26px;
-  }
-  .handle {
-    position: absolute;
-    left: 50%;
-    top: 5px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 46px;
-    padding: 0 16px;
-    border-radius: 23px;
-    background: var(--night);
-    color: var(--on-accent);
-    font-family: var(--display);
-    font-size: 1.0625rem;
-    font-weight: 700;
-    white-space: nowrap;
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--night) 20%, transparent);
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-    transform: translateX(calc(-50% + var(--dx, 0px)));
-    transition: transform 200ms var(--ease);
-  }
-  .handle:active {
-    cursor: grabbing;
-    transition: none;
-  }
-  .handle svg {
-    width: 18px;
-    height: 18px;
-  }
   @media (width < 32rem) {
     .picked .grid {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, max(138px, 8.5rem)), 1fr));
@@ -476,12 +473,6 @@
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 1.25rem;
-  }
-  .row button {
-    min-height: 52px;
-    padding: 0 24px;
-    border-radius: 12px;
-    font-size: 1.125rem;
   }
   .rights {
     flex-basis: 100%;
@@ -651,6 +642,12 @@
   #viewer .backdrop {
     display: none;
   }
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--switch);
+  animation-timing-function: var(--ease);
 }
 @keyframes busy {
   50% {

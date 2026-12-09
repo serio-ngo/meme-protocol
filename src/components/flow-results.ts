@@ -10,6 +10,7 @@ import {
     GIF_MIME,
     PREF,
     RETRIES,
+    SETS,
     type Emotion,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
@@ -19,8 +20,19 @@ import { $, hide, isStats, notify, post, query, setSource, str } from "./flow-br
 import { createClipboard } from "./flow-clipboard.ts";
 
 export type Mark = "human" | "ai" | "same" | "dim";
-export type Direction = keyof typeof CONFIG.REROLL;
 export type Asked = { text: string; emotion: Emotion | null };
+
+type Round = {
+    status: "loading" | "ready" | "failed";
+    token: string;
+    options: Option[];
+    cells: HTMLElement[];
+    picked: Option | null;
+    ai: string;
+    random: boolean;
+    activity: { receipt: string; masks: number[] };
+    answered: boolean;
+};
 
 export const marks = (ids: string[], human: string | null, ai: string): Mark[] =>
     ids.map((id) => (id === human ? (id === ai ? "same" : "human") : id === ai ? "ai" : "dim"));
@@ -35,25 +47,40 @@ export function showStats(data: Stats) {
 
 const media = () => import("./flow-media.ts");
 const slots = () => Array<number>(CONFIG.OPTIONS).fill(0);
-const newActivity = () => ({ receipt: "", masks: slots() });
-let activity = newActivity();
-const dirty = new Set<typeof activity>();
+const newRound = (): Round => ({
+    status: "loading",
+    token: "",
+    options: [],
+    cells: [],
+    picked: null,
+    ai: "",
+    random: false,
+    activity: { receipt: "", masks: slots() },
+    answered: false,
+});
+const dirty = new Set<Round["activity"]>();
 let settle: ReturnType<typeof setTimeout> | undefined;
 let labels: FlowCopy;
 let clipboard: ReturnType<typeof createClipboard>;
 let leave: (restart: boolean) => void;
-let reroll: (direction: Direction, receipt: string) => void;
+let retry: (from: number) => void;
 let away: IntersectionObserver;
-let token = "";
+let sets: Round[] = SETS.map(newRound);
+let latest: Stats | null = null;
+const keep = (stats: Stats) => {
+    if (
+        !latest ||
+        stats.rounds > latest.rounds ||
+        (stats.rounds === latest.rounds && stats.votes >= latest.votes)
+    )
+        latest = stats;
+};
+let current = 0;
+let generation = 0;
 let asked: Asked;
-let options: Option[] = [];
-let picked: Option | null = null;
 let zoom: HTMLElement | null = null;
-let sending = false;
-let canReroll = false;
-let ended = false;
+const sending = new Set<Round>();
 let pending = false;
-let answeredRound = false;
 let override: string | null | undefined;
 
 const send = (receipt: string, masks: number[], tries = RETRIES): Promise<unknown> =>
@@ -70,7 +97,7 @@ const flush = () => {
         round.masks = slots();
     }
 };
-const track = (round: typeof activity, slot: number) => (bit: keyof typeof ACTIVITY) => {
+const track = (round: Round["activity"], slot: number) => (bit: keyof typeof ACTIVITY) => {
     round.masks[slot] = (round.masks[slot] ?? 0) | (1 << ACTIVITY[bit]);
     dirty.add(round);
     scheduleFlush();
@@ -79,12 +106,25 @@ const scheduleFlush = () => {
     clearTimeout(settle);
     settle = setTimeout(flush, ACTIVITY_SETTLE_MS);
 };
-const ids = () => options.map((o) => o.asset_id);
+const syncEdit = () =>
+    void media()
+        .then(
+            (m) => m.writes(),
+            () => false,
+        )
+        .then((writing) => {
+            $<HTMLButtonElement>("edit").disabled = sending.size > 0 || writing;
+        });
 const view = () =>
     void media().then((m) => {
         if (zoom) m.openViewer(zoom);
         zoom = null;
     });
+const move = (change: () => void) => {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)
+        return change();
+    document.startViewTransition(change).ready.catch(() => {});
+};
 const answerButtons = () => document.querySelectorAll<HTMLButtonElement>("[data-atypical]");
 const dock = () => {
     if (document.activeElement === $("atypical-close"))
@@ -100,74 +140,114 @@ const showAnswer = (answer: string | undefined) => {
     $("forget-answer").hidden = answer === undefined;
 };
 
-function renderOptions() {
+function buildCells(round: Round) {
     const tile = query($<HTMLTemplateElement>("tile").content, ".cell");
-    $("options").replaceChildren(
-        ...options.map((o) => {
-            const cell = tile.cloneNode(true) as HTMLElement;
-            for (const img of cell.querySelectorAll("img")) img.src = o.url;
-            const pick = query<HTMLButtonElement>(cell, ".tile");
-            const img = query<HTMLImageElement>(pick, "img");
-            img.alt = o.alt;
-            img.onload = () =>
-                cell.style.setProperty("--ratio", String(img.naturalHeight / img.naturalWidth));
-            pick.ariaLabel = `${labels.humanPick}: ${o.alt}`;
-            pick.onclick = (e) => {
-                const mouse = e.pointerType === "mouse";
-                if (!mouse || e.detail < 2) return void choose(o, mouse);
-                if (sending || ended) zoom = cell;
-                if (ended) view();
-            };
-            setSource(query<HTMLAnchorElement>(cell, "a"), o.url, labels.source);
-            return cell;
-        }),
-    );
-    ended = false;
-    zoom = null;
-    $("choices").classList.remove("picked");
-    $("none").hidden = false;
-    $("reroll").hidden = $("atypical").hidden = $("random").hidden = $("stats").hidden = true;
+    round.cells = round.options.map((o) => {
+        const cell = tile.cloneNode(true) as HTMLElement;
+        cell.style.viewTransitionName = "m-" + o.asset_id.replace(/[^\w-]/g, "_");
+        for (const img of cell.querySelectorAll("img")) img.src = o.url;
+        const pick = query<HTMLButtonElement>(cell, ".tile");
+        const img = query<HTMLImageElement>(pick, "img");
+        img.alt = o.alt;
+        img.onload = () =>
+            cell.style.setProperty("--ratio", String(img.naturalHeight / img.naturalWidth));
+        pick.ariaLabel = `${labels.humanPick}: ${o.alt}`;
+        pick.onclick = (e) => {
+            const mouse = e.pointerType === "mouse";
+            if (!mouse || e.detail < 2) return void choose(round, o, mouse);
+            if (sending.has(round) || round.picked) zoom = cell;
+            if (round.picked) view();
+        };
+        setSource(query<HTMLAnchorElement>(cell, "a"), o.url, labels.source);
+        return cell;
+    });
 }
 
-function notifySaved() {
-    const saved = picked;
+function mark() {
+    document.querySelectorAll<HTMLButtonElement>("[data-set]").forEach((button, i) => {
+        const round = sets[i];
+        if (!round) return;
+        button.ariaCurrent = i === current ? "true" : null;
+        button.dataset.state = round.picked ? "done" : round.status;
+        query(button, ".state").textContent = round.picked
+            ? labels.done
+            : round.status === "loading"
+              ? labels.loading
+              : round.status === "failed"
+                ? labels.retry
+                : "";
+    });
+}
+
+function render() {
+    const round = sets[current];
+    if (!round) return;
+    const ready = round.status === "ready";
+    const end = !!round.picked;
+    mark();
+    $("options").hidden = !ready;
+    $("set-state").hidden = ready;
+    $("set-status").textContent = round.status === "loading" ? labels.loading : "";
+    $("set-wait").hidden = round.status !== "loading";
+    $("set-retry").hidden = round.status !== "failed";
+    zoom = null;
+    $("choices").classList.toggle("picked", end);
+    $("atypical").hidden = !end;
+    $("stats").hidden = true;
+    $("random").hidden = !round.random;
+    $("summary-label").textContent = $("summary-description").textContent = "";
+    if (ready) $("options").replaceChildren(...round.cells);
+    away.disconnect();
+    if (!end) return;
+    const ai = round.options.find((o) => o.asset_id === round.ai);
+    const different = ai && ai !== round.picked;
+    $("summary-label").textContent = different
+        ? labels.aiPick + ":"
+        : ai
+          ? labels.match
+          : labels.random;
+    $("summary-description").textContent = different ? ai.alt : "";
+    showAnswer(preference());
+    if (round.cells[0]) away.observe(round.cells[0]);
+    if (latest) showStats(latest);
+}
+
+function notifySaved(round: Round) {
+    const saved = round.picked;
     const gif = saved?.mime === GIF_MIME;
-    const mark = saved && track(activity, options.indexOf(saved));
+    const copied = saved && track(round.activity, round.options.indexOf(saved));
     hide();
     notify(
         labels.alreadyPicked,
         false,
-        saved && mark
+        saved && copied
             ? {
                   label: gif ? labels.copyLink : labels.copyImage,
                   run: () =>
                       void clipboard
                           .copy(saved)
-                          .then((done) => done && mark(gif ? "copyLink" : "copyImage")),
+                          .then((done) => done && copied(gif ? "copyLink" : "copyImage")),
               }
             : undefined,
     );
 }
 
-async function choose(o: Option | null, mouse = false) {
-    if (sending || ended || $("choices").hidden) return;
+async function choose(round: Round, o: Option, mouse = false) {
+    if (sending.has(round) || round.picked || $("choices").hidden) return;
     hide();
     void media();
-    if (o) {
-        const copied = track(activity, options.indexOf(o));
-        void clipboard
-            .copy(o, "", () => !ended || picked === o)
-            .then((done) => done && copied("autoCopy"));
-    }
+    const copied = track(round.activity, round.options.indexOf(o));
+    void clipboard
+        .copy(o, "", () => !round.picked || round.picked === o)
+        .then((done) => done && copied("autoCopy"));
     const priorAnswer = preference();
     const hold = mouse && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
-    sending = true;
-    const edit = $<HTMLButtonElement>("edit");
-    edit.disabled = true;
+    sending.add(round);
+    syncEdit();
     try {
         const { status, data } = await post(CHOICE_URL, {
-            token,
-            asset_id: o?.asset_id ?? "none",
+            token: round.token,
+            asset_id: o.asset_id,
             atypical: priorAnswer,
         });
         if (status === 410) {
@@ -182,106 +262,103 @@ async function choose(o: Option | null, mouse = false) {
         const aiPick = str(data.ai_pick);
         const stats = data.stats;
         if (status !== 200 || !aiPick || !isStats(stats)) throw new Error();
-        picked =
+        const human =
             data.human_pick === undefined
                 ? o
-                : (options.find((opt) => opt.asset_id === data.human_pick) ?? null);
-        if (data.human_pick !== undefined && data.human_pick !== "none" && !picked)
-            throw new Error();
-        activity.receipt = str(data.receipt) ?? "";
-        if (dirty.has(activity)) scheduleFlush();
-        answeredRound = priorAnswer !== undefined;
+                : round.options.find((opt) => opt.asset_id === data.human_pick);
+        if (!human) throw new Error();
+        round.activity.receipt = str(data.receipt) ?? "";
+        if (dirty.has(round.activity)) scheduleFlush();
+        round.answered = priorAnswer !== undefined;
         await hold;
-        renderEnd(aiPick, stats);
-        if (picked !== o) notifySaved();
+        round.picked = human;
+        round.ai = aiPick;
+        keep(stats);
+        finish(round);
+        const now = preference();
+        if (!round.answered && now !== undefined) void setAnswer(now);
+        if (sets[current] === round)
+            move(() => {
+                render();
+                $("end-title").focus();
+            });
+        else mark();
+        if (human !== o) notifySaved(round);
     } catch {
-        zoom = null;
+        if (sets[current] === round) zoom = null;
         notify(labels.retry, true);
     } finally {
-        sending = false;
-        edit.disabled = false;
+        sending.delete(round);
+        syncEdit();
     }
 }
 
-function bindEnd(cells: HTMLElement[]) {
-    void media().then(
-        (m) => {
-            m.stopExport();
-            const round = activity;
-            const tools = { labels, clipboard, receipt: () => round.receipt, asked: () => asked };
-            cells.forEach((cell, i) => {
-                const o = options[i];
-                if (o) m.bindTools(cell, o, { ...tools, track: track(round, i) });
-            });
-            m.bindReroll($("reroll"), (direction) => {
-                if (sending || !canReroll) return;
-                flush();
-                reroll(direction, round.receipt);
-            });
-            view();
-        },
-        () => notify(labels.retry, true),
+function finish(round: Round) {
+    const tileMarks = marks(
+        round.options.map((o) => o.asset_id),
+        round.picked?.asset_id ?? null,
+        round.ai,
     );
-}
-
-function renderEnd(aiPick: string, data: Stats) {
-    ended = true;
-    const grid = $("options");
-    const tileMarks = marks(ids(), picked?.asset_id ?? null, aiPick);
-    const cells = [...grid.querySelectorAll<HTMLElement>(".cell")];
-    cells.forEach((cell, index) => {
+    round.cells.forEach((cell, index) => {
         cell.dataset.mark = tileMarks[index];
         const tile = query(cell, "button");
         tile.ariaDisabled = "true";
         tile.ariaLabel = null;
         tile.tabIndex = -1;
     });
-    bindEnd(cells);
-    const ai = options.find((o) => o.asset_id === aiPick);
-    const first = picked ?? ai;
-    const lead = cells[first ? options.indexOf(first) : 0];
+    const cells = round.cells;
+    void media().then(
+        (m) => {
+            const tools = {
+                labels,
+                clipboard,
+                receipt: () => round.activity.receipt,
+                asked: () => asked,
+                syncEdit,
+            };
+            cells.forEach((cell, i) => {
+                const o = round.options[i];
+                if (o) m.bindTools(cell, o, { ...tools, track: track(round.activity, i) });
+            });
+            if (sets[current] === round) view();
+        },
+        () => notify(labels.retry, true),
+    );
+    const lead = cells[round.picked ? round.options.indexOf(round.picked) : 0];
     if (!lead) throw new Error("cell");
-    grid.insertBefore(lead, grid.firstChild);
-    $("choices").classList.add("picked");
-    $("random").hidden = !!ai;
-    const different = ai && ai !== picked;
-    $("summary-label").textContent = different
-        ? labels.aiPick + ":"
-        : ai
-          ? labels.match
-          : labels.random;
-    $("summary-description").textContent = different ? ai.alt : "";
-    $("none").hidden = true;
-    $("reroll").hidden = !canReroll;
-    $("atypical").hidden = false;
-    showAnswer(preference());
-    away.disconnect();
-    away.observe(lead);
-    $("end-title").focus();
-    showStats(data);
+    round.cells = [lead, ...cells.filter((cell) => cell !== lead)];
 }
 
 async function setAnswer(answer: string | null) {
     if (pending) return;
-    const round = activity.receipt;
+    const batch = generation;
     const atypical = $("atypical");
+    const owed = () => sets.filter((r) => r.picked && r.activity.receipt && !r.answered);
+    let expired = false;
     try {
-        if (answer !== null && !answeredRound && round) {
+        if (answer !== null && owed().length) {
             pending = true;
             atypical.setAttribute("aria-busy", "true");
-            const { status, data } = await post(ANSWER_URL, {
-                receipt: round,
-                atypical: answer,
-            });
-            if (status === 410) {
-                if (round === activity.receipt) notify(labels.expired, true);
-                return;
+            let failed = false;
+            for (let todo = owed(); todo.length && !failed; todo = owed()) {
+                const replies = await Promise.all(
+                    todo.map(async (r) => {
+                        const { status, data } = await post(ANSWER_URL, {
+                            receipt: r.activity.receipt,
+                            atypical: answer,
+                        });
+                        if (status === 410) r.answered = expired = true;
+                        if (status !== 200 || !isStats(data.stats))
+                            return status === 200 ? 500 : status;
+                        r.answered = true;
+                        keep(data.stats);
+                        return status;
+                    }),
+                );
+                failed = replies.some((status) => status !== 200 && status !== 410);
             }
-            if (status !== 200 || !isStats(data.stats)) throw new Error();
-            if (round === activity.receipt) {
-                answeredRound = true;
-                showStats(data.stats);
-            }
+            if (batch === generation && latest && sets[current]?.picked) showStats(latest);
+            if (failed) throw new Error();
         }
         override = undefined;
         if (!remember(PREF.answer, answer)) {
@@ -289,25 +366,60 @@ async function setAnswer(answer: string | null) {
             if (answer !== null) remember(PREF.answer, null);
             notify(labels.tabOnly, true);
         }
-        if (round === activity.receipt) showAnswer(answer ?? undefined);
+        if (batch === generation) showAnswer(answer ?? undefined);
+        if (expired && batch === generation) notify(labels.expired, true);
     } catch {
-        if (round === activity.receipt) notify(labels.retry, true);
+        if (batch === generation) notify(labels.retry, true);
     } finally {
         pending = false;
         atypical.removeAttribute("aria-busy");
     }
 }
 
+const api = {
+    get busy() {
+        return sending.size > 0;
+    },
+    ids: (before: number) => sets.slice(0, before).flatMap((r) => r.options.map((o) => o.asset_id)),
+    start(roundAsked: Asked) {
+        for (const r of sets) if (!r.activity.receipt) dirty.delete(r.activity);
+        generation++;
+        sets = SETS.map(newRound);
+        latest = null;
+        current = 0;
+        asked = roundAsked;
+    },
+    receive(index: number, token: string, options: Option[], random: boolean) {
+        const round = sets[index];
+        if (!round) return;
+        Object.assign(round, { token, options, random, status: "ready" });
+        buildCells(round);
+        if (index !== current) mark();
+        else if (index) {
+            move(render);
+            notify(labels.done);
+        } else render();
+    },
+    fail(from: number) {
+        sets.forEach((round, i) => {
+            if (i >= from && round.status === "loading") round.status = "failed";
+        });
+        if (current >= from) render();
+        else mark();
+    },
+};
+
 export function bindResults(
     copy: FlowCopy,
     returnToComposer: (restart: boolean) => void,
-    rerollRound: (direction: Direction, receipt: string) => void,
+    retrySets: (from: number) => void,
 ) {
     labels = copy;
     clipboard = createClipboard(copy);
-    reroll = rerollRound;
+    retry = retrySets;
+    document.documentElement.style.setProperty("--switch", `${CONFIG.SWITCH_MS}ms`);
     leave = (restart) => {
-        if (sending) return;
+        if (sending.size) return;
         void media().then((m) => m.stopExport());
         flush();
         returnToComposer(restart);
@@ -322,7 +434,22 @@ export function bindResults(
                 !e.isIntersecting && e.boundingClientRect.bottom <= 0,
             ),
     );
-    $("none").onclick = () => choose(null);
+    document.querySelectorAll<HTMLButtonElement>("[data-set]").forEach((button, i) => {
+        button.onclick = () => {
+            if (i === current) return;
+            hide();
+            current = i;
+            move(render);
+        };
+    });
+    $("set-retry").onclick = () => {
+        const from = sets.findIndex((round) => round.status === "failed");
+        sets.forEach((round, i) => {
+            if (i >= from && round.status === "failed") round.status = "loading";
+        });
+        render();
+        retry(from);
+    };
     $("edit").onclick = () => leave(false);
     for (const button of answerButtons())
         button.onclick = () => void setAnswer(button.dataset.atypical ?? null);
@@ -333,24 +460,5 @@ export function bindResults(
         dock();
         answerButtons()[0]?.focus();
     };
-    return {
-        get busy() {
-            return sending;
-        },
-        receive(
-            roundToken: string,
-            roundOptions: Option[],
-            roundAsked: Asked,
-            rerollAvailable: boolean,
-        ) {
-            token = roundToken;
-            if (!activity.receipt) dirty.delete(activity);
-            activity = newActivity();
-            asked = roundAsked;
-            picked = null;
-            options = roundOptions;
-            canReroll = rerollAvailable;
-            renderOptions();
-        },
-    };
+    return api;
 }

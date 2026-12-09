@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, MODES, SERVER } from "./config.ts";
+import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, MODES, SERVER, SETS } from "./config.ts";
 
 const text = v.pipe(v.string(), v.nonEmpty());
 
@@ -44,8 +44,11 @@ export const RoundBody = v.object({
     example_id: v.optional(v.unknown()),
     emotion: v.nullish(Emotion),
     media: v.nullish(v.picklist(MEDIA_FILTERS)),
-    exclude: v.nullish(v.pipe(v.array(v.string()), v.maxLength(CONFIG.REROLL_HISTORY_MAX))),
-    rerolled: v.optional(v.string()),
+    from: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(SETS.length - 1))),
+    single: v.optional(v.unknown()),
+    exclude: v.nullish(
+        v.pipe(v.array(v.string()), v.maxLength(CONFIG.OPTIONS * (SETS.length - 1))),
+    ),
 });
 
 export const Atypical = v.nullish(v.picklist(CONFIG.ATYPICAL));
@@ -67,22 +70,16 @@ export const CaptionBody = v.object({
 });
 export const ActivityBody = v.object({ masks: Masks });
 
-export const PickOutput = v.object({
-    status: v.literal("OK"),
-    pick: v.picklist(EMOTIONS),
-    joy: v.string(),
-    sadness: v.string(),
-    surprise: v.string(),
-    calm: v.string(),
+export const PickSet = v.object({
+    pick: v.string(),
+    second: v.string(),
+    third: v.string(),
+    fourth: v.string(),
 });
 
-export const pickIds = (byEmotion: Map<string, string>) =>
+export const pickIds = (known: Set<string>) =>
     v.pipe(
         v.array(v.string()),
         v.length(CONFIG.OPTIONS),
-        v.check(
-            (ids) =>
-                ids.every((id) => byEmotion.has(id)) &&
-                new Set(ids.map((id) => byEmotion.get(id))).size === ids.length,
-        ),
+        v.check((ids) => ids.every((id) => known.has(id)) && new Set(ids).size === ids.length),
     );

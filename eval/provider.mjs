@@ -1,7 +1,7 @@
 import promptfoo from "promptfoo";
-import { EMOTIONS } from "../src/lib/config.ts";
+import { SETS } from "../src/lib/config.ts";
 import { byMedia, catalogue } from "../src/lib/rounds.ts";
-import { captionRequest, request, validCaption, validPick } from "../src/lib/selection.ts";
+import { captionRequest, request, setIds, validCaption, validPick } from "../src/lib/selection.ts";
 import cases from "./cases.json" with { type: "json" };
 
 const byId = new Map(catalogue.map((a) => [a.asset_id, a]));
@@ -13,7 +13,8 @@ const input = (c) => ({
     example_id: null,
     emotion: c.emotion ?? null,
     media: c.media,
-    exclude: c.exclude ?? [],
+    exclude: [],
+    sets: [...SETS],
 });
 const build = (c) =>
     c.kind === "caption"
@@ -53,10 +54,15 @@ export function score(c, output) {
         return errors;
     }
     if (out.status !== "OK") return errors;
-    const ids = [out.pick, ...EMOTIONS.filter((e) => e !== out.pick)].map((e) => out[e]);
-    if (!validPick(ids, byMedia(catalogue, c.media)))
-        errors.push("not four catalogue IDs of four emotions");
-    for (const id of ids) if (c.exclude?.includes(id)) errors.push(`${id} was already shown`);
+    const all = [];
+    for (const set of SETS) {
+        const pool = byMedia(catalogue, c.media);
+        const ids = setIds(out[set], set, pool);
+        if (!validPick(ids, pool))
+            errors.push(`${set}: not four different codes from its own part of the catalogue`);
+        all.push(...ids);
+    }
+    if (new Set(all).size !== all.length) errors.push("a meme repeats across sets");
     return errors;
 }
 
@@ -96,20 +102,32 @@ export default class MemeProvider {
         } catch {
             answer = null;
         }
-        const ids = c.kind === "caption" ? [c.asset_id] : EMOTIONS.map((e) => answer?.[e]);
-        const memes = ids
-            .map((id) => byId.get(id))
-            .filter(Boolean)
-            .map((a) => ({
-                id: a.asset_id,
-                emotion: a.emotion,
-                shows: a.alt,
-                ...(c.kind === "caption" && {
-                    meaning: a.meaning,
-                    keywords: a.keywords,
-                    mime: a.mime,
-                }),
-            }));
+        const show = (id) => {
+            const a = byId.get(id);
+            return (
+                a && {
+                    id,
+                    emotion: a.emotion,
+                    shows: a.alt,
+                    ...(c.kind === "caption" && {
+                        meaning: a.meaning,
+                        keywords: a.keywords,
+                        mime: a.mime,
+                    }),
+                }
+            );
+        };
+        const memes =
+            c.kind === "caption"
+                ? [show(c.asset_id)]
+                : Object.fromEntries(
+                      SETS.map((set) => [
+                          set,
+                          setIds(answer?.[set], set, byMedia(catalogue, c.media))
+                              .map(show)
+                              .filter(Boolean),
+                      ]),
+                  );
         return {
             cached,
             output: JSON.stringify({ answer, memes }),

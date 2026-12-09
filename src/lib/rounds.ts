@@ -7,7 +7,10 @@ import {
     type Emotion,
     type MediaFilter,
     type Mode,
+    PRESETS,
     SERVER,
+    SETS,
+    type SetType,
 } from "./config.ts";
 import {
     ActivityBody,
@@ -27,6 +30,7 @@ import {
     allowed,
     costUsd,
     Fallback,
+    pool,
     validPick,
     type Asset,
     type Captioner,
@@ -34,7 +38,7 @@ import {
     type Picker,
 } from "./selection.ts";
 
-export { captioner, haiku, request, type Asset, type Input } from "./selection.ts";
+export { captioner, picker, request, type Asset, type Input } from "./selection.ts";
 
 export type Invalid = { error: string; field: "text" | "form" };
 
@@ -47,15 +51,23 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     const emotion = b.emotion ?? null;
     const media = b.media ?? MEDIA_FILTERS[0];
     const exclude = b.exclude ?? [];
+    const from = b.from ?? 0;
+    const sets = b.single === true ? SETS.slice(0, 1) : SETS.slice(from);
+    if (
+        new Set(exclude).size !== exclude.length ||
+        exclude.some((id) => !emotionOf.has(id)) ||
+        exclude.length !== CONFIG.OPTIONS * from
+    )
+        return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
         const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
         if (!ex || text) return { error: errors.invalid, field: "form" };
-        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media, exclude };
+        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media, exclude, sets };
     }
     if (!text && !emotion) return { error: flow.required, field: "text" };
     if (text.length > CONFIG.TEXT_MAX)
         return { error: `${flow.limit}: ${CONFIG.TEXT_MAX}`, field: "text" };
-    return { mode: b.mode, text, example_id: null, emotion, media, exclude };
+    return { mode: b.mode, text, example_id: null, emotion, media, exclude, sets };
 }
 
 export const byMedia = (assets: Asset[], media: MediaFilter) =>
@@ -64,12 +76,17 @@ export const byMedia = (assets: Asset[], media: MediaFilter) =>
 export function checkCatalogue(records: Asset[]) {
     const parsed = v.safeParse(Catalogue, records);
     if (!parsed.success) throw new Error(`invalid catalogue record: ${v.summarize(parsed.issues)}`);
-    if (
-        MEDIA_FILTERS.some((m) =>
-            EMOTIONS.some((e) => !byMedia(records, m).some((r) => r.emotion === e)),
-        )
-    )
-        throw new Error("catalogue_too_small");
+    for (const m of MEDIA_FILTERS)
+        for (const set of SETS) {
+            const own = new Set(pool(set, byMedia(records, m)).map((a) => a.asset_id));
+            const preset = PRESETS[m][set];
+            if (
+                preset.length !== CONFIG.OPTIONS ||
+                new Set(preset).size !== preset.length ||
+                preset.some((id) => !own.has(id))
+            )
+                throw new Error(`invalid_preset: ${m} ${set}`);
+        }
     return records;
 }
 
@@ -100,6 +117,7 @@ type Round = {
     display_order: string[];
     ai_pick: string | null;
     fallback: string | null;
+    error?: string | null;
     model: string;
     prompt_version: string;
     created_at: number;
@@ -108,6 +126,7 @@ type Round = {
     latency_ms: number | null;
     emotion?: Emotion | null;
     media_kind?: MediaFilter;
+    set_type?: SetType;
     human_pick?: string;
 };
 
@@ -166,7 +185,7 @@ function meter() {
     return m;
 }
 
-export async function createRound(
+export function createRounds(
     pick: Picker,
     input: Input,
     secret: string,
@@ -174,73 +193,96 @@ export async function createRound(
     assets = catalogue,
 ) {
     const available = allowed(input, assets);
-    if (EMOTIONS.some((e) => !available.some((a) => a.emotion === e)))
-        throw new Error("reroll_exhausted");
-    let ids: string[] = [];
-    let aiPick: string | null = null;
-    let fallback: string | null = null;
-    const used = meter();
-    const started = performance.now();
-    try {
-        const got = await pick(input, assets, used.add);
-        if (got === "BLOCKED") fallback = "blocked";
-        else if (validPick(got, available)) {
-            ids = got;
-            aiPick = got[0]!;
-        } else fallback = "invalid";
-    } catch (e) {
-        fallback = e instanceof Fallback ? e.message : "error";
-    }
-    const latency_ms = Math.round(performance.now() - started);
-    const cost_usd = used.cost;
-    console.log(
-        JSON.stringify({
-            event: "round",
-            mode: input.mode,
-            fallback,
-            latency_ms,
-            cost_usd,
-            metered_calls: used.calls,
-            usage: used.usage,
-        }),
-    );
-    const byId = new Map(assets.map((a) => [a.asset_id, a]));
-    for (const e of EMOTIONS) {
-        if (ids.some((id) => byId.get(id)?.emotion === e)) continue;
-        const pool = available.filter((a) => a.emotion === e);
-        ids.push(pool[Math.floor(Math.random() * pool.length)]!.asset_id);
-    }
-    const order = shuffle(ids);
-    const expires_at = now + SERVER.ROUND_TTL_MS;
-    const token = await seal(
-        {
-            id: crypto.randomUUID(),
-            mode: input.mode,
-            example_id: input.example_id,
-            asset_ids: ids,
-            display_order: order,
-            ai_pick: aiPick,
-            fallback,
-            model: SERVER.MODEL,
-            prompt_version: SERVER.PROMPT_VERSION,
-            created_at: now,
-            expires_at,
-            cost_usd,
-            latency_ms,
-            emotion: input.emotion,
-            media_kind: input.media,
-        },
-        secret,
-    );
-    const option = (id: string): Option => {
-        const a = byId.get(id) as Asset;
-        return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime };
-    };
-    return { token, options: order.map(option), expires_at, top: option(ids[0]!), random: !aiPick };
+    if (input.sets.some((set) => pool(set, available).length < CONFIG.OPTIONS))
+        throw new Error("catalogue_exhausted");
+    return (async function* () {
+        const byId = new Map(assets.map((a) => [a.asset_id, a]));
+        const option = (id: string): Option => {
+            const a = byId.get(id) as Asset;
+            return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime };
+        };
+        const taken = new Set<string>();
+        let usage = null as Anthropic.Usage | null;
+        let cost = 0;
+        const answers = pick(input, assets, (u) => {
+            usage = u ?? usage;
+            cost = u ? costUsd(u) : SERVER.UNMETERED_COST_USD;
+        });
+        let failure: string | null = null;
+        const started = performance.now();
+        try {
+            for (const set of input.sets) {
+                const left = available.filter((a) => !taken.has(a.asset_id));
+                let ids: string[] = [];
+                let error: string | null = failure;
+                if (!failure)
+                    try {
+                        const got = (await answers.next()).value;
+                        if (got === "BLOCKED") error = "blocked";
+                        else if (validPick(got, left)) ids = got;
+                        else error = "invalid";
+                    } catch (e) {
+                        failure = error = e instanceof Fallback ? e.message : "error";
+                    }
+                const fallback = error && "preset";
+                if (error) ids = [...PRESETS[input.media][set]];
+                ids.forEach((id) => taken.add(id));
+                const order = shuffle(ids);
+                const latency_ms = Math.round(performance.now() - started);
+                const cost_usd = cost / input.sets.length;
+                console.log(
+                    JSON.stringify({
+                        event: "round",
+                        mode: input.mode,
+                        set,
+                        fallback,
+                        error,
+                        latency_ms,
+                        cost_usd,
+                        usage,
+                    }),
+                );
+                const expires_at = now + SERVER.ROUND_TTL_MS;
+                yield {
+                    set: SETS.indexOf(set),
+                    token: await seal(
+                        {
+                            id: crypto.randomUUID(),
+                            mode: input.mode,
+                            example_id: input.example_id,
+                            asset_ids: ids,
+                            display_order: order,
+                            ai_pick: ids[0]!,
+                            fallback,
+                            error,
+                            model: SERVER.MODEL,
+                            prompt_version: SERVER.PROMPT_VERSION,
+                            created_at: now,
+                            expires_at,
+                            cost_usd,
+                            latency_ms,
+                            emotion: input.emotion,
+                            media_kind: input.media,
+                            set_type: set,
+                        },
+                        secret,
+                    ),
+                    options: order.map(option),
+                    expires_at,
+                    top: option(ids[0]!),
+                    random: fallback !== null,
+                };
+            }
+            await answers.next();
+            console.log(JSON.stringify({ event: "round_call", cost_usd: cost, usage }));
+        } finally {
+            await answers.return();
+        }
+    })();
 }
 
 const shown = (round: Round, pick: unknown): pick is string =>
-    pick === "none" || round.asset_ids.includes(pick as string);
+    round.asset_ids.includes(pick as string);
 const receipt = (body: unknown) => (body ?? {}) as { token?: unknown; receipt?: unknown };
 
 export async function choose(
@@ -318,12 +360,6 @@ export async function activity(
     return { status: 200, body: {} };
 }
 
-export async function markRerolled(db: D1Database, sealed: string, secret: string) {
-    const round = await unseal(sealed, secret);
-    if (round?.human_pick)
-        await db.prepare("UPDATE rounds SET is_reroll = 1 WHERE token = ?").bind(round.id).run();
-}
-
 async function writeRound(
     db: D1Database,
     round: Round,
@@ -333,7 +369,7 @@ async function writeRound(
 ) {
     return db
         .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, is_reroll, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
+            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
         )
         .bind(
             round.id,
@@ -355,8 +391,9 @@ async function writeRound(
             ...EMOTIONS.map((e) => round.emotion?.[e] ?? null),
             emotionOf.get(round.ai_pick ?? "") ?? null,
             emotionOf.get(pick) ?? null,
-            0,
             round.media_kind ?? null,
+            round.set_type ?? null,
+            round.error ?? null,
         )
         .first<{ human_pick: string }>();
 }
