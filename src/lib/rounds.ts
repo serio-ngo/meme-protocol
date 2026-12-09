@@ -214,7 +214,18 @@ export function createRounds(
                         const got = (await answers.next()).value;
                         if (got === "BLOCKED") fallback = "blocked";
                         else if (validPick(got, left)) ids = got;
-                        else fallback = "invalid";
+                        else {
+                            const fits = new Set(left.map((a) => a.asset_id));
+                            ids = (Array.isArray(got) ? got : []).filter(
+                                (id, i, all) =>
+                                    fits.has(id) &&
+                                    all.findIndex(
+                                        (x) => byId.get(x)?.emotion === byId.get(id)?.emotion,
+                                    ) === i,
+                            );
+                            fallback = ids.length && ids[0] === got?.[0] ? "partial" : "invalid";
+                            if (fallback === "invalid") ids = [];
+                        }
                     } catch (e) {
                         failure = fallback = e instanceof Fallback ? e.message : "error";
                     }

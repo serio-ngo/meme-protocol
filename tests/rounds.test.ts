@@ -192,12 +192,13 @@ test("#199 AC2 each set line is written as soon as its object completes in the s
     assert.equal(rest.length, 2);
 });
 
-test("#199 AC3 an invalid or repeating set falls back alone with its own reason", async (t) => {
+test("#199 AC3 an invalid or repeating set falls back alone with its own reason, keeping a valid AI pick", async (t) => {
     const db = d1(t);
     const sets = three();
     const bad = { ...sets, literal: ["unknown-id", ...sets.literal.slice(1)] };
     const repeat = { ...sets, abstract: [four[0]!, ...sets.abstract.slice(1)] };
-    for (const answer of [bad, repeat]) {
+    const partial = { ...sets, literal: [...sets.literal.slice(0, 3), "unknown-id"] };
+    for (const answer of [bad, repeat, partial]) {
         const got = await lines(model(answerWith(answer)).pick, { sets: [...SETS] });
         assert.equal(new Set(got.flatMap(ids)).size, 12);
         for (const r of got) await pickFirst(db, r);
@@ -211,6 +212,9 @@ test("#199 AC3 an invalid or repeating set falls back alone with its own reason"
             { set_type: "balanced", fallback: null, random: 0 },
             { set_type: "literal", fallback: null, random: 0 },
             { set_type: "abstract", fallback: "invalid", random: 1 },
+            { set_type: "balanced", fallback: null, random: 0 },
+            { set_type: "literal", fallback: "partial", random: 0 },
+            { set_type: "abstract", fallback: null, random: 0 },
         ],
     );
 });
@@ -478,7 +482,7 @@ test("#30 AC2 bodies with a wrong type, an unknown mode or text over the limit a
     }
 });
 
-test("#30 AC3 model output with an ID outside the catalogue or a repeated ID falls back as invalid", async (t) => {
+test("#30 AC3 an unknown AI pick falls back as invalid; a bad other slot keeps the AI pick as partial", async (t) => {
     const db = d1(t);
     for (const bad of [
         ["unknown-id", ...four.slice(1)],
@@ -489,7 +493,7 @@ test("#30 AC3 model output with an ID outside the catalogue or a repeated ID fal
     }
     assert.deepEqual(db.rows("SELECT fallback, ai_pick FROM rounds"), [
         { fallback: "invalid", ai_pick: null },
-        { fallback: "invalid", ai_pick: null },
+        { fallback: "partial", ai_pick: four[0] },
     ]);
 });
 
