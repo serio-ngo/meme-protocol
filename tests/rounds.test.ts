@@ -615,5 +615,6 @@ test("captions read meme fields from the catalogue and keep the person's text as
             !sent[0]!.includes("meaning: HACKED") &&
             sent[0]!.includes(asset.meaning),
     );
+    assert.match(sent[0]!, new RegExp(`Set: (${SETS.join("|")}): `));
     assert.equal((await caption(write, { ...body, receipt: token }, SECRET)).status, 400);
 });

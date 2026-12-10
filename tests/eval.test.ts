@@ -51,7 +51,19 @@ test("#32 AC2 picks need valid JSON and three sets of four codes from their own 
     const copied = words.slice(0, 3).join(" ");
     assert.equal(run(caption.id, { status: "OK", caption: copied }), false);
     assert.equal(run(caption.id, { status: "OK", caption: "x".repeat(41) }), false);
-    for (const t of tests())
+    assert.equal(run(caption.id, { status: "OK", caption: "No i projekt oddany" }), false);
+    assert.equal(
+        run(caption.id, { status: "OK", caption: "Raz dwa trzy cztery pięć sześć" }),
+        false,
+    );
+    const alone = cases.find(
+        (c: { kind: string; text: string }) => c.kind === "caption" && !c.text,
+    );
+    assert.equal(run(alone.id, { status: "OK", caption: "Raz dwa trzy cztery" }), false);
+    for (const t of tests().filter(
+        (t: { vars: { id: string } }) =>
+            cases.find((c: { id: string }) => c.id === t.vars.id).kind === "pick",
+    ))
         assert.ok(
             t.assert.some(
                 (a: { type: string; value: string }) =>

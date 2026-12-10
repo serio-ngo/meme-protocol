@@ -423,7 +423,7 @@ export async function caption(
     const used = meter();
     const started = performance.now();
     try {
-        const got = await write({ ...input, language, asset }, used.add);
+        const got = await write({ ...input, language, asset, set_type: round.set_type }, used.add);
         if (got === "BLOCKED") fallback = "blocked";
         else text = got;
     } catch (e) {

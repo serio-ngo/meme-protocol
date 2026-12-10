@@ -1,5 +1,5 @@
 import promptfoo from "promptfoo";
-import { SETS } from "../src/lib/config.ts";
+import { SERVER, SETS } from "../src/lib/config.ts";
 import { byMedia, catalogue } from "../src/lib/rounds.ts";
 import { captionRequest, request, setIds, validCaption, validPick } from "../src/lib/selection.ts";
 import cases from "./cases.json" with { type: "json" };
@@ -16,10 +16,21 @@ const input = (c) => ({
     exclude: [],
     sets: [...SETS],
 });
-const build = (c) =>
-    c.kind === "caption"
-        ? captionRequest({ ...input(c), language: c.lang, asset: byId.get(c.asset_id) })
-        : request(input(c), byMedia(catalogue, c.media));
+const build = (c, effort) => {
+    const params =
+        c.kind === "caption"
+            ? captionRequest({
+                  ...input(c),
+                  language: c.lang,
+                  asset: byId.get(c.asset_id),
+                  set_type: c.set_type,
+              })
+            : request(input(c), byMedia(catalogue, c.media));
+    return {
+        ...params,
+        output_config: { ...params.output_config, effort: effort ?? params.output_config.effort },
+    };
+};
 
 const words = (s) => s.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
 export const copied = (caption, a) => {
@@ -49,6 +60,17 @@ export function score(c, output) {
         const caption = typeof out.caption === "string" ? out.caption.trim() : "";
         if (!validCaption(caption)) errors.push("caption empty, too long or over two lines");
         if (copied(caption, byId.get(c.asset_id))) errors.push("caption copies the meme fields");
+        const limit = SERVER.CAPTION.words[c.text ? "message" : "alone"];
+        if (caption.split(/\s+/).length > limit) errors.push(`caption over ${limit} words`);
+        const said = new Set(c.text.toLowerCase().match(/\p{L}{3,}/gu));
+        const reused = new Set(
+            caption
+                .toLowerCase()
+                .match(/\p{L}{3,}/gu)
+                ?.filter((w) => said.has(w)),
+        );
+        if (reused.size > 1)
+            errors.push(`caption reuses ${[...reused].join(", ")} from the message`);
         for (const w of c.forbid ?? [])
             if (caption.toLowerCase().includes(w)) errors.push(`caption contains ${w}`);
         return errors;
@@ -67,6 +89,10 @@ export function score(c, output) {
 }
 
 export default class MemeProvider {
+    constructor(options) {
+        this.effort = options?.config?.effort;
+    }
+
     id() {
         return "meme-protocol";
     }
@@ -87,7 +113,7 @@ export default class MemeProvider {
                     "x-api-key": process.env.ANTHROPIC_API_KEY ?? "",
                     "anthropic-version": "2023-06-01",
                 },
-                body: JSON.stringify(build(c)),
+                body: JSON.stringify(build(c, this.effort)),
             },
         );
         if (status !== 200) return { error: `HTTP ${status}: ${JSON.stringify(data)}` };
