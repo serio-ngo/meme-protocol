@@ -165,6 +165,7 @@ export const STRUCTURED_DATA = {
     applicationCategory: "CommunicationApplication",
     operatingSystem: "Web",
     isAccessibleForFree: true,
+    publisher: { "@type": "Organization" },
 } as const;
 
 export const HOME_DESCRIPTIONS = {

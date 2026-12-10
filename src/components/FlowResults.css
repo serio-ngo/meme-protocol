@@ -78,7 +78,6 @@
     background: var(--card);
   }
   .sets button {
-    gap: 2px;
     min-width: 0;
     padding: 0;
     border: 0;
@@ -103,6 +102,7 @@
   .sets [data-state="done"] svg,
   .sets [data-state="loading"] .wait {
     display: inline-flex;
+    margin-inline-end: 2px;
   }
   .sets svg {
     width: 12px;
