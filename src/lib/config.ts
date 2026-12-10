@@ -94,7 +94,7 @@ export const SERVER = {
         promptVersion: "2026-12-10-captions-ironic",
         effort: "medium",
         words: { message: 5, alone: 3 },
-        maxTokens: 1024,
+        maxTokens: 2048,
     },
 } as const;
 

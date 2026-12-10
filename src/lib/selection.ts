@@ -142,7 +142,7 @@ export function captionRequest(
     const { asset } = input;
     const user = [
         input.mode === "reply"
-            ? "Mode: reply. You answer the sender: cheer their good news, comfort their bad news, answer their request. The joke stays on their side; the caption is about them, never about you: no I, me or my."
+            ? "Mode: reply. You answer the sender: cheer their good news, comfort their bad news, answer their request. The joke stays on their side: never brag, take credit or say told you so."
             : "Mode: intent",
         input.text ? `<message>${esc(input.text)}</message>` : "",
         emotionLine(input.emotion),

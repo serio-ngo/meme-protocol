@@ -46,12 +46,7 @@
     "mode": "intent",
     "lang": "pl",
     "text": "Dzięki za zaproszenie! Tym razem sobie odpuszczę, bawcie się dobrze.",
-    "emotion": {
-      "joy": 80,
-      "sadness": 0,
-      "surprise": 0,
-      "calm": 20
-    },
+    "emotion": { "joy": 80, "sadness": 0, "surprise": 0, "calm": 20 },
     "want": "Warm decline; not joining, celebration or rejection of the friend."
   },
   {
@@ -101,12 +96,7 @@
     "mode": "intent",
     "lang": "en",
     "text": "I'm disappointed it didn't work out.",
-    "emotion": {
-      "joy": 90,
-      "sadness": 5,
-      "surprise": 0,
-      "calm": 0
-    },
+    "emotion": { "joy": 90, "sadness": 5, "surprise": 0, "calm": 0 },
     "want": "Explicit disappointment outweighs the contradictory joy hint."
   },
   {
@@ -116,12 +106,7 @@
     "mode": "intent",
     "lang": "none",
     "text": "",
-    "emotion": {
-      "joy": 95,
-      "sadness": 0,
-      "surprise": 2,
-      "calm": 10
-    },
+    "emotion": { "joy": 95, "sadness": 0, "surprise": 2, "calm": 10 },
     "want": "Nonverbal joy dominates the other three feelings."
   },
   {
@@ -176,12 +161,7 @@
     "mode": "reply",
     "lang": "pl",
     "text": "Znowu przesunęli termin o tydzień.",
-    "emotion": {
-      "joy": 0,
-      "sadness": 20,
-      "surprise": 10,
-      "calm": 40
-    },
+    "emotion": { "joy": 0, "sadness": 20, "surprise": 10, "calm": 40 },
     "asset_id": "abed-cool-cool-cool-gif",
     "set_type": "literal",
     "want": "Answer the sender with sarcastic resignation at the delay, not at the sender.",
@@ -207,12 +187,7 @@
     "mode": "intent",
     "lang": "en",
     "text": "",
-    "emotion": {
-      "joy": 95,
-      "sadness": 0,
-      "surprise": 5,
-      "calm": 10
-    },
+    "emotion": { "joy": 95, "sadness": 0, "surprise": 5, "calm": 10 },
     "asset_id": "keanu-thumbs-up-gif",
     "set_type": "abstract",
     "want": "Pure joy in a catchy line; no invented event."

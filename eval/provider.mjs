@@ -72,7 +72,8 @@ export function score(c, output) {
         if (reused.size > 1)
             errors.push(`caption reuses ${[...reused].join(", ")} from the message`);
         for (const w of c.forbid ?? [])
-            if (caption.toLowerCase().includes(w)) errors.push(`caption contains ${w}`);
+            if (new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "iu").test(caption))
+                errors.push(`caption contains ${w}`);
         return errors;
     }
     if (out.status !== "OK") return errors;
