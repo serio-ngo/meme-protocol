@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { submission } from "../scripts/indexnow.mjs";
+import { deployed, submission } from "../scripts/indexnow.mjs";
 import { INDEXNOW, SITE, TERMS_LINKS } from "../src/lib/config.ts";
 import { siteUrls } from "../src/lib/translations.ts";
 import { GET as key } from "../src/pages/[indexnow].txt.ts";
@@ -39,4 +39,11 @@ test("IndexNow serves its key and submits every sitemap URL", async () => {
     assert.deepEqual(body.urlList, siteUrls(SITE));
     assert.equal(body.keyLocation, `${SITE}/${INDEXNOW.file}.txt`);
     assert.throws(() => submission("<urlset></urlset>"));
+});
+
+test("IndexNow waits until production serves this commit's key and sitemap", async () => {
+    const xml = await text(sitemap);
+    assert.ok(deployed(`${INDEXNOW.file}\n`, xml));
+    assert.ok(!deployed("Not found", xml));
+    assert.ok(!deployed(INDEXNOW.file, xml.replace(/<url>.*?<\/url>/, "")));
 });

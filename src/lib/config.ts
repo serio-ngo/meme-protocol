@@ -251,6 +251,8 @@ export const SECURITY_TXT = { path: "/.well-known/security.txt", languages: "pl,
 export const INDEXNOW = {
     file: "a2c078782e747f352db900cb255ef6d6",
     endpoint: "https://api.indexnow.org/indexnow",
+    waitMs: 15 * 60_000,
+    pollMs: 30_000,
 } as const;
 export const PREVIEW = {
     host: ".workers.dev",
