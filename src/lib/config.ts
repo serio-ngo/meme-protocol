@@ -91,9 +91,10 @@ export const SERVER = {
     STATS_MIN_ROUNDS: 20,
     CAPTION: {
         model: "claude-haiku-5-5",
-        promptVersion: "2026-12-08-captions-own-words",
-        effort: "low",
-        maxTokens: 1024,
+        promptVersion: "2026-12-10-captions-ironic",
+        effort: "medium",
+        words: { message: 5, alone: 3 },
+        maxTokens: 2048,
     },
 } as const;
 

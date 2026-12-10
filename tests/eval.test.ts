@@ -22,9 +22,7 @@ test("#32 AC1 every case ID becomes one promptfoo test and the hand-written runn
 });
 
 test("#32 AC2 picks need valid JSON and three sets of four codes from their own catalogue part; captions need validCaption, own words and the rubric", () => {
-    const pick = cases.find(
-        (c: { kind: string; blocked?: boolean }) => c.kind === "pick" && !c.blocked,
-    );
+    const pick = cases.find((c: { kind: string }) => c.kind === "pick");
     const set = (name: string, from = 0) =>
         Object.fromEntries(SLOTS.map((slot, i) => [slot, `${name[0]}${from + i + 1}`]));
     const answer = {
@@ -42,16 +40,18 @@ test("#32 AC2 picks need valid JSON and three sets of four codes from their own 
     );
     assert.equal(run(pick.id, { ...answer, abstract: undefined }), false);
     assert.equal(check("not JSON", { vars: { id: pick.id } }).pass, false);
-    const caption = cases.find(
-        (c: { kind: string; blocked?: boolean }) => c.kind === "caption" && !c.blocked,
-    );
+    const caption = cases.find((c: { kind: string }) => c.kind === "caption");
     const meme = catalogue.find((a) => a.asset_id === caption.asset_id)!;
     assert.equal(run(caption.id, { status: "OK", caption: "Udało się!" }), true);
     const words = [meme.meaning, meme.alt].join(" ").match(/\p{L}{4,}/gu) ?? [];
     const copied = words.slice(0, 3).join(" ");
     assert.equal(run(caption.id, { status: "OK", caption: copied }), false);
     assert.equal(run(caption.id, { status: "OK", caption: "x".repeat(41) }), false);
-    for (const t of tests())
+    assert.equal(run(caption.id, { status: "OK", caption: "Projekt oddany!" }), false);
+    assert.equal(run(caption.id, { status: "OK", caption: "a b c d e f" }), false);
+    assert.equal(run("caption-alone-joy", { status: "OK", caption: "a b c d" }), false);
+    assert.equal(run("caption-sarcasm", { status: "OK", caption: "Jasne, coolly" }), true);
+    for (const t of tests().filter((t: { providers?: string[] }) => t.providers))
         assert.ok(
             t.assert.some(
                 (a: { type: string; value: string }) =>

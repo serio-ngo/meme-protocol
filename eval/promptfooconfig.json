@@ -8,7 +8,10 @@
     "maxConcurrency": 1
   },
   "prompts": ["{{id}}"],
-  "providers": ["file://provider.mjs"],
+  "providers": [
+    { "id": "file://provider.mjs", "label": "haiku-low", "config": { "effort": "low" } },
+    { "id": "file://provider.mjs", "label": "haiku-medium", "config": { "effort": "medium" } }
+  ],
   "defaultTest": {
     "options": {
       "provider": {
