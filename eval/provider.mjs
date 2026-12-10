@@ -16,7 +16,7 @@ const input = (c) => ({
     exclude: [],
     sets: [...SETS],
 });
-export const build = (c, effort) => {
+const build = (c, effort) => {
     const params =
         c.kind === "caption"
             ? captionRequest({
