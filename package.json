@@ -26,6 +26,7 @@
     "gates": "npm run format:check && npm run lint && npm run spell && npm run typecheck && npm run knip && npm run build && npm run size && npm run deploy:check && npm audit --audit-level=high",
     "check": "npm run gates && npm test",
     "e2e": "playwright test",
+    "indexnow:submit": "node scripts/indexnow.mjs",
     "redteam": "promptfoo redteam run -c eval/redteam.json --env-file .dev.vars --env-file eval/promptfoo.env"
   },
   "dependencies": {
