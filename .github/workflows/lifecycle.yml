@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   gate:
-    uses: serio-ngo/serio-focus/.github/workflows/lifecycle-gate.yml@main
+    uses: serio-ngo/serio-focus/.github/workflows/lifecycle-gate.yml@meme-protocol-41-playwright-no-apt
     secrets: inherit
     with:
       setup: npm ci --ignore-scripts
