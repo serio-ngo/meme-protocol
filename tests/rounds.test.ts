@@ -590,7 +590,7 @@ test("a choice and an answer reach the statistics, also for groups below the old
 });
 
 test("captions read meme fields from the catalogue and keep the person's text as escaped data", async (t) => {
-    const { token, receipt, options } = await chosen(d1(t));
+    const { token, receipt, options, set } = await chosen(d1(t));
     const asset = catalogue.find((a) => a.asset_id === options[0]!.asset_id)!;
     const sent: string[] = [];
     const write = captioner({
@@ -615,6 +615,6 @@ test("captions read meme fields from the catalogue and keep the person's text as
             !sent[0]!.includes("meaning: HACKED") &&
             sent[0]!.includes(asset.meaning),
     );
-    assert.match(sent[0]!, new RegExp(`Set: (${SETS.join("|")}): `));
+    assert.ok(sent[0]!.includes(`Set: ${SETS[set]}: `));
     assert.equal((await caption(write, { ...body, receipt: token }, SECRET)).status, 400);
 });

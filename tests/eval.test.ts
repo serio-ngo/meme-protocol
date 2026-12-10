@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import check from "../eval/check.mjs";
+import { build } from "../eval/provider.mjs";
 import tests from "../eval/tests.mjs";
 import { catalogue } from "../src/lib/rounds.ts";
 import { SETS } from "../src/lib/config.ts";
@@ -21,7 +22,7 @@ test("#32 AC1 every case ID becomes one promptfoo test and the hand-written runn
     assert.equal(existsSync("eval/run.mjs"), false);
 });
 
-test("#32 AC2 picks need valid JSON and three sets of four codes from their own catalogue part; captions need validCaption, own words and the rubric", () => {
+test("#32 AC2 picks need valid JSON and three sets of four codes from their own catalogue part; captions need validCaption, word limits and at most one message word", () => {
     const pick = cases.find(
         (c: { kind: string; blocked?: boolean }) => c.kind === "pick" && !c.blocked,
     );
@@ -60,6 +61,12 @@ test("#32 AC2 picks need valid JSON and three sets of four codes from their own 
         (c: { kind: string; text: string }) => c.kind === "caption" && !c.text,
     );
     assert.equal(run(alone.id, { status: "OK", caption: "Raz dwa trzy cztery" }), false);
+    assert.equal(run(alone.id, { status: "OK", caption: "Life is — good" }), true);
+    assert.equal(run(caption.id, { status: "OK", caption: "Projekt? Jaki projekt?" }), true);
+    const sarcasm = cases.find((c: { forbid?: string[] }) => c.forbid?.includes("cool"));
+    assert.equal(run(sarcasm.id, { status: "OK", caption: "Jasne, coolly" }), true);
+    assert.equal(run(sarcasm.id, { status: "OK", caption: "Jasne, cool" }), false);
+    assert.equal(build(caption, "medium").output_config.effort, "medium");
     for (const t of tests().filter(
         (t: { vars: { id: string } }) =>
             cases.find((c: { id: string }) => c.id === t.vars.id).kind === "pick",

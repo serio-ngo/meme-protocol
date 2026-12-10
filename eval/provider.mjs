@@ -16,7 +16,7 @@ const input = (c) => ({
     exclude: [],
     sets: [...SETS],
 });
-const build = (c, effort) => {
+export const build = (c, effort) => {
     const params =
         c.kind === "caption"
             ? captionRequest({
@@ -61,14 +61,10 @@ export function score(c, output) {
         if (!validCaption(caption)) errors.push("caption empty, too long or over two lines");
         if (copied(caption, byId.get(c.asset_id))) errors.push("caption copies the meme fields");
         const limit = SERVER.CAPTION.words[c.text ? "message" : "alone"];
-        if (caption.split(/\s+/).length > limit) errors.push(`caption over ${limit} words`);
-        const said = new Set(c.text.toLowerCase().match(/\p{L}{3,}/gu));
-        const reused = new Set(
-            caption
-                .toLowerCase()
-                .match(/\p{L}{3,}/gu)
-                ?.filter((w) => said.has(w)),
-        );
+        if ((caption.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0) > limit)
+            errors.push(`caption over ${limit} words`);
+        const said = new Set(words(c.text));
+        const reused = new Set(words(caption).filter((w) => said.has(w)));
         if (reused.size > 1)
             errors.push(`caption reuses ${[...reused].join(", ")} from the message`);
         for (const w of c.forbid ?? [])
