@@ -78,7 +78,6 @@
     background: var(--card);
   }
   .sets button {
-    gap: 2px;
     min-width: 0;
     padding: 0;
     border: 0;
@@ -97,17 +96,13 @@
     flex: none;
     align-items: center;
   }
-  .sets .number {
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-  .sets :is(svg, .wait),
-  .sets :is([data-state="done"], [data-state="loading"]) .number {
+  .sets :is(svg, .wait) {
     display: none;
   }
   .sets [data-state="done"] svg,
   .sets [data-state="loading"] .wait {
     display: inline-flex;
+    margin-inline-end: 2px;
   }
   .sets svg {
     width: 12px;

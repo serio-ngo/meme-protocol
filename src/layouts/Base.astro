@@ -11,6 +11,7 @@ import {
     PREF,
     ROUTES,
     SOCIAL_CARD,
+    STRUCTURED_DATA,
 } from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
@@ -26,6 +27,15 @@ const { description = HOME_DESCRIPTIONS[language] } = Astro.props;
 const canonical = new URL(localPath(language, path), Astro.site);
 const socialImage = new URL(SOCIAL_CARD.image, Astro.site);
 const locale = language === "pl" ? "pl_PL" : "en_US";
+const structuredData = JSON.stringify({
+    ...STRUCTURED_DATA,
+    name: BRAND.name,
+    url: new URL(localPath(language, "/"), Astro.site),
+    description: HOME_DESCRIPTIONS[language],
+    inLanguage: language,
+    image: socialImage,
+    publisher: { ...STRUCTURED_DATA.publisher, name: copy.foundation, url: BRAND.foundation },
+});
 ---
 
 <!doctype html>
@@ -97,6 +107,7 @@ const locale = language === "pl" ? "pl_PL" : "en_US";
         {LANGUAGES.map((l) => (
             <link rel="alternate" hreflang={l} href={new URL(localPath(l, path), Astro.site)} />
         ))}
+        <script type="application/ld+json" set:html={structuredData} />
     </head>
     <body>
         <a class="skip" href="#main">

@@ -37,7 +37,6 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
         {SETS.map((set, i) => (
             <button type="button" data-set={i} data-state="loading">
                 <span class="mark">
-                    <span class="number">{i + 1}</span>
                     <ActionIcon name="tick" />
                     <span class="wait" aria-hidden="true">
                         <i />
