@@ -92,7 +92,7 @@ export const SERVER = {
     CAPTION: {
         model: "claude-haiku-5-5",
         promptVersion: "2026-12-10-captions-ironic",
-        effort: "low",
+        effort: "medium",
         words: { message: 5, alone: 3 },
         maxTokens: 1024,
     },
