@@ -252,7 +252,10 @@ export const INDEXNOW = {
     key: "a2c078782e747f352db900cb255ef6d6",
     endpoint: "https://api.indexnow.org/indexnow",
 } as const;
-export const PREVIEW_HOST = ".workers.dev";
+export const PREVIEW = {
+    host: ".workers.dev",
+    assets: "https://:version.:subdomain.workers.dev/*",
+};
 export const ROUND_URL = "/api/rounds";
 export const DOUBLE_CLICK_MS = 500;
 export const SWIPE_CLOSE_PX = 80;

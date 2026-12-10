@@ -1,6 +1,6 @@
 import { handle } from "@astrojs/cloudflare/handler";
 import { api } from "./lib/api.ts";
-import { PREVIEW_HOST, ROUTES, SECURITY_HEADERS } from "./lib/config.ts";
+import { PREVIEW, ROUTES, SECURITY_HEADERS } from "./lib/config.ts";
 
 export default {
     async fetch(req: Request, env: Env, ctx: ExecutionContext) {
@@ -11,7 +11,7 @@ export default {
         const secured = new Response(response.body, response);
         for (const [name, value] of Object.entries(SECURITY_HEADERS))
             secured.headers.set(name, value);
-        if (hostname.endsWith(PREVIEW_HOST)) secured.headers.set("x-robots-tag", "noindex");
+        if (hostname.endsWith(PREVIEW.host)) secured.headers.set("x-robots-tag", "noindex");
         return secured;
     },
 };
