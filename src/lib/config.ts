@@ -159,6 +159,13 @@ export function gifCeiling(so: {
 }
 
 export const SOCIAL_CARD = { image: "/og-card.png", width: 1200, height: 630 } as const;
+export const STRUCTURED_DATA = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    applicationCategory: "CommunicationApplication",
+    operatingSystem: "Web",
+    isAccessibleForFree: true,
+} as const;
 
 export const HOME_DESCRIPTIONS = {
     pl: "Napisz, co chcesz przekazać, albo wklej wiadomość. Wybierz mem lub GIF z czterech propozycji.",

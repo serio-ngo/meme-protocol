@@ -97,12 +97,7 @@
     flex: none;
     align-items: center;
   }
-  .sets .number {
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-  .sets :is(svg, .wait),
-  .sets :is([data-state="done"], [data-state="loading"]) .number {
+  .sets :is(svg, .wait) {
     display: none;
   }
   .sets [data-state="done"] svg,
