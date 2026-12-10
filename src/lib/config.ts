@@ -246,7 +246,18 @@ export const TERMS_LINKS = {
 export const SITE = "https://meme.serio.org.pl";
 export const MANIFEST = { path: "/manifest.webmanifest", start: "/", display: "standalone" };
 export const SITEMAP = "/sitemap.xml";
-export const BLOCKED_CRAWLERS = ["GPTBot", "ClaudeBot"];
+export const ALLOWED_CRAWLERS = ["*", "Google-Extended", "Applebot-Extended"];
+export const SECURITY_TXT = { path: "/.well-known/security.txt", languages: "pl, en", days: 180 };
+export const INDEXNOW = {
+    file: "a2c078782e747f352db900cb255ef6d6",
+    endpoint: "https://api.indexnow.org/indexnow",
+    waitMs: 15 * 60_000,
+    pollMs: 30_000,
+} as const;
+export const PREVIEW = {
+    host: ".workers.dev",
+    assets: "https://:version.:subdomain.workers.dev/*",
+};
 export const ROUND_URL = "/api/rounds";
 export const DOUBLE_CLICK_MS = 500;
 export const SWIPE_CLOSE_PX = 80;
