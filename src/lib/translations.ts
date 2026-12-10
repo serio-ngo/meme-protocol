@@ -1,10 +1,17 @@
-import { DEFAULT_LANGUAGE, LANGUAGES, type Mode } from "./config.ts";
+import { DEFAULT_LANGUAGE, LANGUAGES, MODES, PATHS, ROUTES, type Mode } from "./config.ts";
 import { pl, plTerms } from "./translations.pl.ts";
 
 export type Language = (typeof LANGUAGES)[number];
 
 export const localPath = (language: Language, path: string) =>
     language === DEFAULT_LANGUAGE ? path : `/${language}${path === "/" ? "" : path}`;
+
+export const siteUrls = (site: URL | string) =>
+    LANGUAGES.flatMap((language) =>
+        ["/", ...MODES.map((mode) => PATHS[mode]), ROUTES.terms, ROUTES.stats].map(
+            (path) => new URL(localPath(language, path), site).href,
+        ),
+    );
 
 export const languagePaths = () =>
     LANGUAGES.map((language) => ({

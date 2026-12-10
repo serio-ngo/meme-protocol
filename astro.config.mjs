@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { defineConfig } from "astro/config";
 import cloudflare from "@astrojs/cloudflare";
-import { SECURITY_HEADERS, SITE } from "./src/lib/config.ts";
+import { PREVIEW, SECURITY_HEADERS, SITE } from "./src/lib/config.ts";
 
 const securityHeaders = {
     name: "security-headers",
@@ -10,7 +10,10 @@ const securityHeaders = {
             const file = new URL("_headers", dir);
             const rest = await readFile(file, "utf8").catch(() => "");
             const rules = Object.entries(SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`);
-            await writeFile(file, ["/*", ...rules, rest].join("\n"));
+            await writeFile(
+                file,
+                ["/*", ...rules, PREVIEW.assets, "  X-Robots-Tag: noindex", rest].join("\n"),
+            );
         },
     },
 };
