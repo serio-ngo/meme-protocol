@@ -55,7 +55,10 @@ async function caption(page: Page, alt: string, text: string) {
 const frames = (page: Page, bytes: Buffer, type: string) =>
     page.evaluate(
         async ([data, mime]) => {
-            const decoder = new ImageDecoder({ data: new Uint8Array(data!), type: mime });
+            const decoder = new ImageDecoder({
+                data: Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
+                type: mime,
+            });
             await decoder.tracks.ready;
             const list = [];
             for (let i = 0; i < decoder.tracks.selectedTrack!.frameCount; i++) {
@@ -68,7 +71,7 @@ const frames = (page: Page, bytes: Buffer, type: string) =>
             }
             return list;
         },
-        [[...bytes], type] as const,
+        [bytes.toString("base64"), type] as const,
     );
 
 async function mask(page: Page) {
