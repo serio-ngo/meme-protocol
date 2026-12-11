@@ -119,6 +119,7 @@ const en = {
         original: "Original",
         asciiMono: "ASCII mono",
         asciiGlow: "ASCII glow",
+        asciiColour: "ASCII colour",
         share: "Share",
         captionAi: "AI caption",
         writing: "Writing…",

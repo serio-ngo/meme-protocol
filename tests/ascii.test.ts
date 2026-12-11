@@ -6,6 +6,7 @@ import { ASCII } from "../src/lib/config.ts";
 
 const mono: Preset = ASCII.versions.asciiMono;
 const glow: Preset = ASCII.versions.asciiGlow;
+const colour: Preset = ASCII.versions.asciiColour;
 
 function image(width: number, height: number, pixel: (x: number, y: number) => number[]) {
     const rgba = new Uint8ClampedArray(width * height * 4);
@@ -20,7 +21,7 @@ const noise = (seed: number) => () =>
 test("#201 AC4 the same input and preset give identical frames and bytes twice", () => {
     const next = noise(7);
     const rgba = image(240, 160, () => [next() * 255, next() * 255, next() * 255]);
-    for (const preset of [mono, glow]) {
+    for (const preset of [mono, glow, colour]) {
         const [a, b] = [raster(rgba, 240, 160, preset), raster(rgba, 240, 160, preset)];
         assert.equal(a.cells, b.cells);
         assert.deepEqual(a.colors, b.colors);
@@ -71,7 +72,7 @@ test("#201 AC4 in a two-frame clip a static region keeps its glyphs", () => {
             ? [255, 255, 255]
             : Array(3).fill(base[(y * 240 + x) * 4]! + (shake() < 0.5 ? -1 : 1)),
     );
-    for (const preset of [mono, glow]) {
+    for (const preset of [mono, glow, colour]) {
         const first = raster(base, 240, 160, preset);
         const second = raster(moved, 240, 160, preset, first);
         let changed = 0;

@@ -98,7 +98,7 @@ test("#201 AC1 with Original the default flow is unchanged and loads no ASCII co
     expect(chunks).toEqual([]);
 });
 
-test("#201 AC2 a still shows ASCII mono and glow in place and exports what the tile shows", async ({
+test("#201 AC2 a still shows ASCII mono, glow and colour in place and exports what the tile shows", async ({
     page,
 }) => {
     await app(page, { clipboard: true });
@@ -110,9 +110,13 @@ test("#201 AC2 a still shows ASCII mono and glow in place and exports what the t
     const mono = await download(page, STILL);
     expect(mono.name).toBe("meme.png");
     expect(mono.bytes.readUInt32BE(16)).toBe(width);
+    await choose(page, STILL, "asciiColour");
+    const tinted = await download(page, STILL);
+    expect(tinted.bytes.equals(mono.bytes)).toBe(false);
     await choose(page, STILL, "asciiGlow");
     const colour = await download(page, STILL);
     expect(colour.bytes.equals(mono.bytes)).toBe(false);
+    expect(colour.bytes.equals(tinted.bytes)).toBe(false);
     await caption(page, STILL, "words");
     const captioned = await download(page, STILL);
     expect(captioned.bytes.readUInt32BE(16)).toBe(width);

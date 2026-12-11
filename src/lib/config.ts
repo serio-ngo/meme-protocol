@@ -178,6 +178,7 @@ export const ASCII = {
     ceilings: ["size", "bytes", "frames", "pixels", "output"],
     versions: {
         asciiMono: { ...ASCII_PRESET, colour: false, lift: 0 },
+        asciiColour: { ...ASCII_PRESET, colour: true, lift: 255 },
         asciiGlow: {
             ...ASCII_PRESET,
             colour: false,
@@ -213,7 +214,7 @@ export const ASCII_TOOLS = {
         origin: "https://ascii.test/",
     },
 } as const;
-export const ASCII_VERSIONS = ["original", "asciiMono", "asciiGlow"] as const;
+export const ASCII_VERSIONS = ["original", "asciiMono", "asciiGlow", "asciiColour"] as const;
 
 export const SOCIAL_CARD = { image: "/og-card.png", width: 1200, height: 630 } as const;
 export const STRUCTURED_DATA = {
