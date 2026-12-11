@@ -43,7 +43,11 @@ await page.evaluate((code) => {
                 if (!data.blob) return;
                 const ms = performance.now() - start;
                 w.terminate();
-                const bytes = [...new Uint8Array(await data.blob.arrayBuffer())];
+                const bytes = await new Promise((done) => {
+                    const reader = new globalThis.FileReader();
+                    reader.onload = () => done(String(reader.result).split(",")[1]);
+                    reader.readAsDataURL(data.blob);
+                });
                 ok({ ms: Math.round(ms), first: first && Math.round(first), bytes });
             };
             w.postMessage({
@@ -68,7 +72,7 @@ for (const meme of memes) {
         const result = await convert(source, meme.mime, preset);
         await writeFile(
             new URL(`${meme.asset_id}.${version}.${ext(meme.mime)}`, out),
-            Buffer.from(result.bytes),
+            Buffer.from(result.bytes, "base64"),
         );
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: THROTTLE });
         const slow = await convert(source, meme.mime, preset);
@@ -77,7 +81,7 @@ for (const meme of memes) {
             id: meme.asset_id,
             version,
             bytesIn: source.length,
-            bytesOut: result.bytes.length,
+            bytesOut: Buffer.byteLength(result.bytes, "base64"),
             ms: result.ms,
             firstMs: result.first,
             ms4x: slow.ms,
@@ -92,7 +96,7 @@ for (const cols of DENSITY.cols) {
     const result = await convert(source, dense.mime, { ...ASCII.versions.asciiGlow, cols });
     await writeFile(
         new URL(`${dense.asset_id}.asciiGlow.${cols}cols.png`, out),
-        Buffer.from(result.bytes),
+        Buffer.from(result.bytes, "base64"),
     );
 }
 await writeFile(new URL("times.json", out), JSON.stringify(times, null, 2));
