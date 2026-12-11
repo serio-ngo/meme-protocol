@@ -158,6 +158,26 @@ export function gifCeiling(so: {
     return null;
 }
 
+const ASCII_PRESET = {
+    cols: 96,
+    contrast: 0.5,
+    density: 12,
+    clip: 1,
+    still: 1,
+    background: [17, 17, 17],
+    ink: [252, 250, 251],
+} as const;
+
+export const ASCII = {
+    scale: 2,
+    maxWidth: 2_048,
+    versions: {
+        asciiMono: { ...ASCII_PRESET, colour: false, lift: 0 },
+        asciiColour: { ...ASCII_PRESET, colour: true, lift: 255 },
+    },
+} as const;
+export const ASCII_VERSIONS = ["original", "asciiMono", "asciiColour"] as const;
+
 export const SOCIAL_CARD = { image: "/og-card.png", width: 1200, height: 630 } as const;
 export const STRUCTURED_DATA = {
     "@context": "https://schema.org",

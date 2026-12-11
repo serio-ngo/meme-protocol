@@ -27,6 +27,8 @@
     "check": "npm run gates && npm test",
     "e2e": "playwright test",
     "indexnow:submit": "node scripts/indexnow.mjs",
+    "ascii:atlas": "node scripts/ascii-atlas.mjs",
+    "ascii:samples": "node scripts/ascii-samples.mjs",
     "redteam": "promptfoo redteam run -c eval/redteam.json --env-file .dev.vars --env-file eval/promptfoo.env"
   },
   "dependencies": {
@@ -69,7 +71,8 @@
       "path": [
         "dist/client/_astro/*.js",
         "!dist/client/_astro/flow-media.*.js",
-        "!dist/client/_astro/gif-*.js"
+        "!dist/client/_astro/gif-*.js",
+        "!dist/client/_astro/ascii-*.js"
       ],
       "limit": "10 kB",
       "gzip": true
@@ -78,6 +81,12 @@
       "name": "GIF encoder",
       "path": "dist/client/_astro/gif-*.js",
       "limit": "7 kB",
+      "gzip": true
+    },
+    {
+      "name": "ASCII worker",
+      "path": "dist/client/_astro/ascii-*.js",
+      "limit": "10.5 kB",
       "gzip": true
     },
     {

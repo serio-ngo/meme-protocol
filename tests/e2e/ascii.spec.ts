@@ -1,0 +1,165 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { ACTIVITY, ASCII } from "../../src/lib/config.ts";
+import { GLYPH } from "../../src/ascii/index.ts";
+import { app, cell, gif, gifDelays, png } from "./app.ts";
+
+const STILL = "t1-0";
+const GIF = "t1-1";
+const width = ASCII.versions.asciiMono.cols * GLYPH.width * ASCII.scale;
+
+const bits = (...names: (keyof typeof ACTIVITY)[]) =>
+    names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);
+
+async function pick(page: Page, alt: string) {
+    await page.goto("/en/intent");
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    await expect(page.locator("#choices")).toBeVisible();
+    await cell(page, alt).locator(".tile").press("Enter");
+    await expect(page.locator("#atypical")).toBeVisible();
+}
+
+const asciiChunks = (page: Page) => {
+    const urls: string[] = [];
+    page.on("request", (r) => /\/ascii/.test(new URL(r.url()).pathname) && urls.push(r.url()));
+    return urls;
+};
+
+async function choose(page: Page, alt: string, version: string) {
+    const menu = cell(page, alt).locator(".menu");
+    if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
+    await cell(page, alt).locator(`[data-version=${version}]`).click();
+    await expect(cell(page, alt).locator(`[data-version=${version}]`)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
+    await expect(menu).toBeVisible();
+}
+
+async function download(page: Page, alt: string) {
+    const file = page.waitForEvent("download");
+    const menu = cell(page, alt).locator(".menu");
+    if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
+    await cell(page, alt).locator("[data-tool=download]").click();
+    const done = await file;
+    return { name: done.suggestedFilename(), bytes: readFileSync((await done.path())!) };
+}
+
+async function caption(page: Page, alt: string, text: string) {
+    await cell(page, alt).locator("[data-tool=edit]").click();
+    await cell(page, alt).locator(".caption-input").fill(text);
+    await cell(page, alt).locator("[data-tool=done]").click();
+}
+
+const frames = (page: Page, bytes: Buffer, type: string) =>
+    page.evaluate(
+        async ([data, mime]) => {
+            const decoder = new ImageDecoder({ data: new Uint8Array(data!), type: mime });
+            await decoder.tracks.ready;
+            const list = [];
+            for (let i = 0; i < decoder.tracks.selectedTrack!.frameCount; i++) {
+                const { image } = await decoder.decode({ frameIndex: i });
+                list.push({
+                    width: image.displayWidth,
+                    delay: Math.round((image.duration ?? 0) / 1000),
+                });
+                image.close();
+            }
+            return list;
+        },
+        [[...bytes], type] as const,
+    );
+
+async function mask(page: Page) {
+    const request = page.waitForRequest("**/api/activity");
+    await page.locator("#edit").click();
+    return (await request).postDataJSON().masks[0] as number;
+}
+
+test("#201 AC1 with Original the default flow is unchanged and loads no ASCII code", async ({
+    page,
+}) => {
+    const chunks = asciiChunks(page);
+    await app(page, { clipboard: true });
+    await pick(page, STILL);
+    await cell(page, STILL).locator("[data-tool=share]").click();
+    await expect(cell(page, STILL).locator("[data-version=original]")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
+    await expect(cell(page, STILL).locator("[data-tool=link]")).toBeVisible();
+    const file = await download(page, STILL);
+    expect(file.name).toBe("meme.png");
+    expect(file.bytes.equals(png)).toBe(true);
+    expect(chunks).toEqual([]);
+});
+
+test("#201 AC2 a still shows ASCII mono and colour in place and exports what the tile shows", async ({
+    page,
+}) => {
+    await app(page, { clipboard: true });
+    await pick(page, STILL);
+    const img = cell(page, STILL).locator(".tile img");
+    await choose(page, STILL, "asciiMono");
+    await expect(img).toHaveAttribute("src", /^blob:/);
+    await expect(cell(page, STILL).locator("[data-tool=link]")).toBeHidden();
+    const mono = await download(page, STILL);
+    expect(mono.name).toBe("meme.png");
+    expect((await frames(page, mono.bytes, "image/png"))[0]!.width).toBe(width);
+    await choose(page, STILL, "asciiColour");
+    const colour = await download(page, STILL);
+    expect(colour.bytes.equals(mono.bytes)).toBe(false);
+    await caption(page, STILL, "words");
+    const captioned = await download(page, STILL);
+    expect((await frames(page, captioned.bytes, "image/png"))[0]!.width).toBe(width);
+    expect(captioned.bytes.equals(colour.bytes)).toBe(false);
+    await choose(page, STILL, "original");
+    await expect(img).toHaveAttribute("src", "/fixture-0.png");
+    await expect(cell(page, STILL).locator("[data-tool=link]")).toBeVisible();
+    expect(await mask(page)).toBe(
+        bits("autoCopy", "manual", "downloadStarted", "exportedWithCaption"),
+    );
+});
+
+test("#201 AC3 a GIF in ASCII shows its first frame early and keeps frames, delays and the caption", async ({
+    page,
+}) => {
+    await app(page, { clipboard: true });
+    await pick(page, GIF);
+    await page.evaluate((alt) => {
+        const img = document.querySelector<HTMLImageElement>(`.tile img[alt="${alt}"]`)!;
+        const seen: string[] = [];
+        new MutationObserver(() => seen.push(img.src)).observe(img, { attributes: true });
+        Object.assign(window, { seen });
+    }, GIF);
+    await choose(page, GIF, "asciiColour");
+    await expect
+        .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.length))
+        .toBeGreaterThanOrEqual(2);
+    const plain = await download(page, GIF);
+    expect(plain.name).toBe("meme.gif");
+    const list = await frames(page, plain.bytes, "image/gif");
+    expect(list.map((f) => f.delay)).toEqual(gifDelays);
+    expect(list.every((f) => f.width === width)).toBe(true);
+    await caption(page, GIF, "words");
+    const captioned = await download(page, GIF);
+    expect((await frames(page, captioned.bytes, "image/gif")).map((f) => f.delay)).toEqual(
+        gifDelays,
+    );
+    expect(captioned.bytes.equals(plain.bytes)).toBe(false);
+    expect(captioned.bytes.equals(gif)).toBe(false);
+});
+
+test("#201 without ImageDecoder a GIF offers no ASCII versions while a still does", async ({
+    page,
+}) => {
+    await page.addInitScript(() => Reflect.deleteProperty(window, "ImageDecoder"));
+    await app(page, { clipboard: true });
+    await pick(page, GIF);
+    await cell(page, GIF).locator("[data-tool=share]").click();
+    await expect(cell(page, GIF).locator(".versions")).toBeHidden();
+    await cell(page, GIF).locator("[data-tool=share]").click();
+    await cell(page, STILL).locator("[data-tool=share]").click();
+    await expect(cell(page, STILL).locator(".versions")).toBeVisible();
+});

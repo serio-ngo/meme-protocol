@@ -23,7 +23,12 @@ export function createClipboard(labels: FlowCopy) {
     };
     const link = (option: Option, relevant?: () => boolean) =>
         run(() => navigator.clipboard.writeText(option.url), option.url, relevant);
-    const copy = (option: Option, caption = "", relevant?: () => boolean) =>
+    const copy = (
+        option: Option,
+        caption = "",
+        relevant?: () => boolean,
+        source?: Promise<Blob>,
+    ) =>
         option.mime === GIF_MIME
             ? link(option, relevant)
             : run(
@@ -32,7 +37,7 @@ export function createClipboard(labels: FlowCopy) {
                           import("./flow-media.ts"),
                           import("./caption-png.ts"),
                       ]).then(([m, c]) =>
-                          m.mediaBlob(option).then((blob) => c.toPng(blob, caption)),
+                          (source ?? m.mediaBlob(option)).then((blob) => c.toPng(blob, caption)),
                       );
                       void png.catch(() => {});
                       return navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);

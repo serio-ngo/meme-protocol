@@ -1,4 +1,12 @@
-import { ACTIVITY, CAPTION_URL, CONFIG, GIF_MIME, SWIPE_CLOSE_PX } from "../lib/config.ts";
+import {
+    ACTIVITY,
+    ASCII,
+    ASCII_VERSIONS,
+    CAPTION_URL,
+    CONFIG,
+    GIF_MIME,
+    SWIPE_CLOSE_PX,
+} from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, post, query } from "./flow-browser.ts";
@@ -46,7 +54,11 @@ export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Resp
     return read(response);
 }
 
-async function captioned(o: Option, caption: string) {
+async function captioned(o: Option, caption: string, ascii?: Promise<Blob>) {
+    if (ascii)
+        return caption
+            ? Promise.all([ascii, import("./caption-png.ts")]).then(([b, m]) => m.toPng(b, caption))
+            : ascii;
     const blob = await mediaBlob(o);
     if (o.mime !== GIF_MIME && caption)
         return import("./caption-png.ts").then((m) => m.toPng(blob, caption));
@@ -70,9 +82,9 @@ export function save(meme: File) {
     setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
 }
 
-async function download(o: Option, labels: FlowCopy, caption: string) {
+async function download(o: Option, labels: FlowCopy, caption: string, ascii?: Promise<Blob>) {
     try {
-        save(file(await captioned(o, caption)));
+        save(file(await captioned(o, caption, ascii)));
         return true;
     } catch (e) {
         if ((e as Error).name !== "AbortError") notify(labels.retry, true);
@@ -198,7 +210,16 @@ function bindCaption(
     };
 }
 
-const toGif = (o: Option, labels: FlowCopy, caption: string, sending: boolean, track: Track) =>
+type Version = (typeof ASCII_VERSIONS)[number];
+
+const toGif = (
+    o: Option,
+    labels: FlowCopy,
+    caption: string,
+    sending: boolean,
+    track: Track,
+    version: Version,
+) =>
     import("./gif-export.ts").then((m) => {
         stopExport();
         const mine = (active = new AbortController());
@@ -209,8 +230,53 @@ const toGif = (o: Option, labels: FlowCopy, caption: string, sending: boolean, t
             mine,
             sending,
             () => void download(o, labels, "").then((done) => done && track("downloadStarted")),
+            version === "original" ? undefined : ASCII.versions[version],
         );
     });
+
+function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
+    const img = query<HTMLImageElement>(cell, ".tile img");
+    const buttons = [...cell.querySelectorAll<HTMLButtonElement>("[data-version]")];
+    const views = new Map<Version, Promise<string>>();
+    const blobs = new Map<Version, Promise<Blob>>();
+    let shown: Version = "original";
+    query(cell, ".versions").hidden =
+        o.mime === GIF_MIME ? !("ImageDecoder" in self && "Worker" in self) : !("Worker" in self);
+    const show = (version: Version) => {
+        shown = version;
+        for (const b of buttons) b.ariaPressed = String(b.dataset.version === version);
+        tool(cell, "link").hidden = version !== "original";
+    };
+    const convert = (version: Exclude<Version, "original">) => {
+        const blob = import("./gif-export.ts").then((m) => {
+            stopExport();
+            const mine = (active = new AbortController());
+            return m.asciiVersion(o, labels, ASCII.versions[version], mine, (first) => {
+                if (shown === version) img.src = URL.createObjectURL(first);
+            });
+        });
+        blobs.set(version, blob);
+        const url = blob.then((b) => URL.createObjectURL(b));
+        url.catch(() => (views.delete(version), blobs.delete(version)));
+        views.set(version, url);
+        return url;
+    };
+    for (const button of buttons)
+        button.onclick = () => {
+            const version = button.dataset.version as Version;
+            if (version === shown) return;
+            show(version);
+            if (version === "original") return void (img.src = o.url);
+            (views.get(version) ?? convert(version)).then(
+                (url) => shown === version && (img.src = url),
+                () => shown === version && (show("original"), (img.src = o.url)),
+            );
+        };
+    return {
+        shown: () => shown,
+        blob: () => (shown === "original" ? undefined : blobs.get(shown)),
+    };
+}
 
 export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     query(cell, ".tools").inert = false;
@@ -218,7 +284,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     const caption = query(cell, ".caption");
     const menu = query(cell, ".menu");
     const text = () => caption.textContent;
-    let prepared: { text: string; blob: Promise<Blob> } | undefined;
+    let prepared: { key: string; blob: Promise<Blob> } | undefined;
     const exported = (bit: "copyImage" | "downloadStarted" | "nativeShareCompleted") => {
         const rendered = text();
         return (done: boolean) => {
@@ -235,30 +301,37 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     query(cell, "[data-preview-only]").hidden =
         !gif || ("ImageDecoder" in self && "Worker" in self);
     send.hidden = !canShare(gif ? GIF_MIME : "image/png");
+    const version = bindVersions(cell, o, labels);
+    const key = () => `${version.shown()}\n${text()}`;
+    const render = () => captioned(o, text(), version.blob());
+    const animate = (sending: boolean, bit: "downloadStarted" | "nativeShareCompleted") =>
+        toGif(o, labels, text(), sending, track, version.shown()).then(exported(bit));
     menu.addEventListener("toggle", (e) => {
         if ((e as ToggleEvent).newState !== "open") return;
         placeMenu(menu, trigger);
         if (send.hidden || (gif && text())) return;
-        prepared = { text: text(), blob: captioned(o, text()) };
+        prepared = { key: key(), blob: render() };
         prepared.blob.catch(() => {});
     });
     const act = (run: () => unknown) => () => {
         menu.hidePopover();
         void run();
     };
-    tool(cell, "copy").onclick = act(() => clipboard.copy(o, text()).then(exported("copyImage")));
+    tool(cell, "copy").onclick = act(() =>
+        clipboard.copy(o, text(), undefined, version.blob()).then(exported("copyImage")),
+    );
     tool(cell, "download").onclick = act(() =>
         gif && text()
-            ? toGif(o, labels, text(), false, track).then(exported("downloadStarted"))
-            : download(o, labels, text()).then(exported("downloadStarted")),
+            ? animate(false, "downloadStarted")
+            : download(o, labels, text(), version.blob()).then(exported("downloadStarted")),
     );
     tool(cell, "link").onclick = act(() =>
         clipboard.link(o).then((done) => done && track("copyLink")),
     );
     send.onclick = act(() =>
         gif && text()
-            ? toGif(o, labels, text(), true, track).then(exported("nativeShareCompleted"))
-            : share(prepared?.text === text() ? prepared.blob : captioned(o, text()), labels).then(
+            ? animate(true, "nativeShareCompleted")
+            : share(prepared?.key === key() ? prepared.blob : render(), labels).then(
                   exported("nativeShareCompleted"),
               ),
     );
