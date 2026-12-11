@@ -1,3 +1,4 @@
+import type { Preset } from "../ascii/index.ts";
 import { GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
@@ -31,9 +32,13 @@ const encodeGif = (
     caption: string,
     progress: (done: number, total: number) => void,
     signal: AbortSignal,
+    preset?: Preset,
+    first?: (frame: Blob) => void,
 ) =>
     new Promise<Blob>((ok, fail) => {
-        const worker = new Worker(new URL("./gif-worker.ts", import.meta.url), { type: "module" });
+        const worker = preset
+            ? new Worker(new URL("./ascii-worker.ts", import.meta.url), { type: "module" })
+            : new Worker(new URL("./gif-worker.ts", import.meta.url), { type: "module" });
         const end = (settle: () => void) => {
             worker.terminate();
             settle();
@@ -43,27 +48,28 @@ const encodeGif = (
         worker.onmessage = ({ data }) => {
             if (data.error) end(() => fail(new Error(data.error)));
             else if (data.bytes) end(() => ok(new Blob([data.bytes], { type: GIF_MIME })));
+            else if (data.blob) end(() => ok(data.blob));
+            else if (data.first) first?.(data.first);
             else progress(data.done, data.total);
         };
         blob.arrayBuffer()
             .then((bytes) => {
                 if (!signal.aborted)
                     worker.postMessage(
-                        { bytes, type: blob.type, caption, lang: document.documentElement.lang },
+                        {
+                            bytes,
+                            type: blob.type,
+                            caption,
+                            lang: document.documentElement.lang,
+                            preset,
+                        },
                         [bytes],
                     );
             })
             .catch((e) => end(() => fail(e)));
     });
 
-export async function exportGif(
-    o: Option,
-    labels: FlowCopy,
-    caption: string,
-    stop: AbortController,
-    send: boolean,
-    original: () => void,
-) {
+function snackbar(labels: FlowCopy, stop: AbortController) {
     const cancel = { label: labels.cancel, run: () => stop.abort() };
     const show = (text: string, action: { label: string; run: () => unknown }) => {
         hide();
@@ -75,11 +81,47 @@ export async function exportGif(
         if (next !== step)
             show(`${labels.loading} ${(step = next) * GIF_EXPORT.progressPct}%`, cancel);
     };
+    return { show, progress, cancel };
+}
+
+export async function asciiVersion(
+    o: Option,
+    labels: FlowCopy,
+    preset: Preset,
+    stop: AbortController,
+    first: (frame: Blob) => void,
+) {
+    const gif = o.mime === GIF_MIME;
+    const { show, progress, cancel } = snackbar(labels, stop);
+    try {
+        if (gif) show(labels.loading, cancel);
+        const blob = await mediaBlob(o, stop.signal, gif ? capped : undefined);
+        const out = await encodeGif(blob, "", progress, stop.signal, preset, first);
+        if (gif) hide();
+        return out;
+    } catch (error) {
+        if (!stop.signal.aborted) notify(labels.retry, true);
+        throw error;
+    } finally {
+        stop.abort();
+    }
+}
+
+export async function exportGif(
+    o: Option,
+    labels: FlowCopy,
+    caption: string,
+    stop: AbortController,
+    send: boolean,
+    original: () => void,
+    preset?: Preset,
+) {
+    const { show, progress, cancel } = snackbar(labels, stop);
     try {
         if (!supported) throw new Error("unsupported");
         show(labels.loading, cancel);
         const blob = await mediaBlob(o, stop.signal, capped);
-        const meme = file(await encodeGif(blob, caption, progress, stop.signal));
+        const meme = file(await encodeGif(blob, caption, progress, stop.signal, preset));
         if (!send) {
             hide();
             save(meme);

@@ -1,5 +1,5 @@
 ---
-import { CONFIG, MODES, ROUTES, SETS } from "../lib/config.ts";
+import { ASCII_VERSIONS, CONFIG, MODES, ROUTES, SETS } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
 import StatsChart from "./StatsChart.astro";
 import Pixel from "./Pixel.astro";
@@ -153,6 +153,13 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
                     <ActionIcon name="share" />
                 </button>
                 <div class="menu" popover>
+                    <div class="versions">
+                        {ASCII_VERSIONS.map((version, i) => (
+                            <button type="button" data-version={version} aria-pressed={i === 0}>
+                                {copy[version]}
+                            </button>
+                        ))}
+                    </div>
                     <small data-preview-only hidden>
                         {copy.previewOnly}
                     </small>

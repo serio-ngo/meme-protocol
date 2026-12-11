@@ -158,6 +158,64 @@ export function gifCeiling(so: {
     return null;
 }
 
+const ASCII_PRESET = {
+    cols: 128,
+    contrast: 0.5,
+    density: 12,
+    clip: 1,
+    span: 128,
+    shift: 24,
+    still: 1,
+    background: [17, 17, 17],
+    ink: [252, 250, 251],
+} as const;
+
+export const ASCII = {
+    scale: 2,
+    maxWidth: 2_048,
+    maxPixels: 16_000_000,
+    projectAfter: 0.25,
+    ceilings: ["size", "bytes", "frames", "pixels", "output"],
+    versions: {
+        asciiMono: { ...ASCII_PRESET, colour: false, lift: 0 },
+        asciiColour: { ...ASCII_PRESET, colour: true, lift: 255 },
+        asciiGlow: {
+            ...ASCII_PRESET,
+            colour: false,
+            lift: 0,
+            background: [0, 0, 0],
+            ramp: [
+                [0, [40, 22, 70]],
+                [0.35, [120, 60, 170]],
+                [0.6, [232, 96, 160]],
+                [0.82, [95, 211, 201]],
+                [1, [232, 255, 250]],
+            ],
+            glow: [
+                [5, 0.75],
+                [14, 0.45],
+            ],
+        },
+    },
+} as const;
+export const ASCII_TOOLS = {
+    atlas: {
+        source: "https://sourceforge.net/projects/terminus-font/files/terminus-font-4.49/terminus-font-4.49.1.tar.gz/download",
+        sha256: "d961c1b781627bf417f9b340693d64fc219e0113ad3a3af1a3424c7aa373ef79",
+        font: "ter-u16b.bdf",
+        licence: "OFL.TXT",
+        regions: { x: 2, y: 4 },
+        rows: { top: 1, height: 14 },
+    },
+    samples: {
+        hard: { image: "note-passing", gif: "abed-cool-cool-cool-gif" },
+        cols: [64, 96, 128],
+        throttle: 4,
+        origin: "https://ascii.test/",
+    },
+} as const;
+export const ASCII_VERSIONS = ["original", "asciiMono", "asciiGlow", "asciiColour"] as const;
+
 export const SOCIAL_CARD = { image: "/og-card.png", width: 1200, height: 630 } as const;
 export const STRUCTURED_DATA = {
     "@context": "https://schema.org",

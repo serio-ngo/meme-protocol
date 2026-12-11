@@ -435,6 +435,27 @@
   .menu button:hover {
     background: var(--surface);
   }
+  .menu .versions {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .menu .versions[hidden] {
+    display: none;
+  }
+  .menu .versions button {
+    justify-content: center;
+    padding: 0 4px;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .menu .versions [aria-pressed="true"] {
+    background: var(--tint);
+    color: var(--accent-text);
+  }
   @media (width < 32rem) {
     .picked .grid {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, max(138px, 8.5rem)), 1fr));
