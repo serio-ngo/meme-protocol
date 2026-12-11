@@ -13,8 +13,9 @@ function fit({ cols, rows }: { cols: number; rows: number }) {
         1,
         Math.min(ASCII.scale, Math.floor(ASCII.maxWidth / (cols * GLYPH.width))),
     );
-    while (scale > 1 && cols * GLYPH.width * rows * GLYPH.height * scale * scale > ASCII.maxPixels)
-        scale--;
+    const area = cols * GLYPH.width * rows * GLYPH.height;
+    while (scale > 1 && area * scale * scale > ASCII.maxPixels) scale--;
+    if (area > ASCII.maxPixels) throw new Error("pixels");
     return scale;
 }
 
