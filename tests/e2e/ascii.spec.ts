@@ -204,16 +204,18 @@ test("#203 the ASCII button shows ASCII colour on one click and the original on 
     await expect(img).toHaveAttribute("src", "/fixture-0.png");
     expect((await download(page, STILL)).bytes.equals(png)).toBe(true);
     await page.locator("#edit").click();
-    expect(
-        await page.evaluate(
-            (u) =>
-                fetch(u!).then(
-                    () => "kept",
-                    () => "revoked",
-                ),
-            url,
-        ),
-    ).toBe("revoked");
+    await expect
+        .poll(() =>
+            page.evaluate(
+                (u) =>
+                    fetch(u!).then(
+                        () => "kept",
+                        () => "revoked",
+                    ),
+                url,
+            ),
+        )
+        .toBe("revoked");
 });
 
 test("#203 the arrow lists all four versions and works by keyboard", async ({ page }) => {
