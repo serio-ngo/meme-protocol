@@ -27,19 +27,22 @@ const asciiChunks = (page: Page) => {
 };
 
 async function choose(page: Page, alt: string, version: string) {
-    const menu = cell(page, alt).locator(".menu");
-    if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
+    await cell(page, alt).locator("[data-tool=versions]").click();
     await cell(page, alt).locator(`[data-version=${version}]`).click();
     await expect(cell(page, alt).locator(`[data-version=${version}]`)).toHaveAttribute(
         "aria-pressed",
         "true",
     );
-    await expect(menu).toBeVisible();
+    await expect(cell(page, alt).locator(".versions")).toBeHidden();
+    await expect(cell(page, alt).locator("[data-tool=ascii]")).toHaveAttribute(
+        "aria-pressed",
+        String(version !== "original"),
+    );
 }
 
 async function download(page: Page, alt: string) {
     const file = page.waitForEvent("download");
-    const menu = cell(page, alt).locator(".menu");
+    const menu = cell(page, alt).locator(".tools > .menu");
     if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
     await cell(page, alt).locator("[data-tool=download]").click();
     const done = await file;
@@ -86,11 +89,11 @@ test("#201 AC1 with Original the default flow is unchanged and loads no ASCII co
     const chunks = asciiChunks(page);
     await app(page, { clipboard: true });
     await pick(page, STILL);
-    await cell(page, STILL).locator("[data-tool=share]").click();
-    await expect(cell(page, STILL).locator("[data-version=original]")).toHaveAttribute(
+    await expect(cell(page, STILL).locator("[data-tool=ascii]")).toHaveAttribute(
         "aria-pressed",
-        "true",
+        "false",
     );
+    await cell(page, STILL).locator("[data-tool=share]").click();
     await expect(cell(page, STILL).locator("[data-tool=link]")).toBeVisible();
     const file = await download(page, STILL);
     expect(file.name).toBe("meme.png");
@@ -106,7 +109,7 @@ test("#201 AC2 a still shows ASCII mono, glow and colour in place and exports wh
     const img = cell(page, STILL).locator(".tile img");
     await choose(page, STILL, "asciiMono");
     await expect(img).toHaveAttribute("src", /^blob:/);
-    await expect(cell(page, STILL).locator("[data-tool=link]")).toBeHidden();
+    await expect(cell(page, STILL).locator("[data-tool=link]")).toHaveAttribute("hidden", "");
     const mono = await download(page, STILL);
     expect(mono.name).toBe("meme.png");
     expect(mono.bytes.readUInt32BE(16)).toBe(width);
@@ -123,7 +126,7 @@ test("#201 AC2 a still shows ASCII mono, glow and colour in place and exports wh
     expect(captioned.bytes.equals(colour.bytes)).toBe(false);
     await choose(page, STILL, "original");
     await expect(img).toHaveAttribute("src", "/fixture-0.png");
-    await expect(cell(page, STILL).locator("[data-tool=link]")).toBeVisible();
+    await expect(cell(page, STILL).locator("[data-tool=link]")).not.toHaveAttribute("hidden");
     expect(await mask(page)).toBe(
         bits("autoCopy", "manual", "downloadStarted", "exportedWithCaption"),
     );
@@ -166,11 +169,88 @@ test("#201 without ImageDecoder a GIF offers no ASCII versions while a still doe
     await page.addInitScript(() => Reflect.deleteProperty(window, "ImageDecoder"));
     await app(page, { clipboard: true });
     await pick(page, GIF);
-    await cell(page, GIF).locator("[data-tool=share]").click();
-    await expect(cell(page, GIF).locator(".versions")).toBeHidden();
-    await cell(page, GIF).locator("[data-tool=share]").click();
-    await cell(page, STILL).locator("[data-tool=share]").click();
-    await expect(cell(page, STILL).locator(".versions")).toBeVisible();
+    await expect(cell(page, GIF).locator(".split")).toBeHidden();
+    await expect(cell(page, STILL).locator(".split")).toBeVisible();
+});
+
+test("#203 without OffscreenCanvas no tile offers ASCII", async ({ page }) => {
+    await page.addInitScript(() => Reflect.deleteProperty(window, "OffscreenCanvas"));
+    await app(page, { clipboard: true });
+    await pick(page, STILL);
+    await expect(cell(page, STILL).locator(".split")).toBeHidden();
+    await expect(cell(page, GIF).locator(".split")).toBeHidden();
+});
+
+test("#203 the ASCII button shows ASCII colour on one click and the original on the next", async ({
+    page,
+}) => {
+    await app(page, { clipboard: true });
+    await pick(page, STILL);
+    const toggle = cell(page, STILL).locator("[data-tool=ascii]");
+    const img = cell(page, STILL).locator(".tile img");
+    await expect(toggle).toHaveAccessibleName("ASCII");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(cell(page, STILL).locator("[data-version=asciiColour]")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
+    await expect(img).toHaveAttribute("src", /^blob:/);
+    const url = await img.getAttribute("src");
+    expect((await download(page, STILL)).bytes.readUInt32BE(16)).toBe(width);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(img).toHaveAttribute("src", "/fixture-0.png");
+    expect((await download(page, STILL)).bytes.equals(png)).toBe(true);
+    await page.locator("#edit").click();
+    await expect
+        .poll(() =>
+            page.evaluate(
+                (u) =>
+                    fetch(u!).then(
+                        () => "kept",
+                        () => "revoked",
+                    ),
+                url,
+            ),
+        )
+        .toBe("revoked");
+});
+
+test("#203 the arrow lists all four versions and works by keyboard", async ({ page }) => {
+    await app(page, { clipboard: true });
+    await pick(page, STILL);
+    const arrow = cell(page, STILL).locator("[data-tool=versions]");
+    const menu = cell(page, STILL).locator(".versions");
+    await expect(arrow).toHaveAccessibleName("Versions");
+    await arrow.focus();
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("button")).toHaveText([
+        "Original",
+        "ASCII mono",
+        "ASCII glow",
+        "ASCII colour",
+    ]);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(menu.getByRole("button", { name: "ASCII mono" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeHidden();
+    await expect(arrow).toBeFocused();
+    await expect(cell(page, STILL).locator("[data-tool=ascii]")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
+    await expect(cell(page, STILL).locator(".tile img")).toHaveAttribute("src", /^blob:/);
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Space");
+    await expect(cell(page, STILL).locator(".tile img")).toHaveAttribute("src", "/fixture-0.png");
+    await expect(cell(page, STILL).locator("[data-version=original]")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
 });
 
 test("#201 Share right after the first switch sends the ASCII file the tile shows", async ({
@@ -187,6 +267,7 @@ test("#201 Share right after the first switch sends the ASCII file the tile show
     );
     await pick(page, STILL);
     await choose(page, STILL, "asciiMono");
+    await cell(page, STILL).locator("[data-tool=share]").click();
     await cell(page, STILL).locator("[data-tool=send]").click();
     await expect
         .poll(() =>

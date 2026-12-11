@@ -120,6 +120,7 @@ const en = {
         asciiMono: "ASCII mono",
         asciiGlow: "ASCII glow",
         asciiColour: "ASCII colour",
+        versions: "Versions",
         share: "Share",
         captionAi: "AI caption",
         writing: "Writing…",

@@ -1,5 +1,5 @@
 ---
-import { ASCII_VERSIONS, CONFIG, MODES, ROUTES, SETS } from "../lib/config.ts";
+import { ASCII_TOGGLE, ASCII_VERSIONS, CONFIG, MODES, ROUTES, SETS } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
 import StatsChart from "./StatsChart.astro";
 import Pixel from "./Pixel.astro";
@@ -149,17 +149,25 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
                     <ActionIcon name="tick" />
                     {copy.done}
                 </button>
-                <button type="button" class="round share" data-tool="share" aria-label={copy.share}>
-                    <ActionIcon name="share" />
-                </button>
-                <div class="menu" popover>
-                    <div class="versions">
+                <div class="split">
+                    <button type="button" data-tool="ascii" aria-pressed="false">
+                        {ASCII_TOGGLE.label}
+                    </button>
+                    <button type="button" data-tool="versions" aria-label={copy.versions}>
+                        <ActionIcon name="down" />
+                    </button>
+                    <div class="menu versions" popover>
                         {ASCII_VERSIONS.map((version, i) => (
                             <button type="button" data-version={version} aria-pressed={i === 0}>
                                 {copy[version]}
                             </button>
                         ))}
                     </div>
+                </div>
+                <button type="button" class="round share" data-tool="share" aria-label={copy.share}>
+                    <ActionIcon name="share" />
+                </button>
+                <div class="menu" popover>
                     <small data-preview-only hidden>
                         {copy.previewOnly}
                     </small>

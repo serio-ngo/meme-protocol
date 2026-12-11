@@ -69,19 +69,28 @@ const encodeGif = (
             .catch((e) => end(() => fail(e)));
     });
 
+let owner: object | undefined;
+
 function snackbar(labels: FlowCopy, stop: AbortController) {
+    const me = {};
     const cancel = { label: labels.cancel, run: () => stop.abort() };
     const show = (text: string, action: { label: string; run: () => unknown }) => {
+        owner = me;
         hide();
         notify(text, false, action, undefined, true);
+    };
+    const end = (clear: boolean) => {
+        if (owner !== me) return;
+        owner = undefined;
+        if (clear) hide();
     };
     let step = -1;
     const progress = (done: number, total: number) => {
         const next = Math.floor((done * 100) / total / GIF_EXPORT.progressPct);
-        if (next !== step)
-            show(`${labels.loading} ${(step = next) * GIF_EXPORT.progressPct}%`, cancel);
+        if (next === step || (owner && owner !== me)) return;
+        show(`${labels.loading} ${(step = next) * GIF_EXPORT.progressPct}%`, cancel);
     };
-    return { show, progress, cancel };
+    return { show, progress, cancel, end };
 }
 
 export async function asciiVersion(
@@ -92,17 +101,18 @@ export async function asciiVersion(
     first: (frame: Blob) => void,
 ) {
     const gif = o.mime === GIF_MIME;
-    const { show, progress, cancel } = snackbar(labels, stop);
+    const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
         if (gif) show(labels.loading, cancel);
         const blob = await mediaBlob(o, stop.signal, gif ? capped : undefined);
         const out = await encodeGif(blob, "", progress, stop.signal, preset, first);
-        if (gif) hide();
+        end(true);
         return out;
     } catch (error) {
         if (!stop.signal.aborted) notify(labels.retry, true);
         throw error;
     } finally {
+        end(false);
         stop.abort();
     }
 }
@@ -116,14 +126,14 @@ export async function exportGif(
     original: () => void,
     preset?: Preset,
 ) {
-    const { show, progress, cancel } = snackbar(labels, stop);
+    const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
         if (!supported) throw new Error("unsupported");
         show(labels.loading, cancel);
         const blob = await mediaBlob(o, stop.signal, capped);
         const meme = file(await encodeGif(blob, caption, progress, stop.signal, preset));
         if (!send) {
-            hide();
+            end(true);
             save(meme);
             stop.abort();
             return true;
@@ -148,5 +158,7 @@ export async function exportGif(
             notify(labels.previewOnly, true, { label: labels.download, run: original });
         stop.abort();
         return false;
+    } finally {
+        end(false);
     }
 }

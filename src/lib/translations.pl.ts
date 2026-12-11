@@ -41,6 +41,7 @@ export const pl = {
         asciiMono: "ASCII mono",
         asciiGlow: "ASCII poświata",
         asciiColour: "ASCII kolor",
+        versions: "Wersje",
         share: "Udostępnij",
         captionAi: "Podpis AI",
         writing: "Piszę…",

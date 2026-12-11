@@ -215,6 +215,7 @@ export const ASCII_TOOLS = {
     },
 } as const;
 export const ASCII_VERSIONS = ["original", "asciiMono", "asciiGlow", "asciiColour"] as const;
+export const ASCII_TOGGLE = { label: "ASCII", version: "asciiColour" } as const;
 
 export const SOCIAL_CARD = { image: "/og-card.png", width: 1200, height: 630 } as const;
 export const STRUCTURED_DATA = {

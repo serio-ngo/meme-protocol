@@ -340,7 +340,8 @@
   .tools[inert] {
     visibility: hidden;
   }
-  .tools > button {
+  .tools > button,
+  .tools .split {
     gap: 7px;
     padding: 0 16px 0 12px;
     border: 0;
@@ -354,6 +355,39 @@
   .tools .round {
     width: 44px;
     padding: 0;
+  }
+  .tools .split {
+    display: flex;
+    gap: 0;
+    margin-left: auto;
+    padding: 0;
+  }
+  .tools .split[hidden] {
+    display: none;
+  }
+  .split:not([hidden]) + .share {
+    margin-left: 0;
+  }
+  .split > button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .split [data-tool="ascii"] {
+    padding: 0 10px 0 14px;
+    border-radius: 22px 0 0 22px;
+  }
+  .split [data-tool="versions"] {
+    width: 34px;
+    padding: 0 4px 0 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0 22px 22px 0;
+  }
+  .split [aria-pressed="true"] {
+    background: var(--tint);
+    color: var(--accent-text);
   }
   .tools .share {
     margin-left: auto;
@@ -383,6 +417,17 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  @container (width < 22.5rem) {
+    .tools {
+      flex-wrap: wrap;
+    }
+    .tools .split {
+      order: 1;
+    }
+    .split:not([hidden]) + .share {
+      margin-left: auto;
+    }
+  }
   @container (width < 10rem) {
     .frame {
       aspect-ratio: 1;
@@ -397,6 +442,20 @@
     }
     .tools [data-tool="edit"] {
       grid-area: 2 / 1;
+    }
+    .tools .split {
+      grid-area: 2 / 2 / 3 / 4;
+      justify-self: end;
+    }
+    .split [data-tool="ascii"] {
+      min-width: 0;
+      padding: 0 4px 0 9px;
+      font-size: 0.8125rem;
+    }
+    .split [data-tool="versions"] {
+      width: 28px;
+      min-width: 0;
+      padding: 0 2px 0 0;
     }
     .tools .done {
       grid-column: 1 / -1;
@@ -435,24 +494,10 @@
   .menu button:hover {
     background: var(--surface);
   }
-  .menu .versions {
-    display: flex;
-    gap: 4px;
-    margin-bottom: 6px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--border);
+  .menu.versions {
+    width: 11rem;
   }
-  .menu .versions[hidden] {
-    display: none;
-  }
-  .menu .versions button {
-    justify-content: center;
-    padding: 0 4px;
-    font-size: 0.8125rem;
-    line-height: 1.15;
-    text-align: center;
-  }
-  .menu .versions [aria-pressed="true"] {
+  .menu.versions [aria-pressed="true"] {
     background: var(--tint);
     color: var(--accent-text);
   }
