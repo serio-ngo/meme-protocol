@@ -1,5 +1,11 @@
 export const pl = {
     home: "Wyraź to memem",
+    asciiPage: {
+        title: "Cokolwiek → ASCII",
+        description:
+            "Zamień obraz, GIF lub krótkie wideo w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.",
+        pick: "Wybierz, upuść lub wklej obraz, GIF albo wideo",
+    },
     hero: ["Wyraź", "to", "memem"],
     modeDescription: {
         intent: "Opisz, co chcesz przekazać, i wybierz jeden z czterech memów.",
@@ -12,6 +18,7 @@ export const pl = {
     flow: {
         termsNotice: "Korzystając z aplikacji, akceptujesz",
         media: "Typ",
+        ascii: "ASCII",
         image: "Obraz",
         gif: "GIF",
         mode: "Tryb",
@@ -122,7 +129,7 @@ export const plTerms = {
     service:
         "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje po cztery memy w każdym z trzech zestawów. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta. Korzystając z aplikacji, akceptujesz regulamin.",
     imagesTitle: "Źródła i prawa do obrazów",
-    images: "Obrazy to szablony memów opublikowane w serwisie Imgflip, a animowane GIF-y – w serwisie GIPHY. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip lub GIPHY, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. GIF-y z GIPHY mają znak Powered By GIPHY. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
+    images: "Memy w trybie ASCII rysuje Fundacja SERIO i serwujemy je z tej strony; każdy plik ASCII ma małe logo serio. Na stronie ASCII Twoja przeglądarka zamienia wybrany plik na Twoim urządzeniu i nie wysyła go do nas. Obrazy to szablony memów opublikowane w serwisie Imgflip, a animowane GIF-y – w serwisie GIPHY. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip lub GIPHY, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. GIF-y z GIPHY mają znak Powered By GIPHY. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
     takedown: "Usuniemy go.",
     gifUse: "GIF-y z podpisem można pobierać i udostępniać wyłącznie do użytku niekomercyjnego, w granicach praw do oryginału.",
     textTitle: "Twój tekst",
@@ -133,7 +140,7 @@ export const plTerms = {
         "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
     researchTitle: "Co zapisujemy",
     research:
-        "Przy każdej rundzie zapisujemy: tryb, użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, ustawiony nastrój (radość, smutek, zaskoczenie, spokój), wybór AI, Twój wybór, emocję obu wybranych memów, czas oraz dane techniczne: wersję modelu i instrukcji oraz błąd, gdy pokazaliśmy zestaw zastępczy. Zapisujemy też, z którego z trzech zestawów (zbalansowany, dosłowny, abstrakcyjny) pochodziła runda; każdy zestaw to osobna runda. Zapisujemy też, czy pokazała obrazy czy GIF-y, oraz które z czterech memów podpisano, skopiowano, pobrano lub udostępniono. Nie zapisujemy treści podpisów. Nie zapisujemy adresu IP ani identyfikatora osoby. Wynik rundy zapisujemy też wtedy, gdy pominiesz pytanie na końcu. Na końcu możesz dobrowolnie odpowiedzieć, czy jesteś osobą neuroatypową. Kliknięcie odpowiedzi oznacza zgodę na zapisanie jej z tą rundą. Przeglądarka zapamięta zgodę i odpowiedź i dołączy ją do kolejnych rund. Przycisk „Usuń odpowiedź” usuwa je z przeglądarki; kolejne rundy zapisujemy bez niej. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później wskazać ani usunąć na prośbę.",
+        "Przy każdej rundzie zapisujemy: tryb, użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, ustawiony nastrój (radość, smutek, zaskoczenie, spokój), wybór AI, Twój wybór, emocję obu wybranych memów, czas oraz dane techniczne: wersję modelu i instrukcji oraz błąd, gdy pokazaliśmy zestaw zastępczy. Zapisujemy też, z którego z trzech zestawów (zbalansowany, dosłowny, abstrakcyjny) pochodziła runda; każdy zestaw to osobna runda. Zapisujemy też, czy pokazała memy ASCII, obrazy czy GIF-y, oraz które z czterech memów podpisano, skopiowano, pobrano lub udostępniono. Nie zapisujemy treści podpisów. Nie zapisujemy adresu IP ani identyfikatora osoby. Wynik rundy zapisujemy też wtedy, gdy pominiesz pytanie na końcu. Na końcu możesz dobrowolnie odpowiedzieć, czy jesteś osobą neuroatypową. Kliknięcie odpowiedzi oznacza zgodę na zapisanie jej z tą rundą. Przeglądarka zapamięta zgodę i odpowiedź i dołączy ją do kolejnych rund. Przycisk „Usuń odpowiedź” usuwa je z przeglądarki; kolejne rundy zapisujemy bez niej. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później wskazać ani usunąć na prośbę.",
     recipientsTitle: "Odbiorcy danych",
     cloudflare:
         "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.",

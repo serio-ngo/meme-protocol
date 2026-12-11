@@ -10,6 +10,6 @@ const { language } = Astro.props as { language: Language };
 ---
 
 <Base title={`Meme Protocol · ${COPY[language].home}`} {language} path="/">
-    <Flow mode="intent" {language} />
+    <Flow mode="intent" {language} home />
     <Landing {language} />
 </Base>

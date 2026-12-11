@@ -1,15 +1,24 @@
 ---
-import { CONFIG, MEDIA_FILTERS, MODES, DECOR, type Feeling, type Mode } from "../lib/config.ts";
+import {
+    CONFIG,
+    MEDIA_FILTERS,
+    MODES,
+    DECOR,
+    ROUTES,
+    type Feeling,
+    type Mode,
+} from "../lib/config.ts";
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import Backdrop from "./Backdrop.astro";
 import FlowResults from "./FlowResults.astro";
 import Brand from "./Brand.astro";
+import Snackbar from "./Snackbar.astro";
 import Pixel from "./Pixel.astro";
 import ActionIcon from "./ActionIcon.astro";
 import "./Flow.css";
 
-type Props = { mode: Mode; language: Language; description?: boolean };
-const { mode, language, description } = Astro.props;
+type Props = { mode: Mode; language: Language; description?: boolean; home?: boolean };
+const { mode, language, description, home } = Astro.props;
 const { hero, flow: copy } = COPY[language];
 const samples = examples(language);
 const cells = [...Array(DECOR.padCells ** 2).keys()];
@@ -42,6 +51,12 @@ const half = CONFIG.EMOTION_MAX / 2;
                         {copy[value]}
                     </button>
                 ))}
+                {home && (
+                    <a class="mode-link" href={localPath(language, ROUTES.ascii)}>
+                        <Pixel name="code" />
+                        {COPY[language].asciiPage.title}
+                    </a>
+                )}
             </div>
             {description &&
                 MODES.map((value) => (
@@ -220,17 +235,7 @@ const half = CONFIG.EMOTION_MAX / 2;
 
     <FlowResults {copy} {language} imageRights={TERMS[language].imagesTitle} />
 
-    <div class="snackbar" id="snackbar">
-        <span class="mark" aria-hidden="true">
-            <ActionIcon name="tick" class="ok" />
-            <ActionIcon name="alert" class="bad" />
-            <ActionIcon name="clock" class="clock" />
-            <ActionIcon name="restart" class="restart" />
-        </span>
-        <span class="text" id="snackbar-status" role="status"></span>
-        <span class="text" id="snackbar-alert" role="alert"></span>
-        <button type="button" class="action" id="snackbar-button" hidden></button>
-    </div>
+    <Snackbar />
 </section>
 
 <script>

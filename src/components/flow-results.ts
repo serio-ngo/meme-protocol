@@ -159,6 +159,11 @@ function buildCells(round: Round) {
             if (round.picked) view();
         };
         setSource(query<HTMLAnchorElement>(cell, "a"), o.url, labels.source);
+        if (o.caption !== undefined) {
+            cell.classList.add("own");
+            query(cell, ".caption").textContent = o.caption;
+            void media().then((m) => m.bindVersions(cell, o, labels));
+        }
         return cell;
     });
 }

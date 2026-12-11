@@ -1,6 +1,6 @@
 export const MODES = ["intent", "reply"] as const;
 export const EMOTIONS = ["joy", "sadness", "surprise", "calm"] as const;
-export const MEDIA_FILTERS = ["image", "gif"] as const;
+export const MEDIA_FILTERS = ["ascii", "image", "gif"] as const;
 export const SETS = ["balanced", "literal", "abstract"] as const;
 export type Mode = (typeof MODES)[number];
 export type Feeling = (typeof EMOTIONS)[number];
@@ -75,6 +75,7 @@ export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
     PROMPT_VERSION: "2026-12-09-set-pools",
+    DEFAULT_MEDIA: "image",
     PICK_EFFORT: "low",
     MAX_TOKENS: 6144,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
@@ -99,6 +100,26 @@ export const SERVER = {
 } as const;
 
 export const PRESETS: Record<MediaFilter, Record<SetType, readonly string[]>> = {
+    ascii: {
+        balanced: [
+            "face-frog-happy-plain",
+            "face-frog-laugh-heart",
+            "face-frog-shocked-plain",
+            "face-frog-sad-plain",
+        ],
+        literal: [
+            "face-frog-grin-thumbs",
+            "face-frog-laugh-plain",
+            "face-frog-shocked-laptop",
+            "face-frog-crying-plain",
+        ],
+        abstract: [
+            "face-frog-laugh-fire",
+            "face-frog-happy-party",
+            "face-frog-shocked-fire",
+            "face-frog-sad-phone",
+        ],
+    },
     image: {
         balanced: [
             "satisfied-seal",
@@ -171,6 +192,7 @@ const ASCII_PRESET = {
 } as const;
 
 export const ASCII = {
+    logo: { height: 0.024, margin: [0.6, 0.45], colour: [154, 154, 162] },
     scale: 2,
     maxWidth: 2_048,
     maxPixels: 16_000_000,
@@ -198,6 +220,169 @@ export const ASCII = {
         },
     },
 } as const;
+const STYLE = { ...ASCII_PRESET, colour: false, lift: 0, gamma: 0.6 } as const;
+const CGA = [
+    [0, 0, 0],
+    [0, 0, 170],
+    [0, 170, 0],
+    [0, 170, 170],
+    [170, 0, 0],
+    [170, 0, 170],
+    [170, 85, 0],
+    [170, 170, 170],
+    [85, 85, 85],
+    [85, 85, 255],
+    [85, 255, 85],
+    [85, 255, 255],
+    [255, 85, 85],
+    [255, 85, 255],
+    [255, 255, 85],
+    [255, 255, 255],
+] as const;
+const TELETEXT = [
+    [255, 0, 0],
+    [0, 255, 0],
+    [255, 255, 0],
+    [0, 0, 255],
+    [255, 0, 255],
+    [0, 255, 255],
+    [255, 255, 255],
+] as const;
+
+export const ASCII_STYLES = {
+    classic: { name: "Classic Meme ASCII", ...STYLE, colour: true, lift: 255 },
+    mono: { name: "Mono", ...STYLE },
+    glow: { name: "AfterGlow", ...STYLE, ...ASCII.versions.asciiGlow, gamma: 0.6 },
+    matrix: {
+        name: "Matrix",
+        ...STYLE,
+        background: [0, 8, 0],
+        ramp: [
+            [0, [0, 60, 10]],
+            [0.55, [0, 190, 60]],
+            [1, [190, 255, 190]],
+        ],
+        glow: [[4, 0.35]],
+    },
+    amber: {
+        name: "Amber CRT",
+        ...STYLE,
+        background: [14, 7, 0],
+        ramp: [
+            [0, [90, 45, 0]],
+            [0.6, [255, 170, 0]],
+            [1, [255, 232, 170]],
+        ],
+        glow: [[5, 0.5]],
+    },
+    gameboy: {
+        name: "Game Boy",
+        ...STYLE,
+        background: [15, 56, 15],
+        ramp: [
+            [0, [48, 98, 48]],
+            [0.55, [139, 172, 15]],
+            [1, [205, 230, 120]],
+        ],
+    },
+    neon: {
+        name: "Neon",
+        ...STYLE,
+        background: [10, 0, 20],
+        ramp: [
+            [0, [90, 0, 140]],
+            [0.5, [255, 40, 170]],
+            [1, [90, 245, 255]],
+        ],
+        glow: [
+            [6, 0.8],
+            [16, 0.4],
+        ],
+    },
+    thermal: {
+        name: "Thermal",
+        ...STYLE,
+        background: [0, 0, 0],
+        ramp: [
+            [0, [40, 0, 80]],
+            [0.35, [170, 0, 130]],
+            [0.6, [255, 70, 0]],
+            [0.85, [255, 210, 0]],
+            [1, [255, 255, 235]],
+        ],
+    },
+    blueprint: { name: "Blueprint", ...STYLE, background: [12, 54, 122], ink: [222, 240, 255] },
+    newspaper: {
+        name: "Newspaper",
+        ...STYLE,
+        invert: true,
+        background: [242, 236, 222],
+        ink: [26, 24, 22],
+    },
+    sepia: {
+        name: "Sepia",
+        ...STYLE,
+        invert: true,
+        background: [236, 222, 196],
+        ramp: [
+            [0, [150, 110, 70]],
+            [0.6, [90, 58, 30]],
+            [1, [45, 28, 12]],
+        ],
+    },
+    ansi: { name: "ANSI / BBS", ...STYLE, gamma: 1, background: [0, 0, 0], blocks: "ansi", palette: CGA },
+    teletext: {
+        name: "Teletext",
+        ...STYLE,
+        gamma: 1,
+        background: [0, 0, 0],
+        blocks: "teletext",
+        palette: TELETEXT,
+        cutoff: 46,
+    },
+    braille: { name: "Braille", ...STYLE, gamma: 1, background: [0, 0, 0], blocks: "braille", cutoff: 40 },
+} as const;
+export type AsciiStyle = keyof typeof ASCII_STYLES;
+
+export const ASCII_MEMES = {
+    path: "/memes/",
+    master: 320,
+    colours: 64,
+    style: "classic",
+    caption: { size: 0.006, line: 1.15, ink: [255, 255, 255], edge: [0, 0, 0] },
+    upload: { seconds: 10, fps: 10 },
+    presetCaptions: {
+        pl: {
+            balanced: ["DOBRZE JEST", "UMIERAM ZE ŚMIECHU", "ŻE CO?!", "SERIO?"],
+            literal: ["JASNE!", "BRAWO!", "TERMIN NA JUTRO", "NIE MOGĘ"],
+            abstract: ["JEST DOBRZE.", "NIE MOGĘ SIĘ DOCZEKAĆ", "OJEJ", "TRZYMAJ SIĘ"],
+        },
+        en: {
+            balanced: ["ALL GOOD", "I'M DYING", "WAIT, WHAT?!", "REALLY?"],
+            literal: ["SURE!", "BRAVO!", "DUE TOMORROW", "I CAN'T"],
+            abstract: ["THIS IS FINE.", "CAN'T WAIT", "YIKES", "HANG IN THERE"],
+        },
+    },
+    templates: {
+        face: [
+            [0.04, 0.03, 0.92, 0.2, -1],
+            [0.04, 0.77, 0.92, 0.2, 1],
+        ],
+        choice: [
+            [0.52, 0.04, 0.45, 0.42, 0],
+            [0.52, 0.54, 0.45, 0.42, 0],
+        ],
+        distraction: [
+            [0.4, 0.02, 0.3, 0.2, -1],
+            [0.02, 0.02, 0.34, 0.2, -1],
+        ],
+        calm: [
+            [0.04, 0.03, 0.92, 0.2, -1],
+            [0.04, 0.77, 0.92, 0.2, 1],
+        ],
+    },
+} as const;
+
 export const ASCII_TOOLS = {
     atlas: {
         source: "https://sourceforge.net/projects/terminus-font/files/terminus-font-4.49/terminus-font-4.49.1.tar.gz/download",
@@ -206,7 +391,16 @@ export const ASCII_TOOLS = {
         licence: "OFL.TXT",
         regions: { x: 2, y: 4 },
         rows: { top: 1, height: 14 },
+        letters: "ĄĆĘŁŃÓŚŹŻąćęłńóśźż",
+        logoHeight: 48,
     },
+    sheet: [
+        ["face-frog-smug-plain", "A NIE MÓWIŁEM?"],
+        ["face-frog-crying-plain", "PONIEDZIAŁEK."],
+        ["choice-frog-disgust-delighted", "PRACA\nKOCYK"],
+        ["distraction-frog-wow-angry-pizza", "JA\nDRUGA PIZZA"],
+        ["calm-frog-content-fire-mug", "JEST DOBRZE."],
+    ],
     samples: {
         hard: { image: "note-passing", gif: "abed-cool-cool-cool-gif" },
         cols: [64, 96, 128],
@@ -345,6 +539,7 @@ export const STATS_ROWS = {
 } as const;
 export const ROUTES = {
     stats: "/stats",
+    ascii: "/ascii",
     terms: "/terms",
     imageRights: "/terms#images",
     research: "/terms#research",

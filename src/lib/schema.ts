@@ -1,11 +1,22 @@
 import * as v from "valibot";
-import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, MODES, SERVER, SETS } from "./config.ts";
+import {
+    ACTIVITY,
+    ASCII_MEMES,
+    CONFIG,
+    EMOTIONS,
+    MEDIA_FILTERS,
+    MODES,
+    SERVER,
+    SETS,
+} from "./config.ts";
 
 const text = v.pipe(v.string(), v.nonEmpty());
 
+const own = new RegExp(`^${ASCII_MEMES.path}[a-z0-9-]+\\.png$`);
 const mediaUrl = (u: string) => {
     const url = URL.parse(u);
     return (
+        own.test(u) ||
         url?.href === u &&
         !url.username &&
         (SERVER.MEDIA_ORIGINS as readonly string[]).includes(url.origin)
@@ -75,6 +86,14 @@ export const PickSet = v.object({
     second: v.string(),
     third: v.string(),
     fourth: v.string(),
+});
+
+const Captioned = v.object({ meme: v.string(), caption: v.string() });
+export const CaptionSet = v.object({
+    pick: Captioned,
+    second: Captioned,
+    third: Captioned,
+    fourth: Captioned,
 });
 
 export const pickIds = (known: Set<string>) =>

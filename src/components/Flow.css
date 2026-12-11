@@ -44,7 +44,17 @@
     border-radius: 14px;
     background: var(--surface);
   }
-  .modes button {
+  .modes:has(.mode-link) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mode-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    text-decoration: none;
+  }
+  .modes :is(button, .mode-link) {
     gap: 10px;
     min-height: 52px;
     padding-inline: 8px;

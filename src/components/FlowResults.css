@@ -294,6 +294,7 @@
     pointer-events: none;
   }
   .caption:empty,
+  .own .caption,
   .editing .caption,
   .cell:not(.editing) .caption-input,
   .cell:not(.editing) .done,

@@ -11,7 +11,7 @@ npm run dev -- --local
 
 Without a key, every set shows its fixed preset. For AI selection, copy `.dev.vars.example` to `.dev.vars` and add an Anthropic API key.
 
-- **Chrome extension:** load [`extension/`](extension/) as an unpacked extension in `chrome://extensions`.
+- **Chrome extension:** paused (11 December 2026); [`extension/`](extension/) stays as it is, without tests.
 - **Checks:** `npm run check`; browser tests: `npx playwright install chromium` once, then `npm run e2e`.
 - **Activity analysis:** `npx wrangler d1 execute MEME_DB --command "$(tr '\n' ' ' < analysis/activity.sql)" --remote` prints the four result sets of [`analysis/activity.sql`](analysis/activity.sql).
 - **Haiku eval:** `npm run eval` scores [`eval/cases.json`](eval/cases.json) with promptfoo using the key in `.dev.vars`; unlike the offline contract tests in CI, this manually checks meaning and caption style after prompt, model or catalogue changes. Unchanged cases come from the cache in `.wrangler/promptfoo`. `npm run redteam` probes the pick prompt for injection and hijacking. Both run only locally.

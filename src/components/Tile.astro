@@ -1,0 +1,116 @@
+---
+import { ASCII_STYLES, ASCII_TOGGLE, ASCII_VERSIONS, CONFIG } from "../lib/config.ts";
+import type { FlowCopy } from "../lib/translations.ts";
+import Pixel from "./Pixel.astro";
+import ActionIcon from "./ActionIcon.astro";
+import "./FlowResults.css";
+
+interface Props {
+    copy: FlowCopy;
+}
+const { copy } = Astro.props;
+---
+
+<dialog id="viewer" class="picked" aria-label={copy.fullscreen}>
+    <form method="dialog">
+        <button class="icon" id="viewer-close" aria-label={copy.close}>
+            <ActionIcon name="close" />
+        </button>
+    </form>
+</dialog>
+
+<template id="tile">
+    <div class="cell">
+        <div class="frame">
+            <img class="backdrop" alt="" aria-hidden="true" />
+            <button type="button" class="tile">
+                <img alt="" lang={CONFIG.CATALOGUE_LANGUAGE} />
+            </button>
+            <p class="caption" aria-live="polite"></p>
+            <textarea
+                class="caption-input"
+                rows="2"
+                maxlength={CONFIG.CAPTION_MAX}
+                aria-label={copy.caption}
+            ></textarea>
+            <span class="chips">
+                <span class="chip human" data-mark="human">
+                    <ActionIcon name="tick" />
+                    {copy.humanPick}
+                </span>
+                <span class="chip ai" data-mark="ai">
+                    <Pixel name="robot" />
+                    {copy.aiPick}
+                </span>
+                <span class="chip human" data-mark="same">
+                    <Pixel name="robot" />
+                    {copy.match}
+                </span>
+            </span>
+            <a class="watermark" target="_blank" rel="noopener">
+                {copy.source}
+            </a>
+            <div class="tools" inert>
+                <button type="button" class="pill" data-tool="caption">
+                    <Pixel name="sparkle" />
+                    <span class="label">{copy.captionAi}</span>
+                </button>
+                <button type="button" class="round" data-tool="edit" aria-label={copy.editCaption}>
+                    <ActionIcon name="pencil" />
+                </button>
+                <button type="button" class="pill done" data-tool="done">
+                    <ActionIcon name="tick" />
+                    {copy.done}
+                </button>
+                <div class="split">
+                    <button type="button" data-tool="ascii" aria-pressed="false">
+                        {ASCII_TOGGLE.label}
+                    </button>
+                    <button type="button" data-tool="versions" aria-label={copy.versions}>
+                        <ActionIcon name="down" />
+                    </button>
+                    <div class="menu versions" popover>
+                        {ASCII_VERSIONS.map((version, i) => (
+                            <button type="button" data-version={version} aria-pressed={i === 0}>
+                                {copy[version]}
+                            </button>
+                        ))}
+                        {Object.entries(ASCII_STYLES).map(([id, style]) => (
+                            <button type="button" data-version={id} aria-pressed="false" hidden>
+                                {style.name}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                <button type="button" class="round share" data-tool="share" aria-label={copy.share}>
+                    <ActionIcon name="share" />
+                </button>
+                <div class="menu" popover>
+                    <small data-preview-only hidden>
+                        {copy.previewOnly}
+                    </small>
+                    <button type="button" data-tool="copy">
+                        <ActionIcon name="copy" />
+                        {copy.copyImage}
+                    </button>
+                    <button type="button" data-tool="download">
+                        <ActionIcon name="download" />
+                        {copy.download}
+                    </button>
+                    <button type="button" data-tool="link">
+                        <ActionIcon name="link" />
+                        {copy.copyLink}
+                    </button>
+                    <button type="button" data-tool="send">
+                        <ActionIcon name="share" />
+                        {copy.share}…
+                    </button>
+                    <button type="button" data-tool="full">
+                        <ActionIcon name="full" />
+                        {copy.fullscreen}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>

@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import {
+    ASCII_MEMES,
     CONFIG,
     DEFAULT_LANGUAGE,
     EMOTIONS,
@@ -24,6 +25,7 @@ import { stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
 import type Anthropic from "@anthropic-ai/sdk";
+import OWN from "../../catalogue/ascii.json" with { type: "json" };
 import GIFS from "../../catalogue/gifs.json" with { type: "json" };
 import IMAGES from "../../catalogue/images.json" with { type: "json" };
 import {
@@ -31,6 +33,7 @@ import {
     costUsd,
     Fallback,
     pool,
+    validCaptions,
     validPick,
     type Asset,
     type Captioner,
@@ -49,7 +52,7 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     const b = parsed.output;
     const text = (b.text ?? "").trim();
     const emotion = b.emotion ?? null;
-    const media = b.media ?? MEDIA_FILTERS[0];
+    const media = b.media ?? SERVER.DEFAULT_MEDIA;
     const exclude = b.exclude ?? [];
     const from = b.from ?? 0;
     const sets = b.single === true ? SETS.slice(0, 1) : SETS.slice(from);
@@ -62,16 +65,27 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     if (b.example_id !== undefined) {
         const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
         if (!ex || text) return { error: errors.invalid, field: "form" };
-        return { mode: ex.mode, text: ex.text, example_id: ex.id, emotion, media, exclude, sets };
+        return {
+            mode: ex.mode,
+            text: ex.text,
+            example_id: ex.id,
+            emotion,
+            media,
+            exclude,
+            sets,
+            language,
+        };
     }
     if (!text && !emotion) return { error: flow.required, field: "text" };
     if (text.length > CONFIG.TEXT_MAX)
         return { error: `${flow.limit}: ${CONFIG.TEXT_MAX}`, field: "text" };
-    return { mode: b.mode, text, example_id: null, emotion, media, exclude, sets };
+    return { mode: b.mode, text, example_id: null, emotion, media, exclude, sets, language };
 }
 
+export const kindOf = (a: Asset): MediaFilter =>
+    a.url.startsWith(ASCII_MEMES.path) ? "ascii" : a.mime === SERVER.GIF_MIME ? "gif" : "image";
 export const byMedia = (assets: Asset[], media: MediaFilter) =>
-    assets.filter((a) => (a.mime === SERVER.GIF_MIME) === (media === "gif"));
+    assets.filter((a) => kindOf(a) === media);
 
 export function checkCatalogue(records: Asset[]) {
     const parsed = v.safeParse(Catalogue, records);
@@ -90,7 +104,7 @@ export function checkCatalogue(records: Asset[]) {
     return records;
 }
 
-export const catalogue = checkCatalogue([...IMAGES, ...GIFS] as Asset[]);
+export const catalogue = checkCatalogue([...IMAGES, ...GIFS, ...OWN] as Asset[]);
 const emotionOf = new Map(catalogue.map((a) => [a.asset_id, a.emotion]));
 
 const shuffle = <T>(xs: T[]): T[] => {
@@ -107,6 +121,7 @@ export type Option = {
     url: string;
     alt: string;
     mime: string;
+    caption?: string;
 };
 
 type Round = {
@@ -197,10 +212,11 @@ export function createRounds(
         throw new Error("catalogue_exhausted");
     return (async function* () {
         const byId = new Map(assets.map((a) => [a.asset_id, a]));
-        const option = (id: string): Option => {
+        const option = (id: string, caption?: string): Option => {
             const a = byId.get(id) as Asset;
-            return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime };
+            return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime, caption };
         };
+        const ascii = input.media === "ascii";
         const taken = new Set<string>();
         let usage = null as Anthropic.Usage | null;
         let cost = 0;
@@ -214,18 +230,29 @@ export function createRounds(
             for (const set of input.sets) {
                 const left = available.filter((a) => !taken.has(a.asset_id));
                 let ids: string[] = [];
+                let captions: string[] = [];
                 let error: string | null = failure;
                 if (!failure)
                     try {
                         const got = (await answers.next()).value;
+                        const both = typeof got === "object" && !Array.isArray(got) ? got : null;
+                        const picked = Array.isArray(got) ? got : both?.ids;
+                        const words = both?.captions;
                         if (got === "BLOCKED") error = "blocked";
-                        else if (validPick(got, left)) ids = got;
+                        else if (validPick(picked, left) && (!ascii || validCaptions(words)))
+                            [ids, captions] = [picked, words ?? []];
                         else error = "invalid";
                     } catch (e) {
                         failure = error = e instanceof Fallback ? e.message : "error";
                     }
                 const fallback = error && "preset";
                 if (error) ids = [...PRESETS[input.media][set]];
+                if (error && ascii)
+                    captions = [
+                        ...ASCII_MEMES.presetCaptions[input.language ?? DEFAULT_LANGUAGE][set],
+                    ];
+                const own = (id: string) =>
+                    option(id, ascii ? (captions[ids.indexOf(id)] ?? "") : undefined);
                 ids.forEach((id) => taken.add(id));
                 const order = shuffle(ids);
                 const latency_ms = Math.round(performance.now() - started);
@@ -267,9 +294,9 @@ export function createRounds(
                         },
                         secret,
                     ),
-                    options: order.map(option),
+                    options: order.map(own),
                     expires_at,
-                    top: option(ids[0]!),
+                    top: own(ids[0]!),
                     random: fallback !== null,
                 };
             }

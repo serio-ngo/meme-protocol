@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
-import { ASCII_TOOLS } from "../src/lib/config.ts";
+import { chromium } from "@playwright/test";
+import { ASCII_TOOLS, BRAND } from "../src/lib/config.ts";
 
 const { source: SOURCE, sha256, font: FONT, licence: LICENCE } = ASCII_TOOLS.atlas;
 const FIRST = 0x20;
 const LAST = 0x7e;
-const { regions: REGIONS, rows: ROWS } = ASCII_TOOLS.atlas;
+const { regions: REGIONS, rows: ROWS, letters: LETTERS, logoHeight } = ASCII_TOOLS.atlas;
 const out = new URL("../src/ascii/", import.meta.url);
 
 function untar(buffer) {
@@ -85,6 +86,33 @@ for (let code = FIRST; code <= LAST; code++) {
             cover.push(ink);
         }
 }
+const letterBits = [...LETTERS].flatMap((ch) => {
+    const rows = font.glyphs.get(ch.codePointAt(0))?.subarray(ROWS.top, ROWS.top + height);
+    if (!rows) throw new Error(`missing glyph ${ch}`);
+    return [...rows];
+});
+
+const svg = await readFile(new URL(`../public${BRAND.logo}`, import.meta.url), "utf8");
+const browser = await chromium.launch({ channel: "chromium" });
+const logo = await (await browser.newPage()).evaluate(
+    async ([markup, h]) => {
+        const img = new Image();
+        img.src = `data:image/svg+xml,${encodeURIComponent(markup)}`;
+        await img.decode();
+        const w = Math.round((h * img.naturalWidth) / img.naturalHeight);
+        const canvas = new OffscreenCanvas(w, h);
+        const context = canvas.getContext("2d");
+        context.drawImage(img, 0, 0, w, h);
+        const { data } = context.getImageData(0, 0, w, h);
+        const alpha = Array.from({ length: w * h }, (_, i) =>
+            Math.round(data[i * 4 + 3] / 17).toString(16),
+        );
+        return { width: w, height: h, alpha: alpha.join("") };
+    },
+    [svg, logoHeight],
+);
+await browser.close();
+
 const area = (width * height) / (REGIONS.x * REGIONS.y);
 const shapes = cover.map((ink) => Math.round((255 * ink) / area));
 const linear = Array.from({ length: 256 }, (_, v) => {
@@ -102,6 +130,9 @@ await writeFile(
     regionsY: ${REGIONS.y},
     chars: ${JSON.stringify(chars.join(""))},
     bits: "${hex(bits)}",
+    letters: ${JSON.stringify(LETTERS)},
+    letterBits: "${hex(letterBits)}",
+    logo: { width: ${logo.width}, height: ${logo.height}, alpha: "${logo.alpha}" },
     shapes: "${hex(shapes)}",
     linear: "${hex(new Uint8Array(new Uint16Array(linear).buffer))}",
 } as const;

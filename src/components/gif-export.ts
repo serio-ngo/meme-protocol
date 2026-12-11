@@ -1,5 +1,5 @@
-import type { Preset } from "../ascii/index.ts";
-import { GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
+import type { Preset, Slot } from "../ascii/index.ts";
+import { ASCII_MEMES, GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { hide, notify } from "./flow-browser.ts";
@@ -27,6 +27,45 @@ async function capped(response: Response) {
 
 const supported = "ImageDecoder" in self && "Worker" in self;
 
+export type Own = { caption: string; slots: readonly Slot[]; upload?: boolean };
+type Extra = {
+    slots?: readonly Slot[];
+    animated?: boolean;
+    frames?: ImageBitmap[];
+    delay?: number;
+};
+
+const seeked = (video: HTMLVideoElement, time: number) =>
+    new Promise((ok) => {
+        video.addEventListener("seeked", ok, { once: true });
+        video.currentTime = time;
+    });
+
+async function videoFrames(blob: Blob, signal: AbortSignal) {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.preload = "auto";
+    video.src = URL.createObjectURL(blob);
+    try {
+        await new Promise((ok, fail) => {
+            video.onloadeddata = ok;
+            video.onerror = () => fail(new Error("media"));
+        });
+        if (!Number.isFinite(video.duration)) await seeked(video, Number.MAX_SAFE_INTEGER);
+        const { seconds, fps } = ASCII_MEMES.upload;
+        const length = Math.min(video.duration || 0, seconds);
+        const count = Math.max(1, Math.min(GIF_EXPORT.frames, Math.floor(length * fps)));
+        const frames: ImageBitmap[] = [];
+        for (let i = 0; i < count && !signal.aborted; i++) {
+            await seeked(video, Math.min((i + 0.5) / fps, Math.max(0, length - 0.01)));
+            frames.push(await createImageBitmap(video));
+        }
+        return frames;
+    } finally {
+        URL.revokeObjectURL(video.src);
+    }
+}
+
 const encodeGif = (
     blob: Blob,
     caption: string,
@@ -34,6 +73,7 @@ const encodeGif = (
     signal: AbortSignal,
     preset?: Preset,
     first?: (frame: Blob) => void,
+    extra: Extra = {},
 ) =>
     new Promise<Blob>((ok, fail) => {
         const worker = preset
@@ -62,8 +102,9 @@ const encodeGif = (
                             caption,
                             lang: document.documentElement.lang,
                             preset,
+                            ...extra,
                         },
-                        [bytes],
+                        [bytes, ...(extra.frames ?? [])],
                     );
             })
             .catch((e) => end(() => fail(e)));
@@ -99,13 +140,22 @@ export async function asciiVersion(
     preset: Preset,
     stop: AbortController,
     first: (frame: Blob) => void,
+    own?: Own,
 ) {
     const gif = o.mime === GIF_MIME;
+    const video = o.mime.startsWith("video/");
     const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
-        if (gif) show(labels.loading, cancel);
+        if (gif || video) show(labels.loading, cancel);
         const blob = await mediaBlob(o, stop.signal, gif ? capped : undefined);
-        const out = await encodeGif(blob, "", progress, stop.signal, preset, first);
+        const extra: Extra = video
+            ? { frames: await videoFrames(blob, stop.signal), delay: 1000 / ASCII_MEMES.upload.fps }
+            : { animated: own?.upload && supported };
+        const caption = own?.caption ?? "";
+        const out = await encodeGif(blob, caption, progress, stop.signal, preset, first, {
+            ...extra,
+            slots: own?.slots,
+        });
         end(true);
         return out;
     } catch (error) {

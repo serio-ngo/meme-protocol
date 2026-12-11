@@ -16,7 +16,19 @@ export type Preset = {
     background: Rgb;
     ramp?: readonly (readonly [number, Rgb])[];
     glow?: readonly (readonly [number, number])[];
+    gamma?: number;
+    invert?: boolean;
+    blocks?: keyof typeof MOSAIC;
+    palette?: readonly Rgb[];
+    cutoff?: number;
 };
+
+export type Picture = { width: number; height: number; data: Uint8ClampedArray<ArrayBuffer> };
+export type Slot = readonly [number, number, number, number, number];
+export type Lettering = { size: number; line: number; ink: Rgb; edge: Rgb };
+export type Logo = { height: number; margin: readonly [number, number]; colour: Rgb };
+
+const MOSAIC = { ansi: [1, 2], teletext: [2, 3], braille: [2, 4] } as const;
 
 export type Frame = {
     cols: number;
@@ -31,6 +43,8 @@ export const GLYPH = { width: ATLAS.width, height: ATLAS.height } as const;
 
 const hex = (text: string) => Uint8Array.from(text.match(/../g) ?? [], (h) => parseInt(h, 16));
 const BITS = hex(ATLAS.bits);
+const LETTERS = hex(ATLAS.letterBits);
+const LOGO = Uint8Array.from(ATLAS.logo.alpha, (h) => parseInt(h, 16));
 const SHAPES = hex(ATLAS.shapes);
 const LINEAR = (() => {
     const view = new DataView(hex(ATLAS.linear).buffer);
@@ -148,15 +162,76 @@ const steady = (key: number, before: number, still: number) => {
     return true;
 };
 
+function tone(rgba: ArrayLike<number>, { gamma = 1, invert }: Preset) {
+    if (gamma === 1 && !invert) return rgba;
+    const curve = Array.from({ length: 256 }, (_, v) =>
+        Math.round(255 * ((invert ? 255 - v : v) / 255) ** gamma),
+    );
+    const out = Uint8ClampedArray.from(rgba);
+    for (let i = 0; i < out.length; i++) if (i % 4 !== 3) out[i] = curve[out[i]!]!;
+    return out;
+}
+
+const gridRows = (cols: number, width: number, height: number) =>
+    Math.max(1, Math.round((cols * height * GLYPH.width) / (width * GLYPH.height)));
+
+function closest(palette: readonly Rgb[], rgb: number[]) {
+    let best = palette[0]!;
+    let low = Infinity;
+    for (const c of palette) {
+        const d = (c[0] - rgb[0]!) ** 2 + (c[1] - rgb[1]!) ** 2 + (c[2] - rgb[2]!) ** 2;
+        if (d < low) [low, best] = [d, c];
+    }
+    return best;
+}
+
+function mosaic(rgba: ArrayLike<number>, width: number, height: number, preset: Preset): Frame {
+    const kind = preset.blocks!;
+    const [gx, gy] = MOSAIC[kind];
+    const { cols, background, palette = [], cutoff = 0 } = preset;
+    const rows = gridRows(cols, width, height);
+    const sx = cols * gx;
+    const grid = sample(rgba, width, height, sx, rows * gy, true);
+    const colors = new Uint8Array(sx * rows * gy * 3);
+    const rgb = (i: number) => [1, 2, 3].map((c) => srgb(grid[i * 4 + c]!));
+    for (let cy = 0; cy < rows; cy++)
+        for (let cx = 0; cx < cols; cx++) {
+            const subs = Array.from({ length: gx * gy }, (_, k) => {
+                const at = (cy * gy + Math.floor(k / gx)) * sx + cx * gx + (k % gx);
+                return { at, lit: srgb(grid[at * 4]!) >= cutoff };
+            });
+            const on = subs.filter((s) => s.lit);
+            const sum = [0, 1, 2].map((c) => on.reduce((t, s) => t + rgb(s.at)[c]!, 0));
+            const cell = on.length ? closest(palette, sum.map((t) => t / on.length)) : background;
+            for (const { at, lit } of subs) {
+                const own = rgb(at);
+                const gain = Math.min(255 / Math.max(...own, 1), 2.2);
+                const ink =
+                    kind === "ansi"
+                        ? closest(palette, own)
+                        : !lit
+                          ? background
+                          : kind === "teletext"
+                            ? cell
+                            : own.map((v) => Math.min(255, Math.round(v * gain)));
+                colors.set(ink, at * 3);
+            }
+        }
+    const cells = " ".repeat(cols * rows);
+    return { cols, rows, cells, colors, keys: new Uint32Array(cols * rows), range: [0, 255] };
+}
+
 export function raster(
-    rgba: ArrayLike<number>,
+    source: ArrayLike<number>,
     width: number,
     height: number,
     preset: Preset,
     previous?: Frame,
 ): Frame {
+    const rgba = tone(source, preset);
+    if (preset.blocks) return mosaic(rgba, width, height, preset);
     const cols = preset.cols;
-    const rows = Math.max(1, Math.round((cols * height * GLYPH.width) / (width * GLYPH.height)));
+    const rows = gridRows(cols, width, height);
     const sx = cols * RX;
     const sy = rows * RY;
     const channels = preset.colour ? 4 : 1;
@@ -240,7 +315,27 @@ function shade(ramp: NonNullable<Preset["ramp"]>, key: number) {
     return from.map((v, c) => Math.round(v + (to[c]! - v) * k));
 }
 
-export function paint(frame: Frame, preset: Preset, scale: number) {
+function blocks(frame: Frame, preset: Preset, picture: Picture, scale: number) {
+    const [gx, gy] = MOSAIC[preset.blocks!];
+    const { width, data } = picture;
+    const sw = (GLYPH.width * scale) / gx;
+    const sh = (GLYPH.height * scale) / gy;
+    const dot = preset.blocks === "braille";
+    const r = sw * 0.38;
+    const colors = frame.colors ?? new Uint8Array();
+    for (let i = 0; i < colors.length / 3; i++) {
+        const ink = colors.subarray(i * 3, i * 3 + 3);
+        const x0 = (i % (frame.cols * gx)) * sw;
+        const y0 = Math.floor(i / (frame.cols * gx)) * sh;
+        for (let y = Math.round(y0); y < Math.round(y0 + sh); y++)
+            for (let x = Math.round(x0); x < Math.round(x0 + sw); x++)
+                if (!dot || (x + 0.5 - x0 - sw / 2) ** 2 + (y + 0.5 - y0 - sh / 2) ** 2 <= r * r)
+                    data.set(ink, (y * width + x) * 4);
+    }
+    return picture;
+}
+
+export function paint(frame: Frame, preset: Preset, scale: number): Picture {
     const gw = GLYPH.width * scale;
     const gh = GLYPH.height * scale;
     const width = frame.cols * gw;
@@ -248,6 +343,7 @@ export function paint(frame: Frame, preset: Preset, scale: number) {
     const data = new Uint8ClampedArray(width * height * 4);
     data.set([...preset.background, 255]);
     for (let n = 4; n < data.length; n *= 2) data.copyWithin(n, 0, Math.min(n, data.length - n));
+    if (preset.blocks) return blocks(frame, preset, { width, height, data }, scale);
     for (let c = 0; c < frame.cols * frame.rows; c++) {
         const glyph = frame.cells.charCodeAt(c) - FIRST;
         const ink = frame.colors?.subarray(c * 3, c * 3 + 3) ?? preset.ink;
@@ -264,4 +360,95 @@ export function paint(frame: Frame, preset: Preset, scale: number) {
         }
     }
     return { width, height, data };
+}
+
+const glyphRows = (ch: string) => {
+    const own = ATLAS.chars.indexOf(ch);
+    if (own >= 0) return BITS.subarray(own * GLYPH.height, (own + 1) * GLYPH.height);
+    const letter = ATLAS.letters.indexOf(ch);
+    return letter >= 0
+        ? LETTERS.subarray(letter * GLYPH.height, (letter + 1) * GLYPH.height)
+        : undefined;
+};
+
+export const printable = (text: string) => [...text].every((ch) => ch === "\n" || !!glyphRows(ch));
+
+function wrap(text: string, max: number) {
+    const lines: string[] = [];
+    for (const word of text.split(" ").filter(Boolean)) {
+        const last = lines.at(-1);
+        if (last !== undefined && last.length + 1 + word.length <= max)
+            lines[lines.length - 1] = `${last} ${word}`;
+        else lines.push(word);
+    }
+    return lines;
+}
+
+function letter(picture: Picture, text: string, slot: Slot, style: Lettering) {
+    const { width, height, data } = picture;
+    const [bx, by, bw, bh, align] = slot.map((v, i) => (i < 4 ? v * (i % 2 ? height : width) : v));
+    const top = Math.max(1, Math.round(width * style.size));
+    for (let p = top; p >= 1; p--) {
+        const lines = wrap(text, Math.floor(bw! / (GLYPH.width * p)));
+        const lh = Math.round(GLYPH.height * p * style.line);
+        const tall = lines.length * lh;
+        if (lines.some((l) => l.length * GLYPH.width * p > bw!) || (tall > bh! && p > 1)) continue;
+        const y0 = Math.round(by! + ((bh! - tall) * (align! + 1)) / 2);
+        for (const [ink, grow] of [
+            [style.edge, p],
+            [style.ink, 0],
+        ] as const)
+            lines.forEach((line, row) => {
+                const x0 = Math.round(bx! + (bw! - line.length * GLYPH.width * p) / 2);
+                [...line].forEach((ch, k) => {
+                    const rows = glyphRows(ch);
+                    for (let gy = 0; rows && gy < GLYPH.height; gy++)
+                        for (let gx = 0; gx < GLYPH.width; gx++) {
+                            if (!((rows[gy]! >> (GLYPH.width - 1 - gx)) & 1)) continue;
+                            const px = x0 + (k * GLYPH.width + gx) * p;
+                            const py = y0 + row * lh + gy * p;
+                            for (let y = py - grow; y < py + p + grow; y++)
+                                for (let x = px - grow; x < px + p + grow; x++)
+                                    if (x >= 0 && y >= 0 && x < width && y < height)
+                                        data.set(ink, (y * width + x) * 4);
+                        }
+                });
+            });
+        return;
+    }
+}
+
+export function caption(picture: Picture, text: string, slots: readonly Slot[], style: Lettering) {
+    const lines = text.split("\n").filter((l) => l.trim());
+    lines.forEach((line, i) => {
+        const slot = slots[lines.length === 1 ? slots.length - 1 : i];
+        if (slot) letter(picture, line.trim(), slot, style);
+    });
+    return picture;
+}
+
+export function stamp(picture: Picture, logo: Logo) {
+    const { width, height, data } = picture;
+    const { width: lw, height: lh } = ATLAS.logo;
+    const h = Math.max(4, Math.round(width * logo.height));
+    const w = Math.round((h * lw) / lh);
+    const left = width - w - Math.round(h * logo.margin[0]);
+    const top = height - h - Math.round(h * logo.margin[1]);
+    const alpha = (x: number, y: number) =>
+        LOGO[Math.min(lh - 1, Math.max(0, y)) * lw + Math.min(lw - 1, Math.max(0, x))]! / 15;
+    for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+            const fx = ((x + 0.5) * lw) / w - 0.5;
+            const fy = ((y + 0.5) * lh) / h - 0.5;
+            const [ix, iy] = [Math.floor(fx), Math.floor(fy)];
+            const [tx, ty] = [fx - ix, fy - iy];
+            const a =
+                (alpha(ix, iy) * (1 - tx) + alpha(ix + 1, iy) * tx) * (1 - ty) +
+                (alpha(ix, iy + 1) * (1 - tx) + alpha(ix + 1, iy + 1) * tx) * ty;
+            const at = ((top + y) * width + left + x) * 4;
+            if (a <= 0 || top + y < 0 || left + x < 0) continue;
+            for (let c = 0; c < 3; c++)
+                data[at + c] = Math.round(data[at + c]! * (1 - a) + logo.colour[c]! * a);
+        }
+    return picture;
 }
