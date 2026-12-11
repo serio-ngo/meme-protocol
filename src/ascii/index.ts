@@ -14,6 +14,8 @@ export type Preset = {
     lift: number;
     ink: Rgb;
     background: Rgb;
+    ramp?: readonly (readonly [number, Rgb])[];
+    glow?: readonly (readonly [number, number])[];
 };
 
 export type Frame = {
@@ -171,7 +173,7 @@ export function raster(
     const same = previous?.cols === cols && previous.rows === rows ? previous : undefined;
     const cells: string[] = [];
     const keys = new Uint32Array(cols * rows);
-    const colors = preset.colour ? new Uint8Array(cols * rows * 3) : undefined;
+    const colors = preset.colour || preset.ramp ? new Uint8Array(cols * rows * 3) : undefined;
     for (let cy = 0, c = 0; cy < rows; cy++)
         for (let cx = 0; cx < cols; cx++, c++) {
             let top = 0;
@@ -197,7 +199,9 @@ export function raster(
                 glyph = same.cells.charCodeAt(c) - FIRST;
             }
             if (colors) {
-                const next = tint(grid, sx, cx, cy, glyph, preset.lift);
+                const next = preset.ramp
+                    ? shade(preset.ramp, key)
+                    : tint(grid, sx, cx, cy, glyph, preset.lift);
                 const before = same?.colors?.subarray(c * 3, c * 3 + 3);
                 const near = before?.every((v, i) => Math.abs(v - next[i]!) <= preset.shift);
                 colors.set(near && before ? before : next, c * 3);
@@ -222,6 +226,18 @@ function tint(grid: Float64Array, sx: number, cx: number, cy: number, glyph: num
     const top = Math.max(...rgb);
     const gain = top && top < lift ? lift / top : 1;
     return rgb.map((v) => Math.min(255, Math.round(v * gain)));
+}
+
+function shade(ramp: NonNullable<Preset["ramp"]>, key: number) {
+    let t = 0;
+    for (let i = 0; i < REGIONS; i++, key = Math.floor(key / 16)) t += key % 16;
+    t /= REGIONS * 15;
+    let i = 1;
+    while (i < ramp.length - 1 && t > ramp[i]![0]) i++;
+    const [a, from] = ramp[i - 1]!;
+    const [b, to] = ramp[i]!;
+    const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
+    return from.map((v, c) => Math.round(v + (to[c]! - v) * k));
 }
 
 export function paint(frame: Frame, preset: Preset, scale: number) {

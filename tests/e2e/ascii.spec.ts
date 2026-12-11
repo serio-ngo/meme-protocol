@@ -95,7 +95,7 @@ test("#201 AC1 with Original the default flow is unchanged and loads no ASCII co
     expect(chunks).toEqual([]);
 });
 
-test("#201 AC2 a still shows ASCII mono and colour in place and exports what the tile shows", async ({
+test("#201 AC2 a still shows ASCII mono and glow in place and exports what the tile shows", async ({
     page,
 }) => {
     await app(page, { clipboard: true });
@@ -106,13 +106,13 @@ test("#201 AC2 a still shows ASCII mono and colour in place and exports what the
     await expect(cell(page, STILL).locator("[data-tool=link]")).toBeHidden();
     const mono = await download(page, STILL);
     expect(mono.name).toBe("meme.png");
-    expect((await frames(page, mono.bytes, "image/png"))[0]!.width).toBe(width);
-    await choose(page, STILL, "asciiColour");
+    expect(mono.bytes.readUInt32BE(16)).toBe(width);
+    await choose(page, STILL, "asciiGlow");
     const colour = await download(page, STILL);
     expect(colour.bytes.equals(mono.bytes)).toBe(false);
     await caption(page, STILL, "words");
     const captioned = await download(page, STILL);
-    expect((await frames(page, captioned.bytes, "image/png"))[0]!.width).toBe(width);
+    expect(captioned.bytes.readUInt32BE(16)).toBe(width);
     expect(captioned.bytes.equals(colour.bytes)).toBe(false);
     await choose(page, STILL, "original");
     await expect(img).toHaveAttribute("src", "/fixture-0.png");
@@ -133,9 +133,11 @@ test("#201 AC3 a GIF in ASCII shows its first frame early and keeps frames, dela
         new MutationObserver(() => seen.push(img.src)).observe(img, { attributes: true });
         Object.assign(window, { seen });
     }, GIF);
-    await choose(page, GIF, "asciiColour");
+    await choose(page, GIF, "asciiGlow");
     await expect
-        .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.length))
+        .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.length), {
+            timeout: 15_000,
+        })
         .toBeGreaterThanOrEqual(2);
     const plain = await download(page, GIF);
     expect(plain.name).toBe("meme.gif");

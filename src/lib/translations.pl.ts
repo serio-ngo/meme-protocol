@@ -39,7 +39,7 @@ export const pl = {
         copyLink: "Kopiuj link",
         original: "Zwykły",
         asciiMono: "ASCII mono",
-        asciiColour: "ASCII kolor",
+        asciiGlow: "ASCII poświata",
         share: "Udostępnij",
         captionAi: "Podpis AI",
         writing: "Piszę…",

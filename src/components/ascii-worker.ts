@@ -25,9 +25,27 @@ function context(w: number, h: number) {
     return context;
 }
 
-async function png({ width, height, data }: ReturnType<typeof paint>) {
+function glower(w: number, h: number, { glow }: Preset, scale: number) {
+    const copy = new OffscreenCanvas(w, h).getContext("2d");
+    return (out: OffscreenCanvasRenderingContext2D) => {
+        if (!glow || !copy || !("filter" in out)) return;
+        copy.drawImage(out.canvas, 0, 0);
+        out.save();
+        out.globalCompositeOperation = "lighter";
+        for (const [blur, alpha] of glow) {
+            out.filter = `blur(${blur * scale}px)`;
+            out.globalAlpha = alpha;
+            out.drawImage(copy.canvas, 0, 0);
+        }
+        out.restore();
+    };
+}
+
+async function png(frame: Frame, preset: Preset, scale: number) {
+    const { width, height, data } = paint(frame, preset, scale);
     const out = context(width, height);
     out.putImageData(new ImageData(data, width, height), 0, 0);
+    glower(width, height, preset, scale)(out);
     return out.canvas.convertToBlob({ type: "image/png" });
 }
 
@@ -40,7 +58,7 @@ async function still({ bytes, type, preset }: Job) {
     source.drawImage(bitmap, 0, 0);
     bitmap.close();
     const frame = raster(source.getImageData(0, 0, width, height).data, width, height, preset);
-    send({ blob: await png(paint(frame, preset, fit(frame))) });
+    send({ blob: await png(frame, preset, fit(frame)) });
 }
 
 async function decode({ bytes, type, preset }: Job): Promise<Clip> {
@@ -76,7 +94,7 @@ async function decode({ bytes, type, preset }: Job): Promise<Clip> {
                     frame,
                     delay: image.duration ? image.duration / 1000 : GIF_EXPORT.minDelayMs,
                 });
-                if (i === 0) send({ first: await png(paint(frame, preset, fit(frame))) });
+                if (i === 0) send({ first: await png(frame, preset, fit(frame)) });
             } finally {
                 image.close();
             }
@@ -98,8 +116,10 @@ function encode({ frames, repeat }: Clip, { caption, lang, preset }: Job, scale:
     const layer = overlay.getContext("2d");
     if (!layer) throw new Error("canvas");
     if (caption) drawCaption(layer, caption, w, h, lang);
+    const glow = glower(w, h, preset, scale);
     const compose = (data: Uint8ClampedArray<ArrayBuffer>) => {
         out.putImageData(new ImageData(data, w, h), 0, 0);
+        glow(out);
         if (caption) out.drawImage(overlay, 0, 0);
         return out.getImageData(0, 0, w, h).data;
     };

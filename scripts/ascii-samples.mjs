@@ -89,9 +89,9 @@ for (const meme of memes) {
 const dense = pick(DENSITY.id);
 const source = Buffer.from(await (await fetch(dense.url)).arrayBuffer());
 for (const cols of DENSITY.cols) {
-    const result = await convert(source, dense.mime, { ...ASCII.versions.asciiColour, cols });
+    const result = await convert(source, dense.mime, { ...ASCII.versions.asciiGlow, cols });
     await writeFile(
-        new URL(`${dense.asset_id}.asciiColour.${cols}cols.png`, out),
+        new URL(`${dense.asset_id}.asciiGlow.${cols}cols.png`, out),
         Buffer.from(result.bytes),
     );
 }

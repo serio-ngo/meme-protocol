@@ -118,7 +118,7 @@ const en = {
         copyLink: "Copy link",
         original: "Original",
         asciiMono: "ASCII mono",
-        asciiColour: "ASCII colour",
+        asciiGlow: "ASCII glow",
         share: "Share",
         captionAi: "AI caption",
         writing: "Writing…",
