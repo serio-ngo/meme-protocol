@@ -218,9 +218,12 @@ const toGif = (
     caption: string,
     sending: boolean,
     track: Track,
-    version: Version,
+    { shown, blob }: Versions,
 ) =>
-    import("./gif-export.ts").then((m) => {
+    import("./gif-export.ts").then(async (m) => {
+        const version = shown();
+        const ascii = blob();
+        await ascii?.catch(() => {});
         stopExport();
         const mine = (active = new AbortController());
         return m.exportGif(
@@ -229,30 +232,47 @@ const toGif = (
             caption,
             mine,
             sending,
-            () => void download(o, labels, "").then((done) => done && track("downloadStarted")),
+            () =>
+                void download(o, labels, "", ascii).then(
+                    (done) => done && track("downloadStarted"),
+                ),
             version === "original" ? undefined : ASCII.versions[version],
         );
     });
 
-function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
+type Versions = ReturnType<typeof bindVersions>;
+
+const CEILINGS = ["size", "bytes", "frames", "pixels", "output"];
+
+function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy, changed: () => void) {
     const img = query<HTMLImageElement>(cell, ".tile img");
     const buttons = [...cell.querySelectorAll<HTMLButtonElement>("[data-version]")];
     const views = new Map<Version, Promise<string>>();
     const blobs = new Map<Version, Promise<Blob>>();
     let shown: Version = "original";
-    query(cell, ".versions").hidden =
-        o.mime === GIF_MIME ? !("ImageDecoder" in self && "Worker" in self) : !("Worker" in self);
+    const row = query(cell, ".versions");
+    const gif = o.mime === GIF_MIME;
+    row.hidden = gif ? !("ImageDecoder" in self && "Worker" in self) : !("Worker" in self);
+    let early = "";
+    const display = (src: string) => {
+        if (early) URL.revokeObjectURL(early);
+        early = "";
+        img.src = src;
+    };
     const show = (version: Version) => {
         shown = version;
         for (const b of buttons) b.ariaPressed = String(b.dataset.version === version);
         tool(cell, "link").hidden = version !== "original";
+        changed();
     };
     const convert = (version: Exclude<Version, "original">) => {
         const blob = import("./gif-export.ts").then((m) => {
-            stopExport();
-            const mine = (active = new AbortController());
+            if (gif) stopExport();
+            const mine = gif ? (active = new AbortController()) : new AbortController();
             return m.asciiVersion(o, labels, ASCII.versions[version], mine, (first) => {
-                if (shown === version) img.src = URL.createObjectURL(first);
+                if (shown !== version) return;
+                display(URL.createObjectURL(first));
+                early = img.src;
             });
         });
         blobs.set(version, blob);
@@ -266,10 +286,15 @@ function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
             const version = button.dataset.version as Version;
             if (version === shown) return;
             show(version);
-            if (version === "original") return void (img.src = o.url);
+            if (version === "original") return display(o.url);
             (views.get(version) ?? convert(version)).then(
-                (url) => shown === version && (img.src = url),
-                () => shown === version && (show("original"), (img.src = o.url)),
+                (url) => shown === version && display(url),
+                (error: Error) => {
+                    if (CEILINGS.includes(error.message)) row.hidden = true;
+                    if (shown !== version) return;
+                    show("original");
+                    display(o.url);
+                },
             );
         };
     return {
@@ -301,18 +326,18 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     query(cell, "[data-preview-only]").hidden =
         !gif || ("ImageDecoder" in self && "Worker" in self);
     send.hidden = !canShare(gif ? GIF_MIME : "image/png");
-    const version = bindVersions(cell, o, labels);
-    const key = () => `${version.shown()}\n${text()}`;
-    const render = () => captioned(o, text(), version.blob());
-    const animate = (sending: boolean, bit: "downloadStarted" | "nativeShareCompleted") =>
-        toGif(o, labels, text(), sending, track, version.shown()).then(exported(bit));
-    menu.addEventListener("toggle", (e) => {
-        if ((e as ToggleEvent).newState !== "open") return;
+    const prepare = () => {
         placeMenu(menu, trigger);
         if (send.hidden || (gif && text())) return;
         prepared = { key: key(), blob: render() };
         prepared.blob.catch(() => {});
-    });
+    };
+    const version = bindVersions(cell, o, labels, () => menu.matches(":popover-open") && prepare());
+    const key = () => `${version.shown()}\n${text()}`;
+    const render = () => captioned(o, text(), version.blob());
+    const animate = (sending: boolean, bit: "downloadStarted" | "nativeShareCompleted") =>
+        toGif(o, labels, text(), sending, track, version).then(exported(bit));
+    menu.ontoggle = (e) => e.newState === "open" && prepare();
     const act = (run: () => unknown) => () => {
         menu.hidePopover();
         void run();

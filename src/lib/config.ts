@@ -163,6 +163,8 @@ const ASCII_PRESET = {
     contrast: 0.5,
     density: 12,
     clip: 1,
+    span: 128,
+    shift: 24,
     still: 1,
     background: [17, 17, 17],
     ink: [252, 250, 251],

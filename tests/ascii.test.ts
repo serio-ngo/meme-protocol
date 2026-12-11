@@ -81,3 +81,10 @@ test("#201 AC4 the core imports nothing outside src/ascii", () => {
         for (const [, path] of readFileSync(new URL(name, dir), "utf8").matchAll(/from "([^"]+)"/g))
             assert.match(path!, /^\.\/[\w-]+\.ts$/, `${name} imports ${path}`);
 });
+
+test("#201 a dark first GIF frame does not lock later frames into a solid block", () => {
+    const dark = image(240, 160, () => [0, 0, 0]);
+    const ramp = image(240, 160, (x) => Array(3).fill((x * 255) / 239));
+    const after = raster(ramp, 240, 160, mono, raster(dark, 240, 160, mono));
+    assert.ok(new Set(after.cells).size >= 8, after.cells.slice(0, after.cols));
+});

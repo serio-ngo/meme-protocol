@@ -8,6 +8,8 @@ export type Preset = {
     contrast: number;
     density: number;
     clip: number;
+    span: number;
+    shift: number;
     still: number;
     lift: number;
     ink: Rgb;
@@ -158,8 +160,10 @@ export function raster(
     const channels = preset.colour ? 4 : 1;
     const grid = sample(rgba, width, height, sx, sy, preset.colour);
     const light = Uint8Array.from({ length: sx * sy }, (_, i) => srgb(grid[i * channels]!));
-    const range = previous?.range ?? levels(light, preset.clip);
-    const [low, high] = range;
+    const kept = previous && previous.range[1] - previous.range[0] >= preset.span;
+    const range = kept ? previous.range : levels(light, preset.clip);
+    const low = Math.max(0, Math.min(range[0], Math.ceil((range[0] + range[1] - preset.span) / 2)));
+    const high = Math.min(255, Math.max(range[1], low + preset.span));
     for (let i = 0; i < light.length; i++)
         light[i] = Math.min(255, Math.max(0, Math.round(((light[i]! - low) * 255) / (high - low))));
     const at = (x: number, y: number) =>
@@ -191,8 +195,13 @@ export function raster(
             if (same && steady(key, same.keys[c]!, preset.still)) {
                 key = same.keys[c]!;
                 glyph = same.cells.charCodeAt(c) - FIRST;
-                colors?.set(same.colors?.subarray(c * 3, c * 3 + 3) ?? [], c * 3);
-            } else if (colors) colors.set(tint(grid, sx, cx, cy, glyph, preset.lift), c * 3);
+            }
+            if (colors) {
+                const next = tint(grid, sx, cx, cy, glyph, preset.lift);
+                const before = same?.colors?.subarray(c * 3, c * 3 + 3);
+                const near = before?.every((v, i) => Math.abs(v - next[i]!) <= preset.shift);
+                colors.set(near && before ? before : next, c * 3);
+            }
             keys[c] = key;
             cells.push(ATLAS.chars[glyph]!);
         }
