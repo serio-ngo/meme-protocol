@@ -1,14 +1,12 @@
+import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
+import { ASCII_TOOLS } from "../src/lib/config.ts";
 
-const SOURCE =
-    "https://sourceforge.net/projects/terminus-font/files/terminus-font-4.49/terminus-font-4.49.1.tar.gz/download";
-const FONT = "ter-u16b.bdf";
-const LICENCE = "OFL.TXT";
+const { source: SOURCE, sha256, font: FONT, licence: LICENCE } = ASCII_TOOLS.atlas;
 const FIRST = 0x20;
 const LAST = 0x7e;
-const REGIONS = { x: 2, y: 4 };
-const ROWS = { top: 1, height: 14 };
+const { regions: REGIONS, rows: ROWS } = ASCII_TOOLS.atlas;
 const out = new URL("../src/ascii/", import.meta.url);
 
 function untar(buffer) {
@@ -57,7 +55,10 @@ function parseBdf(text) {
 
 const hex = (bytes) => Buffer.from(bytes).toString("hex");
 
-const archive = untar(gunzipSync(Buffer.from(await (await fetch(SOURCE)).arrayBuffer())));
+const tarball = Buffer.from(await (await fetch(SOURCE)).arrayBuffer());
+if (createHash("sha256").update(tarball).digest("hex") !== sha256)
+    throw new Error("the Terminus tarball does not match its pinned SHA-256");
+const archive = untar(gunzipSync(tarball));
 const font = parseBdf(archive.get(FONT).toString("latin1"));
 if (font.width !== 8) throw new Error(`expected an 8 px wide font, got ${font.width}`);
 const { width } = font;

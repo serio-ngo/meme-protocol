@@ -1,11 +1,9 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
-import { ASCII, PRESETS } from "../src/lib/config.ts";
+import { ASCII, ASCII_TOOLS, PRESETS } from "../src/lib/config.ts";
 
-const HARD = { image: "note-passing", gif: "abed-cool-cool-cool-gif" };
-const DENSITY = { id: PRESETS.image.balanced[0], cols: [64, 96, 128] };
-const THROTTLE = 4;
-const SECURE = "https://ascii.test/";
+const { hard: HARD, cols, throttle: THROTTLE, origin: SECURE } = ASCII_TOOLS.samples;
+const DENSITY = { id: PRESETS.image.balanced[0], cols };
 const root = new URL("../", import.meta.url);
 const out = new URL("test-results/ascii-samples/", root);
 const assets = new URL("dist/client/_astro/", root);

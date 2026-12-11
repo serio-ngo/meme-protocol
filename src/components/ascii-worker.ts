@@ -8,8 +8,15 @@ type Clip = { frames: { frame: Frame; delay: number }[]; repeat: number };
 
 const send = (message: object) => (self as unknown as Worker).postMessage(message);
 
-const fit = (preset: Preset) =>
-    Math.max(1, Math.min(ASCII.scale, Math.floor(ASCII.maxWidth / (preset.cols * GLYPH.width))));
+function fit({ cols, rows }: { cols: number; rows: number }) {
+    let scale = Math.max(
+        1,
+        Math.min(ASCII.scale, Math.floor(ASCII.maxWidth / (cols * GLYPH.width))),
+    );
+    while (scale > 1 && cols * GLYPH.width * rows * GLYPH.height * scale * scale > ASCII.maxPixels)
+        scale--;
+    return scale;
+}
 
 function context(w: number, h: number) {
     const context = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
@@ -32,7 +39,7 @@ async function still({ bytes, type, preset }: Job) {
     source.drawImage(bitmap, 0, 0);
     bitmap.close();
     const frame = raster(source.getImageData(0, 0, width, height).data, width, height, preset);
-    send({ blob: await png(paint(frame, preset, fit(preset))) });
+    send({ blob: await png(paint(frame, preset, fit(frame))) });
 }
 
 async function decode({ bytes, type, preset }: Job): Promise<Clip> {
@@ -68,7 +75,7 @@ async function decode({ bytes, type, preset }: Job): Promise<Clip> {
                     frame,
                     delay: image.duration ? image.duration / 1000 : GIF_EXPORT.minDelayMs,
                 });
-                if (i === 0) send({ first: await png(paint(frame, preset, fit(preset))) });
+                if (i === 0) send({ first: await png(paint(frame, preset, fit(frame))) });
             } finally {
                 image.close();
             }
@@ -114,8 +121,9 @@ function encode({ frames, repeat }: Clip, { caption, lang, preset }: Job, scale:
             repeat,
         });
         const bytes = gif.bytesView().length;
-        if (scale > 1 && (bytes * frames.length) / (i + 1) > GIF_EXPORT.outputBytes)
-            throw new Error("scale");
+        const projected = (bytes * frames.length) / (i + 1);
+        const settled = i + 1 >= frames.length * ASCII.projectAfter;
+        if (scale > 1 && settled && projected > GIF_EXPORT.outputBytes) throw new Error("scale");
         const full = gifCeiling({ output: bytes });
         if (full) throw new Error(full);
         send({ done: frames.length + i + 1, total: frames.length * 2 });
@@ -126,7 +134,7 @@ function encode({ frames, repeat }: Clip, { caption, lang, preset }: Job, scale:
 
 async function animated(job: Job) {
     const clip = await decode(job);
-    for (let scale = fit(job.preset); ; scale--) {
+    for (let scale = fit(clip.frames[0]?.frame ?? { cols: 1, rows: 1 }); ; scale--) {
         try {
             const bytes = encode(clip, job, scale);
             return send({ blob: new Blob([bytes.buffer as ArrayBuffer], { type: GIF_MIME }) });

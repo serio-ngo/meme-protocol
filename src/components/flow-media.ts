@@ -242,8 +242,6 @@ const toGif = (
 
 type Versions = ReturnType<typeof bindVersions>;
 
-const CEILINGS = ["size", "bytes", "frames", "pixels", "output"];
-
 function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy, changed: () => void) {
     const img = query<HTMLImageElement>(cell, ".tile img");
     const buttons = [...cell.querySelectorAll<HTMLButtonElement>("[data-version]")];
@@ -285,12 +283,14 @@ function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy, changed: (
         button.onclick = () => {
             const version = button.dataset.version as Version;
             if (version === shown) return;
+            if (version === "original") return (show(version), display(o.url));
+            const view = views.get(version) ?? convert(version);
             show(version);
-            if (version === "original") return display(o.url);
-            (views.get(version) ?? convert(version)).then(
+            view.then(
                 (url) => shown === version && display(url),
                 (error: Error) => {
-                    if (CEILINGS.includes(error.message)) row.hidden = true;
+                    if ((ASCII.ceilings as readonly string[]).includes(error.message))
+                        row.hidden = true;
                     if (shown !== version) return;
                     show("original");
                     display(o.url);

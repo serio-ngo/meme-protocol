@@ -163,3 +163,30 @@ test("#201 without ImageDecoder a GIF offers no ASCII versions while a still doe
     await cell(page, STILL).locator("[data-tool=share]").click();
     await expect(cell(page, STILL).locator(".versions")).toBeVisible();
 });
+
+test("#201 Share right after the first switch sends the ASCII file the tile shows", async ({
+    page,
+}) => {
+    await app(page, { clipboard: true });
+    await page.addInitScript(() =>
+        Object.assign(navigator, {
+            share: async ({ files }: { files: File[] }) =>
+                Object.assign(window, {
+                    shared: [...new Uint8Array(await files[0]!.arrayBuffer())],
+                }),
+        }),
+    );
+    await pick(page, STILL);
+    await choose(page, STILL, "asciiMono");
+    await cell(page, STILL).locator("[data-tool=send]").click();
+    await expect
+        .poll(() =>
+            page.evaluate(() => (window as unknown as { shared?: number[] }).shared?.length),
+        )
+        .toBeGreaterThan(0);
+    const shared = Buffer.from(
+        await page.evaluate(() => (window as unknown as { shared: number[] }).shared),
+    );
+    expect(shared.equals(png)).toBe(false);
+    expect((await frames(page, shared, "image/png"))[0]!.width).toBe(width);
+});
