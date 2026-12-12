@@ -35,9 +35,20 @@ type Extra = {
     delay?: number;
 };
 
-const seeked = (video: HTMLVideoElement, time: number) =>
-    new Promise((ok) => {
-        video.addEventListener("seeked", ok, { once: true });
+const seeked = (video: HTMLVideoElement, time: number, signal: AbortSignal) =>
+    new Promise((ok, fail) => {
+        const stop = () => fail(new Error("media"));
+        const timer = setTimeout(stop, ASCII_MEMES.upload.seekMs);
+        signal.addEventListener("abort", stop, { once: true });
+        video.addEventListener(
+            "seeked",
+            (e) => {
+                clearTimeout(timer);
+                signal.removeEventListener("abort", stop);
+                ok(e);
+            },
+            { once: true },
+        );
         video.currentTime = time;
     });
 
@@ -51,13 +62,13 @@ async function videoFrames(blob: Blob, signal: AbortSignal) {
             video.onloadeddata = ok;
             video.onerror = () => fail(new Error("media"));
         });
-        if (!Number.isFinite(video.duration)) await seeked(video, Number.MAX_SAFE_INTEGER);
+        if (!Number.isFinite(video.duration)) await seeked(video, Number.MAX_SAFE_INTEGER, signal);
         const { seconds, fps } = ASCII_MEMES.upload;
         const length = Math.min(video.duration || 0, seconds);
         const count = Math.max(1, Math.min(GIF_EXPORT.frames, Math.floor(length * fps)));
         const frames: ImageBitmap[] = [];
         for (let i = 0; i < count && !signal.aborted; i++) {
-            await seeked(video, Math.min((i + 0.5) / fps, Math.max(0, length - 0.01)));
+            await seeked(video, Math.min((i + 0.5) / fps, Math.max(0, length - 0.01)), signal);
             frames.push(await createImageBitmap(video));
         }
         return frames;

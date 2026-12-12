@@ -32,7 +32,14 @@ import {
     type Input,
     type Invalid,
 } from "../src/lib/rounds.ts";
-import { codePattern, pool, SLOTS, type Captioned, type Picker } from "../src/lib/selection.ts";
+import {
+    codePattern,
+    pool,
+    SLOTS,
+    validCaptions,
+    type Captioned,
+    type Picker,
+} from "../src/lib/selection.ts";
 import { COPY } from "../src/lib/translations.ts";
 
 const SECRET = "test-secret";
@@ -744,3 +751,8 @@ test(
         assert.deepEqual(db.rows("SELECT media_kind FROM rounds"), [{ media_kind: "ascii" }]);
     },
 );
+
+test("#206 ASCII captions refuse braces, which would break reading a streamed set", () => {
+    assert.equal(validCaptions(["OK", "TAK", "NIE", "HM"]), true);
+    assert.equal(validCaptions(["OK {}", "TAK", "NIE", "HM"]), false);
+});

@@ -231,7 +231,7 @@ export const validCaption = (caption: unknown): caption is string =>
 export const validCaptions = (captions: unknown): captions is string[] =>
     Array.isArray(captions) &&
     captions.length === CONFIG.OPTIONS &&
-    captions.every((c) => validCaption(c) && printable(c));
+    captions.every((c) => validCaption(c) && printable(c) && !/[{}]/.test(c));
 
 export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateParamsNonStreaming {
     const ascii = input.media === "ascii";

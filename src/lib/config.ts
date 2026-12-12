@@ -363,7 +363,7 @@ export const ASCII_MEMES = {
     colours: 64,
     style: "classic",
     caption: { size: 0.006, line: 1.15, ink: [255, 255, 255], edge: [0, 0, 0] },
-    upload: { seconds: 10, fps: 10 },
+    upload: { seconds: 10, fps: 10, seekMs: 5_000 },
     presetCaptions: {
         pl: {
             balanced: ["DOBRZE JEST", "UMIERAM ZE ŚMIECHU", "ŻE CO?!", "SERIO?"],
