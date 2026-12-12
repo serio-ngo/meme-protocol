@@ -172,7 +172,7 @@ function tone(rgba: ArrayLike<number>, { gamma = 1, invert }: Preset) {
     return out;
 }
 
-const gridRows = (cols: number, width: number, height: number) =>
+export const gridRows = (cols: number, width: number, height: number) =>
     Math.max(1, Math.round((cols * height * GLYPH.width) / (width * GLYPH.height)));
 
 function closest(palette: readonly Rgb[], rgb: number[]) {

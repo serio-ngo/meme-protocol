@@ -2,6 +2,7 @@ import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import {
     caption as letter,
     GLYPH,
+    gridRows,
     paint,
     raster,
     stamp,
@@ -39,6 +40,8 @@ function fit({ cols, rows }: { cols: number; rows: number }) {
     if (area > ASCII.maxPixels) throw new Error("pixels");
     return scale;
 }
+
+const room = (w: number, h: number, { cols }: Preset) => fit({ cols, rows: gridRows(cols, w, h) });
 
 function context(w: number, h: number) {
     const context = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
@@ -156,6 +159,7 @@ async function still(job: Job) {
         colorSpaceConversion: "none",
     });
     const { width, height } = bitmap;
+    room(width, height, preset);
     const source = context(width, height);
     source.drawImage(bitmap, 0, 0);
     bitmap.close();
@@ -221,6 +225,7 @@ async function decode(job: Job): Promise<Clip> {
         const { image, width: w, height: h, delay } = item as Source;
         const full = gifCeiling({ pixels: (pixels += w * h) });
         if (full) throw new Error(full);
+        room(w, h, job.preset);
         source ??= context(w, h);
         source.clearRect(0, 0, w, h);
         source.drawImage(image, 0, 0, w, h);

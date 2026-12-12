@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { GLYPH } from "../../src/ascii/index.ts";
 import { ASCII, ASCII_STYLES } from "../../src/lib/config.ts";
+import { COPY } from "../../src/lib/translations.ts";
 import { app, cell, gif, png } from "./app.ts";
 
 const width = ASCII_STYLES.classic.cols * GLYPH.width * ASCII.scale;
@@ -200,4 +201,23 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
     }
     expect(requests).toEqual([]);
     expect(errors).toEqual([]);
+});
+
+test("#208 /ascii refuses a very tall picture at once instead of hanging", async ({ page }) => {
+    await page.goto("/en/ascii");
+    const tall = await page.evaluate(async () => {
+        const canvas = new OffscreenCanvas(4, 6000);
+        canvas.getContext("2d")!.fillRect(0, 0, 4, 6000);
+        const blob = await canvas.convertToBlob({ type: "image/png" });
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+    });
+    await page.locator("#file").setInputFiles({
+        name: "tall.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(tall, "base64"),
+    });
+    await expect(page.locator("#snackbar-alert")).toHaveText(COPY.en.flow.retry, {
+        timeout: 5_000,
+    });
 });

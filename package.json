@@ -86,7 +86,7 @@
     {
       "name": "ASCII worker",
       "path": "dist/client/_astro/ascii-*.js",
-      "limit": "14.6 kB",
+      "limit": "14.7 kB",
       "gzip": true
     },
     {

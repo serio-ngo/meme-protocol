@@ -270,9 +270,9 @@ function asciiJob(
     caption: string,
     pair: Pair | null,
 ) {
+    const stop = new AbortController();
+    converting.add(stop);
     const blob = import("./gif-export.ts").then((m) => {
-        const mine = new AbortController();
-        converting.add(mine);
         const upload = o.url.startsWith("blob:");
         const join = pair && { o: pair.o, caption: pair.caption.textContent, place: pair.place };
         const mark = !own(o)
@@ -280,14 +280,14 @@ function asciiJob(
             : upload
               ? { caption, slots: ASCII_MEMES.templates.face, upload }
               : { caption, square: true, join: join ?? undefined };
-        return m.asciiVersion(o, labels, presetOf(version), mine, first, mark);
+        return m.asciiVersion(o, labels, presetOf(version), stop, first, mark);
     });
     const url = blob.then((b) => {
         const url = URL.createObjectURL(b);
         converted.add(url);
         return url;
     });
-    return { blob, url };
+    return { blob, url, stop };
 }
 
 function bindSplit(
@@ -361,8 +361,10 @@ function cache() {
     const jobs = new Map<string, ReturnType<typeof asciiJob>>();
     const tried = new Set<string>();
     let good: Promise<Blob> | undefined;
+    let last: ReturnType<typeof asciiJob> | undefined;
     const add = (at: string, job: ReturnType<typeof asciiJob>) => {
-        jobs.set(at, job);
+        last?.stop.abort();
+        jobs.set(at, (last = job));
         job.url.then(
             () => (good = job.blob),
             () => jobs.delete(at),
