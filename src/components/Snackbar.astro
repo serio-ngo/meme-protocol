@@ -1,0 +1,15 @@
+---
+import ActionIcon from "./ActionIcon.astro";
+---
+
+<div class="snackbar" id="snackbar">
+    <span class="mark" aria-hidden="true">
+        <ActionIcon name="tick" class="ok" />
+        <ActionIcon name="alert" class="bad" />
+        <ActionIcon name="clock" class="clock" />
+        <ActionIcon name="restart" class="restart" />
+    </span>
+    <span class="text" id="snackbar-status" role="status"></span>
+    <span class="text" id="snackbar-alert" role="alert"></span>
+    <button type="button" class="action" id="snackbar-button" hidden></button>
+</div>

@@ -8,7 +8,9 @@ const share = (part: number, whole: number) =>
 
 export async function stats(db: D1Database) {
     const { results } = await db
-        .prepare("SELECT atypical, n, eligible, differ FROM stats")
+        .prepare(
+            "SELECT atypical, SUM(n) n, SUM(eligible) eligible, SUM(differ) differ FROM stats GROUP BY atypical",
+        )
         .all<Group>();
     const sum = (groups: Group[], key: "n" | "eligible" | "differ") =>
         groups.reduce((total, g) => total + g[key], 0);

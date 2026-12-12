@@ -11,7 +11,7 @@
   ],
   "workers_dev": false,
   "preview_urls": true,
-  "dev": { "port": 8790 },
+  "dev": { "port": 8790, "host": "localhost" },
   "assets": { "html_handling": "drop-trailing-slash" },
   "secrets": { "required": ["ANTHROPIC_API_KEY"] },
   "observability": {

@@ -16,7 +16,13 @@ export type Preset = {
     background: Rgb;
     ramp?: readonly (readonly [number, Rgb])[];
     glow?: readonly (readonly [number, number])[];
+    invert?: boolean;
 };
+
+export type Picture = { width: number; height: number; data: Uint8ClampedArray<ArrayBuffer> };
+export type Slot = readonly [number, number, number, number, number];
+export type Lettering = { size: number; line: number; ink: Rgb; edge: Rgb };
+export type Logo = { height: number; margin: readonly [number, number]; colour: Rgb };
 
 export type Frame = {
     cols: number;
@@ -31,6 +37,8 @@ export const GLYPH = { width: ATLAS.width, height: ATLAS.height } as const;
 
 const hex = (text: string) => Uint8Array.from(text.match(/../g) ?? [], (h) => parseInt(h, 16));
 const BITS = hex(ATLAS.bits);
+const LETTERS = hex(ATLAS.letterBits);
+const LOGO = Uint8Array.from(ATLAS.logo.alpha, (h) => parseInt(h, 16));
 const SHAPES = hex(ATLAS.shapes);
 const LINEAR = (() => {
     const view = new DataView(hex(ATLAS.linear).buffer);
@@ -148,15 +156,26 @@ const steady = (key: number, before: number, still: number) => {
     return true;
 };
 
+function tone(rgba: ArrayLike<number>, { invert }: Preset) {
+    if (!invert) return rgba;
+    const out = Uint8ClampedArray.from(rgba);
+    for (let i = 0; i < out.length; i++) if (i % 4 !== 3) out[i] = 255 - out[i]!;
+    return out;
+}
+
+export const gridRows = (cols: number, width: number, height: number) =>
+    Math.max(1, Math.round((cols * height * GLYPH.width) / (width * GLYPH.height)));
+
 export function raster(
-    rgba: ArrayLike<number>,
+    source: ArrayLike<number>,
     width: number,
     height: number,
     preset: Preset,
     previous?: Frame,
 ): Frame {
+    const rgba = tone(source, preset);
     const cols = preset.cols;
-    const rows = Math.max(1, Math.round((cols * height * GLYPH.width) / (width * GLYPH.height)));
+    const rows = gridRows(cols, width, height);
     const sx = cols * RX;
     const sy = rows * RY;
     const channels = preset.colour ? 4 : 1;
@@ -240,7 +259,7 @@ function shade(ramp: NonNullable<Preset["ramp"]>, key: number) {
     return from.map((v, c) => Math.round(v + (to[c]! - v) * k));
 }
 
-export function paint(frame: Frame, preset: Preset, scale: number) {
+export function paint(frame: Frame, preset: Preset, scale: number): Picture {
     const gw = GLYPH.width * scale;
     const gh = GLYPH.height * scale;
     const width = frame.cols * gw;
@@ -264,4 +283,95 @@ export function paint(frame: Frame, preset: Preset, scale: number) {
         }
     }
     return { width, height, data };
+}
+
+const glyphRows = (ch: string) => {
+    const own = ATLAS.chars.indexOf(ch);
+    if (own >= 0) return BITS.subarray(own * GLYPH.height, (own + 1) * GLYPH.height);
+    const letter = ATLAS.letters.indexOf(ch);
+    return letter >= 0
+        ? LETTERS.subarray(letter * GLYPH.height, (letter + 1) * GLYPH.height)
+        : undefined;
+};
+
+export const printable = (text: string) => [...text].every((ch) => ch === "\n" || !!glyphRows(ch));
+
+function wrap(text: string, max: number) {
+    const lines: string[] = [];
+    for (const word of text.split(" ").filter(Boolean)) {
+        const last = lines.at(-1);
+        if (last !== undefined && last.length + 1 + word.length <= max)
+            lines[lines.length - 1] = `${last} ${word}`;
+        else lines.push(word);
+    }
+    return lines;
+}
+
+function letter(picture: Picture, text: string, slot: Slot, style: Lettering) {
+    const { width, height, data } = picture;
+    const [bx, by, bw, bh, align] = slot.map((v, i) => (i < 4 ? v * (i % 2 ? height : width) : v));
+    const top = Math.max(1, Math.round(width * style.size));
+    for (let p = top; p >= 1; p--) {
+        const lines = wrap(text, Math.floor(bw! / (GLYPH.width * p)));
+        const lh = Math.round(GLYPH.height * p * style.line);
+        const tall = lines.length * lh;
+        if (lines.some((l) => l.length * GLYPH.width * p > bw!) || (tall > bh! && p > 1)) continue;
+        const y0 = Math.round(by! + ((bh! - tall) * (align! + 1)) / 2);
+        for (const [ink, grow] of [
+            [style.edge, p],
+            [style.ink, 0],
+        ] as const)
+            lines.forEach((line, row) => {
+                const x0 = Math.round(bx! + (bw! - line.length * GLYPH.width * p) / 2);
+                [...line].forEach((ch, k) => {
+                    const rows = glyphRows(ch);
+                    for (let gy = 0; rows && gy < GLYPH.height; gy++)
+                        for (let gx = 0; gx < GLYPH.width; gx++) {
+                            if (!((rows[gy]! >> (GLYPH.width - 1 - gx)) & 1)) continue;
+                            const px = x0 + (k * GLYPH.width + gx) * p;
+                            const py = y0 + row * lh + gy * p;
+                            for (let y = py - grow; y < py + p + grow; y++)
+                                for (let x = px - grow; x < px + p + grow; x++)
+                                    if (x >= 0 && y >= 0 && x < width && y < height)
+                                        data.set(ink, (y * width + x) * 4);
+                        }
+                });
+            });
+        return;
+    }
+}
+
+export function caption(picture: Picture, text: string, slots: readonly Slot[], style: Lettering) {
+    const lines = text.split("\n").filter((l) => l.trim());
+    lines.forEach((line, i) => {
+        const slot = slots[lines.length === 1 ? slots.length - 1 : i];
+        if (slot) letter(picture, line.trim(), slot, style);
+    });
+    return picture;
+}
+
+export function stamp(picture: Picture, logo: Logo) {
+    const { width, height, data } = picture;
+    const { width: lw, height: lh } = ATLAS.logo;
+    const h = Math.max(4, Math.round(width * logo.height));
+    const w = Math.round((h * lw) / lh);
+    const left = width - w - Math.round(h * logo.margin[0]);
+    const top = height - h - Math.round(h * logo.margin[1]);
+    const alpha = (x: number, y: number) =>
+        LOGO[Math.min(lh - 1, Math.max(0, y)) * lw + Math.min(lw - 1, Math.max(0, x))]! / 15;
+    for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+            const fx = ((x + 0.5) * lw) / w - 0.5;
+            const fy = ((y + 0.5) * lh) / h - 0.5;
+            const [ix, iy] = [Math.floor(fx), Math.floor(fy)];
+            const [tx, ty] = [fx - ix, fy - iy];
+            const a =
+                (alpha(ix, iy) * (1 - tx) + alpha(ix + 1, iy) * tx) * (1 - ty) +
+                (alpha(ix, iy + 1) * (1 - tx) + alpha(ix + 1, iy + 1) * tx) * ty;
+            const at = ((top + y) * width + left + x) * 4;
+            if (a <= 0 || top + y < 0 || left + x < 0) continue;
+            for (let c = 0; c < 3; c++)
+                data[at + c] = Math.round(data[at + c]! * (1 - a) + logo.colour[c]! * a);
+        }
+    return picture;
 }

@@ -1,7 +1,9 @@
 import {
+    asciiOn,
     CONFIG,
     EXAMPLE_QUERY,
     MEDIA_FILTERS,
+    OFFERED_MEDIA,
     MODES,
     PREF,
     ROUND_URL,
@@ -28,7 +30,8 @@ import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 const flow = $("flow");
 const home = !$("intent");
 let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
-let media: MediaFilter = recall(PREF.media, MEDIA_FILTERS) ?? MEDIA_FILTERS[0];
+const offered = MEDIA_FILTERS.filter((m) => m !== "ascii" || asciiOn(location.hostname));
+let media: MediaFilter = recall(PREF.media, offered) ?? (OFFERED_MEDIA[0] as MediaFilter);
 const parse = (key: "copy" | "examples"): unknown => JSON.parse(flow.dataset[key] ?? "null");
 const isCopy = (value: unknown): value is FlowCopy => isData(value);
 const copy = parse("copy");
@@ -47,7 +50,6 @@ const roundStatus = $("round-status");
 const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
 const mediaButtons = form.querySelectorAll<HTMLButtonElement>("[data-media]");
 const modeDetails = form.querySelectorAll<HTMLElement>("[data-show-mode]");
-const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]");
 if (example) text.value = example.text;
 
 const show = (results: boolean, focus = true) => {
@@ -93,6 +95,7 @@ for (const button of modeButtons) {
 }
 for (const button of mediaButtons) {
     button.disabled = false;
+    button.hidden = !offered.includes(button.dataset.media as MediaFilter);
     button.ariaPressed = String(button.dataset.media === media);
     button.addEventListener("click", () => {
         media = button.dataset.media as MediaFilter;
@@ -100,18 +103,6 @@ for (const button of mediaButtons) {
         for (const control of mediaButtons) control.ariaPressed = String(control === button);
     });
 }
-for (const chip of exampleButtons) {
-    chip.disabled = false;
-    chip.addEventListener("click", () => {
-        const sample = samples.find((sample) => sample.id === chip.dataset.example);
-        if (!sample || sample.mode !== mode) return;
-        example = sample;
-        text.value = sample.text;
-        clearErrors();
-        text.focus();
-    });
-}
-
 const feeling = (emotion: ReturnType<typeof pad.emotion>) => {
     if (emotion && Object.values(emotion).every((value) => value === 0)) return labels.neutral;
     const top = emotion && mood(emotion);

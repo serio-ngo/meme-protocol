@@ -1,0 +1,50 @@
+---
+import { COPY, type Language } from "../lib/translations.ts";
+import Snackbar from "./Snackbar.astro";
+import Tile from "./Tile.astro";
+import "./Flow.css";
+
+type Props = { language: Language };
+const { language } = Astro.props;
+const { asciiPage: page, flow: copy } = COPY[language];
+---
+
+<section id="flow" class="upload" data-copy={JSON.stringify(copy)}>
+    <h1 class="visually-hidden">{page.title}</h1>
+    <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/*,video/*" />
+        <span>{page.pick}</span>
+    </label>
+    <div id="choices" class="picked">
+        <div class="grid" id="options"></div>
+    </div>
+    <Snackbar />
+</section>
+<Tile {copy} />
+
+<script>
+    import "./upload.ts";
+</script>
+
+<style>
+    .upload {
+        max-width: 40rem;
+        margin: 2rem auto 4rem;
+        padding-inline: 1rem;
+    }
+    .drop {
+        display: grid;
+        place-items: center;
+        gap: 0.5rem;
+        padding: 2rem 1rem;
+        margin-block: 1.5rem;
+        border: 2px dashed var(--line);
+        border-radius: 14px;
+        background: var(--card);
+        text-align: center;
+        cursor: pointer;
+    }
+    .drop.over {
+        border-color: var(--accent);
+    }
+</style>

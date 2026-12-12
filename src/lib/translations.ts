@@ -8,7 +8,7 @@ export const localPath = (language: Language, path: string) =>
 
 export const siteUrls = (site: URL | string) =>
     LANGUAGES.flatMap((language) =>
-        ["/", ...MODES.map((mode) => PATHS[mode]), ROUTES.terms, ROUTES.stats].map(
+        ["/", ...MODES.map((mode) => PATHS[mode]), ROUTES.ascii, ROUTES.terms, ROUTES.stats].map(
             (path) => new URL(localPath(language, path), site).href,
         ),
     );
@@ -79,6 +79,12 @@ export const examples = (language: Language): Example[] =>
 
 const en = {
     home: "Express it with a meme",
+    asciiPage: {
+        title: "Turn into ASCII",
+        description:
+            "Turn an image, GIF or short video into ASCII art in your browser. The file never leaves your device.",
+        pick: "Choose, drop or paste an image, GIF or video",
+    },
     hero: ["Say", "it with", "a meme"],
     modeDescription: {
         intent: "Describe what you want to say and choose from four memes.",
@@ -91,6 +97,7 @@ const en = {
     flow: {
         termsNotice: "By using the app, you accept the",
         media: "Media",
+        ascii: "ASCII",
         image: "Image",
         gif: "GIF",
         mode: "Mode",
@@ -120,7 +127,11 @@ const en = {
         asciiMono: "ASCII mono",
         asciiGlow: "ASCII glow",
         asciiColour: "ASCII colour",
+        afterGlow: "AfterGlow",
+        asciiGlowInvert: "AfterGlow + invert",
         versions: "Versions",
+        join: "Join",
+        move: "Move",
         share: "Share",
         captionAi: "AI caption",
         writing: "Writing…",
@@ -200,7 +211,7 @@ const enTerms = {
     service:
         "Enter what you want to say or a message you want to reply to. The service shows four memes in each of three sets. Copy your choice and send it in your messaging app. You can use the service without an account. By using the app, you accept these terms.",
     imagesTitle: "Image sources and rights",
-    images: "The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source file. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
+    images: "In ASCII mode your browser turns meme templates from Imgflip into ASCII art, shown without a source link; every ASCII file carries a small serio logo. On the ASCII page your browser converts the file you choose on your device and does not send it to us. The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source file. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
     takedown: "We will remove it.",
     gifUse: "You may download and share captioned GIFs only for non-commercial use and only as permitted by the rights to the original.",
     textTitle: "Your text",
@@ -211,7 +222,7 @@ const enTerms = {
         "We do not store your text. Please leave out personal or confidential information.",
     researchTitle: "What we record",
     research:
-        "For each round, we record the mode, example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the error when we showed a fallback set. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
+        "For each round, we record the mode, example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the error when we showed a fallback set. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed ASCII memes, images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
     recipientsTitle: "Data recipients",
     cloudflare: "Cloudflare processes data on our behalf to host the service and store round data.",
     anthropic: "Anthropic processes the text from each round to select memes and write captions.",

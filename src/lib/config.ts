@@ -1,6 +1,6 @@
 export const MODES = ["intent", "reply"] as const;
 export const EMOTIONS = ["joy", "sadness", "surprise", "calm"] as const;
-export const MEDIA_FILTERS = ["image", "gif"] as const;
+export const MEDIA_FILTERS = ["ascii", "image", "gif"] as const;
 export const SETS = ["balanced", "literal", "abstract"] as const;
 export type Mode = (typeof MODES)[number];
 export type Feeling = (typeof EMOTIONS)[number];
@@ -75,6 +75,7 @@ export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
     PROMPT_VERSION: "2026-12-09-set-pools",
+    DEFAULT_MEDIA: "image",
     PICK_EFFORT: "low",
     MAX_TOKENS: 6144,
     TIMEOUT_MS: REQUEST_TIMEOUT_MS,
@@ -98,7 +99,18 @@ export const SERVER = {
     },
 } as const;
 
+export const PICK_CAPTIONS: Record<MediaFilter, boolean> = {
+    ascii: true,
+    image: false,
+    gif: false,
+};
+
 export const PRESETS: Record<MediaFilter, Record<SetType, readonly string[]>> = {
+    ascii: {
+        balanced: ["not-bad-obama", "jackie-chan-head-grab", "cry-wojak", "harry-potter-ok"],
+        literal: ["lol-guy", "okay-guy-rage-face-2", "table-flip-guy", "thinking-meme"],
+        abstract: ["feels-good-man", "sad-frog", "determined-guy-rage-face", "poke-with-stick"],
+    },
     image: {
         balanced: [
             "satisfied-seal",
@@ -170,7 +182,26 @@ const ASCII_PRESET = {
     ink: [252, 250, 251],
 } as const;
 
+const GLOW = {
+    ...ASCII_PRESET,
+    colour: false,
+    lift: 0,
+    background: [0, 0, 0],
+    ramp: [
+        [0, [40, 22, 70]],
+        [0.35, [120, 60, 170]],
+        [0.6, [232, 96, 160]],
+        [0.82, [95, 211, 201]],
+        [1, [232, 255, 250]],
+    ],
+    glow: [
+        [5, 0.75],
+        [14, 0.45],
+    ],
+} as const;
+
 export const ASCII = {
+    logo: { height: 0.024, margin: [0.6, 0.45], colour: [154, 154, 162] },
     scale: 2,
     maxWidth: 2_048,
     maxPixels: 16_000_000,
@@ -179,25 +210,48 @@ export const ASCII = {
     versions: {
         asciiMono: { ...ASCII_PRESET, colour: false, lift: 0 },
         asciiColour: { ...ASCII_PRESET, colour: true, lift: 255 },
-        asciiGlow: {
-            ...ASCII_PRESET,
-            colour: false,
-            lift: 0,
-            background: [0, 0, 0],
-            ramp: [
-                [0, [40, 22, 70]],
-                [0.35, [120, 60, 170]],
-                [0.6, [232, 96, 160]],
-                [0.82, [95, 211, 201]],
-                [1, [232, 255, 250]],
-            ],
-            glow: [
-                [5, 0.75],
-                [14, 0.45],
-            ],
+        asciiGlow: GLOW,
+        afterGlow: GLOW,
+        asciiGlowInvert: { ...GLOW, invert: true },
+    },
+} as const;
+export const ASCII_MEMES = {
+    caption: { size: 0.006, line: 1.15, ink: [255, 255, 255], edge: [0, 0, 0] },
+    upload: { seconds: 10, fps: 10, seekMs: 5_000 },
+    square: 512,
+    zoom: 0.86,
+    light: 127,
+    luma: [0.2126, 0.7152, 0.0722],
+    templates: {
+        module: [
+            [0.04, 0.6, 0.92, 0.18, 1],
+            [0.04, 0.79, 0.92, 0.18, 1],
+        ],
+        face: [
+            [0.04, 0.03, 0.92, 0.2, -1],
+            [0.04, 0.77, 0.92, 0.2, 1],
+        ],
+    },
+    presetCaptions: {
+        pl: {
+            balanced: ["NIEŹLE.", "ALE O CO CHODZI?", "NO I PŁACZĘ", "NO DOBRA."],
+            literal: ["UMIERAM ZE ŚMIECHU", "OKEJ.", "MAM DOŚĆ", "HMM..."],
+            abstract: ["JEST DOBRZE", "SMUTNO MI", "DAM RADĘ", "HALO? ŻYJESZ?"],
+        },
+        en: {
+            balanced: ["NOT BAD.", "WAIT, WHAT?", "AND NOW I CRY", "OKAY, FINE."],
+            literal: ["I'M DYING", "OKAY.", "I'M DONE", "HMM..."],
+            abstract: ["FEELS GOOD", "FEELING DOWN", "I GOT THIS", "HELLO? ALIVE?"],
         },
     },
 } as const;
+
+export const ASCII_LIVE = false;
+export const asciiOn = (hostname: string) =>
+    ASCII_LIVE || hostname.endsWith(PREVIEW.host) || ASCII_HOSTS.includes(hostname);
+export const ASCII_HOSTS: string[] = ["localhost", "127.0.0.1"];
+export const OFFERED_MEDIA = MEDIA_FILTERS.filter((m) => ASCII_LIVE || m !== "ascii");
+
 export const ASCII_TOOLS = {
     atlas: {
         source: "https://sourceforge.net/projects/terminus-font/files/terminus-font-4.49/terminus-font-4.49.1.tar.gz/download",
@@ -206,6 +260,8 @@ export const ASCII_TOOLS = {
         licence: "OFL.TXT",
         regions: { x: 2, y: 4 },
         rows: { top: 1, height: 14 },
+        letters: "ĄĆĘŁŃÓŚŹŻąćęłńóśźż",
+        logoHeight: 48,
     },
     samples: {
         hard: { image: "note-passing", gif: "abed-cool-cool-cool-gif" },
@@ -214,8 +270,22 @@ export const ASCII_TOOLS = {
         origin: "https://ascii.test/",
     },
 } as const;
-export const ASCII_VERSIONS = ["original", "asciiMono", "asciiGlow", "asciiColour"] as const;
-export const ASCII_TOGGLE = { label: "ASCII", version: "asciiColour" } as const;
+export const ASCII_VERSIONS = [
+    "original",
+    "asciiMono",
+    "asciiGlow",
+    "asciiColour",
+    "afterGlow",
+    "asciiGlowInvert",
+] as const;
+export const ASCII_TOGGLE = { label: "ASCII" } as const;
+export const ASCII_MENUS = {
+    picked: {
+        versions: ["original", "asciiMono", "asciiGlow", "asciiColour"],
+        toggle: "asciiColour",
+    },
+    own: { versions: ["afterGlow", "asciiGlowInvert"], toggle: "afterGlow" },
+} as const;
 
 export const SOCIAL_CARD = { image: "/og-card.png", width: 1200, height: 630 } as const;
 export const STRUCTURED_DATA = {
@@ -345,6 +415,7 @@ export const STATS_ROWS = {
 } as const;
 export const ROUTES = {
     stats: "/stats",
+    ascii: "/ascii",
     terms: "/terms",
     imageRights: "/terms#images",
     research: "/terms#research",

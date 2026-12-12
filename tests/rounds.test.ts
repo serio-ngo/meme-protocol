@@ -5,7 +5,10 @@ import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import {
     ACTIVITY,
+    ASCII_LIVE,
     CONFIG,
+    MEDIA_FILTERS,
+    OFFERED_MEDIA,
     PRESETS,
     ROUTES,
     SERVER,
@@ -27,7 +30,8 @@ import {
     save,
     type Input,
 } from "../src/lib/rounds.ts";
-import { codePattern, pool, SLOTS, type Picker } from "../src/lib/selection.ts";
+import { codePattern, pool, SLOTS, validCaptions, type Picker } from "../src/lib/selection.ts";
+import { stats } from "../src/lib/stats.ts";
 import { COPY } from "../src/lib/translations.ts";
 
 const SECRET = "test-secret";
@@ -50,11 +54,13 @@ const allow = { limit: async () => ({ success: true }) };
 const deny = { limit: async () => ({ success: false }) };
 const { errors, flow } = COPY.pl;
 
-function d1(t: TestContext) {
+function d1(t: TestContext, before?: { file: string; run: (raw: DatabaseSync) => void }) {
     const raw = new DatabaseSync(":memory:");
     t.after(() => raw.close());
-    for (const file of readdirSync("migrations").sort())
+    for (const file of readdirSync("migrations").sort()) {
+        if (file === before?.file) before.run(raw);
         raw.exec(readFileSync(`migrations/${file}`, "utf8"));
+    }
     const prepare = (sql: string, args: SQLInputValue[] = []): unknown => ({
         bind: (...values: SQLInputValue[]) => prepare(sql, values),
         first: async () => raw.prepare(sql).get(...args) ?? null,
@@ -235,16 +241,16 @@ test("#199 AC3 an unknown code or a repeated meme gives that set its preset with
 });
 
 test("#199 every preset lies in its own set's part of the catalogue, and a catalogue without one fails to load", () => {
-    for (const [media, sets] of Object.entries(PRESETS))
+    for (const media of MEDIA_FILTERS) {
+        const sets = PRESETS[media];
         for (const set of SETS) {
-            const ids = new Set(
-                pool(set, byMedia(catalogue, media as "image")).map((a) => a.asset_id),
-            );
+            const ids = new Set(pool(set, byMedia(catalogue, media)).map((a) => a.asset_id));
             assert.ok(
                 sets[set].every((id) => ids.has(id)),
                 `${media} ${set}`,
             );
         }
+    }
     assert.throws(
         () => checkCatalogue(catalogue.filter((a) => a.asset_id !== PRESETS.gif.literal[0])),
         /invalid_preset/,
@@ -470,6 +476,61 @@ test("#26 AC1 chosen rounds store media kind and four zero masks; unchosen round
     );
 });
 
+test("#208 statistics record the mode and stay one overall chart", async (t) => {
+    const db = d1(t);
+    await chosen(db);
+    const mono = byMedia(catalogue, "ascii");
+    const ids = pool("balanced", mono)
+        .slice(0, CONFIG.OPTIONS)
+        .map((a) => a.asset_id);
+    const ascii = createRounds(
+        async function* () {
+            yield { ids, captions: ["", "", "", ""] };
+        },
+        { ...input, media: "ascii" },
+        SECRET,
+        Date.now(),
+        mono,
+    );
+    const { value: round } = await ascii.next();
+    const picked = await choose(db, { token: round!.token, asset_id: ids[1] }, SECRET);
+    const { receipt } = picked.body as { receipt: string };
+    await save(db, { receipt, atypical: "no" }, SECRET);
+    const s = await stats(db);
+    assert.equal(s.rounds, 2);
+    assert.deepEqual(s.groups.no, { rounds: 1, same: 0, different: 1 });
+    assert.equal("modes" in s, false);
+    const { results } = await db
+        .prepare("SELECT media, atypical, n FROM stats ORDER BY media, atypical")
+        .all();
+    assert.deepEqual(
+        results.map((r) => ({ ...r })),
+        [
+            { media: "ascii", atypical: "", n: 0 },
+            { media: "ascii", atypical: "no", n: 1 },
+            { media: "image", atypical: "", n: 1 },
+        ],
+    );
+});
+
+test("#208 the mode migration keeps the same statistics and adds the mode", async (t) => {
+    const columns =
+        "INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, atypical, media_kind) VALUES";
+    const db = d1(t, {
+        file: "0006_stats_mode.sql",
+        run: (raw) =>
+            raw.exec(`${columns}
+                ('a', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, 'x', 'yes', 'image'),
+                ('b', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, 'y', 'yes', 'image'),
+                ('c', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, 'none', NULL, 'gif'),
+                ('d', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, NULL, NULL, NULL)`),
+    });
+    const s = await stats(db);
+    assert.deepEqual([s.rounds, s.votes], [4, 2]);
+    assert.deepEqual(s.groups.yes, { rounds: 2, same: 1, different: 1 });
+    assert.deepEqual(s.groups.skipped, { rounds: 2, same: 0, different: 0 });
+});
+
 test("#26 AC2 activity ORs four masks into the row once", async (t) => {
     const db = d1(t);
     for (const { receipt } of [await chosen(db), await chosen(db)]) {
@@ -615,4 +676,14 @@ test("captions read meme fields from the catalogue and keep the person's text as
     );
     assert.ok(sent[0]!.includes(`Set: ${SETS[set]}: `));
     assert.equal((await caption(write, { ...body, receipt: token }, SECRET)).status, 400);
+});
+
+test("#206 with the ASCII collection off the home offers only images and GIFs", () => {
+    assert.deepEqual(OFFERED_MEDIA, ASCII_LIVE ? MEDIA_FILTERS : ["image", "gif"]);
+});
+
+test("#206 ASCII captions refuse braces, which would break reading a streamed set", () => {
+    assert.equal(validCaptions(["OK", "TAK", "NIE", "HM"]), true);
+    assert.equal(validCaptions(["", "TAK", "", "HM"]), true);
+    assert.equal(validCaptions(["OK {}", "TAK", "NIE", "HM"]), false);
 });

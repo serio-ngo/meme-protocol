@@ -107,31 +107,6 @@
     align-items: center;
     gap: 4px;
   }
-  .examples {
-    display: flex;
-    gap: 4px;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-  .examples button {
-    flex: none;
-    min-width: 0;
-    min-height: 32px;
-    padding: 0 8px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    color: var(--ink-2);
-    font-size: 0.75rem;
-    font-weight: 400;
-  }
-  .examples button:focus-visible {
-    outline-offset: -3px;
-  }
-  .examples button:hover:not(:disabled) {
-    border-color: var(--accent);
-  }
   .media {
     display: flex;
     flex: none;

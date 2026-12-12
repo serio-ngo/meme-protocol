@@ -1,5 +1,5 @@
-import type { Preset } from "../ascii/index.ts";
-import { GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
+import type { Preset, Slot } from "../ascii/index.ts";
+import { ASCII_MEMES, GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { hide, notify } from "./flow-browser.ts";
@@ -27,6 +27,87 @@ async function capped(response: Response) {
 
 const supported = "ImageDecoder" in self && "Worker" in self;
 
+export type Own = {
+    caption: string;
+    slots?: readonly Slot[];
+    upload?: boolean;
+    square?: boolean;
+    join?: { o: Option; caption: string; place: number };
+};
+type Extra = {
+    slots?: readonly Slot[];
+    animated?: boolean;
+    frames?: ImageBitmap[];
+    delay?: number;
+    square?: boolean;
+    join?: { bytes: ArrayBuffer; type: string; caption: string; place: number };
+};
+
+const seeked = (video: HTMLVideoElement, time: number, signal: AbortSignal) =>
+    new Promise((ok, fail) => {
+        const stop = () => fail(new Error("media"));
+        const timer = setTimeout(stop, ASCII_MEMES.upload.seekMs);
+        signal.addEventListener("abort", stop, { once: true });
+        video.addEventListener(
+            "seeked",
+            (e) => {
+                clearTimeout(timer);
+                signal.removeEventListener("abort", stop);
+                ok(e);
+            },
+            { once: true },
+        );
+        video.currentTime = time;
+    });
+
+async function videoFrames(blob: Blob, signal: AbortSignal) {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.preload = "auto";
+    video.src = URL.createObjectURL(blob);
+    try {
+        await new Promise((ok, fail) => {
+            video.onloadeddata = ok;
+            video.onerror = () => fail(new Error("media"));
+        });
+        if (!Number.isFinite(video.duration)) await seeked(video, Number.MAX_SAFE_INTEGER, signal);
+        const { seconds, fps } = ASCII_MEMES.upload;
+        const length = Math.min(video.duration || 0, seconds);
+        const count = Math.max(1, Math.min(GIF_EXPORT.frames, Math.floor(length * fps)));
+        const { videoWidth: w, videoHeight: h } = video;
+        const fit = Math.min(1, Math.sqrt(GIF_EXPORT.pixels / (count * w * h)));
+        const size = {
+            resizeWidth: Math.max(1, Math.floor(w * fit)),
+            resizeHeight: Math.max(1, Math.floor(h * fit)),
+            resizeQuality: "high" as const,
+        };
+        const frames: ImageBitmap[] = [];
+        for (let i = 0; i < count && !signal.aborted; i++) {
+            await seeked(video, Math.min((i + 0.5) / fps, Math.max(0, length - 0.01)), signal);
+            frames.push(await createImageBitmap(video, size));
+        }
+        if (!signal.aborted) return frames;
+        frames.forEach((f) => f.close());
+        throw signal.reason;
+    } finally {
+        URL.revokeObjectURL(video.src);
+    }
+}
+
+async function area(blob: Blob) {
+    const img = new Image();
+    img.src = URL.createObjectURL(blob);
+    try {
+        await new Promise((ok, fail) => {
+            img.onload = ok;
+            img.onerror = () => fail(new Error("media"));
+        });
+        return img.naturalWidth * img.naturalHeight;
+    } finally {
+        URL.revokeObjectURL(img.src);
+    }
+}
+
 const encodeGif = (
     blob: Blob,
     caption: string,
@@ -34,6 +115,7 @@ const encodeGif = (
     signal: AbortSignal,
     preset?: Preset,
     first?: (frame: Blob) => void,
+    extra: Extra = {},
 ) =>
     new Promise<Blob>((ok, fail) => {
         const worker = preset
@@ -44,6 +126,7 @@ const encodeGif = (
             settle();
         };
         signal.addEventListener("abort", () => end(() => fail(signal.reason)), { once: true });
+        if (signal.aborted) return end(() => fail(signal.reason));
         worker.onerror = () => end(() => fail(new Error("worker")));
         worker.onmessage = ({ data }) => {
             if (data.error) end(() => fail(new Error(data.error)));
@@ -62,8 +145,9 @@ const encodeGif = (
                             caption,
                             lang: document.documentElement.lang,
                             preset,
+                            ...extra,
                         },
-                        [bytes],
+                        [bytes, ...(extra.frames ?? []), ...(extra.join ? [extra.join.bytes] : [])],
                     );
             })
             .catch((e) => end(() => fail(e)));
@@ -99,13 +183,35 @@ export async function asciiVersion(
     preset: Preset,
     stop: AbortController,
     first: (frame: Blob) => void,
+    own?: Own,
 ) {
     const gif = o.mime === GIF_MIME;
+    const video = o.mime.startsWith("video/");
     const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
-        if (gif) show(labels.loading, cancel);
+        if (gif || video) show(labels.loading, cancel);
         const blob = await mediaBlob(o, stop.signal, gif ? capped : undefined);
-        const out = await encodeGif(blob, "", progress, stop.signal, preset, first);
+        const over = own?.upload && !video && gifCeiling({ pixels: await area(blob) });
+        if (over) throw new Error(over);
+        const join = own?.join;
+        const other = join && (await mediaBlob(join.o, stop.signal));
+        const extra: Extra = video
+            ? { frames: await videoFrames(blob, stop.signal), delay: 1000 / ASCII_MEMES.upload.fps }
+            : {
+                  animated: own?.upload && supported,
+                  square: own?.square,
+                  join: other && {
+                      bytes: await other.arrayBuffer(),
+                      type: other.type,
+                      caption: join.caption,
+                      place: join.place,
+                  },
+              };
+        const caption = own?.caption ?? "";
+        const out = await encodeGif(blob, caption, progress, stop.signal, preset, first, {
+            ...extra,
+            slots: own?.slots,
+        });
         end(true);
         return out;
     } catch (error) {

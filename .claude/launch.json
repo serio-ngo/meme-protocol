@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["wrangler", "dev", "--port", "8790"],
       "port": 8790
+    },
+    {
+      "name": "meme-local",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "--local", "--port", "8796"],
+      "port": 8796
     }
   ]
 }

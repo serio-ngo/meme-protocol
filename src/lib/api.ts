@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { RETRIES, ROUTES, SERVER } from "./config.ts";
+import { asciiOn, RETRIES, ROUTES, SERVER } from "./config.ts";
 import {
     activity,
     byMedia,
@@ -35,7 +35,7 @@ function network(ip: string) {
 let localSecret: string | undefined;
 
 export async function api(req: Request, env: Env, assets = catalogue): Promise<Response> {
-    const { pathname } = new URL(req.url);
+    const { pathname, hostname } = new URL(req.url);
     const language = preferredLanguage(req.headers);
     const { errors, flow } = COPY[language];
     const json = (status: number, body: object, headers: Record<string, string> = {}) =>
@@ -131,6 +131,8 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);
+    if (input.media === "ascii" && !asciiOn(hostname))
+        return json(400, { error: errors.invalid, field: "form" });
     try {
         const rounds = createRounds(
             picker(client),
@@ -147,7 +149,15 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         return new Response(
             new ReadableStream({
                 async pull(controller) {
-                    const { value, done } = await rounds.next();
+                    const { value, done } = await rounds.next().catch((e: unknown) => {
+                        console.log(
+                            JSON.stringify({
+                                event: "round_failed",
+                                reason: e instanceof Error ? e.message : "error",
+                            }),
+                        );
+                        throw e;
+                    });
                     if (done) controller.close();
                     else
                         controller.enqueue(

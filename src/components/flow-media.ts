@@ -1,7 +1,8 @@
 import {
     ACTIVITY,
     ASCII,
-    ASCII_TOGGLE,
+    ASCII_MEMES,
+    ASCII_MENUS,
     ASCII_VERSIONS,
     CAPTION_URL,
     CONFIG,
@@ -55,16 +56,22 @@ const canShare = (type: string) => {
 
 export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Response) => r.blob()) {
     const response = await fetch(o.url, { signal });
-    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/"))
-        throw new Error("media");
+    const type = response.headers.get("content-type") ?? "";
+    const local = o.url.startsWith("blob:") && type.startsWith("video/");
+    if (!response.ok || !(type.startsWith("image/") || local)) throw new Error("media");
     return read(response);
 }
+
+export const own = (o: Option) => o.caption !== undefined;
+const menuOf = (o: Option) => ASCII_MENUS[own(o) ? "own" : "picked"];
+type Pair = { o: Option; caption: HTMLElement; place: number };
 
 async function captioned(o: Option, caption: string, ascii?: Promise<Blob>) {
     if (ascii)
         return caption
             ? Promise.all([ascii, import("./caption-png.ts")]).then(([b, m]) => m.toPng(b, caption))
             : ascii;
+    if (own(o)) throw new Error("media");
     const blob = await mediaBlob(o);
     if (o.mime !== GIF_MIME && caption)
         return import("./caption-png.ts").then((m) => m.toPng(blob, caption));
@@ -218,6 +225,7 @@ function bindCaption(
 
 type Version = (typeof ASCII_VERSIONS)[number];
 type AsciiVersion = Exclude<Version, "original">;
+const presetOf = (version: AsciiVersion) => ASCII.versions[version];
 
 const toGif = (
     o: Option,
@@ -245,11 +253,9 @@ const toGif = (
                 void download(o, labels, "", ascii).then(
                     (done) => done && track("downloadStarted"),
                 ),
-            version === "original" ? undefined : ASCII.versions[version],
+            version === "original" ? undefined : presetOf(version),
         );
     });
-
-type Versions = ReturnType<typeof bindVersions>;
 
 const asciiSupported = (gif: boolean) =>
     "Worker" in self &&
@@ -257,103 +263,221 @@ const asciiSupported = (gif: boolean) =>
     "createImageBitmap" in self &&
     (!gif || "ImageDecoder" in self);
 
-function asciiJob(o: Option, labels: FlowCopy, version: AsciiVersion, first: (b: Blob) => void) {
+function asciiJob(
+    o: Option,
+    labels: FlowCopy,
+    version: AsciiVersion,
+    first: (b: Blob) => void,
+    caption: string,
+    pair: Pair | null,
+) {
+    const stop = new AbortController();
+    converting.add(stop);
     const blob = import("./gif-export.ts").then((m) => {
-        const mine = new AbortController();
-        converting.add(mine);
-        return m.asciiVersion(o, labels, ASCII.versions[version], mine, first);
+        const upload = o.url.startsWith("blob:");
+        const join = pair && { o: pair.o, caption: pair.caption.textContent, place: pair.place };
+        const mark = !own(o)
+            ? undefined
+            : upload
+              ? { caption, slots: ASCII_MEMES.templates.face, upload }
+              : { caption, square: true, join: join ?? undefined };
+        return m.asciiVersion(o, labels, presetOf(version), stop, first, mark);
     });
     const url = blob.then((b) => {
         const url = URL.createObjectURL(b);
         converted.add(url);
         return url;
     });
-    return { blob, url };
+    return { blob, url, stop };
 }
 
-function bindSplit(cell: HTMLElement, shown: () => Version, choose: (version: Version) => void) {
+function bindSplit(
+    cell: HTMLElement,
+    o: Option,
+    shown: () => Version,
+    choose: (version: Version) => void,
+) {
     const menu = query(cell, ".versions");
+    const { versions, toggle } = menuOf(o);
     tool(cell, "versions").popoverTargetElement = menu;
     menu.ontoggle = (e) => e.newState === "open" && placeMenu(menu, query(cell, ".split"));
-    tool(cell, "ascii").onclick = () =>
-        choose(shown() === "original" ? ASCII_TOGGLE.version : "original");
-    for (const button of cell.querySelectorAll<HTMLButtonElement>("[data-version]"))
+    if (own(o)) tool(cell, "ascii").popoverTargetElement = menu;
+    else tool(cell, "ascii").onclick = () => choose(shown() === "original" ? toggle : "original");
+    for (const button of cell.querySelectorAll<HTMLButtonElement>("[data-version]")) {
+        button.hidden = !(versions as readonly string[]).includes(button.dataset.version ?? "");
         button.onclick = () => {
             menu.hidePopover();
             choose(button.dataset.version as Version);
         };
+    }
 }
 
-function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy, changed: () => void) {
-    const img = query<HTMLImageElement>(cell, ".tile img");
-    const split = query(cell, ".split");
-    const jobs = new Map<Version, ReturnType<typeof asciiJob>>();
-    let shown: Version = "original";
-    let settled: Promise<unknown> = Promise.resolve();
-    split.hidden = !asciiSupported(o.mime === GIF_MIME);
+type Versions = ReturnType<typeof makeVersions>;
+const made = new WeakMap<Option, Versions>();
+
+export function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy, changed = () => {}) {
+    const versions = made.get(o) ?? makeVersions(cell, o, labels);
+    made.set(o, versions);
+    versions.hooks.changed = changed;
+    return versions;
+}
+
+const WATCH = { childList: true, characterData: true, subtree: true };
+const pairKey = (p: Pair | null) =>
+    p ? `${p.o.asset_id}\n${p.caption.textContent}\n${p.place}` : "";
+
+export const ownBlob = (o: Option) =>
+    made.get(o)?.blob() ?? (own(o) ? Promise.reject(new Error("media")) : mediaBlob(o));
+
+function picture(img: HTMLImageElement) {
     let early = "";
     const display = (src: string) => {
         if (early) URL.revokeObjectURL(early);
         early = "";
         img.src = src;
     };
-    const show = (version: Version) => {
-        shown = version;
-        for (const b of cell.querySelectorAll<HTMLElement>("[data-version]"))
-            b.ariaPressed = String(b.dataset.version === version);
-        tool(cell, "ascii").ariaPressed = String(version !== "original");
-        tool(cell, "link").hidden = version !== "original";
-        changed();
+    const preview = (first: Blob) => {
+        display(URL.createObjectURL(first));
+        converted.add((early = img.src));
     };
-    const convert = (version: AsciiVersion) => {
-        const job = asciiJob(o, labels, version, (first) => {
-            if (shown !== version) return;
-            display(URL.createObjectURL(first));
-            converted.add((early = img.src));
-        });
-        job.url.catch(() => jobs.delete(version));
-        jobs.set(version, job);
+    return { display, preview };
+}
+
+function mark(cell: HTMLElement, version: Version) {
+    for (const b of cell.querySelectorAll<HTMLElement>("[data-version]"))
+        b.ariaPressed = String(b.dataset.version === version);
+    tool(cell, "ascii").ariaPressed = String(version !== "original");
+    tool(cell, "link").hidden = version !== "original";
+}
+
+function ceiling(cell: HTMLElement, split: HTMLElement, error: Error) {
+    if (!(ASCII.ceilings as readonly string[]).includes(error.message)) return;
+    if (split.contains(document.activeElement)) tool(cell, "share").focus();
+    split.hidden = true;
+}
+
+function cache() {
+    const jobs = new Map<string, ReturnType<typeof asciiJob>>();
+    const tried = new Set<string>();
+    let good: Promise<Blob> | undefined;
+    let last: ReturnType<typeof asciiJob> | undefined;
+    const add = (at: string, job: ReturnType<typeof asciiJob>) => {
+        last?.stop.abort();
+        jobs.set(at, (last = job));
+        job.url.then(
+            () => (good = job.blob),
+            () => jobs.delete(at),
+        );
         return job;
     };
-    const fail = (version: Version, error: Error) => {
-        if ((ASCII.ceilings as readonly string[]).includes(error.message)) {
-            if (split.contains(document.activeElement)) tool(cell, "share").focus();
-            split.hidden = true;
-        }
+    return {
+        add,
+        get: (at: string) => jobs.get(at),
+        blob: (at: string) => jobs.get(at)?.blob ?? good,
+        retry: (at: string) => !tried.has(at) && !!tried.add(at),
+    };
+}
+
+function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
+    const img = query<HTMLImageElement>(cell, ".tile img");
+    const split = query(cell, ".split");
+    const caption = query(cell, ".caption");
+    const hooks = { changed: () => {} };
+    const jobs = cache();
+    let pair: Pair | null = null;
+    const key = (version: Version) =>
+        own(o) ? `${version}\n${caption.textContent}\n${pairKey(pair)}` : version;
+    let shown: Version = "original";
+    let settled: Promise<unknown> = Promise.resolve();
+    split.hidden = !asciiSupported(o.mime === GIF_MIME);
+    const { display, preview } = picture(img);
+    const show = (version: Version) => {
+        shown = version;
+        mark(cell, version);
+        hooks.changed();
+    };
+    const convert = (version: AsciiVersion) => {
+        const at = key(version);
+        const early = (first: Blob) => key(shown) === at && preview(first);
+        return jobs.add(at, asciiJob(o, labels, version, early, caption.textContent, pair));
+    };
+    const fail = (version: Version, error: Error, at: string) => {
+        if (own(o)) return void (key(shown) === at && jobs.retry(at) && choose(version, true));
+        ceiling(cell, split, error);
         if (shown !== version) return;
         show("original");
         display(o.url);
     };
-    bindSplit(
-        cell,
-        () => shown,
-        (version) => {
-            if (version === shown) return;
-            if (version === "original") return (show(version), display(o.url));
-            const { url } = jobs.get(version) ?? convert(version);
-            show(version);
-            settled = url.then(
-                (src) => shown === version && display(src),
-                (error: Error) => fail(version, error),
-            );
-        },
-    );
+    const choose = (version: Version, again = false) => {
+        if (version === shown && !again) return;
+        if (version === "original") return (show(version), display(o.url));
+        const at = key(version);
+        const job = jobs.get(at) ?? convert(version);
+        show(version);
+        settled = job.url.then(
+            (src) => key(shown) === at && display(src),
+            (error: Error) => fail(version, error, at),
+        );
+    };
+    bindSplit(cell, o, () => shown, choose);
+    if (own(o)) {
+        new MutationObserver(() => choose(shown, true)).observe(caption, WATCH);
+        choose(menuOf(o).toggle);
+    }
     return {
+        hooks,
         shown: () => shown,
-        blob: () => (shown === "original" ? undefined : jobs.get(shown)?.blob),
+        blob: () => (shown === "original" ? undefined : jobs.blob(key(shown))),
         settled: () => settled,
+        join: (next: Pair | null) => {
+            pair = next;
+            choose(shown, true);
+        },
+    };
+}
+
+type Other = readonly [HTMLElement, Option];
+
+export function bindJoin(lead: HTMLElement, o: Option, others: Other[]) {
+    const versions = made.get(o);
+    if (!versions) return;
+    const move = tool(lead, "move");
+    const img = query<HTMLImageElement>(lead, ".tile img");
+    let joined: Other | null = null;
+    let place = 0;
+    const sync = () => {
+        const caption = joined && query(joined[0], ".caption");
+        move.hidden = !joined;
+        for (const [cell] of others) tool(cell, "join").ariaPressed = String(cell === joined?.[0]);
+        img.alt = joined ? `${o.alt} | ${joined[1].alt}` : o.alt;
+        watch.disconnect();
+        if (caption) watch.observe(caption, WATCH);
+        versions.join(joined && caption && { o: joined[1], caption, place });
+    };
+    const watch = new MutationObserver(sync);
+    for (const other of others) {
+        const join = tool(other[0], "join");
+        join.hidden = false;
+        join.onclick = () => {
+            joined = joined?.[0] === other[0] ? null : other;
+            place = 0;
+            sync();
+        };
+    }
+    move.onclick = () => {
+        place = (place + 1) % 4;
+        sync();
     };
 }
 
 export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     query(cell, ".tools").inert = false;
-    const { labels, clipboard, track } = tools;
-    const caption = query(cell, ".caption");
+    const [{ labels, clipboard, track }, caption] = [tools, query(cell, ".caption")];
     const menu = query(cell, ".tools > .menu");
-    const text = () => caption.textContent;
+    const text = () => (own(o) ? "" : caption.textContent);
     let prepared: { key: string; blob: Promise<Blob> } | undefined;
     const exported = (bit: "copyImage" | "downloadStarted" | "nativeShareCompleted") => {
-        const rendered = text();
+        const rendered = caption.textContent;
         return (done: boolean) => {
             if (!done) return;
             track(bit);
@@ -368,6 +492,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     query(cell, "[data-preview-only]").hidden =
         !gif || ("ImageDecoder" in self && "Worker" in self);
     send.hidden = !canShare(gif ? GIF_MIME : "image/png");
+    tool(cell, "caption").hidden = !tools.receipt() || own(o);
     const prepare = () => {
         placeMenu(menu, trigger);
         if (send.hidden || (gif && text())) return;
@@ -375,7 +500,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
         prepared.blob.catch(() => {});
     };
     const version = bindVersions(cell, o, labels, () => menu.matches(":popover-open") && prepare());
-    const key = () => `${version.shown()}\n${text()}`;
+    const key = () => `${version.shown()}\n${caption.textContent}`;
     const render = () => captioned(o, text(), version.blob());
     const animate = (sending: boolean, bit: "downloadStarted" | "nativeShareCompleted") =>
         toGif(o, labels, text(), sending, track, version).then(exported(bit));

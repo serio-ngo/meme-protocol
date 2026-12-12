@@ -1,0 +1,20 @@
+---
+import Base from "../../layouts/Base.astro";
+import AsciiUpload from "../../components/AsciiUpload.astro";
+import { ROUTES } from "../../lib/config.ts";
+import { COPY, languagePaths, type Language } from "../../lib/translations.ts";
+
+export const prerender = true;
+export const getStaticPaths = languagePaths;
+const { language } = Astro.props as { language: Language };
+const page = COPY[language].asciiPage;
+---
+
+<Base
+    title={`${page.title} · Meme Protocol`}
+    description={page.description}
+    {language}
+    path={ROUTES.ascii}
+>
+    <AsciiUpload {language} />
+</Base>

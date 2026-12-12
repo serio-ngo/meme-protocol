@@ -145,7 +145,8 @@ function buildCells(round: Round) {
     round.cells = round.options.map((o) => {
         const cell = tile.cloneNode(true) as HTMLElement;
         cell.style.viewTransitionName = "m-" + o.asset_id.replace(/[^\w-]/g, "_");
-        for (const img of cell.querySelectorAll("img")) img.src = o.url;
+        if (o.caption === undefined)
+            for (const img of cell.querySelectorAll("img")) img.src = o.url;
         const pick = query<HTMLButtonElement>(cell, ".tile");
         const img = query<HTMLImageElement>(pick, "img");
         img.alt = o.alt;
@@ -158,12 +159,20 @@ function buildCells(round: Round) {
             if (sending.has(round) || round.picked) zoom = cell;
             if (round.picked) view();
         };
-        setSource(query<HTMLAnchorElement>(cell, "a"), o.url, labels.source);
+        const source = query<HTMLAnchorElement>(cell, "a");
+        setSource(source, o.url, labels.source);
+        source.hidden = o.caption !== undefined;
+        if (o.caption !== undefined) {
+            cell.classList.add("own");
+            query(cell, ".caption").textContent = o.caption;
+            void media().then((m) => m.bindVersions(cell, o, labels));
+        }
         return cell;
     });
 }
 
 function mark() {
+    query(document.body, ".sets").hidden = sets.length < 2;
     document.querySelectorAll<HTMLButtonElement>("[data-set]").forEach((button, i) => {
         const round = sets[i];
         if (!round) return;
@@ -307,6 +316,8 @@ function finish(round: Round) {
         tile.tabIndex = -1;
     });
     const cells = round.cells;
+    const lead = cells[round.picked ? round.options.indexOf(round.picked) : 0];
+    if (!lead) throw new Error("cell");
     void media().then(
         (m) => {
             const tools = {
@@ -320,12 +331,20 @@ function finish(round: Round) {
                 const o = round.options[i];
                 if (o) m.bindTools(cell, o, { ...tools, track: track(round.activity, i) });
             });
+            const picked = round.picked;
+            if (picked?.caption !== undefined)
+                m.bindJoin(
+                    lead,
+                    picked,
+                    round.options.flatMap((o, i) => {
+                        const other = cells[i];
+                        return o === picked || !other ? [] : [[other, o] as const];
+                    }),
+                );
             if (sets[current] === round) view();
         },
         () => notify(labels.retry, true),
     );
-    const lead = cells[round.picked ? round.options.indexOf(round.picked) : 0];
-    if (!lead) throw new Error("cell");
     round.cells = [lead, ...cells.filter((cell) => cell !== lead)];
 }
 
