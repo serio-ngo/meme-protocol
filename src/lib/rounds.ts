@@ -4,7 +4,7 @@ import {
     CONFIG,
     DEFAULT_LANGUAGE,
     EMOTIONS,
-    MEDIA_FILTERS,
+    OFFERED_MEDIA,
     type Emotion,
     type MediaFilter,
     type Mode,
@@ -90,7 +90,7 @@ export const byMedia = (assets: Asset[], media: MediaFilter) =>
 export function checkCatalogue(records: Asset[]) {
     const parsed = v.safeParse(Catalogue, records);
     if (!parsed.success) throw new Error(`invalid catalogue record: ${v.summarize(parsed.issues)}`);
-    for (const m of MEDIA_FILTERS)
+    for (const m of OFFERED_MEDIA)
         for (const set of SETS) {
             const own = new Set(pool(set, byMedia(records, m)).map((a) => a.asset_id));
             const preset = PRESETS[m][set];

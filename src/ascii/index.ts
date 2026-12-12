@@ -202,7 +202,12 @@ function mosaic(rgba: ArrayLike<number>, width: number, height: number, preset: 
             });
             const on = subs.filter((s) => s.lit);
             const sum = [0, 1, 2].map((c) => on.reduce((t, s) => t + rgb(s.at)[c]!, 0));
-            const cell = on.length ? closest(palette, sum.map((t) => t / on.length)) : background;
+            const cell = on.length
+                ? closest(
+                      palette,
+                      sum.map((t) => t / on.length),
+                  )
+                : background;
             for (const { at, lit } of subs) {
                 const own = rgb(at);
                 const gain = Math.min(255 / Math.max(...own, 1), 2.2);

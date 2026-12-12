@@ -1,7 +1,7 @@
 import {
     CONFIG,
     EXAMPLE_QUERY,
-    MEDIA_FILTERS,
+    OFFERED_MEDIA,
     MODES,
     PREF,
     ROUND_URL,
@@ -28,7 +28,7 @@ import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 const flow = $("flow");
 const home = !$("intent");
 let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
-let media: MediaFilter = recall(PREF.media, MEDIA_FILTERS) ?? MEDIA_FILTERS[0];
+let media: MediaFilter = recall(PREF.media, OFFERED_MEDIA) ?? (OFFERED_MEDIA[0] as MediaFilter);
 const parse = (key: "copy" | "examples"): unknown => JSON.parse(flow.dataset[key] ?? "null");
 const isCopy = (value: unknown): value is FlowCopy => isData(value);
 const copy = parse("copy");

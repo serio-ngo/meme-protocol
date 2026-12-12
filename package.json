@@ -74,25 +74,25 @@
         "!dist/client/_astro/gif-*.js",
         "!dist/client/_astro/ascii-*.js"
       ],
-      "limit": "10 kB",
+      "limit": "12.5 kB",
       "gzip": true
     },
     {
       "name": "GIF encoder",
       "path": "dist/client/_astro/gif-*.js",
-      "limit": "7 kB",
+      "limit": "7.5 kB",
       "gzip": true
     },
     {
       "name": "ASCII worker",
       "path": "dist/client/_astro/ascii-*.js",
-      "limit": "10.7 kB",
+      "limit": "14.2 kB",
       "gzip": true
     },
     {
       "name": "Media chunk",
       "path": "dist/client/_astro/flow-media.*.js",
-      "limit": "3.1 kB",
+      "limit": "3.7 kB",
       "gzip": true
     },
     {

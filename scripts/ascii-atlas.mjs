@@ -94,13 +94,15 @@ const letterBits = [...LETTERS].flatMap((ch) => {
 
 const svg = await readFile(new URL(`../public${BRAND.logo}`, import.meta.url), "utf8");
 const browser = await chromium.launch({ channel: "chromium" });
-const logo = await (await browser.newPage()).evaluate(
+const logo = await (
+    await browser.newPage()
+).evaluate(
     async ([markup, h]) => {
-        const img = new Image();
+        const img = new globalThis.Image();
         img.src = `data:image/svg+xml,${encodeURIComponent(markup)}`;
         await img.decode();
         const w = Math.round((h * img.naturalWidth) / img.naturalHeight);
-        const canvas = new OffscreenCanvas(w, h);
+        const canvas = new globalThis.OffscreenCanvas(w, h);
         const context = canvas.getContext("2d");
         context.drawImage(img, 0, 0, w, h);
         const { data } = context.getImageData(0, 0, w, h);

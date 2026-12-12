@@ -4,7 +4,7 @@ import {
     ASCII_MEMES,
     CONFIG,
     EMOTIONS,
-    MEDIA_FILTERS,
+    OFFERED_MEDIA,
     MODES,
     SERVER,
     SETS,
@@ -17,9 +17,9 @@ const mediaUrl = (u: string) => {
     const url = URL.parse(u);
     return (
         own.test(u) ||
-        url?.href === u &&
-        !url.username &&
-        (SERVER.MEDIA_ORIGINS as readonly string[]).includes(url.origin)
+        (url?.href === u &&
+            !url.username &&
+            (SERVER.MEDIA_ORIGINS as readonly string[]).includes(url.origin))
     );
 };
 
@@ -54,7 +54,7 @@ export const RoundBody = v.object({
     text: v.nullish(v.string()),
     example_id: v.optional(v.unknown()),
     emotion: v.nullish(Emotion),
-    media: v.nullish(v.picklist(MEDIA_FILTERS)),
+    media: v.nullish(v.picklist(OFFERED_MEDIA)),
     from: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(SETS.length - 1))),
     single: v.optional(v.unknown()),
     exclude: v.nullish(

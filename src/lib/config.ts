@@ -330,7 +330,14 @@ export const ASCII_STYLES = {
             [1, [45, 28, 12]],
         ],
     },
-    ansi: { name: "ANSI / BBS", ...STYLE, gamma: 1, background: [0, 0, 0], blocks: "ansi", palette: CGA },
+    ansi: {
+        name: "ANSI / BBS",
+        ...STYLE,
+        gamma: 1,
+        background: [0, 0, 0],
+        blocks: "ansi",
+        palette: CGA,
+    },
     teletext: {
         name: "Teletext",
         ...STYLE,
@@ -340,9 +347,15 @@ export const ASCII_STYLES = {
         palette: TELETEXT,
         cutoff: 46,
     },
-    braille: { name: "Braille", ...STYLE, gamma: 1, background: [0, 0, 0], blocks: "braille", cutoff: 40 },
+    braille: {
+        name: "Braille",
+        ...STYLE,
+        gamma: 1,
+        background: [0, 0, 0],
+        blocks: "braille",
+        cutoff: 40,
+    },
 } as const;
-export type AsciiStyle = keyof typeof ASCII_STYLES;
 
 export const ASCII_MEMES = {
     path: "/memes/",
@@ -382,6 +395,9 @@ export const ASCII_MEMES = {
         ],
     },
 } as const;
+
+export const ASCII_LIVE = false;
+export const OFFERED_MEDIA = MEDIA_FILTERS.filter((m) => ASCII_LIVE || m !== "ascii");
 
 export const ASCII_TOOLS = {
     atlas: {

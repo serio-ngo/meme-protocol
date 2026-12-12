@@ -158,7 +158,7 @@ function decode(file: string) {
     return { width, height, data };
 }
 
-const master = decode(`public${ASCII_MEMES.path}face-frog-happy-thumbs.png`);
+const master = decode("public/meme-protocol-mark.png");
 const meme = (style: Preset, text: string) => {
     const frame = raster(master.data, master.width, master.height, style);
     const picture = caption(

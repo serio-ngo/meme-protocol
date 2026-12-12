@@ -194,7 +194,10 @@ export function captionRequest(
                 role: "user",
                 content: visual
                     ? [
-                          { type: "image", source: { type: "url", url: new URL(asset.url, SITE).href } },
+                          {
+                              type: "image",
+                              source: { type: "url", url: new URL(asset.url, SITE).href },
+                          },
                           { type: "text", text: user },
                       ]
                     : user,

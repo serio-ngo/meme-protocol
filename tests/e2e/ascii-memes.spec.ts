@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { GLYPH } from "../../src/ascii/index.ts";
-import { ASCII, ASCII_MEMES, ASCII_STYLES } from "../../src/lib/config.ts";
+import { ASCII, ASCII_LIVE, ASCII_MEMES, ASCII_STYLES } from "../../src/lib/config.ts";
 import { app, cell, gif, png } from "./app.ts";
 
 const FROGS = [
@@ -66,6 +66,7 @@ async function choose(page: Page, alt: string, version: string) {
 test("#204 AC1 a new visitor's round is ASCII with baked captions, 14 styles and the serio logo", async ({
     page,
 }) => {
+    test.skip(!ASCII_LIVE, "the ASCII collection is off");
     const { sent, errors } = await app(page, { clipboard: true, set: () => ({ options: own }) });
     await page.goto("/en/intent");
     await page.locator("#text").fill("hi");

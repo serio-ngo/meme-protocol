@@ -5,9 +5,11 @@ import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import {
     ACTIVITY,
+    ASCII_LIVE,
     ASCII_MEMES,
     CONFIG,
     MEDIA_FILTERS,
+    OFFERED_MEDIA,
     PRESETS,
     ROUTES,
     SERVER,
@@ -28,6 +30,7 @@ import {
     request,
     save,
     type Input,
+    type Invalid,
 } from "../src/lib/rounds.ts";
 import { codePattern, pool, SLOTS, type Captioned, type Picker } from "../src/lib/selection.ts";
 import { COPY } from "../src/lib/translations.ts";
@@ -237,16 +240,16 @@ test("#199 AC3 an unknown code or a repeated meme gives that set its preset with
 });
 
 test("#199 every preset lies in its own set's part of the catalogue, and a catalogue without one fails to load", () => {
-    for (const [media, sets] of Object.entries(PRESETS))
+    for (const media of OFFERED_MEDIA) {
+        const sets = PRESETS[media];
         for (const set of SETS) {
-            const ids = new Set(
-                pool(set, byMedia(catalogue, media as "image")).map((a) => a.asset_id),
-            );
+            const ids = new Set(pool(set, byMedia(catalogue, media)).map((a) => a.asset_id));
             assert.ok(
                 sets[set].every((id) => ids.has(id)),
                 `${media} ${set}`,
             );
         }
+    }
     assert.throws(
         () => checkCatalogue(catalogue.filter((a) => a.asset_id !== PRESETS.gif.literal[0])),
         /invalid_preset/,
@@ -642,67 +645,102 @@ const ownRounds = async (pick: Picker) => {
     return out;
 };
 
-test("#204 AC1 new visitors start in ASCII; an API body without media keeps images", () => {
-    assert.equal(MEDIA_FILTERS[0], "ascii");
-    assert.equal((parseInput({ mode: "intent", text: "x" }) as Input).media, "image");
-    const own = parseInput({ mode: "intent", text: "x", media: "ascii" }, "en") as Input;
-    assert.deepEqual([own.media, own.language], ["ascii", "en"]);
-});
+test(
+    "#204 AC1 new visitors start in ASCII; an API body without media keeps images",
+    { skip: !ASCII_LIVE && "the ASCII collection is off" },
+    () => {
+        assert.equal(MEDIA_FILTERS[0], "ascii");
+        assert.equal((parseInput({ mode: "intent", text: "x" }) as Input).media, "image");
+        const own = parseInput({ mode: "intent", text: "x", media: "ascii" }, "en") as Input;
+        assert.deepEqual([own.media, own.language], ["ascii", "en"]);
+    },
+);
 
-test("#204 AC2 one call returns three sets of four ASCII memes, each with its caption", async () => {
-    const captions = SETS.map((_, k) => SLOTS.map((_, i) => `ZAŻÓŁĆ ${k}${i}\nGĘŚLĄ`));
-    const { pick, sent } = model(ownAnswer(captions));
-    const got = await ownRounds(pick);
-    assert.equal(sent.length, 1);
-    assert.equal(got.length, 3);
-    got.forEach((r, k) => {
-        assert.equal(r.random, false);
-        const order = pool(SETS[k]!, ascii)
-            .slice(0, 4)
-            .map((a) => a.asset_id);
-        for (const o of r.options) assert.equal(o.caption, captions[k]![order.indexOf(o.asset_id)]);
-    });
-    const body = sent[0]!;
-    assert.match(JSON.stringify(body.system), /caption/);
-    assert.match(body.messages[0]!.content as string, /Language: Polski/);
-    const schema = body.output_config!.format!.schema as {
-        properties: Record<string, { properties: Record<string, { properties?: object }> }>;
-    };
-    assert.deepEqual(Object.keys(schema.properties.balanced!.properties.pick!.properties!), [
-        "meme",
-        "caption",
-    ]);
-    assert.doesNotMatch(JSON.stringify(request({ ...input, sets: [...SETS] }, images)), /caption/);
-});
+test(
+    "#206 with the ASCII collection off the home offers images first and the API refuses ascii",
+    { skip: ASCII_LIVE && "the ASCII collection is on" },
+    () => {
+        assert.deepEqual(OFFERED_MEDIA, ["image", "gif"]);
+        assert.equal(
+            (parseInput({ mode: "intent", text: "x", media: "ascii" }) as Invalid).field,
+            "form",
+        );
+    },
+);
 
-test("#204 AC2 an invalid caption gives that set's preset memes with their preset captions", async () => {
-    const captions = SETS.map(() => SLOTS.map(() => "DOBRZE"));
-    captions[0]![1] = "OK 😀";
-    captions[1]![2] = "X".repeat(CONFIG.CAPTION_MAX + 1);
-    const got = await ownRounds(model(ownAnswer(captions)).pick);
-    assert.deepEqual(
-        got.map((r) => r.random),
-        [true, true, false],
-    );
-    for (const [k, set] of (["balanced", "literal"] as const).entries()) {
-        const preset = PRESETS.ascii[set];
-        assert.deepEqual(got[k]!.options.map((o) => o.asset_id).sort(), [...preset].sort());
-        for (const o of got[k]!.options)
-            assert.equal(o.caption, ASCII_MEMES.presetCaptions.pl[set][preset.indexOf(o.asset_id)]);
-    }
-});
+test(
+    "#204 AC2 one call returns three sets of four ASCII memes, each with its caption",
+    { skip: !ASCII_LIVE && "the ASCII collection is off" },
+    async () => {
+        const captions = SETS.map((_, k) => SLOTS.map((_, i) => `ZAŻÓŁĆ ${k}${i}\nGĘŚLĄ`));
+        const { pick, sent } = model(ownAnswer(captions));
+        const got = await ownRounds(pick);
+        assert.equal(sent.length, 1);
+        assert.equal(got.length, 3);
+        got.forEach((r, k) => {
+            assert.equal(r.random, false);
+            const order = pool(SETS[k]!, ascii)
+                .slice(0, 4)
+                .map((a) => a.asset_id);
+            for (const o of r.options)
+                assert.equal(o.caption, captions[k]![order.indexOf(o.asset_id)]);
+        });
+        const body = sent[0]!;
+        assert.match(JSON.stringify(body.system), /caption/);
+        assert.match(body.messages[0]!.content as string, /Language: Polski/);
+        const schema = body.output_config!.format!.schema as {
+            properties: Record<string, { properties: Record<string, { properties?: object }> }>;
+        };
+        assert.deepEqual(Object.keys(schema.properties.balanced!.properties.pick!.properties!), [
+            "meme",
+            "caption",
+        ]);
+        assert.doesNotMatch(
+            JSON.stringify(request({ ...input, sets: [...SETS] }, images)),
+            /caption/,
+        );
+    },
+);
 
-test("#204 AC2 a chosen ASCII round is stored with media_kind ascii", async (t) => {
-    const db = d1(t);
-    const answer: Captioned = {
-        ids: pool("balanced", ascii)
-            .slice(0, 4)
-            .map((a) => a.asset_id),
-        captions: ["A", "B", "C", "D"],
-    };
-    const [round] = await ownRounds(async function* () {
-        yield answer;
-    });
-    await choose(db, { token: round!.token, asset_id: round!.options[0]!.asset_id }, SECRET);
-    assert.deepEqual(db.rows("SELECT media_kind FROM rounds"), [{ media_kind: "ascii" }]);
-});
+test(
+    "#204 AC2 an invalid caption gives that set's preset memes with their preset captions",
+    { skip: !ASCII_LIVE && "the ASCII collection is off" },
+    async () => {
+        const captions = SETS.map(() => SLOTS.map(() => "DOBRZE"));
+        captions[0]![1] = "OK 😀";
+        captions[1]![2] = "X".repeat(CONFIG.CAPTION_MAX + 1);
+        const got = await ownRounds(model(ownAnswer(captions)).pick);
+        assert.deepEqual(
+            got.map((r) => r.random),
+            [true, true, false],
+        );
+        for (const [k, set] of (["balanced", "literal"] as const).entries()) {
+            const preset = PRESETS.ascii[set];
+            assert.deepEqual(got[k]!.options.map((o) => o.asset_id).sort(), [...preset].sort());
+            for (const o of got[k]!.options)
+                assert.equal(
+                    o.caption,
+                    ASCII_MEMES.presetCaptions.pl[set][preset.indexOf(o.asset_id)],
+                );
+        }
+    },
+);
+
+test(
+    "#204 AC2 a chosen ASCII round is stored with media_kind ascii",
+    { skip: !ASCII_LIVE && "the ASCII collection is off" },
+    async (t) => {
+        const db = d1(t);
+        const answer: Captioned = {
+            ids: pool("balanced", ascii)
+                .slice(0, 4)
+                .map((a) => a.asset_id),
+            captions: ["A", "B", "C", "D"],
+        };
+        const [round] = await ownRounds(async function* () {
+            yield answer;
+        });
+        await choose(db, { token: round!.token, asset_id: round!.options[0]!.asset_id }, SECRET);
+        assert.deepEqual(db.rows("SELECT media_kind FROM rounds"), [{ media_kind: "ascii" }]);
+    },
+);

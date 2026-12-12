@@ -1,7 +1,7 @@
 ---
 import {
     CONFIG,
-    MEDIA_FILTERS,
+    OFFERED_MEDIA,
     MODES,
     DECOR,
     ROUTES,
@@ -100,11 +100,11 @@ const half = CONFIG.EMOTION_MAX / 2;
                         ))}
                     </div>
                     <div class="media" role="group" aria-label={copy.media}>
-                        {MEDIA_FILTERS.map((value) => (
+                        {OFFERED_MEDIA.map((value) => (
                             <button
                                 type="button"
                                 data-media={value}
-                                aria-pressed={value === MEDIA_FILTERS[0]}
+                                aria-pressed={value === OFFERED_MEDIA[0]}
                                 disabled
                             >
                                 {copy[value]}

@@ -42,7 +42,7 @@ export default [
         },
     },
     {
-        files: ["src/components/FlowResults.astro"],
+        files: ["src/components/FlowResults.astro", "src/components/Tile.astro"],
         rules: {
             "astro/jsx-a11y/anchor-is-valid": [
                 "error",
