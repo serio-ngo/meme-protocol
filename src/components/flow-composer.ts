@@ -50,7 +50,6 @@ const roundStatus = $("round-status");
 const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
 const mediaButtons = form.querySelectorAll<HTMLButtonElement>("[data-media]");
 const modeDetails = form.querySelectorAll<HTMLElement>("[data-show-mode]");
-const exampleButtons = form.querySelectorAll<HTMLButtonElement>("[data-example]");
 if (example) text.value = example.text;
 
 const show = (results: boolean, focus = true) => {
@@ -104,18 +103,6 @@ for (const button of mediaButtons) {
         for (const control of mediaButtons) control.ariaPressed = String(control === button);
     });
 }
-for (const chip of exampleButtons) {
-    chip.disabled = false;
-    chip.addEventListener("click", () => {
-        const sample = samples.find((sample) => sample.id === chip.dataset.example);
-        if (!sample || sample.mode !== mode) return;
-        example = sample;
-        text.value = sample.text;
-        clearErrors();
-        text.focus();
-    });
-}
-
 const feeling = (emotion: ReturnType<typeof pad.emotion>) => {
     if (emotion && Object.values(emotion).every((value) => value === 0)) return labels.neutral;
     const top = emotion && mood(emotion);

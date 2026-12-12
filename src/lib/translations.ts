@@ -80,7 +80,7 @@ export const examples = (language: Language): Example[] =>
 const en = {
     home: "Express it with a meme",
     asciiPage: {
-        title: "Anything → ASCII",
+        title: "Turn into ASCII",
         description:
             "Turn an image, GIF or short video into ASCII art in your browser. The file never leaves your device.",
         pick: "Choose, drop or paste an image, GIF or video",

@@ -1,7 +1,7 @@
 export const pl = {
     home: "Wyraź to memem",
     asciiPage: {
-        title: "Cokolwiek → ASCII",
+        title: "Zamień na ASCII",
         description:
             "Zamień obraz, GIF lub krótkie wideo w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.",
         pick: "Wybierz, upuść lub wklej obraz, GIF albo wideo",

@@ -128,7 +128,7 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.goto("/en");
-    await page.locator(".mode-link").click();
+    await page.locator(".ascii-link").click();
     await expect(page).toHaveURL(/\/en\/ascii$/);
     await page.waitForLoadState("networkidle");
     const requests: string[] = [];

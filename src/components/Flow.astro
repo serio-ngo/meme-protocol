@@ -5,7 +5,6 @@ import {
     OFFERED_MEDIA,
     MODES,
     DECOR,
-    ROUTES,
     type Feeling,
     type Mode,
 } from "../lib/config.ts";
@@ -18,8 +17,8 @@ import Pixel from "./Pixel.astro";
 import ActionIcon from "./ActionIcon.astro";
 import "./Flow.css";
 
-type Props = { mode: Mode; language: Language; description?: boolean; home?: boolean };
-const { mode, language, description, home } = Astro.props;
+type Props = { mode: Mode; language: Language; description?: boolean };
+const { mode, language, description } = Astro.props;
 const { hero, flow: copy } = COPY[language];
 const samples = examples(language);
 const cells = [...Array(DECOR.padCells ** 2).keys()];
@@ -52,12 +51,6 @@ const half = CONFIG.EMOTION_MAX / 2;
                         {copy[value]}
                     </button>
                 ))}
-                {home && (
-                    <a class="mode-link" href={localPath(language, ROUTES.ascii)}>
-                        <Pixel name="code" />
-                        {COPY[language].asciiPage.title}
-                    </a>
-                )}
             </div>
             {description &&
                 MODES.map((value) => (
@@ -87,19 +80,6 @@ const half = CONFIG.EMOTION_MAX / 2;
                     {copy.limit}: {CONFIG.TEXT_MAX}
                 </p>
                 <div class="bar">
-                    <div class="examples" role="group" aria-label={copy.examples}>
-                        {samples.map((sample) => (
-                            <button
-                                type="button"
-                                data-example={sample.id}
-                                data-show-mode={sample.mode}
-                                hidden={sample.mode !== mode}
-                                disabled
-                            >
-                                {sample.label}
-                            </button>
-                        ))}
-                    </div>
                     <div class="media" role="group" aria-label={copy.media}>
                         {MEDIA_FILTERS.map((value) => (
                             <button
