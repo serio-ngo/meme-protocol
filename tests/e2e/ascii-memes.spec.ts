@@ -78,7 +78,7 @@ test("#204 AC1 a new visitor's round is ASCII with baked captions, 14 styles and
     await expect(page.locator("#atypical")).toBeVisible();
     await cell(page, "t1-0").locator("[data-tool=versions]").click();
     const styles = cell(page, "t1-0").locator(".versions button:not([hidden])");
-    await expect(styles).toHaveText(Object.values(ASCII_STYLES).map((s) => s.name));
+    await expect(styles).toHaveText(["AfterGlow", "AfterGlow + invert"]);
     await expect(cell(page, "t1-0").locator(`[data-version=${ASCII_MEMES.style}]`)).toHaveAttribute(
         "aria-pressed",
         "true",
@@ -89,7 +89,7 @@ test("#204 AC1 a new visitor's round is ASCII with baked captions, 14 styles and
     const stamped = await logo(page, classic.bytes, "image/png");
     expect(stamped.width).toBe(width);
     expect(stamped.hits).toBeGreaterThan(50);
-    await choose(page, "t1-0", "ansi");
+    await choose(page, "t1-0", "asciiGlowInvert");
     const ansi = await download(page, "t1-0");
     expect(ansi.bytes.equals(classic.bytes)).toBe(false);
     await cell(page, "t1-0").locator("[data-tool=edit]").click();
@@ -178,7 +178,7 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
             out === "meme.png" ? "image/png" : "image/gif",
         );
         expect(stamped.hits, file.name).toBeGreaterThan(10);
-        await expect(page.locator(".versions button:not([hidden])")).toHaveCount(14);
+        await expect(page.locator(".versions button:not([hidden])")).toHaveCount(2);
     }
     expect(requests).toEqual([]);
     expect(errors).toEqual([]);

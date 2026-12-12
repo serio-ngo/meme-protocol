@@ -1,5 +1,5 @@
 ---
-import { ASCII_STYLES, ASCII_TOGGLE, ASCII_VERSIONS, CONFIG } from "../lib/config.ts";
+import { ASCII_TOGGLE, ASCII_VERSIONS, CONFIG } from "../lib/config.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import Pixel from "./Pixel.astro";
 import ActionIcon from "./ActionIcon.astro";
@@ -73,11 +73,6 @@ const { copy } = Astro.props;
                         {ASCII_VERSIONS.map((version, i) => (
                             <button type="button" data-version={version} aria-pressed={i === 0}>
                                 {copy[version]}
-                            </button>
-                        ))}
-                        {Object.entries(ASCII_STYLES).map(([id, style]) => (
-                            <button type="button" data-version={id} aria-pressed="false" hidden>
-                                {style.name}
                             </button>
                         ))}
                     </div>

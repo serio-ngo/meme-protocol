@@ -2,7 +2,6 @@ import {
     ACTIVITY,
     ASCII,
     ASCII_MEMES,
-    ASCII_STYLES,
     ASCII_TOGGLE,
     ASCII_VERSIONS,
     CAPTION_URL,
@@ -224,12 +223,9 @@ function bindCaption(
     };
 }
 
-type Version = (typeof ASCII_VERSIONS)[number] | keyof typeof ASCII_STYLES;
+type Version = (typeof ASCII_VERSIONS)[number];
 type AsciiVersion = Exclude<Version, "original">;
-const presetOf = (version: AsciiVersion) =>
-    version in ASCII_STYLES
-        ? ASCII_STYLES[version as keyof typeof ASCII_STYLES]
-        : ASCII.versions[version as keyof typeof ASCII.versions];
+const presetOf = (version: AsciiVersion) => ASCII.versions[version];
 
 const toGif = (
     o: Option,
@@ -305,7 +301,7 @@ function bindSplit(
         tool(cell, "ascii").onclick = () =>
             choose(shown() === "original" ? ASCII_TOGGLE.version : "original");
     for (const button of cell.querySelectorAll<HTMLButtonElement>("[data-version]")) {
-        button.hidden = mine !== (button.dataset.version ?? "") in ASCII_STYLES;
+        button.hidden = mine && button.dataset.version === "original";
         button.onclick = () => {
             menu.hidePopover();
             choose(button.dataset.version as Version);
