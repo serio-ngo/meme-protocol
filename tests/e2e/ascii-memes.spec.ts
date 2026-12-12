@@ -1,23 +1,19 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { GLYPH } from "../../src/ascii/index.ts";
-import { ASCII, ASCII_LIVE, ASCII_MEMES, ASCII_STYLES } from "../../src/lib/config.ts";
+import { ASCII, ASCII_STYLES } from "../../src/lib/config.ts";
 import { app, cell, gif, png } from "./app.ts";
 
-const FROGS = [
-    "face-frog-happy-plain",
-    "face-frog-sad-plain",
-    "choice-frog-disgust-delighted",
-    "calm-frog-content-fire-mug",
-];
 const width = ASCII_STYLES.classic.cols * GLYPH.width * ASCII.scale;
-const own = (token: string) =>
-    FROGS.map((id, i) => ({
-        asset_id: id,
-        url: `${ASCII_MEMES.path}${id}.png`,
+const drawing = `data:image/png;base64,${readFileSync(new URL("../../extension/icon-128.png", import.meta.url)).toString("base64")}`;
+const mixes = (token: string) =>
+    [0, 1, 2, 3].map((i) => ({
+        asset_id: `${token}-${i}`,
+        url: drawing,
         alt: `${token}-${i}`,
         mime: "image/png",
         caption: `ZAŻÓŁĆ ${i}`,
+        version: i ? "asciiGlow" : "asciiGlowInvert",
     }));
 
 async function download(page: Page, alt: string) {
@@ -63,23 +59,30 @@ async function choose(page: Page, alt: string, version: string) {
     );
 }
 
-test("#204 AC1 a new visitor's round is ASCII with baked captions, 14 styles and the serio logo", async ({
+test("#207 AC1 AC3 an ASCII mix round gives one set of four captioned mixes in their own glow mode, editable, with the serio logo", async ({
     page,
 }) => {
-    test.skip(!ASCII_LIVE, "the ASCII collection is off");
-    const { sent, errors } = await app(page, { clipboard: true, set: () => ({ options: own }) });
+    const { sent, errors } = await app(page, {
+        clipboard: true,
+        set: () => ({ options: mixes }),
+    });
     await page.goto("/en/intent");
+    await page.locator("[data-media=ascii]").click();
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     const img = cell(page, "t1-0").locator(".tile img");
     await expect(img).toHaveAttribute("src", /^blob:/);
     expect(sent.rounds[0]!.media).toBe("ascii");
+    await expect(page.locator(".sets")).toBeHidden();
+    await expect(page.locator(".cell")).toHaveCount(4);
+    await expect(cell(page, "t1-0").locator(".watermark")).toBeHidden();
     await cell(page, "t1-0").locator(".tile").press("Enter");
     await expect(page.locator("#atypical")).toBeVisible();
+    await expect(cell(page, "t1-0").locator("[data-tool=caption]")).toBeHidden();
     await cell(page, "t1-0").locator("[data-tool=versions]").click();
     const styles = cell(page, "t1-0").locator(".versions button:not([hidden])");
     await expect(styles).toHaveText(["AfterGlow", "AfterGlow + invert"]);
-    await expect(cell(page, "t1-0").locator(`[data-version=${ASCII_MEMES.style}]`)).toHaveAttribute(
+    await expect(cell(page, "t1-0").locator("[data-version=asciiGlowInvert]")).toHaveAttribute(
         "aria-pressed",
         "true",
     );
@@ -89,7 +92,7 @@ test("#204 AC1 a new visitor's round is ASCII with baked captions, 14 styles and
     const stamped = await logo(page, classic.bytes, "image/png");
     expect(stamped.width).toBe(width);
     expect(stamped.hits).toBeGreaterThan(50);
-    await choose(page, "t1-0", "asciiGlowInvert");
+    await choose(page, "t1-0", "asciiGlow");
     const ansi = await download(page, "t1-0");
     expect(ansi.bytes.equals(classic.bytes)).toBe(false);
     await cell(page, "t1-0").locator("[data-tool=edit]").click();

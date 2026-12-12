@@ -323,10 +323,11 @@ function follow(
     caption: HTMLElement,
     choose: (v: Version, again?: boolean) => void,
     shown: () => Version,
+    start: Version,
 ) {
     const watch = { childList: true, characterData: true, subtree: true };
     new MutationObserver(() => choose(shown(), true)).observe(caption, watch);
-    choose(ASCII_MEMES.style);
+    choose(start);
 }
 
 export const ownBlob = (o: Option) => made.get(o)?.blob() ?? mediaBlob(o);
@@ -394,7 +395,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
         );
     };
     bindSplit(cell, o, () => shown, choose);
-    if (own(o)) follow(caption, choose, () => shown);
+    if (own(o)) follow(caption, choose, () => shown, o.version ?? ASCII_MEMES.style);
     return {
         hooks,
         shown: () => shown,
@@ -425,7 +426,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     query(cell, "[data-preview-only]").hidden =
         !gif || ("ImageDecoder" in self && "Worker" in self);
     send.hidden = !canShare(gif ? GIF_MIME : "image/png");
-    tool(cell, "caption").hidden = !tools.receipt();
+    tool(cell, "caption").hidden = !tools.receipt() || !!o.version;
     const prepare = () => {
         placeMenu(menu, trigger);
         if (send.hidden || (gif && text())) return;

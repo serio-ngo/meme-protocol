@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { RETRIES, ROUTES, SERVER } from "./config.ts";
+import { asciiOn, RETRIES, ROUTES, SERVER } from "./config.ts";
+import { tilesFrom } from "./mix.ts";
 import {
     activity,
     byMedia,
@@ -7,7 +8,9 @@ import {
     captioner,
     catalogue,
     choose,
+    createMix,
     createRounds,
+    mixer,
     parseInput,
     picker,
     save,
@@ -35,7 +38,7 @@ function network(ip: string) {
 let localSecret: string | undefined;
 
 export async function api(req: Request, env: Env, assets = catalogue): Promise<Response> {
-    const { pathname } = new URL(req.url);
+    const { pathname, hostname } = new URL(req.url);
     const language = preferredLanguage(req.headers);
     const { errors, flow } = COPY[language];
     const json = (status: number, body: object, headers: Record<string, string> = {}) =>
@@ -131,14 +134,19 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);
+    if (input.media === "ascii" && !asciiOn(hostname))
+        return json(400, { error: errors.invalid, field: "form" });
     try {
-        const rounds = createRounds(
-            picker(client),
-            input,
-            secret,
-            Date.now(),
-            byMedia(assets, input.media),
-        );
+        const rounds =
+            input.media === "ascii"
+                ? createMix(mixer(client), input, secret, tilesFrom(env.ASCII_DB))
+                : createRounds(
+                      picker(client),
+                      input,
+                      secret,
+                      Date.now(),
+                      byMedia(assets, input.media),
+                  );
         if ((body as { single?: unknown }).single === true) {
             const { top, random } = (await rounds.next()).value!;
             return json(200, { top, random });

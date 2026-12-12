@@ -99,27 +99,7 @@ export const SERVER = {
     },
 } as const;
 
-export const PRESETS: Record<MediaFilter, Record<SetType, readonly string[]>> = {
-    ascii: {
-        balanced: [
-            "face-frog-happy-plain",
-            "face-frog-laugh-heart",
-            "face-frog-shocked-plain",
-            "face-frog-sad-plain",
-        ],
-        literal: [
-            "face-frog-grin-thumbs",
-            "face-frog-laugh-plain",
-            "face-frog-shocked-laptop",
-            "face-frog-crying-plain",
-        ],
-        abstract: [
-            "face-frog-laugh-fire",
-            "face-frog-happy-party",
-            "face-frog-shocked-fire",
-            "face-frog-sad-phone",
-        ],
-    },
+export const PRESETS: Record<Exclude<MediaFilter, "ascii">, Record<SetType, readonly string[]>> = {
     image: {
         balanced: [
             "satisfied-seal",
@@ -367,19 +347,11 @@ export const ASCII_MEMES = {
     style: "asciiGlow",
     caption: { size: 0.006, line: 1.15, ink: [255, 255, 255], edge: [0, 0, 0] },
     upload: { seconds: 10, fps: 10, seekMs: 5_000 },
-    presetCaptions: {
-        pl: {
-            balanced: ["DOBRZE JEST", "UMIERAM ZE ŚMIECHU", "ŻE CO?!", "SERIO?"],
-            literal: ["JASNE!", "BRAWO!", "TERMIN NA JUTRO", "NIE MOGĘ"],
-            abstract: ["JEST DOBRZE.", "NIE MOGĘ SIĘ DOCZEKAĆ", "OJEJ", "TRZYMAJ SIĘ"],
-        },
-        en: {
-            balanced: ["ALL GOOD", "I'M DYING", "WAIT, WHAT?!", "REALLY?"],
-            literal: ["SURE!", "BRAVO!", "DUE TOMORROW", "I CAN'T"],
-            abstract: ["THIS IS FINE.", "CAN'T WAIT", "YIKES", "HANG IN THERE"],
-        },
-    },
     templates: {
+        mix: [
+            [0.04, 0.6, 0.92, 0.18, 1],
+            [0.04, 0.79, 0.92, 0.18, 1],
+        ],
         face: [
             [0.04, 0.03, 0.92, 0.2, -1],
             [0.04, 0.77, 0.92, 0.2, 1],
@@ -400,6 +372,60 @@ export const ASCII_MEMES = {
 } as const;
 
 export const ASCII_LIVE = false;
+export const asciiOn = (hostname: string) =>
+    ASCII_LIVE || !hostname.endsWith(new URL(SITE).hostname);
+
+export const ASCII_MIX = {
+    promptVersion: "2026-12-12-ascii-mix",
+    effort: "low",
+    maxTokens: 2048,
+    tile: 256,
+    layouts: { "1x1": [1, 1], "1x2": [2, 1], "2x1": [1, 2] },
+    modes: { glow: "asciiGlow", invert: "asciiGlowInvert" },
+    memes: {
+        "pepe-cry": "Pepe the frog crying, hands at the chin, grey background: I am really hurt.",
+        "pepe-no-hands": "Pepe the frog crying, no hands, grey background: quiet sadness.",
+        "pepe-hands-on-face":
+            "Pepe the frog crying into his hands, grey background: I can't take this.",
+        "pepe-the-frog": "Pepe the frog looking sad, grey background: sad.",
+        chad: "Bearded calm man in profile, facing left: confident, unbothered.",
+        "chad-eye-up": "Bearded man in profile, facing left, one brow raised: skeptical.",
+        "troll-face": "Troll face grin: I am teasing you on purpose.",
+        "y-u-no": "Rage face, arms up, dark background: why does this keep happening?!",
+        "challenge-accepted-rage-face": "Smug face: challenge accepted.",
+        "okay-guy-rage-face-2": "Sad face: okay... (resigned).",
+        "feels-good-man": "Man with eyes closed, hands on cheeks: this feels so good.",
+        "cry-wojak": "Wojak crying hard: devastated.",
+        "soyjak-pointing": "Two bearded men pointing and gasping, facing right: look at that!",
+        derp: "Derp face: clueless.",
+        "lol-guy": "Laughing face: hilarious.",
+        "not-okay-rage-face": "Face near tears: I am not okay with this.",
+        "happy-guy-rage-face": "Face crying with joy: so happy.",
+        "gasp-rage-face": "Horrified gasp, dark background: shocked by what I see.",
+        "tired-wojak": "Exhausted wrinkled wojak: so tired.",
+        "computer-guy": "Guy staring at a computer, facing left: can't believe what I read.",
+        "determined-guy-rage-face": "Determined face: I will not give up.",
+        "smirk-rage-face": "Smirk: smugly pleased.",
+        "question-rage-face": "Thinking face: hmm, not sure.",
+        "sweaty-concentrated-rage-face": "Sweating face: stressed under pressure.",
+        "dumb-wojak": "Dumb wojak: I don't get it.",
+        morpheus: "Morpheus offering two pills, dark background: a real choice.",
+    },
+    presets: [
+        { layout: "1x1", memes: ["feels-good-man"], mode: "invert" },
+        { layout: "1x2", memes: ["computer-guy", "not-okay-rage-face"], mode: "invert" },
+        {
+            layout: "2x1",
+            memes: ["question-rage-face", "challenge-accepted-rage-face"],
+            mode: "invert",
+        },
+        { layout: "1x1", memes: ["morpheus"], mode: "glow" },
+    ],
+    presetCaptions: {
+        pl: ["JEST DOBRZE", "ŻE CO?!", "HMM...\nWYZWANIE PRZYJĘTE", "SERIO?"],
+        en: ["ALL GOOD", "WAIT, WHAT?!", "HMM...\nCHALLENGE ACCEPTED", "REALLY?"],
+    },
+} as const;
 export const OFFERED_MEDIA = MEDIA_FILTERS.filter((m) => ASCII_LIVE || m !== "ascii");
 
 export const ASCII_TOOLS = {

@@ -158,7 +158,9 @@ function buildCells(round: Round) {
             if (sending.has(round) || round.picked) zoom = cell;
             if (round.picked) view();
         };
-        setSource(query<HTMLAnchorElement>(cell, "a"), o.url, labels.source);
+        const source = query<HTMLAnchorElement>(cell, "a");
+        setSource(source, o.url, labels.source);
+        source.hidden = !!o.version;
         if (o.caption !== undefined) {
             cell.classList.add("own");
             query(cell, ".caption").textContent = o.caption;
@@ -169,6 +171,7 @@ function buildCells(round: Round) {
 }
 
 function mark() {
+    query(document.body, ".sets").hidden = sets.length < 2;
     document.querySelectorAll<HTMLButtonElement>("[data-set]").forEach((button, i) => {
         const round = sets[i];
         if (!round) return;
@@ -386,10 +389,10 @@ const api = {
         return sending.size > 0;
     },
     ids: (before: number) => sets.slice(0, before).flatMap((r) => r.options.map((o) => o.asset_id)),
-    start(roundAsked: Asked) {
+    start(roundAsked: Asked, count: number) {
         for (const r of sets) if (!r.activity.receipt) dirty.delete(r.activity);
         generation++;
-        sets = SETS.map(newRound);
+        sets = SETS.slice(0, count).map(newRound);
         latest = null;
         current = 0;
         asked = roundAsked;

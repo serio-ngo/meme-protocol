@@ -1,10 +1,13 @@
 import {
+    asciiOn,
     CONFIG,
     EXAMPLE_QUERY,
+    MEDIA_FILTERS,
     OFFERED_MEDIA,
     MODES,
     PREF,
     ROUND_URL,
+    SETS,
     type Emotion,
     type MediaFilter,
     type Mode,
@@ -28,7 +31,8 @@ import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 const flow = $("flow");
 const home = !$("intent");
 let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
-let media: MediaFilter = recall(PREF.media, OFFERED_MEDIA) ?? (OFFERED_MEDIA[0] as MediaFilter);
+const offered = MEDIA_FILTERS.filter((m) => m !== "ascii" || asciiOn(location.hostname));
+let media: MediaFilter = recall(PREF.media, offered) ?? (OFFERED_MEDIA[0] as MediaFilter);
 const parse = (key: "copy" | "examples"): unknown => JSON.parse(flow.dataset[key] ?? "null");
 const isCopy = (value: unknown): value is FlowCopy => isData(value);
 const copy = parse("copy");
@@ -93,6 +97,7 @@ for (const button of modeButtons) {
 }
 for (const button of mediaButtons) {
     button.disabled = false;
+    button.hidden = !offered.includes(button.dataset.media as MediaFilter);
     button.ariaPressed = String(button.dataset.media === media);
     button.addEventListener("click", () => {
         media = button.dataset.media as MediaFilter;
@@ -222,7 +227,7 @@ async function requestRound() {
     try {
         const failed = await fillSets(0, body, call.signal, (receive) => {
             batch = { body, signal: call.signal };
-            results.start({ text: t, emotion });
+            results.start({ text: t, emotion }, body.media === "ascii" ? 1 : SETS.length);
             receive();
             drawAsked(t, emotion, point);
             show(true, document.activeElement === roundStatus);
