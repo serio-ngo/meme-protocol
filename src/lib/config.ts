@@ -246,11 +246,7 @@ export const ASCII_MEMES = {
     },
 } as const;
 
-export const ASCII_LIVE = false;
-export const asciiOn = (hostname: string) =>
-    ASCII_LIVE || hostname.endsWith(PREVIEW.host) || ASCII_HOSTS.includes(hostname);
-export const ASCII_HOSTS: string[] = ["localhost", "127.0.0.1"];
-export const OFFERED_MEDIA = MEDIA_FILTERS.filter((m) => ASCII_LIVE || m !== "ascii");
+export const DEFAULT_MEDIA = "image";
 
 export const ASCII_TOOLS = {
     atlas: {

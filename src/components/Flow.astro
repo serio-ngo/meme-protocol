@@ -2,7 +2,7 @@
 import {
     CONFIG,
     MEDIA_FILTERS,
-    OFFERED_MEDIA,
+    DEFAULT_MEDIA,
     MODES,
     DECOR,
     type Feeling,
@@ -85,8 +85,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                             <button
                                 type="button"
                                 data-media={value}
-                                aria-pressed={value === OFFERED_MEDIA[0]}
-                                hidden={!OFFERED_MEDIA.includes(value)}
+                                aria-pressed={value === DEFAULT_MEDIA}
                                 disabled
                             >
                                 {copy[value]}

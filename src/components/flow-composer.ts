@@ -1,9 +1,8 @@
 import {
-    asciiOn,
     CONFIG,
     EXAMPLE_QUERY,
     MEDIA_FILTERS,
-    OFFERED_MEDIA,
+    DEFAULT_MEDIA,
     MODES,
     PREF,
     ROUND_URL,
@@ -30,8 +29,7 @@ import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 const flow = $("flow");
 const home = !$("intent");
 let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
-const offered = MEDIA_FILTERS.filter((m) => m !== "ascii" || asciiOn(location.hostname));
-let media: MediaFilter = recall(PREF.media, offered) ?? (OFFERED_MEDIA[0] as MediaFilter);
+let media: MediaFilter = recall(PREF.media, MEDIA_FILTERS) ?? DEFAULT_MEDIA;
 const parse = (key: "copy" | "examples"): unknown => JSON.parse(flow.dataset[key] ?? "null");
 const isCopy = (value: unknown): value is FlowCopy => isData(value);
 const copy = parse("copy");
