@@ -70,6 +70,7 @@ async function captioned(o: Option, caption: string, ascii?: Promise<Blob>) {
         return caption
             ? Promise.all([ascii, import("./caption-png.ts")]).then(([b, m]) => m.toPng(b, caption))
             : ascii;
+    if (own(o)) throw new Error("media");
     const blob = await mediaBlob(o);
     if (o.mime !== GIF_MIME && caption)
         return import("./caption-png.ts").then((m) => m.toPng(blob, caption));
@@ -326,7 +327,8 @@ const WATCH = { childList: true, characterData: true, subtree: true };
 const pairKey = (p: Pair | null) =>
     p ? `${p.o.asset_id}\n${p.caption.textContent}\n${p.place}` : "";
 
-export const ownBlob = (o: Option) => made.get(o)?.blob() ?? mediaBlob(o);
+export const ownBlob = (o: Option) =>
+    made.get(o)?.blob() ?? (own(o) ? Promise.reject(new Error("media")) : mediaBlob(o));
 
 function picture(img: HTMLImageElement) {
     let early = "";
@@ -355,12 +357,32 @@ function ceiling(cell: HTMLElement, split: HTMLElement, error: Error) {
     split.hidden = true;
 }
 
+function cache() {
+    const jobs = new Map<string, ReturnType<typeof asciiJob>>();
+    const tried = new Set<string>();
+    let good: Promise<Blob> | undefined;
+    const add = (at: string, job: ReturnType<typeof asciiJob>) => {
+        jobs.set(at, job);
+        job.url.then(
+            () => (good = job.blob),
+            () => jobs.delete(at),
+        );
+        return job;
+    };
+    return {
+        add,
+        get: (at: string) => jobs.get(at),
+        blob: (at: string) => jobs.get(at)?.blob ?? good,
+        retry: (at: string) => !tried.has(at) && !!tried.add(at),
+    };
+}
+
 function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     const img = query<HTMLImageElement>(cell, ".tile img");
     const split = query(cell, ".split");
     const caption = query(cell, ".caption");
     const hooks = { changed: () => {} };
-    const jobs = new Map<string, ReturnType<typeof asciiJob>>();
+    const jobs = cache();
     let pair: Pair | null = null;
     const key = (version: Version) =>
         own(o) ? `${version}\n${caption.textContent}\n${pairKey(pair)}` : version;
@@ -376,13 +398,10 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     const convert = (version: AsciiVersion) => {
         const at = key(version);
         const early = (first: Blob) => key(shown) === at && preview(first);
-        const job = asciiJob(o, labels, version, early, caption.textContent, pair);
-        job.url.catch(() => jobs.delete(at));
-        jobs.set(at, job);
-        return job;
+        return jobs.add(at, asciiJob(o, labels, version, early, caption.textContent, pair));
     };
-    const fail = (version: Version, error: Error) => {
-        if (own(o)) return;
+    const fail = (version: Version, error: Error, at: string) => {
+        if (own(o)) return void (key(shown) === at && jobs.retry(at) && choose(version, true));
         ceiling(cell, split, error);
         if (shown !== version) return;
         show("original");
@@ -392,11 +411,11 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
         if (version === shown && !again) return;
         if (version === "original") return (show(version), display(o.url));
         const at = key(version);
-        const { url } = jobs.get(at) ?? convert(version);
+        const job = jobs.get(at) ?? convert(version);
         show(version);
-        settled = url.then(
+        settled = job.url.then(
             (src) => key(shown) === at && display(src),
-            (error: Error) => fail(version, error),
+            (error: Error) => fail(version, error, at),
         );
     };
     bindSplit(cell, o, () => shown, choose);
@@ -407,7 +426,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     return {
         hooks,
         shown: () => shown,
-        blob: () => (shown === "original" ? undefined : jobs.get(key(shown))?.blob),
+        blob: () => (shown === "original" ? undefined : jobs.blob(key(shown))),
         settled: () => settled,
         join: (next: Pair | null) => {
             pair = next;

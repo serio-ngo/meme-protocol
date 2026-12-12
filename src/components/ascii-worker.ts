@@ -99,7 +99,7 @@ function edge(data: Uint8ClampedArray, w: number, h: number) {
 }
 
 async function tile(out: OffscreenCanvasRenderingContext2D, part: Part, x: number, y: number) {
-    const { square: side, zoom, light } = ASCII_MEMES;
+    const { square: side, zoom, light, luma } = ASCII_MEMES;
     const image = await createImageBitmap(new Blob([part.bytes], { type: part.type }));
     const { width: w, height: h } = image;
     const probe = context(w, h);
@@ -107,8 +107,7 @@ async function tile(out: OffscreenCanvasRenderingContext2D, part: Part, x: numbe
     probe.fillRect(0, 0, w, h);
     probe.drawImage(image, 0, 0);
     const back = edge(probe.getImageData(0, 0, w, h).data, w, h);
-    const [r = 0, g = 0, b = 0] = back;
-    const flip = r * 0.2126 + g * 0.7152 + b * 0.0722 > light;
+    const flip = back.reduce((sum, v, c) => sum + v * (luma[c] ?? 0), 0) > light;
     const k = (side * zoom) / Math.max(w, h);
     out.fillStyle = `rgb(${back.join(",")})`;
     out.fillRect(x, y, side, side);

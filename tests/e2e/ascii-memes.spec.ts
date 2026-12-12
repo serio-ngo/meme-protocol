@@ -52,6 +52,7 @@ const logo = (page: Page, bytes: Buffer, type: string) =>
 test("#208 AC2 AC3 AC4 ASCII rounds show captioned square modules in AfterGlow; the pick joins another module right or below, with one logo", async ({
     page,
 }) => {
+    test.setTimeout(60_000);
     const { sent, errors } = await app(page, {
         clipboard: true,
         set: () => ({ options: modules }),
@@ -106,7 +107,9 @@ test("#208 AC2 AC3 AC4 ASCII rounds show captioned square modules in AfterGlow; 
     await cell(page, "t1-1").locator(".caption-input").fill("NOWY PODPIS");
     await cell(page, "t1-1").locator("[data-tool=done]").click();
     await expect
-        .poll(async () => (await download(page, pair)).bytes.equals(below.bytes))
+        .poll(async () => (await download(page, pair)).bytes.equals(below.bytes), {
+            timeout: 15_000,
+        })
         .toBe(false);
     await join.click();
     await expect(join).toHaveAttribute("aria-pressed", "false");

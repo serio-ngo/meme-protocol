@@ -352,6 +352,7 @@ export const ASCII_MEMES = {
     square: 512,
     zoom: 0.86,
     light: 127,
+    luma: [0.2126, 0.7152, 0.0722],
     templates: {
         module: [
             [0.04, 0.6, 0.92, 0.18, 1],

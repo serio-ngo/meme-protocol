@@ -31,7 +31,6 @@ GROUP BY media, atypical, metric;
 
 DROP TRIGGER IF EXISTS rounds_stats;
 DROP TRIGGER IF EXISTS rounds_stats_answer;
-DROP TABLE IF EXISTS stats;
 
 CREATE TRIGGER IF NOT EXISTS rounds_tally AFTER INSERT ON rounds
 BEGIN
