@@ -66,12 +66,21 @@ async function videoFrames(blob: Blob, signal: AbortSignal) {
         const { seconds, fps } = ASCII_MEMES.upload;
         const length = Math.min(video.duration || 0, seconds);
         const count = Math.max(1, Math.min(GIF_EXPORT.frames, Math.floor(length * fps)));
+        const { videoWidth: w, videoHeight: h } = video;
+        const fit = Math.min(1, Math.sqrt(GIF_EXPORT.pixels / (count * w * h)));
+        const size = {
+            resizeWidth: Math.max(1, Math.floor(w * fit)),
+            resizeHeight: Math.max(1, Math.floor(h * fit)),
+            resizeQuality: "high" as const,
+        };
         const frames: ImageBitmap[] = [];
         for (let i = 0; i < count && !signal.aborted; i++) {
             await seeked(video, Math.min((i + 0.5) / fps, Math.max(0, length - 0.01)), signal);
-            frames.push(await createImageBitmap(video));
+            frames.push(await createImageBitmap(video, size));
         }
-        return frames;
+        if (!signal.aborted) return frames;
+        frames.forEach((f) => f.close());
+        throw signal.reason;
     } finally {
         URL.revokeObjectURL(video.src);
     }
@@ -95,6 +104,7 @@ const encodeGif = (
             settle();
         };
         signal.addEventListener("abort", () => end(() => fail(signal.reason)), { once: true });
+        if (signal.aborted) return end(() => fail(signal.reason));
         worker.onerror = () => end(() => fail(new Error("worker")));
         worker.onmessage = ({ data }) => {
             if (data.error) end(() => fail(new Error(data.error)));
