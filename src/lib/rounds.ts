@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import {
     ASCII_MIX,
+    ASCII_ROUND,
     CONFIG,
     DEFAULT_LANGUAGE,
     EMOTIONS,
@@ -56,7 +57,12 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     const media = b.media ?? SERVER.DEFAULT_MEDIA;
     const exclude = b.exclude ?? [];
     const from = b.from ?? 0;
-    const sets = b.single === true || media === "ascii" ? SETS.slice(0, 1) : SETS.slice(from);
+    const sets =
+        b.single === true
+            ? SETS.slice(0, 1)
+            : media === "ascii"
+              ? SETS.slice(0, ASCII_ROUND.sets)
+              : SETS.slice(from);
     if (
         new Set(exclude).size !== exclude.length ||
         exclude.some((id) => !emotionOf.has(id)) ||

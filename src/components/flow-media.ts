@@ -64,8 +64,10 @@ export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Resp
 
 export const own = (o: Option) => o.caption !== undefined;
 const slotsOf = (o: Option) =>
-    ASCII_MEMES.templates[o.asset_id.split("-")[0] as keyof typeof ASCII_MEMES.templates] ??
-    ASCII_MEMES.templates.face;
+    o.version
+        ? ASCII_MEMES.templates.mix
+        : (ASCII_MEMES.templates[o.asset_id.split("-")[0] as keyof typeof ASCII_MEMES.templates] ??
+          ASCII_MEMES.templates.face);
 
 async function captioned(o: Option, caption: string, ascii?: Promise<Blob>) {
     if (ascii)

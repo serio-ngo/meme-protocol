@@ -155,7 +155,15 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         return new Response(
             new ReadableStream({
                 async pull(controller) {
-                    const { value, done } = await rounds.next();
+                    const { value, done } = await rounds.next().catch((e: unknown) => {
+                        console.log(
+                            JSON.stringify({
+                                event: "round_failed",
+                                reason: e instanceof Error ? e.message : "error",
+                            }),
+                        );
+                        throw e;
+                    });
                     if (done) controller.close();
                     else
                         controller.enqueue(

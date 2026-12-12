@@ -373,7 +373,8 @@ export const ASCII_MEMES = {
 
 export const ASCII_LIVE = false;
 export const asciiOn = (hostname: string) =>
-    ASCII_LIVE || !hostname.endsWith(new URL(SITE).hostname);
+    ASCII_LIVE || hostname.endsWith(PREVIEW.host) || ASCII_ROUND.hosts.includes(hostname);
+export const ASCII_ROUND = { hosts: ["localhost", "127.0.0.1"] as string[], sets: 1 };
 
 export const ASCII_MIX = {
     promptVersion: "2026-12-12-ascii-mix",

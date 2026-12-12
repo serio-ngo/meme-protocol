@@ -148,6 +148,8 @@ test("#207 AC4 the mix runs on local and preview hosts and never on the producti
     assert.equal(asciiOn("meme.serio.org.pl"), false);
     assert.equal(asciiOn("www.meme.serio.org.pl"), false);
     assert.equal(asciiOn("127.0.0.1"), true);
+    assert.equal(asciiOn("localhost"), true);
+    assert.equal(asciiOn("meme.example.com"), false);
     assert.equal(asciiOn("meme-protocol-204-ascii-memes-meme-protocol.serio.workers.dev"), true);
     const rows = new Map(
         MEMES.map((id) => [id, gzipSync(new Uint8Array(SIDE * SIDE).fill(shade(id)))]),
@@ -172,7 +174,7 @@ test("#207 AC4 the mix runs on local and preview hosts and never on the producti
             env,
         );
     assert.equal((await ask("meme.serio.org.pl")).status, 400);
-    const res = await ask("meme.test");
+    const res = await ask("localhost");
     assert.equal(res.status, 200);
     const lines = (await res.text())
         .trim()
