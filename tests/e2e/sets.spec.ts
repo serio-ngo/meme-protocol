@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CONFIG } from "../../src/lib/config.ts";
 import { COPY } from "../../src/lib/translations.ts";
-import { app, cell, stats, withModes } from "./app.ts";
+import { app, cell, stats } from "./app.ts";
 
 const button = (page: Page, n: number) => page.locator(`[data-set='${n - 1}']`);
 const alts = (page: Page) =>
@@ -357,12 +357,12 @@ test("#199 the chart keeps the newer votes when an older answer reply arrives af
 }) => {
     const wait = gate();
     const reply = (votes: number, same: number) => ({
-        stats: withModes({
+        stats: {
             ...stats,
             rounds: 2,
             votes,
             groups: { ...stats.groups, yes: { rounds: 4, same, different: 4 - same } },
-        }),
+        },
     });
     await app(page);
     await page.route("**/api/answers", async (route) => {

@@ -6,7 +6,7 @@ import { app, cell, gif, gifDelays, png } from "./app.ts";
 
 const STILL = "t1-0";
 const GIF = "t1-1";
-const width = ASCII.versions.asciiGlow.cols * GLYPH.width * ASCII.scale;
+const width = ASCII.versions.asciiMono.cols * GLYPH.width * ASCII.scale;
 
 const bits = (...names: (keyof typeof ACTIVITY)[]) =>
     names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);
@@ -101,25 +101,29 @@ test("#201 AC1 with Original the default flow is unchanged and loads no ASCII co
     expect(chunks).toEqual([]);
 });
 
-test("#206 a still shows AfterGlow and AfterGlow + invert in place and exports what the tile shows", async ({
+test("#201 AC2 a still shows ASCII mono, glow and colour in place and exports what the tile shows", async ({
     page,
 }) => {
     await app(page, { clipboard: true });
     await pick(page, STILL);
     const img = cell(page, STILL).locator(".tile img");
-    await choose(page, STILL, "asciiGlowInvert");
+    await choose(page, STILL, "asciiMono");
     await expect(img).toHaveAttribute("src", /^blob:/);
     await expect(cell(page, STILL).locator("[data-tool=link]")).toHaveAttribute("hidden", "");
-    const inverted = await download(page, STILL);
-    expect(inverted.name).toBe("meme.png");
-    expect(inverted.bytes.readUInt32BE(16)).toBe(width);
+    const mono = await download(page, STILL);
+    expect(mono.name).toBe("meme.png");
+    expect(mono.bytes.readUInt32BE(16)).toBe(width);
+    await choose(page, STILL, "asciiColour");
+    const tinted = await download(page, STILL);
+    expect(tinted.bytes.equals(mono.bytes)).toBe(false);
     await choose(page, STILL, "asciiGlow");
-    const glow = await download(page, STILL);
-    expect(glow.bytes.equals(inverted.bytes)).toBe(false);
+    const colour = await download(page, STILL);
+    expect(colour.bytes.equals(mono.bytes)).toBe(false);
+    expect(colour.bytes.equals(tinted.bytes)).toBe(false);
     await caption(page, STILL, "words");
     const captioned = await download(page, STILL);
     expect(captioned.bytes.readUInt32BE(16)).toBe(width);
-    expect(captioned.bytes.equals(glow.bytes)).toBe(false);
+    expect(captioned.bytes.equals(colour.bytes)).toBe(false);
     await choose(page, STILL, "original");
     await expect(img).toHaveAttribute("src", "/fixture-0.png");
     await expect(cell(page, STILL).locator("[data-tool=link]")).not.toHaveAttribute("hidden");
@@ -188,7 +192,7 @@ test("#203 the ASCII button shows ASCII colour on one click and the original on 
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    await expect(cell(page, STILL).locator("[data-version=asciiGlow]")).toHaveAttribute(
+    await expect(cell(page, STILL).locator("[data-version=asciiColour]")).toHaveAttribute(
         "aria-pressed",
         "true",
     );
@@ -214,9 +218,7 @@ test("#203 the ASCII button shows ASCII colour on one click and the original on 
         .toBe("revoked");
 });
 
-test("#206 the arrow lists Original, AfterGlow and AfterGlow + invert and works by keyboard", async ({
-    page,
-}) => {
+test("#203 the arrow lists all four versions and works by keyboard", async ({ page }) => {
     await app(page, { clipboard: true });
     await pick(page, STILL);
     const arrow = cell(page, STILL).locator("[data-tool=versions]");
@@ -227,12 +229,13 @@ test("#206 the arrow lists Original, AfterGlow and AfterGlow + invert and works 
     await expect(menu).toBeVisible();
     await expect(menu.getByRole("button")).toHaveText([
         "Original",
-        "AfterGlow",
-        "AfterGlow + invert",
+        "ASCII mono",
+        "ASCII glow",
+        "ASCII colour",
     ]);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
-    await expect(menu.getByRole("button", { name: "AfterGlow", exact: true })).toBeFocused();
+    await expect(menu.getByRole("button", { name: "ASCII mono" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(menu).toBeHidden();
     await expect(arrow).toBeFocused();
@@ -263,7 +266,7 @@ test("#201 Share right after the first switch sends the ASCII file the tile show
         }),
     );
     await pick(page, STILL);
-    await choose(page, STILL, "asciiGlowInvert");
+    await choose(page, STILL, "asciiMono");
     await cell(page, STILL).locator("[data-tool=share]").click();
     await cell(page, STILL).locator("[data-tool=send]").click();
     await expect

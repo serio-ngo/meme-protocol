@@ -8,6 +8,7 @@ import {
     type MediaFilter,
     MEDIA_FILTERS,
     type Mode,
+    PICK_CAPTIONS,
     PRESETS,
     SERVER,
     SETS,
@@ -217,7 +218,7 @@ export function createRounds(
             const a = byId.get(id) as Asset;
             return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime, caption };
         };
-        const ascii = input.media === "ascii";
+        const captioned = PICK_CAPTIONS[input.media];
         const taken = new Set<string>();
         let usage = null as Anthropic.Usage | null;
         let cost = 0;
@@ -241,7 +242,7 @@ export function createRounds(
                         if (got === "BLOCKED") error = "blocked";
                         else if (
                             validPick(picked, left) &&
-                            (!ascii || validCaptions(both?.captions))
+                            (!captioned || validCaptions(both?.captions))
                         )
                             [ids, captions] = [picked, both?.captions ?? []];
                         else error = "invalid";
@@ -250,12 +251,12 @@ export function createRounds(
                     }
                 const fallback = error && "preset";
                 if (error) ids = [...PRESETS[input.media][set]];
-                if (error && ascii)
+                if (error && captioned)
                     captions = [
                         ...ASCII_MEMES.presetCaptions[input.language ?? DEFAULT_LANGUAGE][set],
                     ];
                 const own = (id: string) =>
-                    option(id, ascii ? (captions[ids.indexOf(id)] ?? "") : undefined);
+                    option(id, captioned ? (captions[ids.indexOf(id)] ?? "") : undefined);
                 ids.forEach((id) => taken.add(id));
                 const order = shuffle(ids);
                 const latency_ms = Math.round(performance.now() - started);

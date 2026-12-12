@@ -1,9 +1,8 @@
 import type { stats } from "./stats.ts";
 export type Stats = Awaited<ReturnType<typeof stats>>;
-export type View = Pick<Stats, "rounds" | "groups">;
 
 export function chartData(
-    data: View,
+    data: Stats,
     lang: string,
     set: (id: string, value: string, style?: boolean) => void,
 ) {

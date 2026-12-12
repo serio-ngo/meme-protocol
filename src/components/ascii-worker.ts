@@ -110,18 +110,18 @@ async function tile(out: OffscreenCanvasRenderingContext2D, part: Part, x: numbe
     probe.fillRect(0, 0, w, h);
     probe.drawImage(image, 0, 0);
     const back = edge(probe.getImageData(0, 0, w, h).data, w, h);
-    const flip = back.reduce((sum, v, c) => sum + v * (luma[c] ?? 0), 0) > light;
+    const dark = back.reduce((sum, v, c) => sum + v * (luma[c] ?? 0), 0) <= light;
     const k = (side * zoom) / Math.max(w, h);
     out.fillStyle = `rgb(${back.join(",")})`;
     out.fillRect(x, y, side, side);
     out.drawImage(probe.canvas, x + (side - w * k) / 2, y + (side - h * k) / 2, w * k, h * k);
     image.close();
+    if (!dark) return;
     const pixels = out.getImageData(x, y, side, side);
-    const base = back.map((v) => (flip ? 255 - v : v));
     pixels.data.forEach((value, i) => {
-        const floor = base[i % 4];
+        const floor = back[i % 4];
         if (floor === undefined) return;
-        pixels.data[i] = (((flip ? 255 - value : value) - floor) * 255) / (255 - floor || 1);
+        pixels.data[i] = ((value - floor) * 255) / (255 - floor || 1);
     });
     out.putImageData(pixels, x, y);
 }

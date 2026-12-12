@@ -7,6 +7,7 @@ import {
     DEFAULT_LANGUAGE,
     EMOTIONS,
     LANGUAGE_NAMES,
+    PICK_CAPTIONS,
     type Emotion,
     type Feeling,
     type MediaFilter,
@@ -234,7 +235,7 @@ export const validCaptions = (captions: unknown): captions is string[] =>
     captions.every((c) => c === "" || (validCaption(c) && printable(c) && !/[{}]/.test(c)));
 
 export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateParamsNonStreaming {
-    const ascii = input.media === "ascii";
+    const captioned = PICK_CAPTIONS[input.media];
     const catalogue = [
         "Catalogue. Each line: code (emotion): meaning | shows: what the image shows | keywords. Each set has its own part of the catalogue; a set chooses only codes from its own part, so sets never share a meme.",
         ...SETS.flatMap((set) => {
@@ -254,7 +255,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
         emotionLine(input.emotion),
         "Sets, one per line, each with its own pick; each set chooses only from its own part of the catalogue:",
         ...input.sets.map((set) => `${set}: ${SET_HINT[set]}`),
-        ascii ? `Language: ${LANGUAGE_NAMES[input.language ?? DEFAULT_LANGUAGE]}` : "",
+        captioned ? `Language: ${LANGUAGE_NAMES[input.language ?? DEFAULT_LANGUAGE]}` : "",
     ]
         .filter(Boolean)
         .join("\n");
@@ -262,7 +263,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
         model: SERVER.MODEL,
         max_tokens: SERVER.MAX_TOKENS,
         system: [
-            { type: "text", text: ascii ? SYSTEM + CAPTION_RULES : SYSTEM },
+            { type: "text", text: captioned ? SYSTEM + CAPTION_RULES : SYSTEM },
             { type: "text", text: catalogue, cache_control: { type: "ephemeral", ttl: "1h" } },
         ],
         messages: [{ role: "user", content: user }],
@@ -288,7 +289,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
                                     properties: Object.fromEntries(
                                         SLOTS.map((slot) => [
                                             slot,
-                                            ascii
+                                            captioned
                                                 ? {
                                                       type: "object",
                                                       properties: {
@@ -376,7 +377,7 @@ export const picker = (client: Client | null, timeoutMs: number = SERVER.TIMEOUT
                 new RegExp(`"${set}"\\s*:\\s*(\\{(?:[^{}]|\\{[^{}]*\\})*\\})`),
             )?.[1];
             if (!json) return null;
-            if (input.media === "ascii") {
+            if (PICK_CAPTIONS[input.media]) {
                 const own = v.safeParse(captionJson, json);
                 return own.success ? setPicks(own.output, set, assets) : [];
             }

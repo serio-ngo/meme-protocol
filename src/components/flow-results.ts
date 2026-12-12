@@ -12,7 +12,6 @@ import {
     RETRIES,
     SETS,
     type Emotion,
-    type MediaFilter,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
@@ -38,12 +37,11 @@ type Round = {
 export const marks = (ids: string[], human: string | null, ai: string): Mark[] =>
     ids.map((id) => (id === human ? (id === ai ? "same" : "human") : id === ai ? "ai" : "dim"));
 
-function showStats(data: Stats) {
-    chartData(data.modes[kind], document.documentElement.lang, (id, value, style) => {
+export function showStats(data: Stats) {
+    chartData(data, document.documentElement.lang, (id, value, style) => {
         if (style) $(id).style.cssText = value;
         else $(id).textContent = value;
     });
-    $("stats-mode").textContent = ` · ${labels[kind]}`;
     $("stats").hidden = false;
 }
 
@@ -80,7 +78,6 @@ const keep = (stats: Stats) => {
 let current = 0;
 let generation = 0;
 let asked: Asked;
-let kind: MediaFilter = "image";
 let zoom: HTMLElement | null = null;
 const sending = new Set<Round>();
 let pending = false;
@@ -403,14 +400,13 @@ const api = {
         return sending.size > 0;
     },
     ids: (before: number) => sets.slice(0, before).flatMap((r) => r.options.map((o) => o.asset_id)),
-    start(roundAsked: Asked, roundMedia: MediaFilter) {
+    start(roundAsked: Asked) {
         for (const r of sets) if (!r.activity.receipt) dirty.delete(r.activity);
         generation++;
         sets = SETS.map(newRound);
         latest = null;
         current = 0;
         asked = roundAsked;
-        kind = roundMedia;
     },
     receive(index: number, token: string, options: Option[], random: boolean) {
         const round = sets[index];

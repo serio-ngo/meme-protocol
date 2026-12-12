@@ -476,7 +476,7 @@ test("#26 AC1 chosen rounds store media kind and four zero masks; unchosen round
     );
 });
 
-test("#208 statistics split by mode", async (t) => {
+test("#208 statistics record the mode and stay one overall chart", async (t) => {
     const db = d1(t);
     await chosen(db);
     const mono = byMedia(catalogue, "ascii");
@@ -497,15 +497,23 @@ test("#208 statistics split by mode", async (t) => {
     const { receipt } = picked.body as { receipt: string };
     await save(db, { receipt, atypical: "no" }, SECRET);
     const s = await stats(db);
+    assert.equal(s.rounds, 2);
+    assert.deepEqual(s.groups.no, { rounds: 1, same: 0, different: 1 });
+    assert.equal("modes" in s, false);
+    const { results } = await db
+        .prepare("SELECT media, atypical, n FROM stats ORDER BY media, atypical")
+        .all();
     assert.deepEqual(
-        [s.rounds, s.modes.image.rounds, s.modes.ascii.rounds, s.modes.gif.rounds],
-        [2, 1, 1, 0],
+        results.map((r) => ({ ...r })),
+        [
+            { media: "ascii", atypical: "", n: 0 },
+            { media: "ascii", atypical: "no", n: 1 },
+            { media: "image", atypical: "", n: 1 },
+        ],
     );
-    assert.deepEqual(s.modes.ascii.groups.no, { rounds: 1, same: 0, different: 1 });
-    assert.deepEqual(s.modes.ascii.groups.skipped, { rounds: 0, same: 0, different: 0 });
 });
 
-test("#208 the mode migration rebuilds the same statistics per mode from earlier rounds", async (t) => {
+test("#208 the mode migration keeps the same statistics and adds the mode", async (t) => {
     const columns =
         "INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, atypical, media_kind) VALUES";
     const db = d1(t, {
@@ -520,9 +528,7 @@ test("#208 the mode migration rebuilds the same statistics per mode from earlier
     const s = await stats(db);
     assert.deepEqual([s.rounds, s.votes], [4, 2]);
     assert.deepEqual(s.groups.yes, { rounds: 2, same: 1, different: 1 });
-    assert.deepEqual(s.modes.image.groups.yes, { rounds: 2, same: 1, different: 1 });
-    assert.deepEqual(s.modes.gif.groups.skipped, { rounds: 1, same: 0, different: 0 });
-    assert.equal(s.modes.ascii.rounds, 0);
+    assert.deepEqual(s.groups.skipped, { rounds: 2, same: 0, different: 0 });
 });
 
 test("#26 AC2 activity ORs four masks into the row once", async (t) => {

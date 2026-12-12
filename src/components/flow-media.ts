@@ -2,7 +2,7 @@ import {
     ACTIVITY,
     ASCII,
     ASCII_MEMES,
-    ASCII_TOGGLE,
+    ASCII_MENUS,
     ASCII_VERSIONS,
     CAPTION_URL,
     CONFIG,
@@ -63,6 +63,7 @@ export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Resp
 }
 
 export const own = (o: Option) => o.caption !== undefined;
+const menuOf = (o: Option) => ASCII_MENUS[own(o) ? "own" : "picked"];
 type Pair = { o: Option; caption: HTMLElement; place: number };
 
 async function captioned(o: Option, caption: string, ascii?: Promise<Blob>) {
@@ -297,15 +298,13 @@ function bindSplit(
     choose: (version: Version) => void,
 ) {
     const menu = query(cell, ".versions");
-    const mine = own(o);
+    const { versions, toggle } = menuOf(o);
     tool(cell, "versions").popoverTargetElement = menu;
     menu.ontoggle = (e) => e.newState === "open" && placeMenu(menu, query(cell, ".split"));
-    if (mine) tool(cell, "ascii").popoverTargetElement = menu;
-    else
-        tool(cell, "ascii").onclick = () =>
-            choose(shown() === "original" ? ASCII_TOGGLE.version : "original");
+    if (own(o)) tool(cell, "ascii").popoverTargetElement = menu;
+    else tool(cell, "ascii").onclick = () => choose(shown() === "original" ? toggle : "original");
     for (const button of cell.querySelectorAll<HTMLButtonElement>("[data-version]")) {
-        button.hidden = mine && button.dataset.version === "original";
+        button.hidden = !(versions as readonly string[]).includes(button.dataset.version ?? "");
         button.onclick = () => {
             menu.hidePopover();
             choose(button.dataset.version as Version);
@@ -423,7 +422,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     bindSplit(cell, o, () => shown, choose);
     if (own(o)) {
         new MutationObserver(() => choose(shown, true)).observe(caption, WATCH);
-        choose(ASCII_MEMES.style);
+        choose(menuOf(o).toggle);
     }
     return {
         hooks,

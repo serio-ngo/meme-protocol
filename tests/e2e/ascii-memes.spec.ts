@@ -81,7 +81,7 @@ test("#208 AC2 AC3 AC4 ASCII rounds show captioned square modules in AfterGlow; 
         "AfterGlow",
         "AfterGlow + invert",
     ]);
-    await expect(lead.locator("[data-version=asciiGlow]")).toHaveAttribute("aria-pressed", "true");
+    await expect(lead.locator("[data-version=afterGlow]")).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
     const single = await download(page, lead);
     expect(single.name).toBe("meme.png");
