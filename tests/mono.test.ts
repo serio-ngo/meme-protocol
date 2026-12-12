@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { api } from "../src/lib/api.ts";
-import { ASCII_MEMES, asciiOn, CONFIG, PRESETS, SETS, type SetType } from "../src/lib/config.ts";
+import { ASCII_MEMES, CONFIG, PRESETS, SETS, type SetType } from "../src/lib/config.ts";
 import { byMedia, catalogue, createRounds, picker, type Input } from "../src/lib/rounds.ts";
 import { pool, SLOTS } from "../src/lib/selection.ts";
 
@@ -138,13 +138,7 @@ test("#208 AC2 an invalid caption gives that set its preset memes with their pre
     );
 });
 
-test("#208 AC5 ASCII rounds run on local and preview hosts only and read no database", async () => {
-    assert.equal(asciiOn("meme.serio.org.pl"), false);
-    assert.equal(asciiOn("www.meme.serio.org.pl"), false);
-    assert.equal(asciiOn("meme.example.com"), false);
-    assert.equal(asciiOn("127.0.0.1"), true);
-    assert.equal(asciiOn("localhost"), true);
-    assert.equal(asciiOn("meme-protocol-204-ascii-memes-meme-protocol.serio.workers.dev"), true);
+test("#208 AC5 ASCII rounds run on every host and read no database", async () => {
     const env = {
         ANTHROPIC_API_KEY: "",
         RL_ROUNDS: { limit: async () => ({ success: true }) },
@@ -158,8 +152,7 @@ test("#208 AC5 ASCII rounds run on local and preview hosts only and read no data
             }),
             env,
         );
-    assert.equal((await ask("meme.serio.org.pl")).status, 400);
-    const res = await ask("localhost");
+    const res = await ask("meme.serio.org.pl");
     assert.equal(res.status, 200);
     const lines = (await res.text())
         .trim()

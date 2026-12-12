@@ -5,10 +5,8 @@ import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import {
     ACTIVITY,
-    ASCII_LIVE,
     CONFIG,
     MEDIA_FILTERS,
-    OFFERED_MEDIA,
     PRESETS,
     ROUTES,
     SERVER,
@@ -676,10 +674,6 @@ test("captions read meme fields from the catalogue and keep the person's text as
     );
     assert.ok(sent[0]!.includes(`Set: ${SETS[set]}: `));
     assert.equal((await caption(write, { ...body, receipt: token }, SECRET)).status, 400);
-});
-
-test("#206 with the ASCII collection off the home offers only images and GIFs", () => {
-    assert.deepEqual(OFFERED_MEDIA, ASCII_LIVE ? MEDIA_FILTERS : ["image", "gif"]);
 });
 
 test("#206 ASCII captions refuse braces, which would break reading a streamed set", () => {
