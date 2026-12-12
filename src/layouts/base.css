@@ -276,12 +276,12 @@ article {
   text-decoration: underline;
 }
 
-.stats {
+#stats {
   margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--line);
 }
-.stats :is(h1, h2) {
+#stats :is(h1, h2) {
   margin: 0;
   font-size: 2rem;
 }
