@@ -48,6 +48,8 @@ export const pl = {
         asciiGlow: "AfterGlow",
         asciiGlowInvert: "AfterGlow + invert",
         versions: "Wersje",
+        join: "Połącz",
+        move: "Przesuń",
         share: "Udostępnij",
         captionAi: "Podpis AI",
         writing: "Piszę…",
@@ -80,6 +82,7 @@ export const pl = {
         listening: "Słucham…",
         voiceDenied: "Brak dostępu do mikrofonu.",
         stats: "Statystyki",
+        actions: "Akcje: odsetek rund, w których to zrobiono.",
         agreement:
             "Zgodność wyborów z AI. Procent przy punkcie to udział grupy w pokazanych pomiarach.",
         compared: "Pomiary na wykresie",
@@ -128,7 +131,7 @@ export const plTerms = {
     service:
         "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje po cztery memy w każdym z trzech zestawów. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta. Korzystając z aplikacji, akceptujesz regulamin.",
     imagesTitle: "Źródła i prawa do obrazów",
-    images: "Memy w trybie ASCII rysuje Fundacja SERIO i serwujemy je z tej strony; każdy plik ASCII ma małe logo serio. Na stronie ASCII Twoja przeglądarka zamienia wybrany plik na Twoim urządzeniu i nie wysyła go do nas. Obrazy to szablony memów opublikowane w serwisie Imgflip, a animowane GIF-y – w serwisie GIPHY. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip lub GIPHY, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. GIF-y z GIPHY mają znak Powered By GIPHY. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
+    images: "W trybie ASCII Twoja przeglądarka zamienia szablony memów z Imgflip w ASCII; każdy plik ASCII ma małe logo serio. Na stronie ASCII Twoja przeglądarka zamienia wybrany plik na Twoim urządzeniu i nie wysyła go do nas. Obrazy to szablony memów opublikowane w serwisie Imgflip, a animowane GIF-y – w serwisie GIPHY. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip lub GIPHY, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. GIF-y z GIPHY mają znak Powered By GIPHY. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
     takedown: "Usuniemy go.",
     gifUse: "GIF-y z podpisem można pobierać i udostępniać wyłącznie do użytku niekomercyjnego, w granicach praw do oryginału.",
     textTitle: "Twój tekst",

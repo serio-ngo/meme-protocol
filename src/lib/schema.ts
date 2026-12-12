@@ -77,6 +77,14 @@ export const PickSet = v.object({
     fourth: v.string(),
 });
 
+const Captioned = v.object({ meme: v.string(), caption: v.string() });
+export const CaptionSet = v.object({
+    pick: Captioned,
+    second: Captioned,
+    third: Captioned,
+    fourth: Captioned,
+});
+
 export const pickIds = (known: Set<string>) =>
     v.pipe(
         v.array(v.string()),

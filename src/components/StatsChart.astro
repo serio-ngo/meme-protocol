@@ -1,35 +1,38 @@
 ---
-import { STATS_ROWS } from "../lib/config.ts";
+import { STATS_ACTIONS, STATS_ROWS, type MediaFilter } from "../lib/config.ts";
 import { chartData, type Stats } from "../lib/chart-data.ts";
 import type { Language, FlowCopy } from "../lib/translations.ts";
 interface Props {
     copy: FlowCopy;
     language: Language;
     data?: Stats;
+    mode?: MediaFilter;
 }
-const { copy, language, data } = Astro.props;
+const { copy, language, data, mode } = Astro.props;
+const p = mode ? `${mode}-` : "";
 const values: Record<string, string> = {};
 if (data)
-    chartData(data, language, (id, value) => {
+    chartData(mode ? data.modes[mode] : data, language, (id, value) => {
         values[id] = value;
     });
-const Heading = data ? "h1" : "h2";
+const Heading = data && !mode ? "h1" : "h2";
 ---
 
-<section id="stats" aria-labelledby="stats-title" hidden={!data}>
-    <Heading id="stats-title" tabindex="-1">
+<section class="stats" id={p + "stats"} aria-labelledby={p + "stats-title"} hidden={!data}>
+    <Heading id={p + "stats-title"} tabindex="-1">
         {copy.stats}
+        <span id={p + "stats-mode"}>{mode && ` · ${copy[mode]}`}</span>
     </Heading>
-    <figure class="groups" id="stats-plot" style={values["stats-plot"]}>
+    <figure class="groups" id={p + "stats-plot"} style={values["stats-plot"]}>
         <figcaption>{copy.agreement}</figcaption>
         {Object.entries(STATS_ROWS).map(([group, label]) => (
             <>
                 <strong>{copy[label]}</strong>
-                <span class="stats-rail" id={group + "-point"} style={values[group + "-point"]}>
-                    <small id={group + "-share"}>{values[group + "-share"]}</small>
+                <span class="stats-rail" id={p + group + "-point"} style={values[group + "-point"]}>
+                    <small id={p + group + "-share"}>{values[group + "-share"]}</small>
                     <i aria-hidden="true" />
                 </span>
-                <b id={group + "-percent"}>{values[group + "-percent"]}</b>
+                <b id={p + group + "-percent"}>{values[group + "-percent"]}</b>
             </>
         ))}
         <div class="stats-axis" aria-hidden="true">
@@ -39,9 +42,20 @@ const Heading = data ? "h1" : "h2";
         </div>
         <div class="stats-foot">
             <span>
-                {copy.compared}: <b id="stats-compared">{values["stats-compared"]}</b>
+                {copy.compared}: <b id={p + "stats-compared"}>{values["stats-compared"]}</b>
             </span>
             <span class="stats-reference">{copy.total}</span>
         </div>
+    </figure>
+    <figure class="stats-actions">
+        <figcaption>{copy.actions}</figcaption>
+        <dl>
+            {Object.entries(STATS_ACTIONS).map(([action, label]) => (
+                <div>
+                    <dt>{copy[label]}</dt>
+                    <dd id={p + action + "-action"}>{values[action + "-action"]}</dd>
+                </div>
+            ))}
+        </dl>
     </figure>
 </section>

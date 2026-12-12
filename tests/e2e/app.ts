@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, type Page, type Request, type Route } from "@playwright/test";
+import { ACTIVITY, MEDIA_FILTERS } from "../../src/lib/config.ts";
 
 export const png = readFileSync(new URL("../../extension/icon-16.png", import.meta.url));
 export const gifDelays = [100, 200, 300];
@@ -7,14 +8,20 @@ export const gif = Buffer.from(
     "R0lGODlheABQAPEAAP8AAAD/AAAA/wAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQICgADACwAAAAAeABQAAAInwABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDih1LtqzZs2jTql3Ltq3bt3Djyp1Lt67du3jz6t3Lt6/fv4ADCx5MuLDhw4gTK04YEAAh+QQJFAADACwAAAAAeABQAIH/AAAA/wAAAP8AAAAI3wAHCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzJs6fPn0CDCh1KtKjRo0iTKl3KtKnTp1CjSp1KtarVq1izat3KtavXr2DDvgxAtqzZs2jTql3Ltq3bt3Djyp1Lt67du3jz6t3Lt6/fv4ADCx5MuLDhw4gTK17MuLHjx5AjS55MubLly5gza97MubPnz6BDix5NurTp06hTq17NurXr17Bjy55Nu7bt27hz697Nu7fv38CDCx8eOSAAIfkECB4AAwAsAAAAAHgAUACB/wAAAP8AAAD/AAAACJ8ABQgcSLCgwYMIEypcyLChw4cQI0qcSLGixYsYM2rcyLGjx48gQ4ocSbKkyZMoU6pcybKly5cwY8qcSbOmzZs4c+rcybOnz59AgwodSrSo0aNIkypdyrSp06dQo0qdSrWq1atYs2rdyrWr169gw4odS7as2bNo06pdy7at27dw48qdS7eu3bt48+rdy7ev37+AAwseTLiw4cOIEytOGBAAOw==",
     "base64",
 );
-export const stats = {
+const view = {
     rounds: 1,
     votes: 0,
     different: null,
     groups: Object.fromEntries(
         ["yes", "no", "unknown", "skipped"].map((k) => [k, { rounds: 0, same: 0, different: 0 }]),
     ),
+    actions: Object.fromEntries(Object.keys(ACTIVITY).map((k) => [k, 0])),
 };
+export const withModes = <T extends object>(v: T) => ({
+    ...v,
+    modes: Object.fromEntries(MEDIA_FILTERS.map((m) => [m, v])),
+});
+export const stats = withModes(view);
 
 type Line = "break" | { random?: boolean; options?: (token: string) => unknown };
 
@@ -124,13 +131,13 @@ export async function app(page: Page, o: Options = {}) {
                 json: {
                     human_pick: o.pick === undefined ? b.asset_id : `${b.token}-${o.pick}`,
                     ai_pick: `${b.token}-0`,
-                    stats: {
-                        ...stats,
+                    stats: withModes({
+                        ...view,
                         groups: {
-                            ...stats.groups,
+                            ...view.groups,
                             yes: { rounds: 0, same: sent.choices.length, different: 0 },
                         },
-                    },
+                    }),
                     receipt: `r-${b.token}`,
                 },
             });

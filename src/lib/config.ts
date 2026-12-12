@@ -99,7 +99,12 @@ export const SERVER = {
     },
 } as const;
 
-export const PRESETS: Record<Exclude<MediaFilter, "ascii">, Record<SetType, readonly string[]>> = {
+export const PRESETS: Record<MediaFilter, Record<SetType, readonly string[]>> = {
+    ascii: {
+        balanced: ["not-bad-obama", "jackie-chan-head-grab", "cry-wojak", "harry-potter-ok"],
+        literal: ["lol-guy", "okay-guy-rage-face-2", "table-flip-guy", "thinking-meme"],
+        abstract: ["feels-good-man", "sad-frog", "determined-guy-rage-face", "poke-with-stick"],
+    },
     image: {
         balanced: [
             "satisfied-seal",
@@ -341,14 +346,14 @@ export const ASCII_STYLES = {
 } as const;
 
 export const ASCII_MEMES = {
-    path: "/memes/",
-    master: 320,
-    colours: 64,
     style: "asciiGlow",
     caption: { size: 0.006, line: 1.15, ink: [255, 255, 255], edge: [0, 0, 0] },
     upload: { seconds: 10, fps: 10, seekMs: 5_000 },
+    square: 512,
+    zoom: 0.86,
+    light: 127,
     templates: {
-        mix: [
+        module: [
             [0.04, 0.6, 0.92, 0.18, 1],
             [0.04, 0.79, 0.92, 0.18, 1],
         ],
@@ -356,77 +361,25 @@ export const ASCII_MEMES = {
             [0.04, 0.03, 0.92, 0.2, -1],
             [0.04, 0.77, 0.92, 0.2, 1],
         ],
-        choice: [
-            [0.52, 0.04, 0.45, 0.42, 0],
-            [0.52, 0.54, 0.45, 0.42, 0],
-        ],
-        distraction: [
-            [0.4, 0.02, 0.3, 0.2, -1],
-            [0.02, 0.02, 0.34, 0.2, -1],
-        ],
-        calm: [
-            [0.04, 0.03, 0.92, 0.2, -1],
-            [0.04, 0.77, 0.92, 0.2, 1],
-        ],
+    },
+    presetCaptions: {
+        pl: {
+            balanced: ["NIEŹLE.", "ALE O CO CHODZI?", "NO I PŁACZĘ", "NO DOBRA."],
+            literal: ["UMIERAM ZE ŚMIECHU", "OKEJ.", "MAM DOŚĆ", "HMM..."],
+            abstract: ["JEST DOBRZE", "SMUTNO MI", "DAM RADĘ", "HALO? ŻYJESZ?"],
+        },
+        en: {
+            balanced: ["NOT BAD.", "WAIT, WHAT?", "AND NOW I CRY", "OKAY, FINE."],
+            literal: ["I'M DYING", "OKAY.", "I'M DONE", "HMM..."],
+            abstract: ["FEELS GOOD", "FEELING DOWN", "I GOT THIS", "HELLO? ALIVE?"],
+        },
     },
 } as const;
 
 export const ASCII_LIVE = false;
 export const asciiOn = (hostname: string) =>
-    ASCII_LIVE || hostname.endsWith(PREVIEW.host) || ASCII_ROUND.hosts.includes(hostname);
-export const ASCII_ROUND = { hosts: ["localhost", "127.0.0.1"] as string[], sets: 1 };
-
-export const ASCII_MIX = {
-    promptVersion: "2026-12-12-ascii-mix",
-    effort: "low",
-    maxTokens: 2048,
-    tile: 256,
-    layouts: { "1x1": [1, 1], "1x2": [2, 1], "2x1": [1, 2] },
-    modes: { glow: "asciiGlow", invert: "asciiGlowInvert" },
-    memes: {
-        "pepe-cry": "Pepe the frog crying, hands at the chin, grey background: I am really hurt.",
-        "pepe-no-hands": "Pepe the frog crying, no hands, grey background: quiet sadness.",
-        "pepe-hands-on-face":
-            "Pepe the frog crying into his hands, grey background: I can't take this.",
-        "pepe-the-frog": "Pepe the frog looking sad, grey background: sad.",
-        chad: "Bearded calm man in profile, facing left: confident, unbothered.",
-        "chad-eye-up": "Bearded man in profile, facing left, one brow raised: skeptical.",
-        "troll-face": "Troll face grin: I am teasing you on purpose.",
-        "y-u-no": "Rage face, arms up, dark background: why does this keep happening?!",
-        "challenge-accepted-rage-face": "Smug face: challenge accepted.",
-        "okay-guy-rage-face-2": "Sad face: okay... (resigned).",
-        "feels-good-man": "Man with eyes closed, hands on cheeks: this feels so good.",
-        "cry-wojak": "Wojak crying hard: devastated.",
-        "soyjak-pointing": "Two bearded men pointing and gasping, facing right: look at that!",
-        derp: "Derp face: clueless.",
-        "lol-guy": "Laughing face: hilarious.",
-        "not-okay-rage-face": "Face near tears: I am not okay with this.",
-        "happy-guy-rage-face": "Face crying with joy: so happy.",
-        "gasp-rage-face": "Horrified gasp, dark background: shocked by what I see.",
-        "tired-wojak": "Exhausted wrinkled wojak: so tired.",
-        "computer-guy": "Guy staring at a computer, facing left: can't believe what I read.",
-        "determined-guy-rage-face": "Determined face: I will not give up.",
-        "smirk-rage-face": "Smirk: smugly pleased.",
-        "question-rage-face": "Thinking face: hmm, not sure.",
-        "sweaty-concentrated-rage-face": "Sweating face: stressed under pressure.",
-        "dumb-wojak": "Dumb wojak: I don't get it.",
-        morpheus: "Morpheus offering two pills, dark background: a real choice.",
-    },
-    presets: [
-        { layout: "1x1", memes: ["feels-good-man"], mode: "invert" },
-        { layout: "1x2", memes: ["computer-guy", "not-okay-rage-face"], mode: "invert" },
-        {
-            layout: "2x1",
-            memes: ["question-rage-face", "challenge-accepted-rage-face"],
-            mode: "invert",
-        },
-        { layout: "1x1", memes: ["morpheus"], mode: "glow" },
-    ],
-    presetCaptions: {
-        pl: ["JEST DOBRZE", "ŻE CO?!", "HMM...\nWYZWANIE PRZYJĘTE", "SERIO?"],
-        en: ["ALL GOOD", "WAIT, WHAT?!", "HMM...\nCHALLENGE ACCEPTED", "REALLY?"],
-    },
-} as const;
+    ASCII_LIVE || hostname.endsWith(PREVIEW.host) || ASCII_HOSTS.includes(hostname);
+export const ASCII_HOSTS: string[] = ["localhost", "127.0.0.1"];
 export const OFFERED_MEDIA = MEDIA_FILTERS.filter((m) => ASCII_LIVE || m !== "ascii");
 
 export const ASCII_TOOLS = {
@@ -440,13 +393,6 @@ export const ASCII_TOOLS = {
         letters: "ĄĆĘŁŃÓŚŹŻąćęłńóśźż",
         logoHeight: 48,
     },
-    sheet: [
-        ["face-frog-smug-plain", "A NIE MÓWIŁEM?"],
-        ["face-frog-crying-plain", "PONIEDZIAŁEK."],
-        ["choice-frog-disgust-delighted", "PRACA\nKOCYK"],
-        ["distraction-frog-wow-angry-pizza", "JA\nDRUGA PIZZA"],
-        ["calm-frog-content-fire-mug", "JEST DOBRZE."],
-    ],
     samples: {
         hard: { image: "note-passing", gif: "abed-cool-cool-cool-gif" },
         cols: [64, 96, 128],
@@ -577,6 +523,14 @@ export const ACTIVITY = {
 } as const;
 export const ACTIVITY_SETTLE_MS = 5_000;
 export const STATS_GROUPS = [...CONFIG.ATYPICAL, "skipped"] as const;
+export const STATS_ACTIONS = {
+    copyImage: "copyImage",
+    copyLink: "copyLink",
+    downloadStarted: "download",
+    nativeShareCompleted: "share",
+    aiGenerated: "captionAi",
+    manual: "editCaption",
+} as const;
 export const STATS_ROWS = {
     yes: "neurodivergent",
     no: "neurotypical",

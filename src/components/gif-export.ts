@@ -27,12 +27,20 @@ async function capped(response: Response) {
 
 const supported = "ImageDecoder" in self && "Worker" in self;
 
-export type Own = { caption: string; slots: readonly Slot[]; upload?: boolean };
+export type Own = {
+    caption: string;
+    slots?: readonly Slot[];
+    upload?: boolean;
+    square?: boolean;
+    join?: { o: Option; caption: string; place: number };
+};
 type Extra = {
     slots?: readonly Slot[];
     animated?: boolean;
     frames?: ImageBitmap[];
     delay?: number;
+    square?: boolean;
+    join?: { bytes: ArrayBuffer; type: string; caption: string; place: number };
 };
 
 const seeked = (video: HTMLVideoElement, time: number, signal: AbortSignal) =>
@@ -125,7 +133,7 @@ const encodeGif = (
                             preset,
                             ...extra,
                         },
-                        [bytes, ...(extra.frames ?? [])],
+                        [bytes, ...(extra.frames ?? []), ...(extra.join ? [extra.join.bytes] : [])],
                     );
             })
             .catch((e) => end(() => fail(e)));
@@ -169,9 +177,20 @@ export async function asciiVersion(
     try {
         if (gif || video) show(labels.loading, cancel);
         const blob = await mediaBlob(o, stop.signal, gif ? capped : undefined);
+        const join = own?.join;
+        const other = join && (await mediaBlob(join.o, stop.signal));
         const extra: Extra = video
             ? { frames: await videoFrames(blob, stop.signal), delay: 1000 / ASCII_MEMES.upload.fps }
-            : { animated: own?.upload && supported };
+            : {
+                  animated: own?.upload && supported,
+                  square: own?.square,
+                  join: other && {
+                      bytes: await other.arrayBuffer(),
+                      type: other.type,
+                      caption: join.caption,
+                      place: join.place,
+                  },
+              };
         const caption = own?.caption ?? "";
         const out = await encodeGif(blob, caption, progress, stop.signal, preset, first, {
             ...extra,

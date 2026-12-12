@@ -63,11 +63,7 @@ export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Resp
 }
 
 export const own = (o: Option) => o.caption !== undefined;
-const slotsOf = (o: Option) =>
-    o.version
-        ? ASCII_MEMES.templates.mix
-        : (ASCII_MEMES.templates[o.asset_id.split("-")[0] as keyof typeof ASCII_MEMES.templates] ??
-          ASCII_MEMES.templates.face);
+type Pair = { o: Option; caption: HTMLElement; place: number };
 
 async function captioned(o: Option, caption: string, ascii?: Promise<Blob>) {
     if (ascii)
@@ -271,13 +267,18 @@ function asciiJob(
     version: AsciiVersion,
     first: (b: Blob) => void,
     caption: string,
+    pair: Pair | null,
 ) {
     const blob = import("./gif-export.ts").then((m) => {
         const mine = new AbortController();
         converting.add(mine);
-        const mark = own(o)
-            ? { caption, slots: slotsOf(o), upload: o.url.startsWith("blob:") }
-            : undefined;
+        const upload = o.url.startsWith("blob:");
+        const join = pair && { o: pair.o, caption: pair.caption.textContent, place: pair.place };
+        const mark = !own(o)
+            ? undefined
+            : upload
+              ? { caption, slots: ASCII_MEMES.templates.face, upload }
+              : { caption, square: true, join: join ?? undefined };
         return m.asciiVersion(o, labels, presetOf(version), mine, first, mark);
     });
     const url = blob.then((b) => {
@@ -321,16 +322,9 @@ export function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy, cha
     return versions;
 }
 
-function follow(
-    caption: HTMLElement,
-    choose: (v: Version, again?: boolean) => void,
-    shown: () => Version,
-    start: Version,
-) {
-    const watch = { childList: true, characterData: true, subtree: true };
-    new MutationObserver(() => choose(shown(), true)).observe(caption, watch);
-    choose(start);
-}
+const WATCH = { childList: true, characterData: true, subtree: true };
+const pairKey = (p: Pair | null) =>
+    p ? `${p.o.asset_id}\n${p.caption.textContent}\n${p.place}` : "";
 
 export const ownBlob = (o: Option) => made.get(o)?.blob() ?? mediaBlob(o);
 
@@ -348,39 +342,48 @@ function picture(img: HTMLImageElement) {
     return { display, preview };
 }
 
+function mark(cell: HTMLElement, version: Version) {
+    for (const b of cell.querySelectorAll<HTMLElement>("[data-version]"))
+        b.ariaPressed = String(b.dataset.version === version);
+    tool(cell, "ascii").ariaPressed = String(version !== "original");
+    tool(cell, "link").hidden = version !== "original";
+}
+
+function ceiling(cell: HTMLElement, split: HTMLElement, error: Error) {
+    if (!(ASCII.ceilings as readonly string[]).includes(error.message)) return;
+    if (split.contains(document.activeElement)) tool(cell, "share").focus();
+    split.hidden = true;
+}
+
 function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     const img = query<HTMLImageElement>(cell, ".tile img");
     const split = query(cell, ".split");
     const caption = query(cell, ".caption");
     const hooks = { changed: () => {} };
     const jobs = new Map<string, ReturnType<typeof asciiJob>>();
-    const key = (version: Version) => (own(o) ? `${version}\n${caption.textContent}` : version);
+    let pair: Pair | null = null;
+    const key = (version: Version) =>
+        own(o) ? `${version}\n${caption.textContent}\n${pairKey(pair)}` : version;
     let shown: Version = "original";
     let settled: Promise<unknown> = Promise.resolve();
     split.hidden = !asciiSupported(o.mime === GIF_MIME);
     const { display, preview } = picture(img);
     const show = (version: Version) => {
         shown = version;
-        for (const b of cell.querySelectorAll<HTMLElement>("[data-version]"))
-            b.ariaPressed = String(b.dataset.version === version);
-        tool(cell, "ascii").ariaPressed = String(version !== "original");
-        tool(cell, "link").hidden = version !== "original";
+        mark(cell, version);
         hooks.changed();
     };
     const convert = (version: AsciiVersion) => {
         const at = key(version);
         const early = (first: Blob) => key(shown) === at && preview(first);
-        const job = asciiJob(o, labels, version, early, caption.textContent);
+        const job = asciiJob(o, labels, version, early, caption.textContent, pair);
         job.url.catch(() => jobs.delete(at));
         jobs.set(at, job);
         return job;
     };
     const fail = (version: Version, error: Error) => {
         if (own(o)) return;
-        if ((ASCII.ceilings as readonly string[]).includes(error.message)) {
-            if (split.contains(document.activeElement)) tool(cell, "share").focus();
-            split.hidden = true;
-        }
+        ceiling(cell, split, error);
         if (shown !== version) return;
         show("original");
         display(o.url);
@@ -397,12 +400,53 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
         );
     };
     bindSplit(cell, o, () => shown, choose);
-    if (own(o)) follow(caption, choose, () => shown, o.version ?? ASCII_MEMES.style);
+    if (own(o)) {
+        new MutationObserver(() => choose(shown, true)).observe(caption, WATCH);
+        choose(ASCII_MEMES.style);
+    }
     return {
         hooks,
         shown: () => shown,
         blob: () => (shown === "original" ? undefined : jobs.get(key(shown))?.blob),
         settled: () => settled,
+        join: (next: Pair | null) => {
+            pair = next;
+            choose(shown, true);
+        },
+    };
+}
+
+type Other = readonly [HTMLElement, Option];
+
+export function bindJoin(lead: HTMLElement, o: Option, others: Other[]) {
+    const versions = made.get(o);
+    if (!versions) return;
+    const move = tool(lead, "move");
+    const img = query<HTMLImageElement>(lead, ".tile img");
+    let joined: Other | null = null;
+    let place = 0;
+    const sync = () => {
+        const caption = joined && query(joined[0], ".caption");
+        move.hidden = !joined;
+        for (const [cell] of others) tool(cell, "join").ariaPressed = String(cell === joined?.[0]);
+        img.alt = joined ? `${o.alt} | ${joined[1].alt}` : o.alt;
+        watch.disconnect();
+        if (caption) watch.observe(caption, WATCH);
+        versions.join(joined && caption && { o: joined[1], caption, place });
+    };
+    const watch = new MutationObserver(sync);
+    for (const other of others) {
+        const join = tool(other[0], "join");
+        join.hidden = false;
+        join.onclick = () => {
+            joined = joined?.[0] === other[0] ? null : other;
+            place = 0;
+            sync();
+        };
+    }
+    move.onclick = () => {
+        place = (place + 1) % 4;
+        sync();
     };
 }
 
@@ -428,7 +472,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     query(cell, "[data-preview-only]").hidden =
         !gif || ("ImageDecoder" in self && "Worker" in self);
     send.hidden = !canShare(gif ? GIF_MIME : "image/png");
-    tool(cell, "caption").hidden = !tools.receipt() || !!o.version;
+    tool(cell, "caption").hidden = !tools.receipt() || own(o);
     const prepare = () => {
         placeMenu(menu, trigger);
         if (send.hidden || (gif && text())) return;

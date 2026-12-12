@@ -127,6 +127,8 @@ const en = {
         asciiGlow: "AfterGlow",
         asciiGlowInvert: "AfterGlow + invert",
         versions: "Versions",
+        join: "Join",
+        move: "Move",
         share: "Share",
         captionAi: "AI caption",
         writing: "Writing…",
@@ -158,6 +160,7 @@ const en = {
         listening: "Listening…",
         voiceDenied: "No access to the microphone.",
         stats: "Statistics",
+        actions: "Actions: share of rounds in which people did each one.",
         agreement:
             "Agreement with AI. The percentage by each dot is the group’s share of the measurements shown.",
         compared: "Measurements shown",
@@ -206,7 +209,7 @@ const enTerms = {
     service:
         "Enter what you want to say or a message you want to reply to. The service shows four memes in each of three sets. Copy your choice and send it in your messaging app. You can use the service without an account. By using the app, you accept these terms.",
     imagesTitle: "Image sources and rights",
-    images: "ASCII-mode memes are drawn by the SERIO Foundation and served from this site; every ASCII file carries a small serio logo. On the ASCII page your browser converts the file you choose on your device and does not send it to us. The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source file. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
+    images: "In ASCII mode your browser turns meme templates from Imgflip into ASCII art; every ASCII file carries a small serio logo. On the ASCII page your browser converts the file you choose on your device and does not send it to us. The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source file. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
     takedown: "We will remove it.",
     gifUse: "You may download and share captioned GIFs only for non-commercial use and only as permitted by the rights to the original.",
     textTitle: "Your text",

@@ -12,6 +12,7 @@ import {
     RETRIES,
     SETS,
     type Emotion,
+    type MediaFilter,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
@@ -37,11 +38,12 @@ type Round = {
 export const marks = (ids: string[], human: string | null, ai: string): Mark[] =>
     ids.map((id) => (id === human ? (id === ai ? "same" : "human") : id === ai ? "ai" : "dim"));
 
-export function showStats(data: Stats) {
-    chartData(data, document.documentElement.lang, (id, value, style) => {
+function showStats(data: Stats) {
+    chartData(data.modes[kind], document.documentElement.lang, (id, value, style) => {
         if (style) $(id).style.cssText = value;
         else $(id).textContent = value;
     });
+    $("stats-mode").textContent = ` · ${labels[kind]}`;
     $("stats").hidden = false;
 }
 
@@ -78,6 +80,7 @@ const keep = (stats: Stats) => {
 let current = 0;
 let generation = 0;
 let asked: Asked;
+let kind: MediaFilter = "image";
 let zoom: HTMLElement | null = null;
 const sending = new Set<Round>();
 let pending = false;
@@ -145,7 +148,8 @@ function buildCells(round: Round) {
     round.cells = round.options.map((o) => {
         const cell = tile.cloneNode(true) as HTMLElement;
         cell.style.viewTransitionName = "m-" + o.asset_id.replace(/[^\w-]/g, "_");
-        for (const img of cell.querySelectorAll("img")) img.src = o.url;
+        if (o.caption === undefined)
+            for (const img of cell.querySelectorAll("img")) img.src = o.url;
         const pick = query<HTMLButtonElement>(cell, ".tile");
         const img = query<HTMLImageElement>(pick, "img");
         img.alt = o.alt;
@@ -160,7 +164,7 @@ function buildCells(round: Round) {
         };
         const source = query<HTMLAnchorElement>(cell, "a");
         setSource(source, o.url, labels.source);
-        source.hidden = !!o.version;
+        source.hidden = o.caption !== undefined;
         if (o.caption !== undefined) {
             cell.classList.add("own");
             query(cell, ".caption").textContent = o.caption;
@@ -315,6 +319,8 @@ function finish(round: Round) {
         tile.tabIndex = -1;
     });
     const cells = round.cells;
+    const lead = cells[round.picked ? round.options.indexOf(round.picked) : 0];
+    if (!lead) throw new Error("cell");
     void media().then(
         (m) => {
             const tools = {
@@ -328,12 +334,20 @@ function finish(round: Round) {
                 const o = round.options[i];
                 if (o) m.bindTools(cell, o, { ...tools, track: track(round.activity, i) });
             });
+            const picked = round.picked;
+            if (picked?.caption !== undefined)
+                m.bindJoin(
+                    lead,
+                    picked,
+                    round.options.flatMap((o, i) => {
+                        const other = cells[i];
+                        return o === picked || !other ? [] : [[other, o] as const];
+                    }),
+                );
             if (sets[current] === round) view();
         },
         () => notify(labels.retry, true),
     );
-    const lead = cells[round.picked ? round.options.indexOf(round.picked) : 0];
-    if (!lead) throw new Error("cell");
     round.cells = [lead, ...cells.filter((cell) => cell !== lead)];
 }
 
@@ -389,13 +403,14 @@ const api = {
         return sending.size > 0;
     },
     ids: (before: number) => sets.slice(0, before).flatMap((r) => r.options.map((o) => o.asset_id)),
-    start(roundAsked: Asked, count: number) {
+    start(roundAsked: Asked, roundMedia: MediaFilter) {
         for (const r of sets) if (!r.activity.receipt) dirty.delete(r.activity);
         generation++;
-        sets = SETS.slice(0, count).map(newRound);
+        sets = SETS.map(newRound);
         latest = null;
         current = 0;
         asked = roundAsked;
+        kind = roundMedia;
     },
     receive(index: number, token: string, options: Option[], random: boolean) {
         const round = sets[index];

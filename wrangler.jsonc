@@ -27,12 +27,6 @@
       "remote": true,
       "migrations_dir": "migrations",
     },
-    {
-      "binding": "ASCII_DB",
-      "database_name": "meme-ascii",
-      "database_id": "79f6b0a4-54c9-49af-80b8-c11cb0485a6b",
-      "remote": true,
-    },
   ],
   "ratelimits": [
     { "name": "RL_ROUNDS", "namespace_id": "2096", "simple": { "limit": 120, "period": 60 } },
@@ -46,11 +40,6 @@
         "database_name": "meme-db-preview",
         "database_id": "79e5f8e4-b291-4f18-9506-fffa059e3ab2",
         "migrations_dir": "migrations",
-      },
-      {
-        "binding": "ASCII_DB",
-        "database_name": "meme-ascii",
-        "database_id": "79f6b0a4-54c9-49af-80b8-c11cb0485a6b",
       },
     ],
     "ratelimits": [

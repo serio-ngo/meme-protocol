@@ -1,6 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { asciiOn, RETRIES, ROUTES, SERVER } from "./config.ts";
-import { tilesFrom } from "./mix.ts";
 import {
     activity,
     byMedia,
@@ -8,9 +7,7 @@ import {
     captioner,
     catalogue,
     choose,
-    createMix,
     createRounds,
-    mixer,
     parseInput,
     picker,
     save,
@@ -137,16 +134,13 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     if (input.media === "ascii" && !asciiOn(hostname))
         return json(400, { error: errors.invalid, field: "form" });
     try {
-        const rounds =
-            input.media === "ascii"
-                ? createMix(mixer(client), input, secret, tilesFrom(env.ASCII_DB))
-                : createRounds(
-                      picker(client),
-                      input,
-                      secret,
-                      Date.now(),
-                      byMedia(assets, input.media),
-                  );
+        const rounds = createRounds(
+            picker(client),
+            input,
+            secret,
+            Date.now(),
+            byMedia(assets, input.media),
+        );
         if ((body as { single?: unknown }).single === true) {
             const { top, random } = (await rounds.next()).value!;
             return json(200, { top, random });

@@ -1,26 +1,25 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { GLYPH } from "../../src/ascii/index.ts";
 import { ASCII, ASCII_STYLES } from "../../src/lib/config.ts";
 import { app, cell, gif, png } from "./app.ts";
 
 const width = ASCII_STYLES.classic.cols * GLYPH.width * ASCII.scale;
 const drawing = `data:image/png;base64,${readFileSync(new URL("../../extension/icon-128.png", import.meta.url)).toString("base64")}`;
-const mixes = (token: string) =>
+const modules = (token: string) =>
     [0, 1, 2, 3].map((i) => ({
         asset_id: `${token}-${i}`,
         url: drawing,
         alt: `${token}-${i}`,
         mime: "image/png",
-        caption: `ZAŻÓŁĆ ${i}`,
-        version: i ? "asciiGlow" : "asciiGlowInvert",
+        caption: i === 2 ? "" : `ZAŻÓŁĆ ${i}`,
     }));
 
-async function download(page: Page, alt: string) {
+async function download(page: Page, target: Locator) {
     const file = page.waitForEvent("download");
-    const menu = cell(page, alt).locator(".tools > .menu");
-    if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
-    await cell(page, alt).locator("[data-tool=download]").click();
+    if (!(await target.locator(".tools > .menu").isVisible()))
+        await target.locator("[data-tool=share]").click();
+    await target.locator("[data-tool=download]").click();
     const done = await file;
     return { name: done.suggestedFilename(), bytes: readFileSync((await done.path())!) };
 }
@@ -45,62 +44,75 @@ const logo = (page: Page, bytes: Buffer, type: string) =>
             let hits = 0;
             for (let i = 0; i < px.length; i += 4)
                 if ([0, 1, 2].every((c) => Math.abs(px[i + c]! - colour[c]!) < 24)) hits++;
-            return { width: bmp.width, hits };
+            return { width: bmp.width, height: bmp.height, hits };
         },
         [bytes.toString("base64"), type, ASCII.logo] as const,
     );
 
-async function choose(page: Page, alt: string, version: string) {
-    await cell(page, alt).locator("[data-tool=versions]").click();
-    await cell(page, alt).locator(`[data-version=${version}]`).click();
-    await expect(cell(page, alt).locator(`[data-version=${version}]`)).toHaveAttribute(
-        "aria-pressed",
-        "true",
-    );
-}
-
-test("#207 AC1 AC3 an ASCII mix round gives one set of four captioned mixes in their own glow mode, editable, with the serio logo", async ({
+test("#208 AC2 AC3 AC4 ASCII rounds show captioned square modules in AfterGlow; the pick joins another module right or below, with one logo", async ({
     page,
 }) => {
     const { sent, errors } = await app(page, {
         clipboard: true,
-        set: () => ({ options: mixes }),
+        set: () => ({ options: modules }),
     });
     await page.goto("/en/intent");
     await page.locator("[data-media=ascii]").click();
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
-    const img = cell(page, "t1-0").locator(".tile img");
-    await expect(img).toHaveAttribute("src", /^blob:/);
+    const lead = cell(page, "t1-0");
+    await expect(lead.locator(".tile img")).toHaveAttribute("src", /^blob:/, {
+        timeout: 15_000,
+    });
+    await expect(lead.locator(".backdrop")).not.toHaveAttribute("src");
     expect(sent.rounds[0]!.media).toBe("ascii");
-    await expect(page.locator(".sets")).toBeHidden();
-    await expect(page.locator(".cell")).toHaveCount(4);
-    await expect(cell(page, "t1-0").locator(".watermark")).toBeHidden();
-    await cell(page, "t1-0").locator(".tile").press("Enter");
+    await expect(page.locator(".sets")).toBeVisible();
+    await expect(page.locator("#options .cell")).toHaveCount(4);
+    await lead.locator(".tile").press("Enter");
     await expect(page.locator("#atypical")).toBeVisible();
-    await expect(cell(page, "t1-0").locator("[data-tool=caption]")).toBeHidden();
-    await cell(page, "t1-0").locator("[data-tool=versions]").click();
-    const styles = cell(page, "t1-0").locator(".versions button:not([hidden])");
-    await expect(styles).toHaveText(["AfterGlow", "AfterGlow + invert"]);
-    await expect(cell(page, "t1-0").locator("[data-version=asciiGlowInvert]")).toHaveAttribute(
-        "aria-pressed",
-        "true",
-    );
+    await expect(lead.locator("[data-tool=caption]")).toBeHidden();
+    await expect(lead.locator("[data-tool=join]")).toBeHidden();
+    await expect(lead.locator("[data-tool=move]")).toBeHidden();
+    await lead.locator("[data-tool=versions]").click();
+    await expect(lead.locator(".versions button:not([hidden])")).toHaveText([
+        "AfterGlow",
+        "AfterGlow + invert",
+    ]);
+    await expect(lead.locator("[data-version=asciiGlow]")).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
-    const classic = await download(page, "t1-0");
-    expect(classic.name).toBe("meme.png");
-    const stamped = await logo(page, classic.bytes, "image/png");
-    expect(stamped.width).toBe(width);
-    expect(stamped.hits).toBeGreaterThan(50);
-    await choose(page, "t1-0", "asciiGlow");
-    const ansi = await download(page, "t1-0");
-    expect(ansi.bytes.equals(classic.bytes)).toBe(false);
-    await cell(page, "t1-0").locator("[data-tool=edit]").click();
-    await cell(page, "t1-0").locator(".caption-input").fill("NOWY PODPIS");
-    await cell(page, "t1-0").locator("[data-tool=done]").click();
+    const single = await download(page, lead);
+    expect(single.name).toBe("meme.png");
+    const square = await logo(page, single.bytes, "image/png");
+    expect(square.width).toBe(width);
+    expect(square.height / square.width).toBeCloseTo(1, 1);
+    expect(square.hits).toBeGreaterThan(50);
+
+    const join = cell(page, "t1-1").locator("[data-tool=join]");
+    await join.click();
+    await expect(join).toHaveAttribute("aria-pressed", "true");
+    const pair = page.locator("#options .cell").first();
+    await expect(pair.locator(".tile img")).toHaveAttribute("alt", "t1-0 | t1-1");
+    await expect(pair.locator("[data-tool=move]")).toBeVisible();
+    const right = await logo(page, (await download(page, pair)).bytes, "image/png");
+    expect(right.height / right.width).toBeCloseTo(0.5, 1);
+    expect(right.hits).toBeGreaterThan(50);
+    await pair.locator("[data-tool=move]").click();
+    const below = await download(page, pair);
+    const tall = await logo(page, below.bytes, "image/png");
+    expect(tall.height / tall.width).toBeCloseTo(2, 1);
+    expect(tall.hits).toBeGreaterThan(50);
+
+    await cell(page, "t1-1").locator("[data-tool=edit]").click();
+    await cell(page, "t1-1").locator(".caption-input").fill("NOWY PODPIS");
+    await cell(page, "t1-1").locator("[data-tool=done]").click();
     await expect
-        .poll(async () => (await download(page, "t1-0")).bytes.equals(ansi.bytes))
+        .poll(async () => (await download(page, pair)).bytes.equals(below.bytes))
         .toBe(false);
+    await join.click();
+    await expect(join).toHaveAttribute("aria-pressed", "false");
+    await expect(pair.locator("[data-tool=move]")).toBeHidden();
+    await expect(lead.locator(".tile img")).toHaveAttribute("alt", "t1-0");
+    expect((await download(page, lead)).bytes.equals(single.bytes)).toBe(true);
     expect(errors).toEqual([]);
 });
 
@@ -173,7 +185,7 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
         await expect(cell(page, file.name).locator(".tile img")).toHaveAttribute("src", /^blob:/, {
             timeout: 15_000,
         });
-        const done = await download(page, file.name);
+        const done = await download(page, cell(page, file.name));
         expect(done.name, file.name).toBe(out);
         const stamped = await logo(
             page,

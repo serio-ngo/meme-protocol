@@ -31,6 +31,7 @@ import {
     type Input,
 } from "../src/lib/rounds.ts";
 import { codePattern, pool, SLOTS, validCaptions, type Picker } from "../src/lib/selection.ts";
+import { stats } from "../src/lib/stats.ts";
 import { COPY } from "../src/lib/translations.ts";
 
 const SECRET = "test-secret";
@@ -238,7 +239,7 @@ test("#199 AC3 an unknown code or a repeated meme gives that set its preset with
 });
 
 test("#199 every preset lies in its own set's part of the catalogue, and a catalogue without one fails to load", () => {
-    for (const media of ["image", "gif"] as const) {
+    for (const media of MEDIA_FILTERS) {
         const sets = PRESETS[media];
         for (const set of SETS) {
             const ids = new Set(pool(set, byMedia(catalogue, media)).map((a) => a.asset_id));
@@ -473,6 +474,45 @@ test("#26 AC1 chosen rounds store media kind and four zero masks; unchosen round
     );
 });
 
+test("#208 statistics split by mode and count each action once per round", async (t) => {
+    const db = d1(t);
+    const image = await chosen(db);
+    await activity(db, { receipt: image.receipt, masks: [16, 16, 0, 64] }, SECRET);
+    await activity(db, { receipt: image.receipt, masks: [16, 0, 0, 0] }, SECRET);
+    const mono = byMedia(catalogue, "ascii");
+    const ids = pool("balanced", mono)
+        .slice(0, CONFIG.OPTIONS)
+        .map((a) => a.asset_id);
+    const ascii = createRounds(
+        async function* () {
+            yield { ids, captions: ["", "", "", ""] };
+        },
+        { ...input, media: "ascii" },
+        SECRET,
+        Date.now(),
+        mono,
+    );
+    const { value: round } = await ascii.next();
+    const picked = await choose(db, { token: round!.token, asset_id: ids[1] }, SECRET);
+    const { receipt } = picked.body as { receipt: string };
+    await save(db, { receipt, atypical: "no" }, SECRET);
+    const s = await stats(db);
+    assert.deepEqual(
+        [s.rounds, s.modes.image.rounds, s.modes.ascii.rounds, s.modes.gif.rounds],
+        [2, 1, 1, 0],
+    );
+    assert.deepEqual(
+        [
+            s.modes.image.actions.copyImage,
+            s.modes.image.actions.downloadStarted,
+            s.actions.copyLink,
+        ],
+        [1, 1, 0],
+    );
+    assert.deepEqual(s.modes.ascii.groups.no, { rounds: 1, same: 0, different: 1 });
+    assert.deepEqual(s.modes.ascii.groups.skipped, { rounds: 0, same: 0, different: 0 });
+});
+
 test("#26 AC2 activity ORs four masks into the row once", async (t) => {
     const db = d1(t);
     for (const { receipt } of [await chosen(db), await chosen(db)]) {
@@ -626,5 +666,6 @@ test("#206 with the ASCII collection off the home offers only images and GIFs", 
 
 test("#206 ASCII captions refuse braces, which would break reading a streamed set", () => {
     assert.equal(validCaptions(["OK", "TAK", "NIE", "HM"]), true);
+    assert.equal(validCaptions(["", "TAK", "", "HM"]), true);
     assert.equal(validCaptions(["OK {}", "TAK", "NIE", "HM"]), false);
 });

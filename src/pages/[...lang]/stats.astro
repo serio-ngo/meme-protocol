@@ -2,7 +2,7 @@
 import { env } from "cloudflare:workers";
 import Base from "../../layouts/Base.astro";
 import StatsChart from "../../components/StatsChart.astro";
-import { ROUTES } from "../../lib/config.ts";
+import { asciiOn, MEDIA_FILTERS, ROUTES } from "../../lib/config.ts";
 import { COPY } from "../../lib/translations.ts";
 import { stats } from "../../lib/stats.ts";
 
@@ -26,6 +26,9 @@ const data = await stats(env.MEME_DB);
 <Base title={copy.stats + " · meme_protocol"} {language} path={ROUTES.stats} description={research}>
     <article>
         <StatsChart {language} {copy} {data} />
+        {MEDIA_FILTERS.filter((m) => m !== "ascii" || asciiOn(Astro.url.hostname)).map((mode) => (
+            <StatsChart {language} {copy} {data} {mode} />
+        ))}
         <p>{foundation}</p>
         <p>{research}</p>
     </article>

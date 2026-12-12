@@ -1,5 +1,4 @@
 import {
-    ASCII_ROUND,
     asciiOn,
     CONFIG,
     EXAMPLE_QUERY,
@@ -8,7 +7,6 @@ import {
     MODES,
     PREF,
     ROUND_URL,
-    SETS,
     type Emotion,
     type MediaFilter,
     type Mode,
@@ -228,10 +226,7 @@ async function requestRound() {
     try {
         const failed = await fillSets(0, body, call.signal, (receive) => {
             batch = { body, signal: call.signal };
-            results.start(
-                { text: t, emotion },
-                body.media === "ascii" ? ASCII_ROUND.sets : SETS.length,
-            );
+            results.start({ text: t, emotion }, body.media);
             receive();
             drawAsked(t, emotion, point);
             show(true, document.activeElement === roundStatus);

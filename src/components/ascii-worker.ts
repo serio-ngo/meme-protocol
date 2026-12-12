@@ -12,17 +12,18 @@ import {
 import { ASCII, ASCII_MEMES, GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
 import { drawCaption } from "./caption-draw.ts";
 
-type Job = {
-    bytes: ArrayBuffer;
-    type: string;
-    caption: string;
+type Part = { bytes: ArrayBuffer; type: string; caption: string };
+type Job = Part & {
     lang: string;
     preset: Preset;
     slots?: readonly Slot[];
     animated?: boolean;
     frames?: ImageBitmap[];
     delay?: number;
+    square?: boolean;
+    join?: Part & { place: number };
 };
+type Label = readonly [string, readonly Slot[]];
 type Source = { image: CanvasImageSource; width: number; height: number; delay: number };
 type Clip = { frames: { frame: Frame; delay: number }[]; repeat: number };
 
@@ -61,23 +62,93 @@ function glower(w: number, h: number, { glow }: Preset, scale: number) {
     };
 }
 
-function finish(out: OffscreenCanvasRenderingContext2D, { caption, lang, slots }: Job) {
+function finish(
+    out: OffscreenCanvasRenderingContext2D,
+    { caption, lang, slots }: Job,
+    labels: readonly Label[] = slots ? [[caption, slots]] : [],
+) {
     const { width, height } = out.canvas;
     const picture = { width, height, data: out.getImageData(0, 0, width, height).data };
-    if (slots && caption)
-        letter(picture, caption.toLocaleUpperCase(lang), slots, ASCII_MEMES.caption);
+    for (const [text, where] of labels)
+        if (text) letter(picture, text.toLocaleUpperCase(lang), where, ASCII_MEMES.caption);
     stamp(picture, ASCII.logo);
     out.putImageData(new ImageData(picture.data, width, height), 0, 0);
     return picture.data;
 }
 
-async function png(frame: Frame, job: Job, scale: number) {
+async function png(frame: Frame, job: Job, scale: number, labels?: readonly Label[]) {
     const { width, height, data } = paint(frame, job.preset, scale);
     const out = context(width, height);
     out.putImageData(new ImageData(data, width, height), 0, 0);
     glower(width, height, job.preset, scale)(out);
-    finish(out, job);
+    finish(out, job, labels);
     return out.canvas.convertToBlob({ type: "image/png" });
+}
+
+function edge(data: Uint8ClampedArray, w: number, h: number) {
+    const ring: number[] = [];
+    for (let x = 0; x < w; x++) ring.push(x, (h - 1) * w + x);
+    for (let y = 1; y < h - 1; y++) ring.push(y * w, y * w + w - 1);
+    const at = (i: number, c: number) => data[i * 4 + c] ?? 0;
+    const tag = (i: number) => ((at(i, 0) >> 4) << 8) | ((at(i, 1) >> 4) << 4) | (at(i, 2) >> 4);
+    const seen = new Map<number, number>();
+    for (const i of ring) seen.set(tag(i), (seen.get(tag(i)) ?? 0) + 1);
+    const top = [...seen].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    const hits = ring.filter((i) => tag(i) === top);
+    return [0, 1, 2].map((c) => hits.reduce((t, i) => t + at(i, c), 0) / hits.length);
+}
+
+async function tile(out: OffscreenCanvasRenderingContext2D, part: Part, x: number, y: number) {
+    const { square: side, zoom, light } = ASCII_MEMES;
+    const image = await createImageBitmap(new Blob([part.bytes], { type: part.type }));
+    const { width: w, height: h } = image;
+    const probe = context(w, h);
+    probe.fillStyle = "#fff";
+    probe.fillRect(0, 0, w, h);
+    probe.drawImage(image, 0, 0);
+    const back = edge(probe.getImageData(0, 0, w, h).data, w, h);
+    const [r = 0, g = 0, b = 0] = back;
+    const flip = r * 0.2126 + g * 0.7152 + b * 0.0722 > light;
+    const k = (side * zoom) / Math.max(w, h);
+    out.fillStyle = `rgb(${back.join(",")})`;
+    out.fillRect(x, y, side, side);
+    out.drawImage(probe.canvas, x + (side - w * k) / 2, y + (side - h * k) / 2, w * k, h * k);
+    image.close();
+    const pixels = out.getImageData(x, y, side, side);
+    const base = back.map((v) => (flip ? 255 - v : v));
+    pixels.data.forEach((value, i) => {
+        const floor = base[i % 4];
+        if (floor === undefined) return;
+        pixels.data[i] = (((flip ? 255 - value : value) - floor) * 255) / (255 - floor || 1);
+    });
+    out.putImageData(pixels, x, y);
+}
+
+async function modules(job: Job) {
+    const side = ASCII_MEMES.square;
+    const parts: Part[] = [job, ...(job.join ? [job.join] : [])];
+    const place = job.join?.place ?? 0;
+    const across = place % 2 === 0;
+    if (place > 1) parts.reverse();
+    const n = parts.length;
+    const [w, h] = across ? [side * n, side] : [side, side * n];
+    const out = context(w, h);
+    for (const [k, part] of parts.entries())
+        await tile(out, part, across ? k * side : 0, across ? 0 : k * side);
+    const cols = job.preset.cols * (across ? n : 1);
+    const frame = raster(out.getImageData(0, 0, w, h).data, w, h, { ...job.preset, cols });
+    const labels = parts.map(
+        (part, k) =>
+            [
+                part.caption,
+                ASCII_MEMES.templates.module.map(([x, y, sw, sh, align]) =>
+                    across
+                        ? ([(k + x) / n, y, sw / n, sh, align] as const)
+                        : ([x, (k + y) / n, sw, sh / n, align] as const),
+                ),
+            ] as const,
+    );
+    send({ blob: await png(frame, job, fit(frame), labels) });
 }
 
 async function still(job: Job) {
@@ -229,7 +300,7 @@ async function animated(job: Job) {
 
 addEventListener("message", (e: MessageEvent<Job>) => {
     const job = e.data;
-    (job.frames || job.animated || job.type === GIF_MIME ? animated : still)(job).catch(
-        (error: Error) => send({ error: error.message }),
-    );
+    (job.square ? modules : job.frames || job.animated || job.type === GIF_MIME ? animated : still)(
+        job,
+    ).catch((error: Error) => send({ error: error.message }));
 });

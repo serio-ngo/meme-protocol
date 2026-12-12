@@ -58,6 +58,19 @@ const { copy } = Astro.props;
                 <button type="button" class="round" data-tool="edit" aria-label={copy.editCaption}>
                     <ActionIcon name="pencil" />
                 </button>
+                <button
+                    type="button"
+                    class="round"
+                    data-tool="join"
+                    aria-label={copy.join}
+                    aria-pressed="false"
+                    hidden
+                >
+                    <ActionIcon name="plus" />
+                </button>
+                <button type="button" class="round" data-tool="move" aria-label={copy.move} hidden>
+                    <ActionIcon name="restart" />
+                </button>
                 <button type="button" class="pill done" data-tool="done">
                     <ActionIcon name="tick" />
                     {copy.done}

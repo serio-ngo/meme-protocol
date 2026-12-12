@@ -70,19 +70,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "absolute-cinema",
-    "url": "https://i.imgflip.com/8d317n.png",
-    "keywords": [
-      "masterpiece",
-      "perfect",
-      "bravo"
-    ],
-    "meaning": "That was a masterpiece; I am impressed.",
-    "alt": "Black-and-white photo: Martin Scorsese sits in a chair and raises both open hands.",
-    "emotion": "joy",
-    "mime": "image/png"
-  },
-  {
     "asset_id": "admiral-ackbar-relationship-expert",
     "url": "https://i.imgflip.com/mp60.jpg",
     "keywords": [
@@ -525,20 +512,6 @@
     "meaning": "Let me be honest and spell it out plainly.",
     "alt": "A man with glasses in a blue satin robe gestures with one open arm and speaks earnestly in an elegant room.",
     "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "aw-yeah-rage-face",
-    "url": "https://i.imgflip.com/9hr4.jpg",
-    "keywords": [
-      "yes",
-      "triumph",
-      "joy",
-      "delight"
-    ],
-    "meaning": "Yes! I am delighted and celebrating.",
-    "alt": "A hand-drawn rage-comic man in a suit tips his head back and laughs with delight.",
-    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -1001,20 +974,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "brace-yourself",
-    "url": "https://i.imgflip.com/1kwu7.jpg",
-    "keywords": [
-      "warning",
-      "brace",
-      "incoming",
-      "prepare"
-    ],
-    "meaning": "Get ready, something difficult is coming.",
-    "alt": "A serious bearded man in a heavy fur cloak stands outdoors with both hands resting on the hilt of a sword.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "breaking-bad-smile-frown",
     "url": "https://i.imgflip.com/56g726.png",
     "keywords": [
@@ -1266,20 +1225,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "cereal-guy-spitting",
-    "url": "https://i.imgflip.com/hafl.jpg",
-    "keywords": [
-      "spit-take",
-      "surprise",
-      "disbelief",
-      "breakfast"
-    ],
-    "meaning": "I am so surprised that I nearly spat out my food.",
-    "alt": "A hand-drawn rage comic character at a table spits out cereal in surprise.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "chainsaw-bear",
     "url": "https://i.imgflip.com/2x3o.jpg",
     "keywords": [
@@ -1291,20 +1236,6 @@
     "meaning": "I am ready to take on this task, in a slightly absurd way.",
     "alt": "A polar bear stands upright on rocky ground holding a yellow chainsaw.",
     "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "challenge-accepted-rage-face",
-    "url": "https://i.imgflip.com/j4o.jpg",
-    "keywords": [
-      "challenge",
-      "determined",
-      "game-on",
-      "confident"
-    ],
-    "meaning": "Challenge accepted, I am going to do it.",
-    "alt": "A simple hand-drawn face with a smirk and narrowed eyes, arms crossed.",
-    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -1447,20 +1378,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "chuck-norris-finger",
-    "url": "https://i.imgflip.com/9ptxe.jpg",
-    "keywords": [
-      "warning",
-      "pointing",
-      "firm",
-      "listen"
-    ],
-    "meaning": "Listen carefully, I am making one firm point.",
-    "alt": "A bearded man in a cowboy hat and long coat raises one index finger towards the camera on a white background.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "chuck-norris-laughing",
     "url": "https://i.imgflip.com/9bos.jpg",
     "keywords": [
@@ -1500,48 +1417,6 @@
     "meaning": "I feel like a clown doing a serious job that nobody takes seriously.",
     "alt": "A person in a bright rainbow wig, red nose and polka-dot clown costume sits at an office desk using a computer.",
     "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "computer-guy",
-    "url": "https://i.imgflip.com/2zj3.jpg",
-    "keywords": [
-      "staring",
-      "unimpressed",
-      "screen",
-      "annoyed"
-    ],
-    "meaning": "I cannot believe what I am reading on this screen.",
-    "alt": "A simple cartoon figure with a frowning, tired face stares at a computer monitor.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "computer-guy-facepalm",
-    "url": "https://i.imgflip.com/cdl6.jpg",
-    "keywords": [
-      "facepalm",
-      "despair",
-      "annoyed",
-      "give-up"
-    ],
-    "meaning": "I give up, this is too frustrating.",
-    "alt": "A simple cartoon figure buries its face in its hands at a computer desk.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "computer-horse",
-    "url": "https://i.imgflip.com/c153.jpg",
-    "keywords": [
-      "browsing",
-      "computer",
-      "absurd",
-      "staring"
-    ],
-    "meaning": "I am staring at my screen and something about it feels absurd.",
-    "alt": "A person in a horse mask sits at a computer in a simple line drawing.",
-    "emotion": "calm",
     "mime": "image/jpeg"
   },
   {
@@ -1839,20 +1714,6 @@
     "mime": "image/png"
   },
   {
-    "asset_id": "cry-wojak",
-    "url": "https://i.imgflip.com/478lam.png",
-    "keywords": [
-      "crying",
-      "sobbing",
-      "devastated",
-      "tears"
-    ],
-    "meaning": "I am crying hard because I feel devastated.",
-    "alt": "Drawing of a bald cartoon face with red eyes, gritted teeth and blue tears streaming down.",
-    "emotion": "sadness",
-    "mime": "image/png"
-  },
-  {
     "asset_id": "crying-baby-yoda",
     "url": "https://i.imgflip.com/3hrvha.png",
     "keywords": [
@@ -1865,20 +1726,6 @@
     "alt": "Baby Yoda wrapped in a robe with large, teary eyes.",
     "emotion": "sadness",
     "mime": "image/png"
-  },
-  {
-    "asset_id": "crying-because-of-cute",
-    "url": "https://i.imgflip.com/hagj.jpg",
-    "keywords": [
-      "so-cute",
-      "touched",
-      "tears",
-      "adorable"
-    ],
-    "meaning": "This is so adorable and touching that I am tearing up.",
-    "alt": "A hand-drawn rage comic face with huge eyes streaming blue tears and hands pressed to the mouth.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
   },
   {
     "asset_id": "crying-cat",
@@ -1919,20 +1766,6 @@
     ],
     "meaning": "I am heartbroken and cannot hold back my tears.",
     "alt": "A young man with blond hair crying openly with a scrunched face, trees blurred behind him.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "crying-happy-mask",
-    "url": "https://i.imgflip.com/13rm1o.jpg",
-    "keywords": [
-      "hiding-pain",
-      "fake-smile",
-      "pretend-fine",
-      "sadness"
-    ],
-    "meaning": "I look fine and smile, but I am really sad inside.",
-    "alt": "A line drawing of a face with a smile that is a mask held on by a strap, tears running underneath.",
     "emotion": "sadness",
     "mime": "image/jpeg"
   },
@@ -2116,48 +1949,6 @@
     "meaning": "I am overwhelmed and need to withdraw and be alone.",
     "alt": "A black and white photo of a person crouched in an empty room corner with arms wrapped over their head.",
     "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "derp",
-    "url": "https://i.imgflip.com/hagp.jpg",
-    "keywords": [
-      "derp",
-      "silly",
-      "clueless",
-      "oops"
-    ],
-    "meaning": "I was a bit silly and clueless just now.",
-    "alt": "A hand-drawn rage comic face with eyes rolled upward and a small crooked smile.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "derpina",
-    "url": "https://i.imgflip.com/hagy.jpg",
-    "keywords": [
-      "silly",
-      "goofy",
-      "cute",
-      "playful"
-    ],
-    "meaning": "I am being goofy and I find it funny.",
-    "alt": "A hand-drawn rage-comic girl with blonde hair and a black bow makes a silly, cat-like smiling face.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "determined-guy-rage-face",
-    "url": "https://i.imgflip.com/cgku.jpg",
-    "keywords": [
-      "determined",
-      "challenge",
-      "focused",
-      "resolve"
-    ],
-    "meaning": "I am determined and I will not give up.",
-    "alt": "A hand-drawn rage-comic face with a furrowed brow and a firm, determined stare.",
-    "emotion": "surprise",
     "mime": "image/jpeg"
   },
   {
@@ -2393,20 +2184,6 @@
     "meaning": "No, I strongly disapprove of this.",
     "alt": "A cartoon woman with a black bob and big round glasses grimaces with clenched teeth and a sideways glare.",
     "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "einstein-laugh",
-    "url": "https://i.imgflip.com/d0ogd.jpg",
-    "keywords": [
-      "laughing",
-      "joy",
-      "old-man",
-      "delighted"
-    ],
-    "meaning": "I am genuinely delighted and laughing warmly.",
-    "alt": "A black-and-white photo of an elderly man with wild white hair laughing with closed eyes.",
-    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -2646,20 +2423,6 @@
     "mime": "image/png"
   },
   {
-    "asset_id": "feels-good-man",
-    "url": "https://i.imgflip.com/brbbk.jpg",
-    "keywords": [
-      "satisfied",
-      "relief",
-      "pleasant",
-      "content"
-    ],
-    "meaning": "I feel really good and savour this moment.",
-    "alt": "A line drawing of a bald man with closed eyes gently stroking his own cheeks with both hands, looking blissful.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "finally",
     "url": "https://i.imgflip.com/3ogfsq.png",
     "keywords": [
@@ -2744,20 +2507,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "fk-yeah",
-    "url": "https://i.imgflip.com/3ous.jpg",
-    "keywords": [
-      "smug",
-      "proud",
-      "yeah",
-      "satisfied"
-    ],
-    "meaning": "I am proud and satisfied with myself.",
-    "alt": "A black and white rage comic face with a smug expression and arms hanging down.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "flex-tape",
     "url": "https://i.imgflip.com/2reqtg.png",
     "keywords": [
@@ -2796,34 +2545,6 @@
     "meaning": "I am holding you close and I will support you.",
     "alt": "A foal rests its head and legs over the back of a mare as they stand together.",
     "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "forever-alone-1bh4",
-    "url": "https://i.imgflip.com/1bh4.jpg",
-    "keywords": [
-      "alone",
-      "lonely",
-      "sad-smile",
-      "isolated"
-    ],
-    "meaning": "I feel lonely, even though I am trying to smile about it.",
-    "alt": "A white cartoon face with a forced, awkward smile glows against a dark background.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "forever-alone-happy",
-    "url": "https://i.imgflip.com/7zem.jpg",
-    "keywords": [
-      "alone",
-      "forced smile",
-      "lonely",
-      "masking"
-    ],
-    "meaning": "I am pretending to be happy while I feel alone.",
-    "alt": "A hand-drawn rage-comic face with a wide, strained grin and teary eyes.",
-    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
@@ -2963,20 +2684,6 @@
     "meaning": "I stay unbothered and cool while everything explodes around me.",
     "alt": "A man in sunglasses, a light blue suit and a bow tie stands calmly while a big fireball bursts behind him.",
     "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "gasp-rage-face",
-    "url": "https://i.imgflip.com/2q4t.jpg",
-    "keywords": [
-      "gasp",
-      "horrified",
-      "shocked",
-      "stunned"
-    ],
-    "meaning": "I am horrified by what I just saw.",
-    "alt": "A sketchy black and white face with bulging eyes and open mouth in a gasp.",
-    "emotion": "surprise",
     "mime": "image/jpeg"
   },
   {
@@ -3370,20 +3077,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "happy-guy-rage-face",
-    "url": "https://i.imgflip.com/cglt.jpg",
-    "keywords": [
-      "happy-tears",
-      "touched",
-      "joy",
-      "moved"
-    ],
-    "meaning": "I am so happy and moved that I could cry.",
-    "alt": "A hand-drawn rage comic face with big teary eyes and a wide happy smile.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "happy-handy-htf",
     "url": "https://i.imgflip.com/3smvao.png",
     "keywords": [
@@ -3437,20 +3130,6 @@
     "meaning": "I am thankful and overjoyed, and I want to raise my hands in gratitude.",
     "alt": "A red squirrel stands upright on a wooden bench with both front paws raised in the air as if rejoicing.",
     "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "harry-potter-ok",
-    "url": "https://i.imgflip.com/jckh.jpg",
-    "keywords": [
-      "okay",
-      "resigned",
-      "fine",
-      "accepting"
-    ],
-    "meaning": "Okay, fine, if that is how it is.",
-    "alt": "A hand-drawn rage-comic figure with round glasses, a tie and a tired, resigned frown.",
-    "emotion": "calm",
     "mime": "image/jpeg"
   },
   {
@@ -3636,20 +3315,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "hypnotize",
-    "url": "https://i.imgflip.com/s3r6u.jpg",
-    "keywords": [
-      "hypnosis",
-      "persuade",
-      "spiral",
-      "mind-control"
-    ],
-    "meaning": "Look into this and just do what I say.",
-    "alt": "A black-and-white hypnotic spiral filling the whole image.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "i-am-the-one-who-knocks",
     "url": "https://i.imgflip.com/rgttq.jpg",
     "keywords": [
@@ -3716,20 +3381,6 @@
     ],
     "meaning": "I have no idea what I am doing, but I am trying anyway.",
     "alt": "A husky dog sits on an office chair and puts its paws on a computer keyboard.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "i-know-that-feel-bro",
-    "url": "https://i.imgflip.com/39a10.jpg",
-    "keywords": [
-      "empathy",
-      "hug",
-      "shared-pain",
-      "comfort"
-    ],
-    "meaning": "I understand how you feel and I am here for you.",
-    "alt": "A black-and-white drawing of two people embracing; the face visible over one shoulder looks solemn.",
     "emotion": "sadness",
     "mime": "image/jpeg"
   },
@@ -3980,20 +3631,6 @@
     ],
     "meaning": "I am completely baffled and cannot make sense of this.",
     "alt": "A man with both hands on his head, frowning in bafflement.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "jackie-chan-head-grab",
-    "url": "https://i.imgflip.com/8u2b.jpg",
-    "keywords": [
-      "confused",
-      "what",
-      "puzzled",
-      "baffled"
-    ],
-    "meaning": "I do not understand what is going on.",
-    "alt": "A black-and-white drawing of a man grabbing his head with both hands, frowning in confusion.",
     "emotion": "surprise",
     "mime": "image/jpeg"
   },
@@ -4459,20 +4096,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "lol-guy",
-    "url": "https://i.imgflip.com/29bq.jpg",
-    "keywords": [
-      "laughing",
-      "hilarious",
-      "lol",
-      "cracking-up"
-    ],
-    "meaning": "That is hilarious and I am cracking up.",
-    "alt": "A black and white rage comic face laughing hard with a wide open mouth and bulging eyes.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "look-at-all-these",
     "url": "https://i.imgflip.com/b2ln.jpg",
     "keywords": [
@@ -4609,20 +4232,6 @@
     ],
     "meaning": "We are all stunned by what we just heard.",
     "alt": "Three young women from Mean Girls stand together, staring at something in shock and disbelief.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "mega-rage-face",
-    "url": "https://i.imgflip.com/c6kz.jpg",
-    "keywords": [
-      "rage",
-      "furious",
-      "scream",
-      "anger"
-    ],
-    "meaning": "I am furious and I feel like screaming.",
-    "alt": "A scribbled black and white rage comic face with red eyes and a wide open, snarling mouth.",
     "emotion": "surprise",
     "mime": "image/jpeg"
   },
@@ -4821,20 +4430,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "morpheus-matrix-blue-pill-red-pill",
-    "url": "https://i.imgflip.com/31a6wo.jpg",
-    "keywords": [
-      "choice",
-      "two-options",
-      "truth",
-      "decision"
-    ],
-    "meaning": "I am offering you a real choice between two options.",
-    "alt": "A bald man in sunglasses and a black coat holds out a red pill in one palm and a blue pill in the other.",
-    "emotion": "calm",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "mr-bean-copying",
     "url": "https://i.imgflip.com/2lcj8l.jpg",
     "keywords": [
@@ -5003,34 +4598,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "neil-degrasse-tyson",
-    "url": "https://i.imgflip.com/2c49.jpg",
-    "keywords": [
-      "actually",
-      "explaining",
-      "clarify",
-      "hands-up"
-    ],
-    "meaning": "Hold on, let me gently clarify that for you.",
-    "alt": "A black-and-white drawing of a man with a moustache in a suit holding both hands up in an explaining gesture.",
-    "emotion": "calm",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "neo-dodging-a-bullet-matrix",
-    "url": "https://i.imgflip.com/z8qna.jpg",
-    "keywords": [
-      "close-call",
-      "dodge",
-      "narrow-escape",
-      "relief"
-    ],
-    "meaning": "I just barely avoided a problem, and it was a close call.",
-    "alt": "A man in a black coat bends backwards almost to the ground in slow motion to dodge something.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "never-give-up",
     "url": "https://i.imgflip.com/5lc1pb.jpg",
     "keywords": [
@@ -5057,20 +4624,6 @@
     "alt": "Three comic panels of a drawn dog looking at a hand that reaches in, with the dog's expression growing more stubborn.",
     "emotion": "sadness",
     "mime": "image/png"
-  },
-  {
-    "asset_id": "not-okay-rage-face",
-    "url": "https://i.imgflip.com/b6o6.jpg",
-    "keywords": [
-      "not okay",
-      "teary",
-      "upset",
-      "hurt"
-    ],
-    "meaning": "I am not okay with this and it really upsets me.",
-    "alt": "A hand-drawn rage-comic face with a tight frown, a furrowed brow and teary eyes.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
   },
   {
     "asset_id": "note-passing",
@@ -5154,20 +4707,6 @@
     "meaning": "Oh no, I just realised something bad and I am horrified.",
     "alt": "A curly-haired man in a dim room grimaces with his mouth open and eyes squeezed in horror.",
     "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "okay-guy-rage-face-2",
-    "url": "https://i.imgflip.com/lb78.jpg",
-    "keywords": [
-      "resigned",
-      "sad",
-      "okay",
-      "defeated"
-    ],
-    "meaning": "I say it is okay, but I am actually sad and resigned.",
-    "alt": "A black and white rage comic face with sad drooping eyes and a weak smile.",
-    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
@@ -5334,20 +4873,6 @@
     "meaning": "I am laughing so hard that it has turned into crying.",
     "alt": "Two video-call frames of a man with a moustache: first laughing with his mouth wide open, then laughing with a tearful, crumpled face.",
     "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "pepe-cry",
-    "url": "https://i.imgflip.com/p3mcp.jpg",
-    "keywords": [
-      "crying",
-      "heartbroken",
-      "tears",
-      "sad"
-    ],
-    "meaning": "I am crying, I am really hurt.",
-    "alt": "A green cartoon frog in a blue shirt crying with closed eyes and hands raised to its cheeks.",
-    "emotion": "sadness",
     "mime": "image/jpeg"
   },
   {
@@ -5533,20 +5058,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "pretending-to-be-happy-hiding-crying-behind-a-mask",
-    "url": "https://i.imgflip.com/1nhqil.jpg",
-    "keywords": [
-      "fake-smile",
-      "hiding-sadness",
-      "mask",
-      "crying-inside"
-    ],
-    "meaning": "I look happy on the outside, but I am crying inside.",
-    "alt": "A simple line drawing of a face with tears running down its cheek, partly hidden behind a round smiling mask.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "professor-farnsworth-good-news-everyone",
     "url": "https://i.imgflip.com/73sbv.jpg",
     "keywords": [
@@ -5614,20 +5125,6 @@
     "meaning": "Please, I am asking you nicely with my best pleading eyes.",
     "alt": "An orange cartoon cat with huge, glossy black eyes and paws clasped together in a pleading look.",
     "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "question-rage-face",
-    "url": "https://i.imgflip.com/2bb4.jpg",
-    "keywords": [
-      "thinking",
-      "wondering",
-      "hmm",
-      "doubt"
-    ],
-    "meaning": "Hmm, I am thinking about this and not sure.",
-    "alt": "A black-and-white cartoon face with a hand under its chin looks sideways and thinks.",
-    "emotion": "calm",
     "mime": "image/jpeg"
   },
   {
@@ -5770,20 +5267,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "sad-ant-with-bindle",
-    "url": "https://i.imgflip.com/7h6bk4.jpg",
-    "keywords": [
-      "leaving",
-      "weary",
-      "homeless",
-      "downhearted"
-    ],
-    "meaning": "I feel worn out and ready to leave it all behind.",
-    "alt": "A drawn ant with a downcast face walking hunched while carrying a small bundle on a stick.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "sad-cat",
     "url": "https://i.imgflip.com/9lzo.jpg",
     "keywords": [
@@ -5808,20 +5291,6 @@
     ],
     "meaning": "I feel left out and a bit jealous that someone else gets the attention.",
     "alt": "Four panels: a man hugs a brown dog while a small orange cat watches from the floor, then the cat looks up with teary, sad eyes.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "sad-frog",
-    "url": "https://i.imgflip.com/4prv1.jpg",
-    "keywords": [
-      "sad",
-      "gloomy",
-      "down",
-      "feel-bad"
-    ],
-    "meaning": "I feel sad and down today.",
-    "alt": "A green cartoon frog in a blue shirt with a downturned mouth and sorrowful eyes.",
     "emotion": "sadness",
     "mime": "image/jpeg"
   },
@@ -6105,20 +5574,6 @@
     "mime": "image/png"
   },
   {
-    "asset_id": "seriously-face",
-    "url": "https://i.imgflip.com/8u2j.jpg",
-    "keywords": [
-      "seriously",
-      "unimpressed",
-      "skeptical",
-      "really"
-    ],
-    "meaning": "Seriously? I cannot believe you said that.",
-    "alt": "A black and white rage comic face of a man with a moustache and goatee raising one eyebrow with a skeptical look.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "shocked-applejack",
     "url": "https://i.imgflip.com/174j8k.jpg",
     "keywords": [
@@ -6129,20 +5584,6 @@
     ],
     "meaning": "I just saw something unbelievable and I am worried.",
     "alt": "Applejack from My Little Pony, an orange pony in a hat, stares wide-eyed against a bright burst background.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "shocked-bendy",
-    "url": "https://i.imgflip.com/1vphpj.jpg",
-    "keywords": [
-      "horrified",
-      "screaming",
-      "cartoon",
-      "shocked"
-    ],
-    "meaning": "I am horrified and cannot hold it in.",
-    "alt": "A black-and-white cartoon character with a bow tie and bulging eyes screams in horror.",
     "emotion": "surprise",
     "mime": "image/jpeg"
   },
@@ -6441,20 +5882,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "smirk-rage-face",
-    "url": "https://i.imgflip.com/8fut.jpg",
-    "keywords": [
-      "smirk",
-      "smug",
-      "sly",
-      "pleased"
-    ],
-    "meaning": "I am smugly pleased with myself.",
-    "alt": "A black and white rage comic face with half-closed eyes and a sly smirk.",
-    "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "smokey-the-bear",
     "url": "https://i.imgflip.com/9yarf.jpg",
     "keywords": [
@@ -6720,20 +6147,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "spooky-skeleton",
-    "url": "https://i.imgflip.com/1xd3ey.jpg",
-    "keywords": [
-      "spooky",
-      "boo",
-      "playful",
-      "dramatic"
-    ],
-    "meaning": "I am being dramatic and playfully trying to scare you.",
-    "alt": "A cartoon skeleton with raised arms and a menacing grin in a dark graveyard.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "squidward",
     "url": "https://i.imgflip.com/64ku.jpg",
     "keywords": [
@@ -6957,20 +6370,6 @@
     "mime": "image/jpeg"
   },
   {
-    "asset_id": "sweaty-concentrated-rage-face",
-    "url": "https://i.imgflip.com/eq8l.jpg",
-    "keywords": [
-      "stressed",
-      "nervous",
-      "sweating",
-      "pressure"
-    ],
-    "meaning": "I am stressed and sweating under the pressure.",
-    "alt": "A black and white rage comic face with wide eyes, sweat drops and clenched teeth.",
-    "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
     "asset_id": "swords-united",
     "url": "https://i.imgflip.com/2lf7kd.jpg",
     "keywords": [
@@ -6982,20 +6381,6 @@
     "meaning": "I am with you and we are on the same side.",
     "alt": "Armoured knights and a crowned king drive their swords into a stone floor together in a beam of light.",
     "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "table-flip-guy",
-    "url": "https://i.imgflip.com/tlcm.jpg",
-    "keywords": [
-      "rage",
-      "flip",
-      "fed-up",
-      "frustration"
-    ],
-    "meaning": "I am so frustrated that I want to flip the table.",
-    "alt": "A rough stick-figure drawing of a person in a chair flipping a desk over in anger.",
-    "emotion": "surprise",
     "mime": "image/jpeg"
   },
   {
@@ -7024,20 +6409,6 @@
     "meaning": "I feel like nobody is listening to me, as if I am talking to a wall.",
     "alt": "A man in a black T-shirt stands facing a red brick wall and gestures with both hands as if explaining something to it.",
     "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "tears-of-joy",
-    "url": "https://i.imgflip.com/hag9.jpg",
-    "keywords": [
-      "moved",
-      "happy-tears",
-      "touched",
-      "joy"
-    ],
-    "meaning": "I am so happy and touched that I am almost crying.",
-    "alt": "A black and white rage comic face grins widely with tears running from its eyes.",
-    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -7135,20 +6506,6 @@
     ],
     "meaning": "I am quietly thinking about this and weighing it up.",
     "alt": "A tabby and white cat in profile rests its paw against its chin as if deep in thought.",
-    "emotion": "calm",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "thinking-meme",
-    "url": "https://i.imgflip.com/4ymp3.jpg",
-    "keywords": [
-      "thinking",
-      "sceptical",
-      "pondering",
-      "tea"
-    ],
-    "meaning": "I am thinking this over carefully and I am not convinced.",
-    "alt": "A hand-drawn round-headed character rests a finger on his chin with a sceptical look while holding a steaming cup.",
     "emotion": "calm",
     "mime": "image/jpeg"
   },
@@ -7290,20 +6647,6 @@
     "meaning": "What looks like a harmless gift hides a surprise inside.",
     "alt": "A cartoon wooden horse on wheels with small figures hiding inside is pulled toward a city gate by two men.",
     "emotion": "surprise",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "troll-face",
-    "url": "https://i.imgflip.com/am2i.jpg",
-    "keywords": [
-      "trolling",
-      "grin",
-      "prank",
-      "smug"
-    ],
-    "meaning": "I am teasing you on purpose and enjoying it.",
-    "alt": "A black-and-white cartoon face with a huge toothy grin, mischievous and smug.",
-    "emotion": "joy",
     "mime": "image/jpeg"
   },
   {
@@ -7801,34 +7144,6 @@
     "meaning": "I am so excited that I want to do all of it.",
     "alt": "A cartoon figure with a wide-open mouth raises a broom in the air against a yellow burst.",
     "emotion": "joy",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "y-u-no",
-    "url": "https://i.imgflip.com/1bh3.jpg",
-    "keywords": [
-      "frustrated",
-      "why",
-      "rage",
-      "demand"
-    ],
-    "meaning": "I am furious and demanding to know why this keeps happening.",
-    "alt": "A crude white cartoon face with a snarling, furious expression against a dark blue background.",
-    "emotion": "sadness",
-    "mime": "image/jpeg"
-  },
-  {
-    "asset_id": "yao-ming-laughing",
-    "url": "https://i.imgflip.com/3tf11.jpg",
-    "keywords": [
-      "laughing",
-      "dismissive",
-      "mocking",
-      "yeah-right"
-    ],
-    "meaning": "I am laughing at that because I do not believe it.",
-    "alt": "A black and white rage comic face laughs with a wide-open mouth and squinting eyes.",
-    "emotion": "surprise",
     "mime": "image/jpeg"
   },
   {
