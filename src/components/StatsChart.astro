@@ -1,5 +1,5 @@
 ---
-import { STATS_ACTIONS, STATS_ROWS, type MediaFilter } from "../lib/config.ts";
+import { STATS_ROWS, type MediaFilter } from "../lib/config.ts";
 import { chartData, type Stats } from "../lib/chart-data.ts";
 import type { Language, FlowCopy } from "../lib/translations.ts";
 interface Props {
@@ -46,16 +46,5 @@ const Heading = data && !mode ? "h1" : "h2";
             </span>
             <span class="stats-reference">{copy.total}</span>
         </div>
-    </figure>
-    <figure class="stats-actions">
-        <figcaption>{copy.actions}</figcaption>
-        <dl>
-            {Object.entries(STATS_ACTIONS).map(([action, label]) => (
-                <div>
-                    <dt>{copy[label]}</dt>
-                    <dd id={p + action + "-action"}>{values[action + "-action"]}</dd>
-                </div>
-            ))}
-        </dl>
     </figure>
 </section>

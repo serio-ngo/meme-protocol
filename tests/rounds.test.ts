@@ -54,11 +54,13 @@ const allow = { limit: async () => ({ success: true }) };
 const deny = { limit: async () => ({ success: false }) };
 const { errors, flow } = COPY.pl;
 
-function d1(t: TestContext) {
+function d1(t: TestContext, before?: { file: string; run: (raw: DatabaseSync) => void }) {
     const raw = new DatabaseSync(":memory:");
     t.after(() => raw.close());
-    for (const file of readdirSync("migrations").sort())
+    for (const file of readdirSync("migrations").sort()) {
+        if (file === before?.file) before.run(raw);
         raw.exec(readFileSync(`migrations/${file}`, "utf8"));
+    }
     const prepare = (sql: string, args: SQLInputValue[] = []): unknown => ({
         bind: (...values: SQLInputValue[]) => prepare(sql, values),
         first: async () => raw.prepare(sql).get(...args) ?? null,
@@ -474,11 +476,9 @@ test("#26 AC1 chosen rounds store media kind and four zero masks; unchosen round
     );
 });
 
-test("#208 statistics split by mode and count each action once per round", async (t) => {
+test("#208 statistics split by mode", async (t) => {
     const db = d1(t);
-    const image = await chosen(db);
-    await activity(db, { receipt: image.receipt, masks: [16, 16, 0, 64] }, SECRET);
-    await activity(db, { receipt: image.receipt, masks: [16, 0, 0, 0] }, SECRET);
+    await chosen(db);
     const mono = byMedia(catalogue, "ascii");
     const ids = pool("balanced", mono)
         .slice(0, CONFIG.OPTIONS)
@@ -501,16 +501,28 @@ test("#208 statistics split by mode and count each action once per round", async
         [s.rounds, s.modes.image.rounds, s.modes.ascii.rounds, s.modes.gif.rounds],
         [2, 1, 1, 0],
     );
-    assert.deepEqual(
-        [
-            s.modes.image.actions.copyImage,
-            s.modes.image.actions.downloadStarted,
-            s.actions.copyLink,
-        ],
-        [1, 1, 0],
-    );
     assert.deepEqual(s.modes.ascii.groups.no, { rounds: 1, same: 0, different: 1 });
     assert.deepEqual(s.modes.ascii.groups.skipped, { rounds: 0, same: 0, different: 0 });
+});
+
+test("#208 the mode migration rebuilds the same statistics per mode from earlier rounds", async (t) => {
+    const columns =
+        "INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, atypical, media_kind) VALUES";
+    const db = d1(t, {
+        file: "0006_stats_mode.sql",
+        run: (raw) =>
+            raw.exec(`${columns}
+                ('a', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, 'x', 'yes', 'image'),
+                ('b', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, 'y', 'yes', 'image'),
+                ('c', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, 'none', NULL, 'gif'),
+                ('d', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, NULL, NULL, NULL)`),
+    });
+    const s = await stats(db);
+    assert.deepEqual([s.rounds, s.votes], [4, 2]);
+    assert.deepEqual(s.groups.yes, { rounds: 2, same: 1, different: 1 });
+    assert.deepEqual(s.modes.image.groups.yes, { rounds: 2, same: 1, different: 1 });
+    assert.deepEqual(s.modes.gif.groups.skipped, { rounds: 1, same: 0, different: 0 });
+    assert.equal(s.modes.ascii.rounds, 0);
 });
 
 test("#26 AC2 activity ORs four masks into the row once", async (t) => {

@@ -160,7 +160,6 @@ const en = {
         listening: "Listening…",
         voiceDenied: "No access to the microphone.",
         stats: "Statistics",
-        actions: "Actions: share of rounds in which people did each one.",
         agreement:
             "Agreement with AI. The percentage by each dot is the group’s share of the measurements shown.",
         compared: "Measurements shown",

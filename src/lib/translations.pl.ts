@@ -82,7 +82,6 @@ export const pl = {
         listening: "Słucham…",
         voiceDenied: "Brak dostępu do mikrofonu.",
         stats: "Statystyki",
-        actions: "Akcje: odsetek rund, w których to zrobiono.",
         agreement:
             "Zgodność wyborów z AI. Procent przy punkcie to udział grupy w pokazanych pomiarach.",
         compared: "Pomiary na wykresie",

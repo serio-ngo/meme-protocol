@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, type Page, type Request, type Route } from "@playwright/test";
-import { ACTIVITY, MEDIA_FILTERS } from "../../src/lib/config.ts";
+import { MEDIA_FILTERS } from "../../src/lib/config.ts";
 
 export const png = readFileSync(new URL("../../extension/icon-16.png", import.meta.url));
 export const gifDelays = [100, 200, 300];
@@ -15,7 +15,6 @@ const view = {
     groups: Object.fromEntries(
         ["yes", "no", "unknown", "skipped"].map((k) => [k, { rounds: 0, same: 0, different: 0 }]),
     ),
-    actions: Object.fromEntries(Object.keys(ACTIVITY).map((k) => [k, 0])),
 };
 export const withModes = <T extends object>(v: T) => ({
     ...v,

@@ -1,7 +1,6 @@
-import { STATS_ACTIONS } from "./config.ts";
 import type { stats } from "./stats.ts";
 export type Stats = Awaited<ReturnType<typeof stats>>;
-export type View = Pick<Stats, "rounds" | "groups" | "actions">;
+export type View = Pick<Stats, "rounds" | "groups">;
 
 export function chartData(
     data: View,
@@ -35,9 +34,4 @@ export function chartData(
     }
     set("stats-plot", `--overall:${compared ? (100 * same) / compared : -100}%`, true);
     set("stats-compared", compared.toLocaleString(lang));
-    for (const action of Object.keys(STATS_ACTIONS) as (keyof typeof STATS_ACTIONS)[])
-        set(
-            action + "-action",
-            data.rounds ? Math.round((100 * data.actions[action]) / data.rounds) + "%" : "—",
-        );
 }

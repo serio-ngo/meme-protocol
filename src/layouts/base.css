@@ -360,28 +360,6 @@ article {
   justify-content: space-between;
   gap: 0.5rem;
 }
-.stats-actions {
-  margin: 1rem 0 0;
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-.stats-actions figcaption {
-  color: var(--muted);
-}
-.stats-actions dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0.4rem 0 0;
-}
-.stats-actions div {
-  display: flex;
-  gap: 0.35rem;
-}
-.stats-actions dd {
-  margin: 0;
-  font-weight: 700;
-}
 .stats-reference::before {
   content: "";
   display: inline-block;

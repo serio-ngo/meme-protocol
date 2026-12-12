@@ -524,14 +524,6 @@ export const ACTIVITY = {
 } as const;
 export const ACTIVITY_SETTLE_MS = 5_000;
 export const STATS_GROUPS = [...CONFIG.ATYPICAL, "skipped"] as const;
-export const STATS_ACTIONS = {
-    copyImage: "copyImage",
-    copyLink: "copyLink",
-    downloadStarted: "download",
-    nativeShareCompleted: "share",
-    aiGenerated: "captionAi",
-    manual: "editCaption",
-} as const;
 export const STATS_ROWS = {
     yes: "neurodivergent",
     no: "neurotypical",
