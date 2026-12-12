@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { inflateSync } from "node:zlib";
@@ -12,7 +11,7 @@ import {
     stamp,
     type Preset,
 } from "../src/ascii/index.ts";
-import { ASCII, ASCII_MEMES, ASCII_STYLES } from "../src/lib/config.ts";
+import { ASCII, ASCII_MEMES } from "../src/lib/config.ts";
 
 const mono: Preset = ASCII.versions.asciiMono;
 const glow: Preset = ASCII.versions.asciiGlow;
@@ -170,19 +169,8 @@ const meme = (style: Preset, text: string) => {
     return stamp(picture, ASCII.logo);
 };
 
-test("#204 AC3 the same master, caption and style give identical bytes twice in all 14 styles", () => {
-    const styles = Object.values(ASCII_STYLES);
-    assert.equal(styles.length, 14);
-    const hashes = styles.map((style) => {
-        const [a, b] = [meme(style, "ZAŻÓŁĆ\nGĘŚLĄ JAŹŃ"), meme(style, "ZAŻÓŁĆ\nGĘŚLĄ JAŹŃ")];
-        assert.deepEqual(a.data, b.data, style.name);
-        return createHash("sha256").update(a.data).digest("hex");
-    });
-    assert.equal(new Set(hashes).size, 14);
-});
-
 test("#204 AC5 the core stamps the serio logo into the bottom-right corner and nowhere else", () => {
-    const style = ASCII_STYLES.classic;
+    const style = ASCII.versions.asciiColour;
     const plain = paint(raster(master.data, master.width, master.height, style), style, 1);
     const before = plain.data.slice();
     const { width, height, data } = stamp(plain, ASCII.logo);
@@ -202,19 +190,6 @@ test("#204 captions print Polish letters with their own glyphs and refuse charac
     assert.ok(printable("ZAŻÓŁĆ GĘŚLĄ JAŹŃ\nzażółć gęślą jaźń 123?!"));
     assert.equal(printable("OK 😀"), false);
     assert.equal(printable("„CYTAT”"), false);
-    const style = ASCII_STYLES.mono;
+    const style = ASCII.versions.asciiMono;
     assert.notDeepEqual(meme(style, "ŻÓŁW").data, meme(style, "ZOLW").data);
-});
-
-test("#204 ANSI, Teletext and Braille draw only their palette or the source colours on black", () => {
-    const style = ASCII_STYLES.ansi;
-    const { data } = paint(raster(master.data, master.width, master.height, style), style, 1);
-    const allowed = new Set([...style.palette, style.background].map((c) => c.join()));
-    for (let i = 0; i < data.length; i += 4)
-        assert.ok(allowed.has(`${data[i]},${data[i + 1]},${data[i + 2]}`));
-    for (const blocky of [ASCII_STYLES.teletext, ASCII_STYLES.braille]) {
-        const frame = raster(master.data, master.width, master.height, blocky);
-        assert.equal(frame.cells.trim(), "");
-        assert.ok(frame.colors!.some((v) => v > 0));
-    }
 });

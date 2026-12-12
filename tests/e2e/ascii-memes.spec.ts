@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { GLYPH } from "../../src/ascii/index.ts";
-import { ASCII, ASCII_STYLES } from "../../src/lib/config.ts";
+import { ASCII } from "../../src/lib/config.ts";
 import { COPY } from "../../src/lib/translations.ts";
 import { app, cell, gif, png } from "./app.ts";
 
-const width = ASCII_STYLES.classic.cols * GLYPH.width * ASCII.scale;
+const width = ASCII.versions.afterGlow.cols * GLYPH.width * ASCII.scale;
 const drawing = `data:image/png;base64,${readFileSync(new URL("../../extension/icon-128.png", import.meta.url)).toString("base64")}`;
 const modules = (token: string) =>
     [0, 1, 2, 3].map((i) => ({

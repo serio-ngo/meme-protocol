@@ -16,19 +16,13 @@ export type Preset = {
     background: Rgb;
     ramp?: readonly (readonly [number, Rgb])[];
     glow?: readonly (readonly [number, number])[];
-    gamma?: number;
     invert?: boolean;
-    blocks?: keyof typeof MOSAIC;
-    palette?: readonly Rgb[];
-    cutoff?: number;
 };
 
 export type Picture = { width: number; height: number; data: Uint8ClampedArray<ArrayBuffer> };
 export type Slot = readonly [number, number, number, number, number];
 export type Lettering = { size: number; line: number; ink: Rgb; edge: Rgb };
 export type Logo = { height: number; margin: readonly [number, number]; colour: Rgb };
-
-const MOSAIC = { ansi: [1, 2], teletext: [2, 3], braille: [2, 4] } as const;
 
 export type Frame = {
     cols: number;
@@ -162,69 +156,15 @@ const steady = (key: number, before: number, still: number) => {
     return true;
 };
 
-function tone(rgba: ArrayLike<number>, { gamma = 1, invert }: Preset) {
-    if (gamma === 1 && !invert) return rgba;
-    const curve = Array.from({ length: 256 }, (_, v) =>
-        Math.round(255 * ((invert ? 255 - v : v) / 255) ** gamma),
-    );
+function tone(rgba: ArrayLike<number>, { invert }: Preset) {
+    if (!invert) return rgba;
     const out = Uint8ClampedArray.from(rgba);
-    for (let i = 0; i < out.length; i++) if (i % 4 !== 3) out[i] = curve[out[i]!]!;
+    for (let i = 0; i < out.length; i++) if (i % 4 !== 3) out[i] = 255 - out[i]!;
     return out;
 }
 
 export const gridRows = (cols: number, width: number, height: number) =>
     Math.max(1, Math.round((cols * height * GLYPH.width) / (width * GLYPH.height)));
-
-function closest(palette: readonly Rgb[], rgb: number[]) {
-    let best = palette[0]!;
-    let low = Infinity;
-    for (const c of palette) {
-        const d = (c[0] - rgb[0]!) ** 2 + (c[1] - rgb[1]!) ** 2 + (c[2] - rgb[2]!) ** 2;
-        if (d < low) [low, best] = [d, c];
-    }
-    return best;
-}
-
-function mosaic(rgba: ArrayLike<number>, width: number, height: number, preset: Preset): Frame {
-    const kind = preset.blocks!;
-    const [gx, gy] = MOSAIC[kind];
-    const { cols, background, palette = [], cutoff = 0 } = preset;
-    const rows = gridRows(cols, width, height);
-    const sx = cols * gx;
-    const grid = sample(rgba, width, height, sx, rows * gy, true);
-    const colors = new Uint8Array(sx * rows * gy * 3);
-    const rgb = (i: number) => [1, 2, 3].map((c) => srgb(grid[i * 4 + c]!));
-    for (let cy = 0; cy < rows; cy++)
-        for (let cx = 0; cx < cols; cx++) {
-            const subs = Array.from({ length: gx * gy }, (_, k) => {
-                const at = (cy * gy + Math.floor(k / gx)) * sx + cx * gx + (k % gx);
-                return { at, lit: srgb(grid[at * 4]!) >= cutoff };
-            });
-            const on = subs.filter((s) => s.lit);
-            const sum = [0, 1, 2].map((c) => on.reduce((t, s) => t + rgb(s.at)[c]!, 0));
-            const cell = on.length
-                ? closest(
-                      palette,
-                      sum.map((t) => t / on.length),
-                  )
-                : background;
-            for (const { at, lit } of subs) {
-                const own = rgb(at);
-                const gain = Math.min(255 / Math.max(...own, 1), 2.2);
-                const ink =
-                    kind === "ansi"
-                        ? closest(palette, own)
-                        : !lit
-                          ? background
-                          : kind === "teletext"
-                            ? cell
-                            : own.map((v) => Math.min(255, Math.round(v * gain)));
-                colors.set(ink, at * 3);
-            }
-        }
-    const cells = " ".repeat(cols * rows);
-    return { cols, rows, cells, colors, keys: new Uint32Array(cols * rows), range: [0, 255] };
-}
 
 export function raster(
     source: ArrayLike<number>,
@@ -234,7 +174,6 @@ export function raster(
     previous?: Frame,
 ): Frame {
     const rgba = tone(source, preset);
-    if (preset.blocks) return mosaic(rgba, width, height, preset);
     const cols = preset.cols;
     const rows = gridRows(cols, width, height);
     const sx = cols * RX;
@@ -320,26 +259,6 @@ function shade(ramp: NonNullable<Preset["ramp"]>, key: number) {
     return from.map((v, c) => Math.round(v + (to[c]! - v) * k));
 }
 
-function blocks(frame: Frame, preset: Preset, picture: Picture, scale: number) {
-    const [gx, gy] = MOSAIC[preset.blocks!];
-    const { width, data } = picture;
-    const sw = (GLYPH.width * scale) / gx;
-    const sh = (GLYPH.height * scale) / gy;
-    const dot = preset.blocks === "braille";
-    const r = sw * 0.38;
-    const colors = frame.colors ?? new Uint8Array();
-    for (let i = 0; i < colors.length / 3; i++) {
-        const ink = colors.subarray(i * 3, i * 3 + 3);
-        const x0 = (i % (frame.cols * gx)) * sw;
-        const y0 = Math.floor(i / (frame.cols * gx)) * sh;
-        for (let y = Math.round(y0); y < Math.round(y0 + sh); y++)
-            for (let x = Math.round(x0); x < Math.round(x0 + sw); x++)
-                if (!dot || (x + 0.5 - x0 - sw / 2) ** 2 + (y + 0.5 - y0 - sh / 2) ** 2 <= r * r)
-                    data.set(ink, (y * width + x) * 4);
-    }
-    return picture;
-}
-
 export function paint(frame: Frame, preset: Preset, scale: number): Picture {
     const gw = GLYPH.width * scale;
     const gh = GLYPH.height * scale;
@@ -348,7 +267,6 @@ export function paint(frame: Frame, preset: Preset, scale: number): Picture {
     const data = new Uint8ClampedArray(width * height * 4);
     data.set([...preset.background, 255]);
     for (let n = 4; n < data.length; n *= 2) data.copyWithin(n, 0, Math.min(n, data.length - n));
-    if (preset.blocks) return blocks(frame, preset, { width, height, data }, scale);
     for (let c = 0; c < frame.cols * frame.rows; c++) {
         const glyph = frame.cells.charCodeAt(c) - FIRST;
         const ink = frame.colors?.subarray(c * 3, c * 3 + 3) ?? preset.ink;
