@@ -94,6 +94,20 @@ async function videoFrames(blob: Blob, signal: AbortSignal) {
     }
 }
 
+async function area(blob: Blob) {
+    const img = new Image();
+    img.src = URL.createObjectURL(blob);
+    try {
+        await new Promise((ok, fail) => {
+            img.onload = ok;
+            img.onerror = () => fail(new Error("media"));
+        });
+        return img.naturalWidth * img.naturalHeight;
+    } finally {
+        URL.revokeObjectURL(img.src);
+    }
+}
+
 const encodeGif = (
     blob: Blob,
     caption: string,
@@ -177,6 +191,8 @@ export async function asciiVersion(
     try {
         if (gif || video) show(labels.loading, cancel);
         const blob = await mediaBlob(o, stop.signal, gif ? capped : undefined);
+        const over = own?.upload && !video && gifCeiling({ pixels: await area(blob) });
+        if (over) throw new Error(over);
         const join = own?.join;
         const other = join && (await mediaBlob(join.o, stop.signal));
         const extra: Extra = video

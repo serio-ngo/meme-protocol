@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { crc32, deflateSync } from "node:zlib";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { GLYPH } from "../../src/ascii/index.ts";
 import { ASCII, ASCII_STYLES } from "../../src/lib/config.ts";
@@ -220,4 +221,42 @@ test("#208 /ascii refuses a very tall picture at once instead of hanging", async
     await expect(page.locator("#snackbar-alert")).toHaveText(COPY.en.flow.retry, {
         timeout: 5_000,
     });
+});
+
+function blankPng(side: number) {
+    const chunk = (type: string, data: Buffer) => {
+        const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+        const size = Buffer.alloc(4);
+        const sum = Buffer.alloc(4);
+        size.writeUInt32BE(data.length);
+        sum.writeUInt32BE(crc32(body));
+        return Buffer.concat([size, body, sum]);
+    };
+    const head = Buffer.alloc(13);
+    head.writeUInt32BE(side, 0);
+    head.writeUInt32BE(side, 4);
+    head[8] = 1;
+    const row = Buffer.alloc(1 + Math.ceil(side / 8));
+    const pixels = deflateSync(Buffer.concat(Array.from({ length: side }, () => row)));
+    return Buffer.concat([
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+        chunk("IHDR", head),
+        chunk("IDAT", pixels),
+        chunk("IEND", Buffer.alloc(0)),
+    ]);
+}
+
+test("#208 /ascii refuses a 400-megapixel still before any worker decodes it", async ({ page }) => {
+    await page.goto("/en/ascii");
+    const workers: string[] = [];
+    page.on("worker", (w) => workers.push(w.url()));
+    await page.locator("#file").setInputFiles({
+        name: "huge.png",
+        mimeType: "image/png",
+        buffer: blankPng(20_000),
+    });
+    await expect(page.locator("#snackbar-alert")).toHaveText(COPY.en.flow.retry, {
+        timeout: 5_000,
+    });
+    expect(workers).toEqual([]);
 });
