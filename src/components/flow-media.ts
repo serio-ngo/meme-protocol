@@ -513,11 +513,10 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     tool(cell, "copy").onclick = act(() =>
         clipboard.copy(o, text(), undefined, version.blob()).then(exported("copyImage")),
     );
-    tool(cell, "download").onclick = act(() =>
-        gif && text()
+    tool(cell, "download").onclick = () =>
+        void (gif && text()
             ? animate(false, "downloadStarted")
-            : download(o, labels, text(), version.blob()).then(exported("downloadStarted")),
-    );
+            : download(o, labels, text(), version.blob()).then(exported("downloadStarted")));
     tool(cell, "link").onclick = act(() =>
         clipboard.link(o).then((done) => done && track("copyLink")),
     );
