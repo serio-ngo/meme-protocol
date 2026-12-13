@@ -53,6 +53,7 @@ export const pl = {
         versions: "Wersje",
         join: "Połącz",
         move: "Przesuń",
+        turn: "Obróć",
         share: "Udostępnij",
         captionAi: "Podpis AI",
         writing: "Piszę…",

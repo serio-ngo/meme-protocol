@@ -442,14 +442,16 @@ export function bindJoin(lead: HTMLElement, o: Option, others: Other[]) {
     const versions = made.get(o);
     if (!versions) return;
     const move = tool(lead, "move");
+    const turn = tool(lead, "turn");
     const img = query<HTMLImageElement>(lead, ".tile img");
     let joined: Other | null = null;
     let place = 0;
     const sync = () => {
         const caption = joined && query(joined[0], ".caption");
-        move.hidden = !joined;
+        move.hidden = turn.hidden = !joined;
         for (const [cell] of others) tool(cell, "join").ariaPressed = String(cell === joined?.[0]);
-        img.alt = joined ? `${o.alt} | ${joined[1].alt}` : o.alt;
+        const names = joined ? [o.alt, joined[1].alt] : [o.alt];
+        img.alt = (place > 1 ? names.reverse() : names).join(" | ");
         watch.disconnect();
         if (caption) watch.observe(caption, WATCH);
         versions.join(joined && caption && { o: joined[1], caption, place });
@@ -464,10 +466,15 @@ export function bindJoin(lead: HTMLElement, o: Option, others: Other[]) {
             sync();
         };
     }
-    move.onclick = () => {
-        place = (place + 1) % 4;
-        sync();
-    };
+    for (const [button, bit] of [
+        [move, 2],
+        [turn, 1],
+    ] as const) {
+        button.onclick = () => {
+            place ^= bit;
+            sync();
+        };
+    }
 }
 
 export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
