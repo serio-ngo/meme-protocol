@@ -198,7 +198,6 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
             out === "meme.png" ? "image/png" : "image/gif",
         );
         expect(stamped.hits, file.name).toBeGreaterThan(10);
-        await expect(page.locator(".versions button:not([hidden])")).toHaveCount(2);
     }
     expect(requests).toEqual([]);
     expect(errors).toEqual([]);
@@ -259,4 +258,177 @@ test("#208 /ascii refuses a 400-megapixel still before any worker decodes it", a
         timeout: 5_000,
     });
     expect(workers).toEqual([]);
+});
+
+const steps = {
+    en: ["Choose a file", "Choose a style", "Download or share"],
+    pl: ["Wybierz plik", "Wybierz styl", "Pobierz lub udostępnij"],
+};
+
+const colourful = (page: Page) =>
+    page.evaluate(async () => {
+        const canvas = new OffscreenCanvas(60, 60);
+        const context = canvas.getContext("2d")!;
+        ["#f00", "#0f0", "#00f", "#ff0"].forEach((c, i) => {
+            context.fillStyle = c;
+            context.fillRect((i % 2) * 30, Math.floor(i / 2) * 30, 30, 30);
+        });
+        const bytes = new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer());
+        return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+    });
+
+const hues = (page: Page, bytes: Buffer) =>
+    page.evaluate(async (data) => {
+        const bmp = await createImageBitmap(
+            new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]),
+        );
+        const context = new OffscreenCanvas(bmp.width, bmp.height).getContext("2d")!;
+        context.drawImage(bmp, 0, 0);
+        const { data: px } = context.getImageData(0, 0, bmp.width, bmp.height);
+        let n = 0;
+        for (let i = 0; i < px.length; i += 4)
+            if (
+                Math.max(px[i]!, px[i + 1]!, px[i + 2]!) -
+                    Math.min(px[i]!, px[i + 1]!, px[i + 2]!) >
+                40
+            )
+                n++;
+        return n;
+    }, bytes.toString("base64"));
+
+test("the ASCII page explains its three steps and the device notice in a row on desktop and a column on a phone", async ({
+    page,
+}) => {
+    for (const [lang, path] of [
+        ["en", "/en/ascii"],
+        ["pl", "/ascii"],
+    ] as const) {
+        for (const [width, row] of [
+            [1280, true],
+            [375, false],
+        ] as const) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto(path);
+            const items = page.getByRole("main").locator("ol > li");
+            await expect(items).toHaveText(steps[lang]);
+            const boxes = await items.evaluateAll((l) =>
+                l.map((e) => e.getBoundingClientRect().toJSON()),
+            );
+            for (const [i, b] of boxes.entries()) {
+                if (!i) continue;
+                if (row) expect(b.y).toBeCloseTo(boxes[0].y, 0);
+                else expect(b.y).toBeGreaterThanOrEqual(boxes[i - 1].bottom);
+            }
+            await expect(
+                page.getByText(COPY[lang].asciiPage.description, { exact: true }),
+            ).toBeVisible();
+        }
+    }
+});
+
+test("the ASCII page picks a file with an accent button and still accepts a file dropped anywhere or pasted", async ({
+    page,
+}) => {
+    await page.goto("/en/ascii");
+    const button = page
+        .getByRole("button", { name: COPY.en.asciiPage.pick, exact: true })
+        .and(page.locator("button"));
+    await expect(async () => {
+        await page.keyboard.press("Tab");
+        await expect(button).toBeFocused({ timeout: 200 });
+    }).toPass({ timeout: 5_000 });
+    const [accent, onAccent] = await page.evaluate(() => {
+        const e = document.body.appendChild(document.createElement("i"));
+        e.style.background = "var(--accent)";
+        e.style.color = "var(--on-accent)";
+        const out = getComputedStyle(e);
+        const colours = [out.backgroundColor, out.color];
+        e.remove();
+        return colours;
+    });
+    await expect(button).toHaveCSS("background-color", accent!);
+    await expect(button).toHaveCSS("color", onAccent!);
+    const chooser = page.waitForEvent("filechooser");
+    await page.keyboard.press("Enter");
+    await (await chooser).setFiles({ name: "a.png", mimeType: "image/png", buffer: png });
+    const tile = page.locator(".cell .tile img");
+    await expect(tile).toHaveAttribute("src", /^blob:/);
+    await page.goto("/en/ascii");
+    const bytes = await colourful(page);
+    const send = (type: string) =>
+        page.evaluate(
+            ([data, kind]) => {
+                const transfer = new DataTransfer();
+                transfer.items.add(
+                    new File([Uint8Array.from(atob(data!), (c) => c.charCodeAt(0))], "b.png", {
+                        type: "image/png",
+                    }),
+                );
+                const target = kind === "drop" ? document.body : document;
+                const event =
+                    kind === "drop"
+                        ? new DragEvent("drop", { dataTransfer: transfer, bubbles: true })
+                        : new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true });
+                target.dispatchEvent(event);
+            },
+            [bytes, type],
+        );
+    await send("drop");
+    await expect(tile).toHaveAttribute("src", /^blob:/);
+    await page.goto("/en/ascii");
+    await send("paste");
+    await expect(tile).toHaveAttribute("src", /^blob:/);
+});
+
+test("an upload on the ASCII page offers natural colours next to AfterGlow and copy and download deliver the coloured file", async ({
+    page,
+}) => {
+    test.setTimeout(60_000);
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, "clipboard", {
+            value: {
+                write: async (items: ClipboardItem[]) => {
+                    const blob = await items[0]!.getType("image/png");
+                    const bytes = new Uint8Array(await blob.arrayBuffer());
+                    (window as unknown as { copied: string }).copied = btoa(
+                        Array.from(bytes, (b) => String.fromCharCode(b)).join(""),
+                    );
+                },
+                writeText: async () => {},
+            },
+        });
+    });
+    await page.goto("/en/ascii");
+    await page.locator("#file").setInputFiles({
+        name: "c.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(await colourful(page), "base64"),
+    });
+    const upload = page.locator(".cell").first();
+    const img = upload.locator(".tile img");
+    await expect(img).toHaveAttribute("src", /^blob:/);
+    await upload.locator("[data-tool=versions]").click();
+    const shown = upload.locator(".versions button:not([hidden])");
+    const { flow } = COPY.en;
+    await expect(shown).toHaveText([flow.asciiColour, flow.afterGlow, flow.asciiGlowInvert]);
+    await expect(upload.locator("[data-version=afterGlow]")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
+    await page.keyboard.press("Escape");
+    const glow = await download(page, upload);
+    await upload.locator("[data-tool=versions]").click();
+    await upload.locator("[data-version=asciiColour]").click();
+    await expect(img).toHaveAttribute("src", /^blob:/);
+    const file = await download(page, upload);
+    expect(file.name).toBe("meme.png");
+    expect(file.bytes.equals(glow.bytes)).toBe(false);
+    expect(await hues(page, file.bytes)).toBeGreaterThan(100);
+    await upload.locator("[data-tool=copy]").click();
+    const copied = await page.waitForFunction(
+        () => (window as unknown as { copied?: string }).copied,
+    );
+    const got = Buffer.from((await copied.jsonValue()) as string, "base64");
+    expect(got.equals(glow.bytes)).toBe(false);
+    expect(await hues(page, got)).toBeGreaterThan(100);
 });
