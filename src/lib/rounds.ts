@@ -9,6 +9,7 @@ import {
     MEDIA_FILTERS,
     type Mode,
     PICK_CAPTIONS,
+    PICKS,
     PRESETS,
     SERVER,
     SETS,
@@ -60,7 +61,7 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     if (
         new Set(exclude).size !== exclude.length ||
         exclude.some((id) => !emotionOf.has(id)) ||
-        exclude.length !== CONFIG.OPTIONS * from
+        exclude.length !== PICKS[media] * from
     )
         return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
@@ -97,7 +98,7 @@ export function checkCatalogue(records: Asset[]) {
             const own = new Set(pool(set, byMedia(records, m)).map((a) => a.asset_id));
             const preset = PRESETS[m][set];
             if (
-                preset.length !== CONFIG.OPTIONS ||
+                preset.length !== PICKS[m] ||
                 new Set(preset).size !== preset.length ||
                 preset.some((id) => !own.has(id))
             )
@@ -124,6 +125,7 @@ export type Option = {
     alt: string;
     mime: string;
     caption?: string;
+    join?: Option;
 };
 
 type Round = {
@@ -210,7 +212,8 @@ export function createRounds(
     assets = catalogue,
 ) {
     const available = allowed(input, assets);
-    if (input.sets.some((set) => pool(set, available).length < CONFIG.OPTIONS))
+    const count = PICKS[input.media];
+    if (input.sets.some((set) => pool(set, available).length < count))
         throw new Error("catalogue_exhausted");
     return (async function* () {
         const byId = new Map(assets.map((a) => [a.asset_id, a]));
@@ -241,8 +244,8 @@ export function createRounds(
                         const picked = Array.isArray(got) ? got : both?.ids;
                         if (got === "BLOCKED") error = "blocked";
                         else if (
-                            validPick(picked, left) &&
-                            (!captioned || validCaptions(both?.captions))
+                            validPick(picked, left, count) &&
+                            (!captioned || validCaptions(both?.captions, count))
                         )
                             [ids, captions] = [picked, both?.captions ?? []];
                         else error = "invalid";
@@ -258,7 +261,13 @@ export function createRounds(
                 const own = (id: string) =>
                     option(id, captioned ? (captions[ids.indexOf(id)] ?? "") : undefined);
                 ids.forEach((id) => taken.add(id));
-                const order = shuffle(ids);
+                const order = shuffle(ids.slice(0, CONFIG.OPTIONS));
+                const hosts = shuffle(order).slice(0, count - CONFIG.OPTIONS);
+                const tile = (id: string) => {
+                    const at = hosts.indexOf(id);
+                    const join = at < 0 ? undefined : ids[CONFIG.OPTIONS + at];
+                    return join ? { ...own(id), join: own(join) } : own(id);
+                };
                 const latency_ms = Math.round(performance.now() - started);
                 const cost_usd = cost / input.sets.length;
                 console.log(
@@ -298,7 +307,7 @@ export function createRounds(
                         },
                         secret,
                     ),
-                    options: order.map(own),
+                    options: order.map(tile),
                     expires_at,
                     top: own(ids[0]!),
                     random: fallback !== null,
@@ -313,7 +322,7 @@ export function createRounds(
 }
 
 const shown = (round: Round, pick: unknown): pick is string =>
-    round.asset_ids.includes(pick as string);
+    round.display_order.includes(pick as string);
 const receipt = (body: unknown) => (body ?? {}) as { token?: unknown; receipt?: unknown };
 
 export async function choose(

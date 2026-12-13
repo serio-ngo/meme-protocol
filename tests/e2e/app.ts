@@ -53,7 +53,10 @@ export async function app(page: Page, o: Options = {}) {
             const fake = {
                 writeText: clipboard ? async () => {} : fail,
                 write: clipboard
-                    ? async (items: ClipboardItem[]) => void (await items[0]!.getType("image/png"))
+                    ? async (items: ClipboardItem[]) =>
+                          void Object.assign(window, {
+                              __copied: await items[0]!.getType("image/png"),
+                          })
                     : fail,
             };
             Object.defineProperty(navigator, "clipboard", {
@@ -61,9 +64,11 @@ export async function app(page: Page, o: Options = {}) {
             });
             Object.assign(navigator, {
                 canShare: () => true,
-                share: () =>
+                share: (data?: ShareData) =>
                     share === "ok"
-                        ? Promise.resolve()
+                        ? Promise.resolve(
+                              void Object.assign(window, { __shared: data?.files?.[0] }),
+                          )
                         : Promise.reject(new DOMException("", "AbortError")),
             });
         },

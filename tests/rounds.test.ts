@@ -7,6 +7,7 @@ import {
     ACTIVITY,
     CONFIG,
     MEDIA_FILTERS,
+    PICKS,
     PRESETS,
     ROUTES,
     SERVER,
@@ -479,11 +480,11 @@ test("#208 statistics record the mode and stay one overall chart", async (t) => 
     await chosen(db);
     const mono = byMedia(catalogue, "ascii");
     const ids = pool("balanced", mono)
-        .slice(0, CONFIG.OPTIONS)
+        .slice(0, PICKS.ascii)
         .map((a) => a.asset_id);
     const ascii = createRounds(
         async function* () {
-            yield { ids, captions: ["", "", "", ""] };
+            yield { ids, captions: ids.map(() => "") };
         },
         { ...input, media: "ascii" },
         SECRET,
@@ -677,7 +678,8 @@ test("captions read meme fields from the catalogue and keep the person's text as
 });
 
 test("#206 ASCII captions refuse braces, which would break reading a streamed set", () => {
-    assert.equal(validCaptions(["OK", "TAK", "NIE", "HM"]), true);
-    assert.equal(validCaptions(["", "TAK", "", "HM"]), true);
-    assert.equal(validCaptions(["OK {}", "TAK", "NIE", "HM"]), false);
+    assert.equal(validCaptions(["OK", "TAK", "NIE", "HM", "NO", "A"], 6), true);
+    assert.equal(validCaptions(["", "TAK", "", "HM", "", ""], 6), true);
+    assert.equal(validCaptions(["OK {}", "TAK", "NIE", "HM", "NO", "A"], 6), false);
+    assert.equal(validCaptions(["OK", "TAK", "NIE", "HM"], 6), false);
 });

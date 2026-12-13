@@ -404,8 +404,7 @@
     border-left: 1px solid var(--border);
     border-radius: 0 22px 22px 0;
   }
-  .split [aria-pressed="true"],
-  .tools [data-tool="join"][aria-pressed="true"] {
+  .split [aria-pressed="true"] {
     background: var(--tint);
     color: var(--accent-text);
   }

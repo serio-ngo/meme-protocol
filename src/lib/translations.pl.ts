@@ -51,7 +51,6 @@ export const pl = {
         afterGlow: "AfterGlow",
         asciiGlowInvert: "AfterGlow + invert",
         versions: "Wersje",
-        join: "Połącz",
         move: "Przesuń",
         turn: "Obróć",
         share: "Udostępnij",

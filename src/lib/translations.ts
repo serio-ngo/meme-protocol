@@ -130,7 +130,6 @@ const en = {
         afterGlow: "AfterGlow",
         asciiGlowInvert: "AfterGlow + invert",
         versions: "Versions",
-        join: "Join",
         move: "Move",
         turn: "Turn",
         share: "Share",

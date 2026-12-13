@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, MODES, SERVER, SETS } from "./config.ts";
+import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, MODES, PICKS, SERVER, SETS } from "./config.ts";
 
 const text = v.pipe(v.string(), v.nonEmpty());
 
@@ -47,7 +47,10 @@ export const RoundBody = v.object({
     from: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(SETS.length - 1))),
     single: v.optional(v.unknown()),
     exclude: v.nullish(
-        v.pipe(v.array(v.string()), v.maxLength(CONFIG.OPTIONS * (SETS.length - 1))),
+        v.pipe(
+            v.array(v.string()),
+            v.maxLength(Math.max(...Object.values(PICKS)) * (SETS.length - 1)),
+        ),
     ),
 });
 
@@ -83,11 +86,13 @@ export const CaptionSet = v.object({
     second: Captioned,
     third: Captioned,
     fourth: Captioned,
+    fifth: Captioned,
+    sixth: Captioned,
 });
 
-export const pickIds = (known: Set<string>) =>
+export const pickIds = (known: Set<string>, count: number) =>
     v.pipe(
         v.array(v.string()),
-        v.length(CONFIG.OPTIONS),
+        v.length(count),
         v.check((ids) => ids.every((id) => known.has(id)) && new Set(ids).size === ids.length),
     );

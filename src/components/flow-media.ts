@@ -384,7 +384,10 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     const caption = query(cell, ".caption");
     const hooks = { changed: () => {} };
     const jobs = cache();
-    let pair: Pair | null = null;
+    const partner = Object.assign(document.createElement("p"), {
+        textContent: o.join?.caption ?? "",
+    });
+    let pair: Pair | null = o.join ? { o: o.join, caption: partner, place: 0 } : null;
     const key = (version: Version) =>
         own(o) ? `${version}\n${caption.textContent}\n${pairKey(pair)}` : version;
     let shown: Version = "original";
@@ -429,50 +432,33 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
         shown: () => shown,
         blob: () => (shown === "original" ? undefined : jobs.blob(key(shown))),
         settled: () => settled,
-        join: (next: Pair | null) => {
-            pair = next;
+        place: (place: number) => {
+            if (pair) pair = { ...pair, place };
             choose(shown, true);
         },
     };
 }
 
-type Other = readonly [HTMLElement, Option];
+const names = (o: Option, place = 0) => {
+    const both = o.join ? [o.alt, o.join.alt] : [o.alt];
+    return (place > 1 ? both.reverse() : both).join(" | ");
+};
 
-export function bindJoin(lead: HTMLElement, o: Option, others: Other[]) {
+export function bindJoin(cell: HTMLElement, o: Option) {
     const versions = made.get(o);
-    if (!versions) return;
-    const move = tool(lead, "move");
-    const turn = tool(lead, "turn");
-    const img = query<HTMLImageElement>(lead, ".tile img");
-    let joined: Other | null = null;
+    if (!versions || !o.join) return;
+    const img = query<HTMLImageElement>(cell, ".tile img");
     let place = 0;
-    const sync = () => {
-        const caption = joined && query(joined[0], ".caption");
-        move.hidden = turn.hidden = !joined;
-        for (const [cell] of others) tool(cell, "join").ariaPressed = String(cell === joined?.[0]);
-        const names = joined ? [o.alt, joined[1].alt] : [o.alt];
-        img.alt = (place > 1 ? names.reverse() : names).join(" | ");
-        watch.disconnect();
-        if (caption) watch.observe(caption, WATCH);
-        versions.join(joined && caption && { o: joined[1], caption, place });
-    };
-    const watch = new MutationObserver(sync);
-    for (const other of others) {
-        const join = tool(other[0], "join");
-        join.hidden = false;
-        join.onclick = () => {
-            joined = joined?.[0] === other[0] ? null : other;
-            place = 0;
-            sync();
-        };
-    }
-    for (const [button, bit] of [
-        [move, 2],
-        [turn, 1],
+    for (const [name, bit] of [
+        ["move", 2],
+        ["turn", 1],
     ] as const) {
+        const button = tool(cell, name);
+        button.hidden = false;
         button.onclick = () => {
             place ^= bit;
-            sync();
+            img.alt = names(o, place);
+            versions.place(place);
         };
     }
 }
