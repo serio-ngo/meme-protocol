@@ -6,7 +6,6 @@ import { bindTools, stopExport } from "./flow-media.ts";
 
 const labels = JSON.parse($("flow").dataset.copy ?? "{}") as FlowCopy;
 const clipboard = createClipboard(labels);
-const drop = $("drop");
 let url = "";
 
 function show(file?: File) {
@@ -36,15 +35,12 @@ function show(file?: File) {
     });
 }
 
-$<HTMLInputElement>("file").onchange = (e) => show((e.target as HTMLInputElement).files?.[0]);
-drop.ondragover = (e) => {
+const file = $<HTMLInputElement>("file");
+file.onchange = (e) => show((e.target as HTMLInputElement).files?.[0]);
+$("pick").onclick = () => file.click();
+addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", (e) => {
     e.preventDefault();
-    drop.classList.add("over");
-};
-drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = (e) => {
-    e.preventDefault();
-    drop.classList.remove("over");
     show(e.dataTransfer?.files[0]);
-};
+});
 addEventListener("paste", (e) => show(e.clipboardData?.files[0]));

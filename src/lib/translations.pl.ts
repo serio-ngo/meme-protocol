@@ -5,6 +5,7 @@ export const pl = {
         description:
             "Zamień obraz, GIF lub krótkie wideo w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.",
         pick: "Wybierz, upuść lub wklej obraz, GIF albo wideo",
+        steps: ["Wybierz plik", "Wybierz styl", "Pobierz lub udostępnij"],
     },
     hero: ["Wyraź", "to", "memem"],
     modeDescription: {

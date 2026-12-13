@@ -281,6 +281,10 @@ export const ASCII_MENUS = {
         toggle: "asciiColour",
     },
     own: { versions: ["afterGlow", "asciiGlowInvert"], toggle: "afterGlow" },
+    upload: {
+        versions: ["asciiColour", "afterGlow", "asciiGlowInvert"],
+        toggle: "afterGlow",
+    },
 } as const;
 
 export const SOCIAL_CARD = { image: "/og-card.png", width: 1200, height: 630 } as const;

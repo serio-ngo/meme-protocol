@@ -63,7 +63,8 @@ export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Resp
 }
 
 export const own = (o: Option) => o.caption !== undefined;
-const menuOf = (o: Option) => ASCII_MENUS[own(o) ? "own" : "picked"];
+const menuOf = (o: Option) =>
+    ASCII_MENUS[o.url.startsWith("blob:") ? "upload" : own(o) ? "own" : "picked"];
 type Pair = { o: Option; caption: HTMLElement; place: number };
 
 async function captioned(o: Option, caption: string, ascii?: Promise<Blob>) {
