@@ -8,13 +8,17 @@ import { app, cell, gif, png } from "./app.ts";
 
 const width = ASCII.versions.afterGlow.cols * GLYPH.width * ASCII.scale;
 const drawing = `data:image/png;base64,${readFileSync(new URL("../../extension/icon-128.png", import.meta.url)).toString("base64")}`;
+const module = (token: string, i: number) => ({
+    asset_id: `${token}-${i}`,
+    url: drawing,
+    alt: `${token}-${i}`,
+    mime: "image/png",
+    caption: i === 2 ? "" : `ZAŻÓŁĆ ${i}`,
+});
 const modules = (token: string) =>
     [0, 1, 2, 3].map((i) => ({
-        asset_id: `${token}-${i}`,
-        url: drawing,
-        alt: `${token}-${i}`,
-        mime: "image/png",
-        caption: i === 2 ? "" : `ZAŻÓŁĆ ${i}`,
+        ...module(token, i),
+        ...(i > 1 ? { join: module(token, i + 2) } : {}),
     }));
 
 async function download(page: Page, target: Locator) {
@@ -51,20 +55,21 @@ const logo = (page: Page, bytes: Buffer, type: string) =>
         [bytes.toString("base64"), type, ASCII.logo] as const,
     );
 
-async function open(page: Page, path: string, joined = true) {
-    const { errors } = await app(page, { clipboard: true, set: () => ({ options: modules }) });
+async function open(page: Page, path: string, pick = true) {
+    const opened = await app(page, { clipboard: true, set: () => ({ options: modules }) });
     await page.goto(path);
     await page.locator("[data-media=ascii]").click();
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
-    const lead = cell(page, "t1-0");
-    await expect(lead.locator(".tile img")).toHaveAttribute("src", /^blob:/, {
+    const pair = cell(page, "t1-2 | t1-4");
+    await expect(pair.locator(".tile img")).toHaveAttribute("src", /^blob:/, {
         timeout: 15_000,
     });
-    await lead.locator(".tile").press("Enter");
-    const join = cell(page, "t1-1").locator("[data-tool=join]");
-    if (joined) await join.click();
-    return { errors, lead, join, pair: page.locator("#options .cell").first() };
+    if (pick) {
+        await pair.locator(".tile").press("Enter");
+        await expect(page.locator("#atypical")).toBeVisible();
+    }
+    return { ...opened, pair, lead: page.locator("#options .cell").first() };
 }
 
 const ratio = async (page: Page, pair: Locator) => {
@@ -73,31 +78,35 @@ const ratio = async (page: Page, pair: Locator) => {
     return height / width;
 };
 
-test("#208 AC2 AC3 AC4 ASCII rounds show captioned square modules in AfterGlow; the pick joins another module right or below, with one logo", async ({
+const kept = (page: Page, key: "__copied" | "__shared") =>
+    page.evaluate(async (key) => {
+        const blob = (window as unknown as Record<string, Blob>)[key]!;
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+    }, key);
+
+test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 different memes; copy, download and share deliver the double with one logo", async ({
     page,
 }) => {
-    test.setTimeout(60_000);
-    const { sent, errors } = await app(page, {
-        clipboard: true,
-        set: () => ({ options: modules }),
-    });
-    await page.goto("/en/intent");
-    await page.locator("[data-media=ascii]").click();
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    const lead = cell(page, "t1-0");
-    await expect(lead.locator(".tile img")).toHaveAttribute("src", /^blob:/, {
-        timeout: 15_000,
-    });
-    await expect(lead.locator(".backdrop")).not.toHaveAttribute("src");
+    test.setTimeout(90_000);
+    const { sent, errors, pair } = await open(page, "/en/intent", false);
     expect(sent.rounds[0]!.media).toBe("ascii");
     await expect(page.locator(".sets")).toBeVisible();
-    await expect(page.locator("#options .cell")).toHaveCount(4);
-    await lead.locator(".tile").press("Enter");
+    const alts = page.locator("#options .cell .tile img");
+    await expect(alts).toHaveCount(4);
+    expect(
+        (await alts.evaluateAll((imgs) => imgs.map((i) => i.getAttribute("alt")))).sort(),
+    ).toEqual(["t1-0", "t1-1", "t1-2 | t1-4", "t1-3 | t1-5"]);
+    const single = cell(page, "t1-0");
+    await expect(single.locator(".tile img")).toHaveAttribute("src", /^blob:/, {
+        timeout: 15_000,
+    });
+    await pair.locator(".tile").press("Enter");
     await expect(page.locator("#atypical")).toBeVisible();
+    const lead = page.locator("#options .cell").first();
+    await expect(lead.locator(".tile img")).toHaveAttribute("alt", "t1-2 | t1-4");
+    await expect(lead.locator("[data-tool=join]")).toHaveCount(0);
     await expect(lead.locator("[data-tool=caption]")).toBeHidden();
-    await expect(lead.locator("[data-tool=join]")).toBeHidden();
-    await expect(lead.locator("[data-tool=move]")).toBeHidden();
     await lead.locator("[data-tool=versions]").click();
     await expect(lead.locator(".versions button:not([hidden])")).toHaveText([
         "AfterGlow",
@@ -105,81 +114,72 @@ test("#208 AC2 AC3 AC4 ASCII rounds show captioned square modules in AfterGlow; 
     ]);
     await expect(lead.locator("[data-version=afterGlow]")).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
-    const single = await download(page, lead);
-    expect(single.name).toBe("meme.png");
-    const square = await logo(page, single.bytes, "image/png");
+
+    const one = await download(page, single);
+    expect(one.name).toBe("meme.png");
+    const square = await logo(page, one.bytes, "image/png");
     expect(square.width).toBe(width);
     expect(square.height / square.width).toBeCloseTo(1, 1);
     expect(square.hits).toBeGreaterThan(50);
 
-    const join = cell(page, "t1-1").locator("[data-tool=join]");
-    await join.click();
-    await expect(join).toHaveAttribute("aria-pressed", "true");
-    const pair = page.locator("#options .cell").first();
-    await expect(pair.locator(".tile img")).toHaveAttribute("alt", "t1-0 | t1-1");
-    await expect(pair.locator("[data-tool=move]")).toBeVisible();
-    const side = await download(page, pair);
-    const right = await logo(page, side.bytes, "image/png");
-    expect(right.height / right.width).toBeCloseTo(0.5, 1);
-    expect(right.hits).toBeGreaterThan(50);
+    const two = await download(page, lead);
+    const side = await logo(page, two.bytes, "image/png");
+    expect(side.height / side.width).toBeCloseTo(0.5, 1);
+    expect(side.hits).toBeGreaterThan(50);
+    expect(side.hits).toBeLessThan(square.hits * 1.5);
 
-    await cell(page, "t1-1").locator("[data-tool=edit]").click();
-    await cell(page, "t1-1").locator(".caption-input").fill("NOWY PODPIS");
-    await cell(page, "t1-1").locator("[data-tool=done]").click();
-    await expect
-        .poll(async () => (await download(page, pair)).bytes.equals(side.bytes), {
-            timeout: 15_000,
-        })
-        .toBe(false);
-    await join.click();
-    await expect(join).toHaveAttribute("aria-pressed", "false");
-    await expect(pair.locator("[data-tool=move]")).toBeHidden();
-    await expect(lead.locator(".tile img")).toHaveAttribute("alt", "t1-0");
-    expect((await download(page, lead)).bytes.equals(single.bytes)).toBe(true);
+    await lead.locator("[data-tool=share]").click();
+    await lead.locator("[data-tool=copy]").click();
+    await expect.poll(() => page.evaluate(() => "__copied" in window)).toBe(true);
+    expect(Buffer.from(await kept(page, "__copied"), "base64").equals(two.bytes)).toBe(true);
+    await lead.locator("[data-tool=share]").click();
+    await lead.locator("[data-tool=send]").click();
+    await expect.poll(() => page.evaluate(() => "__shared" in window)).toBe(true);
+    expect(Buffer.from(await kept(page, "__shared"), "base64").equals(two.bytes)).toBe(true);
     expect(errors).toEqual([]);
 });
 
-test("swapping a joined ASCII double reverses the order of its memes and keeps its orientation", async ({
+test("ops#210 swapping an ASCII double reverses the order of its memes and keeps its orientation", async ({
     page,
 }) => {
     test.setTimeout(60_000);
-    const { errors, pair } = await open(page, "/en/intent");
-    const img = pair.locator(".tile img");
-    await expect(img).toHaveAttribute("alt", "t1-0 | t1-1");
-    const side = await download(page, pair);
-    await pair.locator("[data-tool=move]").click();
-    const swapped = await download(page, pair);
+    const { errors, lead } = await open(page, "/en/intent");
+    const img = lead.locator(".tile img");
+    await expect(img).toHaveAttribute("alt", "t1-2 | t1-4");
+    const side = await download(page, lead);
+    await lead.locator("[data-tool=move]").click();
+    const swapped = await download(page, lead);
     const swappedLogo = await logo(page, swapped.bytes, "image/png");
     expect(swappedLogo.height / swappedLogo.width).toBeCloseTo(0.5, 1);
     expect(swapped.bytes.equals(side.bytes)).toBe(false);
-    await expect(img).toHaveAttribute("alt", "t1-1 | t1-0");
-    await pair.locator("[data-tool=move]").click();
-    expect((await download(page, pair)).bytes.equals(side.bytes)).toBe(true);
-    await expect(img).toHaveAttribute("alt", "t1-0 | t1-1");
+    await expect(img).toHaveAttribute("alt", "t1-4 | t1-2");
+    await lead.locator("[data-tool=move]").click();
+    expect((await download(page, lead)).bytes.equals(side.bytes)).toBe(true);
+    await expect(img).toHaveAttribute("alt", "t1-2 | t1-4");
     expect(errors).toEqual([]);
 });
 
-test("turning a joined ASCII double switches between side by side and stacked and keeps the order", async ({
+test("ops#210 turning an ASCII double switches between side by side and stacked and keeps the order", async ({
     page,
 }) => {
     test.setTimeout(60_000);
-    const { errors, pair } = await open(page, "/en/intent");
-    const img = pair.locator(".tile img");
-    const side = await download(page, pair);
-    await pair.locator("[data-tool=turn]").click();
-    expect(await ratio(page, pair)).toBeCloseTo(2, 1);
-    await expect(img).toHaveAttribute("alt", "t1-0 | t1-1");
-    await pair.locator("[data-tool=turn]").click();
-    expect((await download(page, pair)).bytes.equals(side.bytes)).toBe(true);
-    await pair.locator("[data-tool=move]").click();
-    await expect(img).toHaveAttribute("alt", "t1-1 | t1-0");
-    await pair.locator("[data-tool=turn]").click();
-    expect(await ratio(page, pair)).toBeCloseTo(2, 1);
-    await expect(img).toHaveAttribute("alt", "t1-1 | t1-0");
+    const { errors, lead } = await open(page, "/en/intent");
+    const img = lead.locator(".tile img");
+    const side = await download(page, lead);
+    await lead.locator("[data-tool=turn]").click();
+    expect(await ratio(page, lead)).toBeCloseTo(2, 1);
+    await expect(img).toHaveAttribute("alt", "t1-2 | t1-4");
+    await lead.locator("[data-tool=turn]").click();
+    expect((await download(page, lead)).bytes.equals(side.bytes)).toBe(true);
+    await lead.locator("[data-tool=move]").click();
+    await expect(img).toHaveAttribute("alt", "t1-4 | t1-2");
+    await lead.locator("[data-tool=turn]").click();
+    expect(await ratio(page, lead)).toBeCloseTo(2, 1);
+    await expect(img).toHaveAttribute("alt", "t1-4 | t1-2");
     expect(errors).toEqual([]);
 });
 
-test("the swap and turn buttons appear only on a joined double and carry their labels in both languages", async ({
+test("ops#210 the swap and turn buttons appear only on the doubles and carry their labels in both languages", async ({
     page,
 }) => {
     test.setTimeout(60_000);
@@ -188,14 +188,17 @@ test("the swap and turn buttons appear only on a joined double and carry their l
         ["/intent", "Przesuń", "Obróć"],
     ] as const) {
         const tab = await page.context().newPage();
-        const { lead, join, pair } = await open(tab, path, false);
-        await expect(lead.locator("[data-tool=move]")).toBeHidden();
-        await expect(lead.locator("[data-tool=turn]")).toBeHidden();
-        await join.click();
-        await expect(pair.locator(".round[data-tool=move]")).toBeVisible();
-        await expect(pair.locator(".round[data-tool=turn]")).toBeVisible();
-        await expect(pair.locator("[data-tool=move]")).toHaveAccessibleName(move);
-        await expect(pair.locator("[data-tool=turn]")).toHaveAccessibleName(turn);
+        await open(tab, path);
+        for (const alt of ["t1-0", "t1-1"]) {
+            await expect(cell(tab, alt).locator("[data-tool=move]")).toBeHidden();
+            await expect(cell(tab, alt).locator("[data-tool=turn]")).toBeHidden();
+        }
+        for (const alt of ["t1-2 | t1-4", "t1-3 | t1-5"]) {
+            await expect(cell(tab, alt).locator(".round[data-tool=move]")).toBeVisible();
+            await expect(cell(tab, alt).locator(".round[data-tool=turn]")).toBeVisible();
+            await expect(cell(tab, alt).locator("[data-tool=move]")).toHaveAccessibleName(move);
+            await expect(cell(tab, alt).locator("[data-tool=turn]")).toHaveAccessibleName(turn);
+        }
         await tab.close();
     }
 });

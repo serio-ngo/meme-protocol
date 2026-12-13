@@ -149,10 +149,10 @@ function buildCells(round: Round) {
             for (const img of cell.querySelectorAll("img")) img.src = o.url;
         const pick = query<HTMLButtonElement>(cell, ".tile");
         const img = query<HTMLImageElement>(pick, "img");
-        img.alt = o.alt;
+        img.alt = o.join ? `${o.alt} | ${o.join.alt}` : o.alt;
         img.onload = () =>
             cell.style.setProperty("--ratio", String(img.naturalHeight / img.naturalWidth));
-        pick.ariaLabel = `${labels.humanPick}: ${o.alt}`;
+        pick.ariaLabel = `${labels.humanPick}: ${img.alt}`;
         pick.onclick = (e) => {
             const mouse = e.pointerType === "mouse";
             if (!mouse || e.detail < 2) return void choose(round, o, mouse);
@@ -329,18 +329,10 @@ function finish(round: Round) {
             };
             cells.forEach((cell, i) => {
                 const o = round.options[i];
-                if (o) m.bindTools(cell, o, { ...tools, track: track(round.activity, i) });
+                if (!o) return;
+                m.bindTools(cell, o, { ...tools, track: track(round.activity, i) });
+                m.bindJoin(cell, o);
             });
-            const picked = round.picked;
-            if (picked?.caption !== undefined)
-                m.bindJoin(
-                    lead,
-                    picked,
-                    round.options.flatMap((o, i) => {
-                        const other = cells[i];
-                        return o === picked || !other ? [] : [[other, o] as const];
-                    }),
-                );
             if (sets[current] === round) view();
         },
         () => notify(labels.retry, true),
@@ -399,7 +391,11 @@ const api = {
     get busy() {
         return sending.size > 0;
     },
-    ids: (before: number) => sets.slice(0, before).flatMap((r) => r.options.map((o) => o.asset_id)),
+    ids: (before: number) =>
+        sets
+            .slice(0, before)
+            .flatMap((r) => r.options.flatMap((o) => [o, ...(o.join ? [o.join] : [])]))
+            .map((o) => o.asset_id),
     start(roundAsked: Asked) {
         for (const r of sets) if (!r.activity.receipt) dirty.delete(r.activity);
         generation++;

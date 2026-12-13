@@ -17,7 +17,8 @@ export const str = (value: unknown) => (typeof value === "string" ? value : unde
 
 const isOption = (value: unknown): value is Option =>
     isData(value) &&
-    ["asset_id", "url", "alt", "mime"].every((key) => typeof value[key] === "string");
+    ["asset_id", "url", "alt", "mime"].every((key) => typeof value[key] === "string") &&
+    (value.join === undefined || isOption(value.join));
 
 export const roundOptions = (value: unknown) =>
     Array.isArray(value) && value.length === CONFIG.OPTIONS && value.every(isOption)

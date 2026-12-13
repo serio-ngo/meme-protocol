@@ -1,7 +1,15 @@
 import promptfoo from "promptfoo";
-import { SERVER, SETS } from "../src/lib/config.ts";
+import { PICK_CAPTIONS, PICKS, SERVER, SETS } from "../src/lib/config.ts";
 import { byMedia, catalogue } from "../src/lib/rounds.ts";
-import { captionRequest, request, setIds, validCaption, validPick } from "../src/lib/selection.ts";
+import {
+    captionRequest,
+    request,
+    setIds,
+    setPicks,
+    validCaption,
+    validCaptions,
+    validPick,
+} from "../src/lib/selection.ts";
 import cases from "./cases.json" with { type: "json" };
 
 const byId = new Map(catalogue.map((a) => [a.asset_id, a]));
@@ -15,7 +23,14 @@ const input = (c) => ({
     media: c.media,
     exclude: [],
     sets: [...SETS],
+    language: c.lang,
 });
+const picks = (c, answer, set) => {
+    const pool = byMedia(catalogue, c.media);
+    return PICK_CAPTIONS[c.media]
+        ? setPicks(answer?.[set] ?? {}, set, pool)
+        : { ids: setIds(answer?.[set], set, pool) };
+};
 const build = (c, effort) => {
     const params =
         c.kind === "caption"
@@ -74,11 +89,12 @@ export function score(c, output) {
     }
     if (out.status !== "OK") return errors;
     const all = [];
+    const count = PICKS[c.media];
     for (const set of SETS) {
-        const pool = byMedia(catalogue, c.media);
-        const ids = setIds(out[set], set, pool);
-        if (!validPick(ids, pool))
-            errors.push(`${set}: not four different codes from its own part of the catalogue`);
+        const { ids, captions } = picks(c, out, set);
+        if (!validPick(ids, byMedia(catalogue, c.media), count))
+            errors.push(`${set}: not ${count} different codes from its own part of the catalogue`);
+        if (captions && !validCaptions(captions, count)) errors.push(`${set}: captions invalid`);
         all.push(...ids);
     }
     if (new Set(all).size !== all.length) errors.push("a meme repeats across sets");
@@ -144,12 +160,7 @@ export default class MemeProvider {
             c.kind === "caption"
                 ? [show(c.asset_id)]
                 : Object.fromEntries(
-                      SETS.map((set) => [
-                          set,
-                          setIds(answer?.[set], set, byMedia(catalogue, c.media))
-                              .map(show)
-                              .filter(Boolean),
-                      ]),
+                      SETS.map((set) => [set, picks(c, answer, set).ids.map(show).filter(Boolean)]),
                   );
         return {
             cached,

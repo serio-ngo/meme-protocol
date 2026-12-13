@@ -105,11 +105,34 @@ export const PICK_CAPTIONS: Record<MediaFilter, boolean> = {
     gif: false,
 };
 
+export const PICKS: Record<MediaFilter, number> = { ascii: 6, image: 4, gif: 4 };
+
 export const PRESETS: Record<MediaFilter, Record<SetType, readonly string[]>> = {
     ascii: {
-        balanced: ["not-bad-obama", "jackie-chan-head-grab", "cry-wojak", "harry-potter-ok"],
-        literal: ["lol-guy", "okay-guy-rage-face-2", "table-flip-guy", "thinking-meme"],
-        abstract: ["feels-good-man", "sad-frog", "determined-guy-rage-face", "poke-with-stick"],
+        balanced: [
+            "not-bad-obama",
+            "jackie-chan-head-grab",
+            "cry-wojak",
+            "harry-potter-ok",
+            "absolute-cinema",
+            "question-rage-face",
+        ],
+        literal: [
+            "lol-guy",
+            "okay-guy-rage-face-2",
+            "table-flip-guy",
+            "thinking-meme",
+            "fk-yeah",
+            "tired-wojak",
+        ],
+        abstract: [
+            "feels-good-man",
+            "sad-frog",
+            "determined-guy-rage-face",
+            "poke-with-stick",
+            "big-brain-wojak",
+            "einstein-laugh",
+        ],
     },
     image: {
         balanced: [
@@ -234,14 +257,35 @@ export const ASCII_MEMES = {
     },
     presetCaptions: {
         pl: {
-            balanced: ["NIEŹLE.", "ALE O CO CHODZI?", "NO I PŁACZĘ", "NO DOBRA."],
-            literal: ["UMIERAM ZE ŚMIECHU", "OKEJ.", "MAM DOŚĆ", "HMM..."],
-            abstract: ["JEST DOBRZE", "SMUTNO MI", "DAM RADĘ", "HALO? ŻYJESZ?"],
+            balanced: [
+                "NIEŹLE.",
+                "ALE O CO CHODZI?",
+                "NO I PŁACZĘ",
+                "NO DOBRA.",
+                "CZYSTE KINO",
+                "ŻE CO?",
+            ],
+            literal: ["UMIERAM ZE ŚMIECHU", "OKEJ.", "MAM DOŚĆ", "HMM...", "TAK!", "PADAM"],
+            abstract: ["JEST DOBRZE", "SMUTNO MI", "DAM RADĘ", "HALO? ŻYJESZ?", "GENIALNE", "HAHA"],
         },
         en: {
-            balanced: ["NOT BAD.", "WAIT, WHAT?", "AND NOW I CRY", "OKAY, FINE."],
-            literal: ["I'M DYING", "OKAY.", "I'M DONE", "HMM..."],
-            abstract: ["FEELS GOOD", "FEELING DOWN", "I GOT THIS", "HELLO? ALIVE?"],
+            balanced: [
+                "NOT BAD.",
+                "WAIT, WHAT?",
+                "AND NOW I CRY",
+                "OKAY, FINE.",
+                "PURE CINEMA",
+                "HUH?",
+            ],
+            literal: ["I'M DYING", "OKAY.", "I'M DONE", "HMM...", "YES!", "SO TIRED"],
+            abstract: [
+                "FEELS GOOD",
+                "FEELING DOWN",
+                "I GOT THIS",
+                "HELLO? ALIVE?",
+                "GENIUS",
+                "HAHA",
+            ],
         },
     },
 } as const;
