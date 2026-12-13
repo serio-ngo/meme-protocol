@@ -69,6 +69,9 @@ const { copy } = Astro.props;
                     <ActionIcon name="plus" />
                 </button>
                 <button type="button" class="round" data-tool="move" aria-label={copy.move} hidden>
+                    <ActionIcon name="swap" />
+                </button>
+                <button type="button" class="round" data-tool="turn" aria-label={copy.turn} hidden>
                     <ActionIcon name="restart" />
                 </button>
                 <button type="button" class="pill done" data-tool="done">

@@ -132,6 +132,7 @@ const en = {
         versions: "Versions",
         join: "Join",
         move: "Move",
+        turn: "Turn",
         share: "Share",
         captionAi: "AI caption",
         writing: "Writing…",
