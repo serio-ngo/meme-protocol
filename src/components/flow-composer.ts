@@ -93,7 +93,6 @@ for (const button of modeButtons) {
 }
 for (const button of mediaButtons) {
     button.disabled = false;
-    button.hidden = !offered.includes(button.dataset.media as MediaFilter);
     button.ariaPressed = String(button.dataset.media === media);
     button.addEventListener("click", () => {
         media = button.dataset.media as MediaFilter;
