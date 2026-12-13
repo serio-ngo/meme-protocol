@@ -11,10 +11,16 @@ const { asciiPage: page, flow: copy } = COPY[language];
 
 <section id="flow" class="upload" data-copy={JSON.stringify(copy)}>
     <h1 class="visually-hidden">{page.title}</h1>
-    <label class="drop" id="drop">
-        <input type="file" id="file" accept="image/*,video/*" />
-        <span>{page.pick}</span>
-    </label>
+    <p>{page.description}</p>
+    <ol class="steps">
+        {page.steps.map((step) => (
+            <li>{step}</li>
+        ))}
+    </ol>
+    <button type="button" class="button primary pick" id="pick">
+        {page.pick}
+    </button>
+    <input type="file" id="file" accept="image/*,video/*" hidden />
     <div id="choices" class="picked">
         <div class="grid" id="options"></div>
     </div>
@@ -32,19 +38,15 @@ const { asciiPage: page, flow: copy } = COPY[language];
         margin: 2rem auto 4rem;
         padding-inline: 1rem;
     }
-    .drop {
-        display: grid;
-        place-items: center;
-        gap: 0.5rem;
-        padding: 2rem 1rem;
-        margin-block: 1.5rem;
-        border: 2px dashed var(--line);
-        border-radius: 14px;
-        background: var(--card);
-        text-align: center;
-        cursor: pointer;
+    .steps {
+        gap: 1rem;
     }
-    .drop.over {
-        border-color: var(--accent);
+    .steps li {
+        flex: 1;
+        list-style: decimal inside;
+        font-size: 1.125rem;
+    }
+    .pick {
+        margin-block: 1.5rem;
     }
 </style>

@@ -84,6 +84,7 @@ const en = {
         description:
             "Turn an image, GIF or short video into ASCII art in your browser. The file never leaves your device.",
         pick: "Choose, drop or paste an image, GIF or video",
+        steps: ["Choose a file", "Choose a style", "Download or share"],
     },
     hero: ["Say", "it with", "a meme"],
     modeDescription: {

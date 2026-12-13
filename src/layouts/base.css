@@ -380,3 +380,24 @@ article {
     background: CanvasText;
   }
 }
+.steps {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-inline: 0;
+  list-style: none;
+}
+.steps li {
+  position: relative;
+  flex: 1 1 12rem;
+}
+@media (width < 46rem) {
+  .steps {
+    flex-direction: column;
+    align-items: center;
+  }
+  .steps li {
+    flex: none;
+  }
+}
