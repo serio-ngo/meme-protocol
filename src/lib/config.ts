@@ -45,6 +45,7 @@ export const DECOR = {
     spriteFadeMs: 2_200,
     spriteOpacity: 0.16,
     spriteCell: 16,
+    spriteSteps: 5,
     spriteChar: 12,
     spriteMaxVw: 40,
     spriteEdge: 16,
@@ -69,6 +70,7 @@ export const DECOR = {
 } as const;
 
 export const ASCII_ART = {
+    selector: "form:not(:has(.mode-description)) > .hero, .landing h2, .vs, .logo",
     ramp: " .:-=+*#%@",
     gamma: 0.6,
     charAspect: 0.6,

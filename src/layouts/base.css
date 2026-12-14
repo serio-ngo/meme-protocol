@@ -44,24 +44,6 @@ body {
   overflow: visible;
   fill: currentColor;
   stroke: none;
-  font-family: var(--ascii);
-  font-weight: var(--ascii-weight);
-}
-[data-ascii] {
-  position: relative;
-}
-[data-painted] {
-  -webkit-text-fill-color: transparent;
-}
-[data-painted] img {
-  opacity: 0;
-}
-[data-painted] .score {
-  background: transparent;
-}
-.ascii-type {
-  position: absolute;
-  pointer-events: none;
 }
 .serio {
   position: relative;
@@ -125,7 +107,7 @@ a {
   align-items: center;
   min-width: 44px;
   padding-block: 0.7rem;
-  font-size: min(3.5rem, 9.5vw);
+  font-size: min(2.75rem, 7.5vw);
 }
 .logo {
   display: inline-flex;

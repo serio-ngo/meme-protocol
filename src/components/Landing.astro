@@ -44,7 +44,7 @@ const research: [IconName, string][] = [
         </ol>
     </div>
     <section class="band" aria-labelledby="band-title">
-        <h2 id="band-title" data-ascii="type">
+        <h2 id="band-title">
             {accent(copy.says).map((part, i) => (i % 2 ? <span class="meme">{part}</span> : part))}
         </h2>
         <ul class="perks">
@@ -61,14 +61,10 @@ const research: [IconName, string][] = [
     <section class="research" aria-labelledby="research-title">
         <div class="versus" aria-hidden="true">
             <Pixel name="person" />
-            <span class="vs" data-ascii="type">
-                ≟
-            </span>
+            <span class="vs">≟</span>
             <Pixel name="robot" class="ai" />
         </div>
-        <h2 id="research-title" data-ascii="type">
-            {copy.research}
-        </h2>
+        <h2 id="research-title">{copy.research}</h2>
         <ul class="perks">
             {research.map(([icon, label]) => (
                 <li>

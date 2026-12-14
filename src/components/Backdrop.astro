@@ -8,10 +8,16 @@ const { spots, bleed = "0px", shift = 0 } = Astro.props;
 const shapes = SPRITES.map((_, i) => SPRITES[(i + shift) % SPRITES.length]!);
 const total = DECOR.spriteCycleMs * SPRITES.length;
 const share = (ms: number) => `${(ms / total) * 100}%`;
+const steps = SPRITES[0]!.parts.length;
+const step = DECOR.spriteRevealMs / steps;
 const shown = DECOR.spriteRevealMs + DECOR.spriteHoldMs;
-const keyframes =
-    `@keyframes sprite{0%,${share(shown + DECOR.spriteFadeMs)},to{opacity:0}` +
-    `${share(DECOR.spriteRevealMs)},${share(shown)}{opacity:${DECOR.spriteOpacity}}}`;
+const keyframes = [...Array(steps).keys()]
+    .map(
+        (k) =>
+            `@keyframes sprite${k}{0%,${share(shown + DECOR.spriteFadeMs - k * step)},to{opacity:0}` +
+            `${share(step)},${share(shown - k * step)}{opacity:${DECOR.spriteOpacity}}}`,
+    )
+    .join("");
 ---
 
 <div
@@ -33,15 +39,21 @@ const keyframes =
                 "--y": `${spots[(i * 3) % spots.length]![1]}%`,
                 "--w": `${sprite.w * DECOR.spriteCell}px`,
                 "--ratio": sprite.h / sprite.w,
-                "animation-delay": `${i * DECOR.spriteCycleMs}ms`,
             }}
+            class="px"
             viewBox={`0 0 ${sprite.w} ${sprite.h}`}
         >
-            <AsciiLines
-                art={sprite.art}
-                scale={ASCII_ART.iconFontScale}
-                stroke={ASCII_ART.spriteStroke}
-            />
+            {sprite.parts.map((lines, k) => (
+                <AsciiLines
+                    art={sprite}
+                    lines={lines}
+                    stroke={ASCII_ART.spriteStroke}
+                    style={{
+                        "animation-name": `sprite${k}`,
+                        "animation-delay": `calc(${i} * ${DECOR.spriteCycleMs}ms + ${k * step}ms)`,
+                    }}
+                />
+            ))}
         </svg>
     ))}
 </div>
@@ -55,27 +67,24 @@ const keyframes =
         pointer-events: none;
     }
     svg {
-        --size: min(var(--w), var(--sprite-max));
+        --size: min(var(--w), var(--sprite-max), 100svh / var(--ratio));
         position: absolute;
         left: clamp(var(--sprite-edge), var(--x), 100% - var(--sprite-edge) - var(--size));
         top: clamp(0px, var(--y), 100% - var(--size) * var(--ratio));
         width: var(--size);
         height: calc(var(--size) * var(--ratio));
-        overflow: visible;
-        opacity: 0;
-        animation: sprite var(--sprite-total) linear infinite;
         color: var(--accent);
         stroke: currentColor;
-        fill: currentColor;
-        font-family: var(--ascii);
-        font-weight: var(--ascii-weight);
     }
-
+    svg > :global(g) {
+        opacity: 0;
+        animation: var(--sprite-total) linear infinite;
+    }
     @media (prefers-reduced-motion: reduce) {
-        svg {
-            animation: none;
+        svg > :global(g) {
+            animation-name: none !important;
         }
-        svg:first-of-type {
+        svg:first-of-type > :global(g) {
             opacity: var(--sprite-opacity);
         }
     }

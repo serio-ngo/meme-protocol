@@ -12,6 +12,7 @@ import {
 } from "../ascii/index.ts";
 import { ASCII, ASCII_MEMES, GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
 import { drawCaption } from "./caption-draw.ts";
+import { decoded, type Source } from "./gif-frames.ts";
 
 type Part = { bytes: ArrayBuffer; type: string; caption: string };
 type Job = Part & {
@@ -25,7 +26,6 @@ type Job = Part & {
     join?: Part & { place: number };
 };
 type Label = readonly [string, readonly Slot[]];
-type Source = { image: CanvasImageSource; width: number; height: number; delay: number };
 type Clip = { frames: { frame: Frame; delay: number }[]; repeat: number };
 
 const send = (message: object) => (self as unknown as Worker).postMessage(message);
@@ -165,42 +165,6 @@ async function still(job: Job) {
     bitmap.close();
     const frame = raster(source.getImageData(0, 0, width, height).data, width, height, preset);
     send({ blob: await png(frame, job, fit(frame)) });
-}
-
-async function* decoded({ bytes, type }: Job) {
-    if (type === GIF_MIME) {
-        const head = new DataView(bytes);
-        const over = gifCeiling({
-            bytes: bytes.byteLength,
-            pixels: head.getUint16(6, true) * head.getUint16(8, true),
-        });
-        if (over) throw new Error(over);
-    }
-    const decoder = new ImageDecoder({ data: bytes, type });
-    try {
-        await decoder.tracks.ready;
-        const track = decoder.tracks.selectedTrack;
-        const total = track?.frameCount ?? 0;
-        const tooMany = gifCeiling({ frames: total });
-        if (tooMany) throw new Error(tooMany);
-        yield [total, track?.repetitionCount === Infinity ? 0 : track?.repetitionCount || -1];
-        for (let i = 0; i < total; i++) {
-            const { image } = await decoder.decode({ frameIndex: i });
-            try {
-                const { displayWidth: width, displayHeight: height, duration } = image;
-                yield {
-                    image,
-                    width,
-                    height,
-                    delay: duration ? duration / 1000 : GIF_EXPORT.minDelayMs,
-                } as Source;
-            } finally {
-                image.close();
-            }
-        }
-    } finally {
-        decoder.close();
-    }
 }
 
 async function* bitmaps({ frames = [], delay = GIF_EXPORT.minDelayMs }: Job) {

@@ -3,7 +3,6 @@ import baseStyles from "./base.css?url";
 import Brand from "../components/Brand.astro";
 import ActionIcon from "../components/ActionIcon.astro";
 import {
-    ASCII_ART,
     BRAND,
     HOME_DESCRIPTIONS,
     LANGUAGE_NAMES,
@@ -66,8 +65,6 @@ const structuredData = JSON.stringify({
         "--night-accent": BRAND.nightAccent,
         "--night-muted": BRAND.nightMuted,
         "--display": `"${BRAND.fonts.display}", monospace`,
-        "--ascii": ASCII_ART.font,
-        "--ascii-weight": ASCII_ART.weight,
         "--body": `"${BRAND.fonts.body}", system-ui, sans-serif`,
         "--caption": BRAND.fonts.caption,
         "--cool": BRAND.cool,

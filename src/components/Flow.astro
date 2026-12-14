@@ -20,7 +20,6 @@ import "./Flow.css";
 type Props = { mode: Mode; language: Language; description?: boolean };
 const { mode, language, description } = Astro.props;
 const { hero, flow: copy } = COPY[language];
-const type = description ? undefined : "type";
 const samples = examples(language);
 const cells = [...Array(DECOR.padCells ** 2).keys()];
 const axes: [Feeling, Feeling, string][] = [
@@ -41,9 +40,7 @@ const half = CONFIG.EMOTION_MAX / 2;
         <Backdrop spots={DECOR.spots} bleed="5.5rem" />
         <h1 class="hero">
             {hero.map((line, i) => (
-                <span class:list={["line", { accent: i === hero.length - 1 }]} data-ascii={type}>
-                    {line}
-                </span>
+                <span class:list={["line", { accent: i === hero.length - 1 }]}>{line}</span>
             ))}
         </h1>
         <div class="compose">
