@@ -43,6 +43,7 @@ body {
 .px {
   overflow: visible;
   fill: currentColor;
+  stroke: none;
   font-family: var(--ascii);
   font-weight: var(--ascii-weight);
 }

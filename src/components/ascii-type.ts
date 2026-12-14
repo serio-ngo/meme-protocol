@@ -126,12 +126,14 @@ function paint(el: HTMLElement) {
     out.font = `${ASCII_ART.weight} ${cell * kind.fontScale}px ${ASCII_ART.font}`;
     out.textAlign = "center";
     out.textBaseline = "middle";
+    out.lineWidth = cell * kind.stroke;
     for (let r = 0; r < rows; r++)
         for (let c = 0; c < cols; c++) {
             const { ch, colour } = at(c, r);
             if (ch === " ") continue;
-            out.fillStyle = colour;
+            out.fillStyle = out.strokeStyle = colour;
             out.fillText(ch, (c + 0.5) * cw, (r + 0.5) * cell);
+            out.strokeText(ch, (c + 0.5) * cw, (r + 0.5) * cell);
         }
     el.dataset.painted = "";
 }

@@ -5,6 +5,12 @@ import { SPRITES } from "./pixels.ts";
 
 type Props = { spots: readonly (readonly [number, number])[]; bleed?: string };
 const { spots, bleed = "0px" } = Astro.props;
+const total = DECOR.spriteCycleMs * SPRITES.length;
+const share = (ms: number) => `${(ms / total) * 100}%`;
+const shown = DECOR.spriteRevealMs + DECOR.spriteHoldMs;
+const keyframes =
+    `@keyframes sprite{0%,${share(shown + DECOR.spriteFadeMs)},to{opacity:0}` +
+    `${share(DECOR.spriteRevealMs)},${share(shown)}{opacity:${DECOR.spriteOpacity}}}`;
 ---
 
 <div
@@ -13,10 +19,12 @@ const { spots, bleed = "0px" } = Astro.props;
     style={{
         "--bleed": bleed,
         "--sprite-opacity": DECOR.spriteOpacity,
+        "--sprite-total": `${total}ms`,
         "--sprite-max": `${DECOR.spriteMaxVw}vw`,
         "--sprite-edge": `${DECOR.spriteEdge}px`,
     }}
 >
+    <style is:inline set:html={keyframes}></style>
     {SPRITES.map((sprite, i) => (
         <svg
             style={{
@@ -24,10 +32,15 @@ const { spots, bleed = "0px" } = Astro.props;
                 "--y": `${spots[(i * 3) % spots.length]![1]}%`,
                 "--w": `${sprite.w * DECOR.spriteCell}px`,
                 "--ratio": sprite.h / sprite.w,
+                "animation-delay": `${i * DECOR.spriteCycleMs}ms`,
             }}
             viewBox={`0 0 ${sprite.w} ${sprite.h}`}
         >
-            <AsciiLines art={sprite.art} scale={ASCII_ART.iconFontScale} />
+            <AsciiLines
+                art={sprite.art}
+                scale={ASCII_ART.iconFontScale}
+                stroke={ASCII_ART.spriteStroke}
+            />
         </svg>
     ))}
 </div>
@@ -48,9 +61,21 @@ const { spots, bleed = "0px" } = Astro.props;
         width: var(--size);
         height: calc(var(--size) * var(--ratio));
         overflow: visible;
-        opacity: var(--sprite-opacity);
-        fill: var(--accent);
+        opacity: 0;
+        animation: sprite var(--sprite-total) linear infinite;
+        color: var(--accent);
+        stroke: currentColor;
+        fill: currentColor;
         font-family: var(--ascii);
         font-weight: var(--ascii-weight);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        svg {
+            animation: none;
+        }
+        svg:first-of-type {
+            opacity: var(--sprite-opacity);
+        }
     }
 </style>

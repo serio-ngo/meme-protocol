@@ -39,6 +39,10 @@ export const CONFIG = {
 
 export const DECOR = {
     padCells: 12,
+    spriteCycleMs: 8_000,
+    spriteRevealMs: 2_400,
+    spriteHoldMs: 2_600,
+    spriteFadeMs: 2_200,
     spriteOpacity: 0.16,
     spriteCell: 16,
     spriteChar: 12,
@@ -70,12 +74,14 @@ export const ASCII_ART = {
     baseline: 0.82,
     iconRowsPerPixel: 3,
     iconFontScale: 1.15,
+    iconStroke: 0.2,
+    spriteStroke: 0.03,
     sample: [3, 5],
     pad: 0.1,
     weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
-    type: { divisor: 32, min: 1.6, max: 5, fontScale: 1.3 },
-    logo: { divisor: 44, min: 1.1, max: 3, fontScale: 1.4 },
+    type: { divisor: 32, min: 1.6, max: 5, fontScale: 1.3, stroke: 0.12 },
+    logo: { divisor: 44, min: 1.1, max: 3, fontScale: 1.4, stroke: 0.2 },
 } as const;
 
 export const GIF_MIME = "image/gif";

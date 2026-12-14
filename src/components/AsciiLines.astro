@@ -2,12 +2,12 @@
 import { ASCII_ART } from "../lib/config.ts";
 import type { ascii } from "./pixels.ts";
 
-type Props = { art: ReturnType<typeof ascii>; scale: number };
-const { art, scale } = Astro.props;
+type Props = { art: ReturnType<typeof ascii>; scale: number; stroke: number };
+const { art, scale, stroke } = Astro.props;
 const { lines, x, y, cw, cell } = art;
 ---
 
-<g font-size={cell * scale}>
+<g font-size={cell * scale} stroke-width={cell * stroke}>
     {lines.map(
         (line, r) =>
             line && (
