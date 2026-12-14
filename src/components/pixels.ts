@@ -12,28 +12,14 @@ const filled = (bitmap: readonly string[], x0: number, y0: number, x1: number, y
     return area / ((x1 - x0) * (y1 - y0));
 };
 
-export function ascii(
-    bitmap: readonly string[],
-    cell: number,
-    keep: (c: number, r: number) => boolean = () => true,
-) {
+export function ascii(bitmap: readonly string[], cell: number) {
     const w = Math.max(...bitmap.map((r) => r.length));
     const cw = cell * ASCII_ART.charAspect;
     const x = -cw / 2;
     const y = -cell / 2;
     const lines = Array.from({ length: Math.ceil((bitmap.length - y) / cell) }, (_, r) =>
         Array.from({ length: Math.ceil((w - x) / cw) }, (_, c) =>
-            keep(c, r)
-                ? shade(
-                      filled(
-                          bitmap,
-                          x + c * cw,
-                          y + r * cell,
-                          x + (c + 1) * cw,
-                          y + (r + 1) * cell,
-                      ),
-                  )
-                : " ",
+            shade(filled(bitmap, x + c * cw, y + r * cell, x + (c + 1) * cw, y + (r + 1) * cell)),
         )
             .join("")
             .trimEnd(),
