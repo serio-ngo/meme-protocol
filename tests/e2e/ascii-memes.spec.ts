@@ -128,7 +128,6 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     expect(side.hits).toBeGreaterThan(50);
     expect(side.hits).toBeLessThan(square.hits * 1.5);
 
-    await lead.locator("[data-tool=share]").click();
     await lead.locator("[data-tool=copy]").click();
     await expect.poll(() => page.evaluate(() => "__copied" in window)).toBe(true);
     expect(Buffer.from(await kept(page, "__copied"), "base64").equals(two.bytes)).toBe(true);
