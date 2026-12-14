@@ -58,6 +58,7 @@ export const DECOR = {
         [26, 42],
         [58, 3],
     ],
+    stepShift: 3,
     stepSpots: [
         [3, 0],
         [44, 0],

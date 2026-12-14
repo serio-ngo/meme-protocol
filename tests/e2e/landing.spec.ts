@@ -66,4 +66,8 @@ test("ops#216 the background shows one static ASCII shape at a time, in turn", a
         (all) => all.filter((s) => Number(getComputedStyle(s).opacity) > 0.01).length,
     );
     expect(shown).toBe(1);
+    const boxes = (sel: string) =>
+        page.locator(sel).evaluateAll((all) => all.map((s) => s.getAttribute("viewBox")));
+    const [hero, steps] = [await boxes("#flow .sprites svg"), await boxes(".how .sprites svg")];
+    expect(hero.every((box, i) => box !== steps[i])).toBe(true);
 });

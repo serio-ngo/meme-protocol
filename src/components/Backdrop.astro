@@ -3,8 +3,9 @@ import { ASCII_ART, DECOR } from "../lib/config.ts";
 import AsciiLines from "./AsciiLines.astro";
 import { SPRITES } from "./pixels.ts";
 
-type Props = { spots: readonly (readonly [number, number])[]; bleed?: string };
-const { spots, bleed = "0px" } = Astro.props;
+type Props = { spots: readonly (readonly [number, number])[]; bleed?: string; shift?: number };
+const { spots, bleed = "0px", shift = 0 } = Astro.props;
+const shapes = SPRITES.map((_, i) => SPRITES[(i + shift) % SPRITES.length]!);
 const total = DECOR.spriteCycleMs * SPRITES.length;
 const share = (ms: number) => `${(ms / total) * 100}%`;
 const shown = DECOR.spriteRevealMs + DECOR.spriteHoldMs;
@@ -25,7 +26,7 @@ const keyframes =
     }}
 >
     <style is:inline set:html={keyframes}></style>
-    {SPRITES.map((sprite, i) => (
+    {shapes.map((sprite, i) => (
         <svg
             style={{
                 "--x": `${spots[(i * 3) % spots.length]![0]}%`,
