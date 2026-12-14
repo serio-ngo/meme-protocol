@@ -28,7 +28,7 @@ const research: [IconName, string][] = [
 
 <div class="landing">
     <div class="how">
-        <Backdrop spots={DECOR.stepSpots} />
+        <Backdrop spots={DECOR.stepSpots} shift={DECOR.stepShift} />
         <ol class="steps">
             {steps.map(([icon, label]) => (
                 <li>
@@ -98,6 +98,9 @@ const research: [IconName, string][] = [
     }
     .steps {
         gap: 4rem;
+    }
+    .landing :global(.px) {
+        stroke: currentColor;
     }
     .steps li {
         display: flex;

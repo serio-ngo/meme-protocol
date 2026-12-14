@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { test, type Page, type Request, type Route } from "@playwright/test";
+import { expect, test, type Page, type Request, type Route } from "@playwright/test";
+import { ACTIVITY } from "../../src/lib/config.ts";
 
 export const png = readFileSync(new URL("../../extension/icon-16.png", import.meta.url));
 export const gifDelays = [100, 200, 300];
@@ -162,6 +163,18 @@ export async function app(page: Page, o: Options = {}) {
         return route.continue();
     });
     return { sent, errors };
+}
+
+export const bits = (...names: (keyof typeof ACTIVITY)[]) =>
+    names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);
+
+export async function pick(page: Page, alt: string) {
+    await page.goto("/en/intent");
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    await expect(page.locator("#choices")).toBeVisible();
+    await cell(page, alt).locator(".tile").press("Enter");
+    await expect(page.locator("#atypical")).toBeVisible();
 }
 
 export const cell = (page: Page, alt: string) =>

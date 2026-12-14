@@ -46,7 +46,9 @@ export const DECOR = {
     spriteOpacity: 0.16,
     spriteCell: 16,
     spriteSteps: 5,
-    spriteGap: 0.1,
+    spriteChar: 12,
+    spriteMaxVw: 40,
+    spriteEdge: 16,
     spots: [
         [5, 12],
         [34, 6],
@@ -57,6 +59,7 @@ export const DECOR = {
         [26, 42],
         [58, 3],
     ],
+    stepShift: 3,
     stepSpots: [
         [3, 0],
         [44, 0],
@@ -64,6 +67,24 @@ export const DECOR = {
         [62, 60],
         [86, 0],
     ],
+} as const;
+
+export const ASCII_ART = {
+    selector: "form:not(:has(.mode-description)) > .hero, .landing h2, .vs, .logo",
+    ramp: " .:-=+*#%@",
+    gamma: 0.6,
+    charAspect: 0.6,
+    baseline: 0.82,
+    iconRowsPerPixel: 3,
+    iconFontScale: 1.15,
+    iconStroke: 0.2,
+    spriteStroke: 0.03,
+    sample: [3, 5],
+    pad: 0.1,
+    weight: 800,
+    font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+    type: { divisor: 32, min: 1.6, max: 5, fontScale: 1.3, stroke: 0.12 },
+    logo: { divisor: 44, min: 1.1, max: 3, fontScale: 1.4, stroke: 0.2 },
 } as const;
 
 export const GIF_MIME = "image/gif";

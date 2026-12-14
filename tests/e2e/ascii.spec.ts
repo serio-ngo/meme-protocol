@@ -1,24 +1,12 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { ACTIVITY, ASCII } from "../../src/lib/config.ts";
+import { ASCII } from "../../src/lib/config.ts";
 import { GLYPH } from "../../src/ascii/index.ts";
-import { app, cell, gif, gifDelays, png } from "./app.ts";
+import { app, bits, cell, gif, gifDelays, pick, png } from "./app.ts";
 
 const STILL = "t1-0";
 const GIF = "t1-1";
 const width = ASCII.versions.asciiMono.cols * GLYPH.width * ASCII.scale;
-
-const bits = (...names: (keyof typeof ACTIVITY)[]) =>
-    names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);
-
-async function pick(page: Page, alt: string) {
-    await page.goto("/en/intent");
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    await expect(page.locator("#choices")).toBeVisible();
-    await cell(page, alt).locator(".tile").press("Enter");
-    await expect(page.locator("#atypical")).toBeVisible();
-}
 
 const asciiChunks = (page: Page) => {
     const urls: string[] = [];

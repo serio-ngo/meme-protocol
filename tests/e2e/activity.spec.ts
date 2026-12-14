@@ -1,18 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { ACTIVITY } from "../../src/lib/config.ts";
-import { app, cell, png, tool } from "./app.ts";
-
-const bits = (...names: (keyof typeof ACTIVITY)[]) =>
-    names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);
-
-async function pick(page: Page, alt: string) {
-    await page.goto("/en/intent");
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    await expect(page.locator("#choices")).toBeVisible();
-    await cell(page, alt).locator(".tile").press("Enter");
-    await expect(page.locator("#atypical")).toBeVisible();
-}
+import { expect, test } from "@playwright/test";
+import { app, bits, cell, pick, png, tool } from "./app.ts";
 
 test("one batch carries the auto copy, a copied image and a copied link of their own slots", async ({
     page,

@@ -41,7 +41,9 @@ body {
   min-height: 5.5rem;
 }
 .px {
+  overflow: visible;
   fill: currentColor;
+  stroke: none;
 }
 .serio {
   position: relative;
