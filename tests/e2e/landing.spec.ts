@@ -5,7 +5,7 @@ for (const width of [390, 1440])
         page,
     }) => {
         await page.setViewportSize({ width, height: 900 });
-        await page.goto("/");
+        await page.goto("/", { waitUntil: "networkidle" });
         await expect(page.locator(".hero .line[data-painted]")).toHaveCount(3);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Wyraź\s*to\s*memem/);
         await expect(page.locator(".brand .logo[data-painted]")).toHaveCount(1);
