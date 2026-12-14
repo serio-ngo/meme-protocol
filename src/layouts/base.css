@@ -44,7 +44,7 @@ body {
   overflow: visible;
   fill: currentColor;
   font-family: var(--ascii);
-  font-weight: 800;
+  font-weight: var(--ascii-weight);
 }
 [data-ascii] {
   position: relative;

@@ -98,7 +98,10 @@ function paint(el: HTMLElement) {
         );
     canvas.setAttribute("aria-hidden", "true");
     const found = marks(el);
-    if (!found.length) return;
+    if (!found.length) {
+        canvas.width = 0;
+        return delete el.dataset.painted;
+    }
     const size = parseFloat(getComputedStyle(el).fontSize);
     const pad = size * ASCII_ART.pad;
     const left = Math.min(...found.map((m) => m.box.left)) - pad;
@@ -141,11 +144,10 @@ const paintAll = () => {
     );
 };
 const resize = new ResizeObserver(paintAll);
-document.querySelectorAll<HTMLElement>("[data-ascii]").forEach((el) => resize.observe(el));
-new MutationObserver(paintAll).observe(document.body, {
-    attributes: true,
-    subtree: true,
-    attributeFilter: ["aria-pressed", "disabled"],
+const toggles = new MutationObserver(paintAll);
+document.querySelectorAll<HTMLElement>("[data-ascii]").forEach((el) => {
+    resize.observe(el);
+    toggles.observe(el, { attributes: true, attributeFilter: ["aria-pressed", "disabled"] });
 });
 document.fonts.ready.then(paintAll);
 document

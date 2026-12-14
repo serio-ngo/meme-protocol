@@ -243,7 +243,7 @@ export const ICONS = Object.fromEntries(
     Object.entries(rows).map(([name, bitmap]) => [name, icon(bitmap)]),
 ) as Record<IconName, ReturnType<typeof icon>>;
 
-const memes = [
+export const memes = [
     [
         "..X........X..",
         ".XXX......XXX.",

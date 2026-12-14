@@ -70,11 +70,11 @@ const keyframes = [...Array(steps).keys()]
         left: clamp(var(--sprite-edge), var(--x), 100% - var(--sprite-edge) - var(--size));
         top: clamp(0px, var(--y), 100% - var(--size) * var(--ratio));
         width: var(--size);
-        height: auto;
+        height: calc(var(--size) * var(--ratio));
         overflow: visible;
         fill: var(--accent);
         font-family: var(--ascii);
-        font-weight: 800;
+        font-weight: var(--ascii-weight);
     }
     .part {
         opacity: 0;
