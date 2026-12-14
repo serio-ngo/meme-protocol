@@ -1,4 +1,6 @@
 ---
+import { ASCII_ART } from "../lib/config.ts";
+import AsciiLines from "./AsciiLines.astro";
 import { ICONS, type IconName } from "./pixels.ts";
 
 interface Props {
@@ -7,15 +9,9 @@ interface Props {
     id?: string;
 }
 const { name, class: className, id } = Astro.props;
-const { d, vb } = ICONS[name];
+const icon = ICONS[name];
 ---
 
-<svg
-    {id}
-    class:list={["px", className]}
-    aria-hidden="true"
-    viewBox={vb}
-    shape-rendering="crispEdges"
->
-    <path d={d}></path>
+<svg {id} class:list={["px", className]} aria-hidden="true" viewBox={icon.vb}>
+    <AsciiLines art={icon} scale={ASCII_ART.iconFontScale} />
 </svg>

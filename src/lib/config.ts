@@ -46,7 +46,9 @@ export const DECOR = {
     spriteOpacity: 0.16,
     spriteCell: 16,
     spriteSteps: 5,
-    spriteGap: 0.1,
+    spriteChar: 12,
+    spriteMaxVw: 40,
+    spriteEdge: 16,
     spots: [
         [5, 12],
         [34, 6],
@@ -64,6 +66,19 @@ export const DECOR = {
         [62, 60],
         [86, 0],
     ],
+} as const;
+
+export const ASCII_ART = {
+    ramp: " .:-=+*#%@",
+    gamma: 0.6,
+    charAspect: 0.6,
+    baseline: 0.82,
+    iconRowsPerPixel: 3,
+    iconFontScale: 1.15,
+    sample: [3, 5],
+    font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+    type: { divisor: 32, min: 1.6, max: 5, fontScale: 1.3 },
+    logo: { divisor: 44, min: 1.1, max: 3, fontScale: 1.4 },
 } as const;
 
 export const GIF_MIME = "image/gif";

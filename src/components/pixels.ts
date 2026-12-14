@@ -1,18 +1,54 @@
-import { DECOR } from "../lib/config.ts";
+import { ASCII_ART, DECOR } from "../lib/config.ts";
+import { shade } from "./ascii-art.ts";
 
-const square = (c: number, r: number, g: number) => {
-    const s = 1 - 2 * g;
-    return `M${c + g} ${r + g}h${s}v${s}h-${s}Z`;
+const filled = (bitmap: readonly string[], x0: number, y0: number, x1: number, y1: number) => {
+    let area = 0;
+    for (let r = Math.max(0, Math.floor(y0)); r < Math.min(bitmap.length, Math.ceil(y1)); r++)
+        for (let c = Math.max(0, Math.floor(x0)); c < Math.ceil(x1); c++)
+            if (bitmap[r]?.[c] === "X")
+                area +=
+                    (Math.min(x1, c + 1) - Math.max(x0, c)) *
+                    (Math.min(y1, r + 1) - Math.max(y0, r));
+    return area / ((x1 - x0) * (y1 - y0));
 };
+
+export function ascii(
+    bitmap: readonly string[],
+    cell: number,
+    keep: (c: number, r: number) => boolean = () => true,
+) {
+    const w = Math.max(...bitmap.map((r) => r.length));
+    const cw = cell * ASCII_ART.charAspect;
+    const x = -cw / 2;
+    const y = -cell / 2;
+    const lines = Array.from({ length: Math.ceil((bitmap.length - y) / cell) }, (_, r) =>
+        Array.from({ length: Math.ceil((w - x) / cw) }, (_, c) =>
+            keep(c, r)
+                ? shade(
+                      filled(
+                          bitmap,
+                          x + c * cw,
+                          y + r * cell,
+                          x + (c + 1) * cw,
+                          y + (r + 1) * cell,
+                      ),
+                  )
+                : " ",
+        )
+            .join("")
+            .trimEnd(),
+    );
+    return { lines, x, y, cw, cell };
+}
 
 function icon(rows: string[]) {
     const h = rows.length;
     const w = Math.max(...rows.map((r) => r.length));
     const m = Math.max(w, h);
-    const d = rows
-        .flatMap((row, r) => [...row].map((x, c) => (x === "X" ? square(c, r, 0) : "")))
-        .join("");
-    return { d, vb: `${-(m - w) / 2} ${-(m - h) / 2} ${m} ${m}` };
+    return {
+        ...ascii(rows, 1 / ASCII_ART.iconRowsPerPixel),
+        vb: `${-(m - w) / 2} ${-(m - h) / 2} ${m} ${m}`,
+    };
 }
 
 const rows = {
@@ -275,16 +311,10 @@ const noise = (n: number) => {
 };
 
 export const SPRITES = memes.map((bitmap) => {
-    const parts: string[] = Array.from({ length: DECOR.spriteSteps }, () => "");
-    bitmap.forEach((row, r) =>
-        [...row].forEach((x, c) => {
-            if (x === "X")
-                parts[Math.floor(noise(r * 31 + c * 7) * DECOR.spriteSteps)] += square(
-                    c,
-                    r,
-                    DECOR.spriteGap,
-                );
-        }),
+    const cell = DECOR.spriteChar / DECOR.spriteCell;
+    const step = (c: number, r: number) => Math.floor(noise(r * 31 + c * 7) * DECOR.spriteSteps);
+    const parts = Array.from({ length: DECOR.spriteSteps }, (_, k) =>
+        ascii(bitmap, cell, (c, r) => step(c, r) === k),
     );
     return { w: bitmap[0]?.length ?? 0, h: bitmap.length, parts };
 });

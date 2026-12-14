@@ -1,5 +1,6 @@
 ---
-import { DECOR } from "../lib/config.ts";
+import { ASCII_ART, DECOR } from "../lib/config.ts";
+import AsciiLines from "./AsciiLines.astro";
 import { SPRITES } from "./pixels.ts";
 
 type Props = { spots: readonly (readonly [number, number])[]; bleed?: string };
@@ -25,28 +26,31 @@ const keyframes = [...Array(steps).keys()]
         "--bleed": bleed,
         "--sprite-opacity": DECOR.spriteOpacity,
         "--sprite-total": `${total}ms`,
+        "--sprite-max": `${DECOR.spriteMaxVw}vw`,
+        "--sprite-edge": `${DECOR.spriteEdge}px`,
     }}
 >
     <style is:inline set:html={keyframes}></style>
     {SPRITES.map((sprite, i) => (
         <svg
             style={{
-                left: `${spots[(i * 3) % spots.length]![0]}%`,
-                top: `${spots[(i * 3) % spots.length]![1]}%`,
+                "--x": `${spots[(i * 3) % spots.length]![0]}%`,
+                "--y": `${spots[(i * 3) % spots.length]![1]}%`,
+                "--w": `${sprite.w * DECOR.spriteCell}px`,
+                "--ratio": sprite.h / sprite.w,
             }}
             viewBox={`0 0 ${sprite.w} ${sprite.h}`}
-            width={sprite.w * DECOR.spriteCell}
-            height={sprite.h * DECOR.spriteCell}
-            shape-rendering="crispEdges"
         >
-            {sprite.parts.map((d, k) => (
-                <path
-                    d={d}
+            {sprite.parts.map((art, k) => (
+                <g
+                    class="part"
                     style={{
                         "animation-name": `sprite${k}`,
                         "animation-delay": `calc(${i} * ${DECOR.spriteCycleMs}ms + ${k * step}ms)`,
                     }}
-                />
+                >
+                    <AsciiLines {art} scale={ASCII_ART.iconFontScale} />
+                </g>
             ))}
         </svg>
     ))}
@@ -61,18 +65,26 @@ const keyframes = [...Array(steps).keys()]
         pointer-events: none;
     }
     svg {
+        --size: min(var(--w), var(--sprite-max));
         position: absolute;
+        left: clamp(var(--sprite-edge), var(--x), 100% - var(--sprite-edge) - var(--size));
+        top: clamp(0px, var(--y), 100% - var(--size) * var(--ratio));
+        width: var(--size);
+        height: auto;
+        overflow: visible;
         fill: var(--accent);
+        font-family: var(--ascii);
+        font-weight: 800;
     }
-    path {
+    .part {
         opacity: 0;
         animation: var(--sprite-total) linear infinite;
     }
     @media (prefers-reduced-motion: reduce) {
-        path {
+        .part {
             animation-name: none !important;
         }
-        svg:first-of-type path {
+        svg:first-of-type .part {
             opacity: var(--sprite-opacity);
         }
     }

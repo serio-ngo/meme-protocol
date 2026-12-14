@@ -1,0 +1,25 @@
+---
+import { ASCII_ART } from "../lib/config.ts";
+import type { ascii } from "./pixels.ts";
+
+type Props = { art: ReturnType<typeof ascii>; scale: number };
+const { art, scale } = Astro.props;
+const { lines, x, y, cw, cell } = art;
+---
+
+<g font-size={cell * scale}>
+    {lines.map(
+        (line, r) =>
+            line && (
+                <text
+                    x={x}
+                    y={y + (r + ASCII_ART.baseline) * cell}
+                    textLength={line.length * cw}
+                    lengthAdjust="spacingAndGlyphs"
+                    xml:space="preserve"
+                >
+                    {line}
+                </text>
+            ),
+    )}
+</g>

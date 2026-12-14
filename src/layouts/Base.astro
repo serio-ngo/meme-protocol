@@ -3,6 +3,7 @@ import baseStyles from "./base.css?url";
 import Brand from "../components/Brand.astro";
 import ActionIcon from "../components/ActionIcon.astro";
 import {
+    ASCII_ART,
     BRAND,
     HOME_DESCRIPTIONS,
     LANGUAGE_NAMES,
@@ -65,6 +66,7 @@ const structuredData = JSON.stringify({
         "--night-accent": BRAND.nightAccent,
         "--night-muted": BRAND.nightMuted,
         "--display": `"${BRAND.fonts.display}", monospace`,
+        "--ascii": ASCII_ART.font,
         "--body": `"${BRAND.fonts.body}", system-ui, sans-serif`,
         "--caption": BRAND.fonts.caption,
         "--cool": BRAND.cool,
@@ -108,6 +110,19 @@ const structuredData = JSON.stringify({
             <link rel="alternate" hreflang={l} href={new URL(localPath(l, path), Astro.site)} />
         ))}
         <script type="application/ld+json" set:html={structuredData} />
+        <noscript>
+            <style is:inline>
+                [data-ascii] {
+                    -webkit-text-fill-color: currentColor;
+                }
+                [data-ascii] img {
+                    opacity: 1;
+                }
+                [data-ascii] .score {
+                    background: var(--ink);
+                }
+            </style>
+        </noscript>
     </head>
     <body>
         <a class="skip" href="#main">
@@ -175,6 +190,8 @@ const structuredData = JSON.stringify({
 </html>
 
 <script>
+    import "../components/ascii-type.ts";
+
     const { languageKey, enHome } = document.documentElement.dataset;
     const keep = (value: string) => {
         try {
