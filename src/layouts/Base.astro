@@ -110,19 +110,6 @@ const structuredData = JSON.stringify({
             <link rel="alternate" hreflang={l} href={new URL(localPath(l, path), Astro.site)} />
         ))}
         <script type="application/ld+json" set:html={structuredData} />
-        <noscript>
-            <style is:inline>
-                [data-ascii] {
-                    -webkit-text-fill-color: currentColor;
-                }
-                [data-ascii] img {
-                    opacity: 1;
-                }
-                [data-ascii] .score {
-                    background: var(--ink);
-                }
-            </style>
-        </noscript>
     </head>
     <body>
         <a class="skip" href="#main">

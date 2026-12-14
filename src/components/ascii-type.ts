@@ -14,10 +14,11 @@ function letters(node: Text, out: Mark[]) {
     probe.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const { font } = probe;
     const ascent = probe.measureText("Hg").fontBoundingBoxAscent;
-    [...node.data].forEach((ch, i) => {
+    for (let i = 0; i < node.length;) {
+        const ch = String.fromCodePoint(node.data.codePointAt(i) ?? 32);
         const range = document.createRange();
         range.setStart(node, i);
-        range.setEnd(node, i + 1);
+        range.setEnd(node, (i += ch.length));
         const box = range.getBoundingClientRect();
         if (ch.trim() && box.width)
             out.push({
@@ -28,7 +29,7 @@ function letters(node: Text, out: Mark[]) {
                     g.fillText(ch, box.left, box.top + ascent);
                 },
             });
-    });
+    }
 }
 
 function marks(el: HTMLElement) {
@@ -99,7 +100,7 @@ function paint(el: HTMLElement) {
     const found = marks(el);
     if (!found.length) return;
     const size = parseFloat(getComputedStyle(el).fontSize);
-    const pad = size * 0.1;
+    const pad = size * ASCII_ART.pad;
     const left = Math.min(...found.map((m) => m.box.left)) - pad;
     const top = Math.min(...found.map((m) => m.box.top)) - pad;
     const cell = Math.min(kind.max, Math.max(kind.min, size / kind.divisor));
@@ -119,7 +120,7 @@ function paint(el: HTMLElement) {
     canvas.height = Math.ceil(rows * cell * ratio);
     const out = context(canvas);
     out.scale(ratio, ratio);
-    out.font = `800 ${cell * kind.fontScale}px ${ASCII_ART.font}`;
+    out.font = `${ASCII_ART.weight} ${cell * kind.fontScale}px ${ASCII_ART.font}`;
     out.textAlign = "center";
     out.textBaseline = "middle";
     for (let r = 0; r < rows; r++)
@@ -129,6 +130,7 @@ function paint(el: HTMLElement) {
             out.fillStyle = colour;
             out.fillText(ch, (c + 0.5) * cw, (r + 0.5) * cell);
         }
+    el.dataset.painted = "";
 }
 
 let queued = 0;

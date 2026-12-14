@@ -48,12 +48,17 @@ body {
 }
 [data-ascii] {
   position: relative;
+}
+[data-painted] {
   -webkit-text-fill-color: transparent;
 }
-[data-ascii] img {
+[data-painted] .px {
+  -webkit-text-fill-color: currentColor;
+}
+[data-painted] img {
   opacity: 0;
 }
-[data-ascii] .score {
+[data-painted] .score {
   background: transparent;
 }
 .ascii-type {

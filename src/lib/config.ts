@@ -76,6 +76,8 @@ export const ASCII_ART = {
     iconRowsPerPixel: 3,
     iconFontScale: 1.15,
     sample: [3, 5],
+    pad: 0.1,
+    weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
     type: { divisor: 32, min: 1.6, max: 5, fontScale: 1.3 },
     logo: { divisor: 44, min: 1.1, max: 3, fontScale: 1.4 },
