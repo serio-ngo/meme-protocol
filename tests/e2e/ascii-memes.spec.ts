@@ -21,11 +21,15 @@ const modules = (token: string) =>
         ...(i > 1 ? { join: module(token, i + 2) } : {}),
     }));
 
-async function download(page: Page, target: Locator) {
-    const file = page.waitForEvent("download");
+async function menu(target: Locator, item: string) {
     if (!(await target.locator(".tools > .menu").isVisible()))
         await target.locator("[data-tool=share]").click();
-    await target.locator("[data-tool=download]").click();
+    await target.locator(`[data-tool=${item}]`).click();
+}
+
+async function download(page: Page, target: Locator) {
+    const file = page.waitForEvent("download");
+    await menu(target, "download");
     const done = await file;
     return { name: done.suggestedFilename(), bytes: readFileSync((await done.path())!) };
 }
@@ -128,12 +132,10 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     expect(side.hits).toBeGreaterThan(50);
     expect(side.hits).toBeLessThan(square.hits * 1.5);
 
-    await lead.locator("[data-tool=share]").click();
-    await lead.locator("[data-tool=copy]").click();
+    await menu(lead, "copy");
     await expect.poll(() => page.evaluate(() => "__copied" in window)).toBe(true);
     expect(Buffer.from(await kept(page, "__copied"), "base64").equals(two.bytes)).toBe(true);
-    await lead.locator("[data-tool=share]").click();
-    await lead.locator("[data-tool=send]").click();
+    await menu(lead, "send");
     await expect.poll(() => page.evaluate(() => "__shared" in window)).toBe(true);
     expect(Buffer.from(await kept(page, "__shared"), "base64").equals(two.bytes)).toBe(true);
     expect(errors).toEqual([]);
