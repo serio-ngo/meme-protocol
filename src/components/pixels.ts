@@ -243,7 +243,7 @@ export const ICONS = Object.fromEntries(
     Object.entries(rows).map(([name, bitmap]) => [name, icon(bitmap)]),
 ) as Record<IconName, ReturnType<typeof icon>>;
 
-export const memes = [
+const memes = [
     [
         "..X........X..",
         ".XXX......XXX.",
@@ -305,16 +305,8 @@ export const memes = [
     ],
 ];
 
-const noise = (n: number) => {
-    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-    return x - Math.floor(x);
-};
-
-export const SPRITES = memes.map((bitmap) => {
-    const cell = DECOR.spriteChar / DECOR.spriteCell;
-    const step = (c: number, r: number) => Math.floor(noise(r * 31 + c * 7) * DECOR.spriteSteps);
-    const parts = Array.from({ length: DECOR.spriteSteps }, (_, k) =>
-        ascii(bitmap, cell, (c, r) => step(c, r) === k),
-    );
-    return { w: bitmap[0]?.length ?? 0, h: bitmap.length, parts };
-});
+export const SPRITES = memes.map((bitmap) => ({
+    w: bitmap[0]?.length ?? 0,
+    h: bitmap.length,
+    art: ascii(bitmap, DECOR.spriteChar / DECOR.spriteCell),
+}));

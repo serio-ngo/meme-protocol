@@ -144,11 +144,7 @@ const paintAll = () => {
     );
 };
 const resize = new ResizeObserver(paintAll);
-const toggles = new MutationObserver(paintAll);
-document.querySelectorAll<HTMLElement>("[data-ascii]").forEach((el) => {
-    resize.observe(el);
-    toggles.observe(el, { attributes: true, attributeFilter: ["aria-pressed", "disabled"] });
-});
+document.querySelectorAll<HTMLElement>("[data-ascii]").forEach((el) => resize.observe(el));
 document.fonts.ready.then(paintAll);
 document
     .querySelectorAll("[data-ascii] img")

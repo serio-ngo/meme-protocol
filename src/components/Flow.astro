@@ -49,13 +49,7 @@ const half = CONFIG.EMOTION_MAX / 2;
         <div class="compose">
             <div class="modes" role="group" aria-label={copy.mode}>
                 {MODES.map((value) => (
-                    <button
-                        type="button"
-                        data-mode={value}
-                        aria-pressed={value === mode}
-                        data-ascii={type}
-                        disabled
-                    >
+                    <button type="button" data-mode={value} aria-pressed={value === mode} disabled>
                         <Pixel name={value} />
                         {copy[value]}
                     </button>
@@ -124,7 +118,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                     </button>
                 </div>
             </div>
-            <h2 class="feel-title" data-ascii={type}>
+            <h2 class="feel-title">
                 {before}
                 <span class="accent">{accent}</span>
                 {after}

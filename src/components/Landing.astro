@@ -33,7 +33,7 @@ const research: [IconName, string][] = [
             {steps.map(([icon, label]) => (
                 <li>
                     <Pixel name={icon} />
-                    <span data-ascii="type">
+                    <span>
                         {accent(label).map((part, i) =>
                             i % 2 ? <span class="meme">{part}</span> : part,
                         )}

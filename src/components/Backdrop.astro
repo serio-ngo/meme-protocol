@@ -5,18 +5,6 @@ import { SPRITES } from "./pixels.ts";
 
 type Props = { spots: readonly (readonly [number, number])[]; bleed?: string };
 const { spots, bleed = "0px" } = Astro.props;
-const total = DECOR.spriteCycleMs * SPRITES.length;
-const share = (ms: number) => `${(ms / total) * 100}%`;
-const steps = SPRITES[0]!.parts.length;
-const step = DECOR.spriteRevealMs / steps;
-const shown = DECOR.spriteRevealMs + DECOR.spriteHoldMs;
-const keyframes = [...Array(steps).keys()]
-    .map(
-        (k) =>
-            `@keyframes sprite${k}{0%,${share(shown + DECOR.spriteFadeMs - k * step)},to{opacity:0}` +
-            `${share(step)},${share(shown - k * step)}{opacity:${DECOR.spriteOpacity}}}`,
-    )
-    .join("");
 ---
 
 <div
@@ -25,12 +13,10 @@ const keyframes = [...Array(steps).keys()]
     style={{
         "--bleed": bleed,
         "--sprite-opacity": DECOR.spriteOpacity,
-        "--sprite-total": `${total}ms`,
         "--sprite-max": `${DECOR.spriteMaxVw}vw`,
         "--sprite-edge": `${DECOR.spriteEdge}px`,
     }}
 >
-    <style is:inline set:html={keyframes}></style>
     {SPRITES.map((sprite, i) => (
         <svg
             style={{
@@ -41,17 +27,7 @@ const keyframes = [...Array(steps).keys()]
             }}
             viewBox={`0 0 ${sprite.w} ${sprite.h}`}
         >
-            {sprite.parts.map((art, k) => (
-                <g
-                    class="part"
-                    style={{
-                        "animation-name": `sprite${k}`,
-                        "animation-delay": `calc(${i} * ${DECOR.spriteCycleMs}ms + ${k * step}ms)`,
-                    }}
-                >
-                    <AsciiLines {art} scale={ASCII_ART.iconFontScale} />
-                </g>
-            ))}
+            <AsciiLines art={sprite.art} scale={ASCII_ART.iconFontScale} />
         </svg>
     ))}
 </div>
@@ -72,20 +48,9 @@ const keyframes = [...Array(steps).keys()]
         width: var(--size);
         height: calc(var(--size) * var(--ratio));
         overflow: visible;
+        opacity: var(--sprite-opacity);
         fill: var(--accent);
         font-family: var(--ascii);
         font-weight: var(--ascii-weight);
-    }
-    .part {
-        opacity: 0;
-        animation: var(--sprite-total) linear infinite;
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .part {
-            animation-name: none !important;
-        }
-        svg:first-of-type .part {
-            opacity: var(--sprite-opacity);
-        }
     }
 </style>

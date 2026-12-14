@@ -39,13 +39,8 @@ export const CONFIG = {
 
 export const DECOR = {
     padCells: 12,
-    spriteCycleMs: 8_000,
-    spriteRevealMs: 2_400,
-    spriteHoldMs: 2_600,
-    spriteFadeMs: 2_200,
     spriteOpacity: 0.16,
     spriteCell: 16,
-    spriteSteps: 5,
     spriteChar: 12,
     spriteMaxVw: 40,
     spriteEdge: 16,
