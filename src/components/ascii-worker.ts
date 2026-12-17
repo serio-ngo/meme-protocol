@@ -10,9 +10,10 @@ import {
     type Preset,
     type Slot,
 } from "../ascii/index.ts";
+import { logoStrip } from "../ascii/logo.ts";
 import { ASCII, ASCII_MEMES, GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
 import { drawCaption } from "./caption-draw.ts";
-import { decoded, type Source } from "./gif-frames.ts";
+import { decoded, surface, type Send, type Source } from "./gif-frames.ts";
 
 type Part = { bytes: ArrayBuffer; type: string; caption: string };
 type Job = Part & {
@@ -28,8 +29,6 @@ type Job = Part & {
 type Label = readonly [string, readonly Slot[]];
 type Clip = { frames: { frame: Frame; delay: number }[]; repeat: number };
 
-const send = (message: object) => (self as unknown as Worker).postMessage(message);
-
 function fit({ cols, rows }: { cols: number; rows: number }) {
     let scale = Math.max(
         1,
@@ -44,22 +43,36 @@ function fit({ cols, rows }: { cols: number; rows: number }) {
 const room = (w: number, h: number, { cols }: Preset) => fit({ cols, rows: gridRows(cols, w, h) });
 
 function context(w: number, h: number) {
-    const context = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
+    const context = surface(w, h).getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("canvas");
     return context;
 }
 
 function glower(w: number, h: number, { glow }: Preset, scale: number) {
-    const copy = new OffscreenCanvas(w, h).getContext("2d");
+    const copy = glow && surface(w, h).getContext("2d");
+    const small = glow && surface(w / 2, h / 2).getContext("2d");
     return (out: OffscreenCanvasRenderingContext2D) => {
-        if (!glow || !copy || !("filter" in out)) return;
+        if (!copy || !small) return;
+        const native = "filter" in (out as object);
         copy.drawImage(out.canvas, 0, 0);
         out.save();
         out.globalCompositeOperation = "lighter";
         for (const [blur, alpha] of glow) {
-            out.filter = `blur(${blur * scale}px)`;
             out.globalAlpha = alpha;
-            out.drawImage(copy.canvas, 0, 0);
+            if (native) {
+                out.filter = `blur(${blur * scale}px)`;
+                out.drawImage(copy.canvas, 0, 0);
+                continue;
+            }
+            small.drawImage(copy.canvas, 0, 0, w / 2, h / 2);
+            let k = 2;
+            for (; k < blur * scale; k *= 2)
+                small.drawImage(
+                    small.canvas,
+                    ...([0, 0, w / k, h / k] as const),
+                    ...([0, 0, w / k / 2, h / k / 2] as const),
+                );
+            out.drawImage(small.canvas, 0, 0, w / k, h / k, 0, 0, w, h);
         }
         out.restore();
     };
@@ -85,7 +98,12 @@ async function png(frame: Frame, job: Job, scale: number, labels?: readonly Labe
     out.putImageData(new ImageData(data, width, height), 0, 0);
     glower(width, height, job.preset, scale)(out);
     finish(out, job, labels);
-    return out.canvas.convertToBlob({ type: "image/png" });
+    const canvas = out.canvas as OffscreenCanvas | HTMLCanvasElement;
+    return "toBlob" in canvas
+        ? new Promise<Blob>((ok, fail) =>
+              canvas.toBlob((b) => (b ? ok(b) : fail(new Error("canvas")))),
+          )
+        : canvas.convertToBlob({ type: "image/png" });
 }
 
 function edge(data: Uint8ClampedArray, w: number, h: number) {
@@ -126,7 +144,7 @@ async function tile(out: OffscreenCanvasRenderingContext2D, part: Part, x: numbe
     out.putImageData(pixels, x, y);
 }
 
-async function modules(job: Job) {
+async function modules(job: Job, send: Send) {
     const side = ASCII_MEMES.square;
     const parts: Part[] = [job, ...(job.join ? [job.join] : [])];
     const place = job.join?.place ?? 0;
@@ -153,7 +171,7 @@ async function modules(job: Job) {
     send({ blob: await png(frame, job, fit(frame), labels) });
 }
 
-async function still(job: Job) {
+async function still(job: Job, send: Send) {
     const { bytes, type, preset } = job;
     const bitmap = await createImageBitmap(new Blob([bytes], { type }), {
         colorSpaceConversion: "none",
@@ -179,7 +197,7 @@ async function* bitmaps({ frames = [], delay = GIF_EXPORT.minDelayMs }: Job) {
         }
 }
 
-async function decode(job: Job): Promise<Clip> {
+async function decode(job: Job, send: Send): Promise<Clip> {
     const sources = job.frames ? bitmaps(job) : decoded(job);
     const [total, repeat] = (await sources.next()).value as number[];
     const frames: Clip["frames"] = [];
@@ -197,23 +215,23 @@ async function decode(job: Job): Promise<Clip> {
         const frame = raster(data, w, h, job.preset, frames.at(-1)?.frame);
         frames.push({ frame, delay });
         if (frames.length === 1) send({ first: await png(frame, job, fit(frame)) });
-        send({ done: frames.length, total: (total ?? 1) * 2 });
+        await send({ done: frames.length, total: (total ?? 1) * 2 });
     }
     return { frames, repeat: repeat ?? 0 };
 }
 
-function encode({ frames, repeat }: Clip, job: Job, scale: number) {
+async function encode({ frames, repeat }: Clip, job: Job, scale: number, send: Send) {
     const { caption, lang, preset, slots } = job;
     const [head] = frames;
     if (!head) throw new Error("frames");
     const first = paint(head.frame, preset, scale);
     const { width: w, height: h } = first;
     const out = context(w, h);
-    const overlay = new OffscreenCanvas(w, h);
+    const overlay = surface(w, h);
     const layer = overlay.getContext("2d");
     if (!layer) throw new Error("canvas");
     const impact = caption && !slots;
-    if (impact) drawCaption(layer, caption, w, h, lang);
+    if (impact) drawCaption(layer, caption, w, h, lang, logoStrip(w, h, ASCII.logo));
     const glow = glower(w, h, preset, scale);
     const compose = (data: Uint8ClampedArray<ArrayBuffer>) => {
         out.putImageData(new ImageData(data, w, h), 0, 0);
@@ -232,7 +250,7 @@ function encode({ frames, repeat }: Clip, job: Job, scale: number) {
             sample.set([...rgb.slice(i, i + 3), 255], at);
     const palette = quantize(sample, 256, { format: "rgb565" });
     const gif = GIFEncoder();
-    frames.forEach(({ frame, delay }, i) => {
+    for (const [i, { frame, delay }] of frames.entries()) {
         const data = i ? compose(paint(frame, preset, scale).data) : seen;
         gif.writeFrame(applyPalette(data, palette, "rgb565"), w, h, {
             palette: i ? undefined : palette,
@@ -245,20 +263,20 @@ function encode({ frames, repeat }: Clip, job: Job, scale: number) {
         if (scale > 1 && settled && projected > GIF_EXPORT.outputBytes) throw new Error("scale");
         const full = gifCeiling({ output: bytes });
         if (full) throw new Error(full);
-        send({ done: frames.length + i + 1, total: frames.length * 2 });
-    });
+        await send({ done: frames.length + i + 1, total: frames.length * 2 });
+    }
     gif.finish();
     return gif.bytes();
 }
 
-async function animated(job: Job) {
-    const clip = await decode(job);
+async function animated(job: Job, send: Send) {
+    const clip = await decode(job, send);
     const [single] = clip.frames;
     if (single && clip.frames.length === 1 && !job.frames && job.type !== GIF_MIME)
         return send({ blob: await png(single.frame, job, fit(single.frame)) });
     for (let scale = fit(clip.frames[0]?.frame ?? { cols: 1, rows: 1 }); ; scale--) {
         try {
-            const bytes = encode(clip, job, scale);
+            const bytes = await encode(clip, job, scale, send);
             return send({ blob: new Blob([bytes.buffer as ArrayBuffer], { type: GIF_MIME }) });
         } catch (error) {
             if ((error as Error).message !== "scale") throw error;
@@ -266,9 +284,14 @@ async function animated(job: Job) {
     }
 }
 
-addEventListener("message", (e: MessageEvent<Job>) => {
-    const job = e.data;
+export const run = (job: Job, send: Send) =>
     (job.square ? modules : job.frames || job.animated || job.type === GIF_MIME ? animated : still)(
         job,
-    ).catch((error: Error) => send({ error: error.message }));
-});
+        send,
+    );
+
+if (!("document" in self))
+    addEventListener("message", (e: MessageEvent<Job>) => {
+        const send: Send = (message) => (self as unknown as Worker).postMessage(message);
+        run(e.data, send).catch((error: Error) => send({ error: error.message }));
+    });

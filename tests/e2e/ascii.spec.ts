@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { parseGif } from "../../src/ascii/gif.ts";
 import { ASCII } from "../../src/lib/config.ts";
 import { GLYPH } from "../../src/ascii/index.ts";
-import { app, bits, cell, gif, gifDelays, pick, png } from "./app.ts";
+import { app, bits, cell, gif, gifDelays, logo, pick, png } from "./app.ts";
 
 const STILL = "t1-0";
 const GIF = "t1-1";
@@ -112,6 +113,8 @@ test("#201 AC2 a still shows ASCII mono, glow and colour in place and exports wh
     const captioned = await download(page, STILL);
     expect(captioned.bytes.readUInt32BE(16)).toBe(width);
     expect(captioned.bytes.equals(colour.bytes)).toBe(false);
+    for (const { bytes } of [mono, tinted, colour, captioned])
+        expect((await logo(page, bytes, "image/png")).hits).toBeGreaterThan(50);
     await choose(page, STILL, "original");
     await expect(img).toHaveAttribute("src", "/fixture-0.png");
     await expect(cell(page, STILL).locator("[data-tool=link]")).not.toHaveAttribute("hidden");
@@ -149,24 +152,33 @@ test("#201 AC3 a GIF in ASCII shows its first frame early and keeps frames, dela
     );
     expect(captioned.bytes.equals(plain.bytes)).toBe(false);
     expect(captioned.bytes.equals(gif)).toBe(false);
+    for (const { bytes } of [plain, captioned])
+        expect((await logo(page, bytes, "image/gif")).hits).toBeGreaterThan(50);
 });
 
-test("#201 without ImageDecoder a GIF offers no ASCII versions while a still does", async ({
+test("without OffscreenCanvas and ImageDecoder, as in older Safari, a still and a GIF still turn into ASCII", async ({
     page,
 }) => {
-    await page.addInitScript(() => Reflect.deleteProperty(window, "ImageDecoder"));
-    await app(page, { clipboard: true });
+    await page.addInitScript(() => {
+        Reflect.deleteProperty(window, "ImageDecoder");
+        Reflect.deleteProperty(window, "OffscreenCanvas");
+    });
+    const { errors } = await app(page, { clipboard: true });
     await pick(page, GIF);
-    await expect(cell(page, GIF).locator(".split")).toBeHidden();
-    await expect(cell(page, STILL).locator(".split")).toBeVisible();
-});
-
-test("#203 without OffscreenCanvas no tile offers ASCII", async ({ page }) => {
-    await page.addInitScript(() => Reflect.deleteProperty(window, "OffscreenCanvas"));
-    await app(page, { clipboard: true });
-    await pick(page, STILL);
-    await expect(cell(page, STILL).locator(".split")).toBeHidden();
-    await expect(cell(page, GIF).locator(".split")).toBeHidden();
+    for (const alt of [GIF, STILL]) {
+        await cell(page, alt).locator("[data-tool=ascii]").click();
+        await expect(cell(page, alt).locator(".tile img")).toHaveAttribute("src", /^blob:/);
+    }
+    const out = await download(page, GIF);
+    expect(out.name).toBe("meme.gif");
+    const parsed = parseGif(Uint8Array.from(out.bytes).buffer);
+    expect(parsed.pieces.map((p) => p.delay)).toEqual(gifDelays);
+    expect(parsed.width).toBe(width);
+    const still = await download(page, STILL);
+    expect(still.name).toBe("meme.png");
+    expect((await logo(page, out.bytes, "image/gif")).hits).toBeGreaterThan(50);
+    expect((await logo(page, still.bytes, "image/png")).hits).toBeGreaterThan(50);
+    expect(errors).toEqual([]);
 });
 
 test("#203 the ASCII button shows ASCII colour on one click and the original on the next", async ({

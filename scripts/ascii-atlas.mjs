@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
-import { ASCII_TOOLS, BRAND } from "../src/lib/config.ts";
+import { ASCII, ASCII_TOOLS, BRAND } from "../src/lib/config.ts";
 
 const { source: SOURCE, sha256, font: FONT, licence: LICENCE } = ASCII_TOOLS.atlas;
 const FIRST = 0x20;
@@ -92,12 +92,12 @@ const letterBits = [...LETTERS].flatMap((ch) => {
     return [...rows];
 });
 
-const svg = await readFile(new URL(`../public${BRAND.logo}`, import.meta.url), "utf8");
+const svg = await readFile(new URL(`../public${BRAND.logoOnDark}`, import.meta.url), "utf8");
 const browser = await chromium.launch({ channel: "chromium" });
 const logo = await (
     await browser.newPage()
 ).evaluate(
-    async ([markup, h]) => {
+    async ([markup, h, ink, fill]) => {
         const img = new globalThis.Image();
         img.src = `data:image/svg+xml,${encodeURIComponent(markup)}`;
         await img.decode();
@@ -106,12 +106,17 @@ const logo = await (
         const context = canvas.getContext("2d");
         context.drawImage(img, 0, 0, w, h);
         const { data } = context.getImageData(0, 0, w, h);
-        const alpha = Array.from({ length: w * h }, (_, i) =>
-            Math.round(data[i * 4 + 3] / 17).toString(16),
-        );
-        return { width: w, height: h, alpha: alpha.join("") };
+        const map = (value) =>
+            Array.from({ length: w * h }, (_, i) => Math.round(value(i * 4) / 17).toString(16));
+        const share = (i) => ((ink - data[i + 1]) * 255) / (ink - fill);
+        return {
+            width: w,
+            height: h,
+            alpha: map((i) => data[i + 3]).join(""),
+            fill: map((i) => data[i + 3] && Math.min(255, Math.max(0, share(i)))).join(""),
+        };
     },
-    [svg, logoHeight],
+    [svg, logoHeight, ASCII.logo.ink[1], ASCII.logo.fill[1]],
 );
 await browser.close();
 
@@ -134,7 +139,7 @@ await writeFile(
     bits: "${hex(bits)}",
     letters: ${JSON.stringify(LETTERS)},
     letterBits: "${hex(letterBits)}",
-    logo: { width: ${logo.width}, height: ${logo.height}, alpha: "${logo.alpha}" },
+    logo: { width: ${logo.width}, height: ${logo.height}, alpha: "${logo.alpha}", fill: "${logo.fill}" },
     shapes: "${hex(shapes)}",
     linear: "${hex(new Uint8Array(new Uint16Array(linear).buffer))}",
 } as const;

@@ -6,6 +6,7 @@ export function drawCaption(
     w: number,
     h: number,
     lang: string,
+    lift = 0,
 ) {
     const text = caption.toLocaleUpperCase(lang);
     const draw = CONFIG.CAPTION_DRAW;
@@ -44,7 +45,7 @@ export function drawCaption(
     context.strokeStyle = CAPTION_STYLE.stroke;
     context.fillStyle = CAPTION_STYLE.fill;
     lines.forEach((line, i) => {
-        const y = h * draw.base - (lines.length - 1 - i) * size * draw.line;
+        const y = h * draw.base - lift - (lines.length - 1 - i) * size * draw.line;
         context.strokeText(line, w / 2, y);
         context.fillText(line, w / 2, y);
     });

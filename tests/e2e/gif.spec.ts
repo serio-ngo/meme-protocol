@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { parseGif } from "../../src/ascii/gif.ts";
 import { ACTIVITY } from "../../src/lib/config.ts";
 import { app, cell, gif, gifDelays, png } from "./app.ts";
 
@@ -90,23 +91,24 @@ test("a GIF without a caption downloads the original bytes", async ({ page }) =>
     expect(await mask(page)).toBe(bits("autoCopy", "downloadStarted"));
 });
 
-test("without ImageDecoder the preview-only notice offers the original and nothing is exported", async ({
+test("without OffscreenCanvas and ImageDecoder, as in older Safari, a GIF still exports with its caption", async ({
     page,
 }) => {
-    await page.addInitScript(() => Reflect.deleteProperty(window, "ImageDecoder"));
+    await page.addInitScript(() => {
+        Reflect.deleteProperty(window, "ImageDecoder");
+        Reflect.deleteProperty(window, "OffscreenCanvas");
+    });
     await app(page, { clipboard: true });
     await pick(page);
     await caption(page, "words");
-    await gifCell(page).locator("[data-tool=share]").click();
-    await expect(gifCell(page).locator("[data-preview-only]")).toBeVisible();
-    await expect(gifCell(page).locator("[data-tool=link]")).toBeEnabled();
-    await expect(gifCell(page).locator("[data-tool=download]")).toBeEnabled();
-    await gifCell(page).locator("[data-tool=download]").click();
-    await expect(page.locator("#snackbar-alert")).toHaveText("GIF captions are preview only.");
     const download = page.waitForEvent("download");
-    await page.locator("#snackbar-button").click();
-    expect(readFileSync((await (await download).path())!).equals(gif)).toBe(true);
-    expect(await mask(page)).toBe(bits("autoCopy", "manual", "downloadStarted"));
+    await menu(page, "download");
+    const out = readFileSync((await (await download).path())!);
+    expect(out.equals(gif)).toBe(false);
+    expect(parseGif(Uint8Array.from(out).buffer).pieces.map((p) => p.delay)).toEqual(gifDelays);
+    expect(await mask(page)).toBe(
+        bits("autoCopy", "manual", "downloadStarted", "exportedWithCaption"),
+    );
 });
 
 test("cancelling a GIF export leaves no file and no activity", async ({ page }) => {

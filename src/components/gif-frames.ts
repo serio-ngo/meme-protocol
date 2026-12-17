@@ -1,6 +1,37 @@
 import { GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
+import { drawGif, parseGif } from "../ascii/gif.ts";
 
 export type Source = { image: CanvasImageSource; width: number; height: number; delay: number };
+
+export type Send = (message: object, transfer?: Transferable[]) => unknown;
+
+export const surface = (width: number, height: number) =>
+    "OffscreenCanvas" in self
+        ? new OffscreenCanvas(width, height)
+        : (Object.assign(document.createElement("canvas"), {
+              width,
+              height,
+          }) as unknown as OffscreenCanvas);
+
+function* parsed(bytes: ArrayBuffer) {
+    const gif = parseGif(bytes);
+    const { width, height, repeat, pieces } = gif;
+    const tooMany = gifCeiling({ frames: pieces.length });
+    if (tooMany) throw new Error(tooMany);
+    yield [pieces.length, repeat];
+    const image = surface(width, height);
+    const context = image.getContext("2d");
+    if (!context) throw new Error("canvas");
+    for (const { data, delay } of drawGif(gif)) {
+        context.putImageData(new ImageData(data, width, height), 0, 0);
+        yield {
+            image,
+            width,
+            height,
+            delay: delay > 10 ? delay : GIF_EXPORT.minDelayMs,
+        } as Source;
+    }
+}
 
 export async function* decoded({ bytes, type }: { bytes: ArrayBuffer; type: string }) {
     if (type === GIF_MIME) {
@@ -11,6 +42,7 @@ export async function* decoded({ bytes, type }: { bytes: ArrayBuffer; type: stri
         });
         if (over) throw new Error(over);
     }
+    if (!("ImageDecoder" in self)) return yield* parsed(bytes);
     const decoder = new ImageDecoder({ data: bytes, type });
     try {
         await decoder.tracks.ready;

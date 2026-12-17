@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Request, type Route } from "@playwright/test";
-import { ACTIVITY } from "../../src/lib/config.ts";
+import { ACTIVITY, ASCII } from "../../src/lib/config.ts";
 
 export const png = readFileSync(new URL("../../extension/icon-16.png", import.meta.url));
 export const gifDelays = [100, 200, 300];
@@ -184,3 +184,31 @@ export async function tool(page: Page, alt: string, name: string) {
     await cell(page, alt).locator("[data-tool=share]").click();
     await cell(page, alt).locator(`[data-tool=${name}]`).click();
 }
+
+export const logo = (page: Page, bytes: Buffer, type: string) =>
+    page.evaluate(
+        async ([data, mime, { height, fill }]) => {
+            const blob = new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], {
+                type: mime,
+            });
+            const bmp = await createImageBitmap(blob);
+            const canvas = Object.assign(document.createElement("canvas"), {
+                width: bmp.width,
+                height: bmp.height,
+            });
+            const context = canvas.getContext("2d")!;
+            context.drawImage(bmp, 0, 0);
+            const h = Math.round(Math.min(bmp.width, bmp.height) * height);
+            const { data: px } = context.getImageData(
+                bmp.width - h * 5,
+                bmp.height - h * 2,
+                h * 5,
+                h * 2,
+            );
+            let hits = 0;
+            for (let i = 0; i < px.length; i += 4)
+                if ([0, 1, 2].every((c) => Math.abs(px[i + c]! - fill[c]!) < 24)) hits++;
+            return { width: bmp.width, height: bmp.height, hits };
+        },
+        [bytes.toString("base64"), type, ASCII.logo] as const,
+    );
