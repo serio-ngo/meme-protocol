@@ -172,11 +172,15 @@ const meme = (style: Preset, text: string) => {
 test("#204 AC5 the core stamps the serio logo into the bottom-right corner and nowhere else", () => {
     const style = ASCII.versions.asciiColour;
     const plain = paint(raster(master.data, master.width, master.height, style), style, 1);
+    plain.data.fill(200);
     const before = plain.data.slice();
     const { width, height, data } = stamp(plain, ASCII.logo);
-    const h = Math.round(width * ASCII.logo.height);
+    const h = Math.round(Math.min(width, height) * ASCII.logo.height);
+    const seen = { ink: 0, fill: 0, plate: 0 };
     let inside = 0;
     for (let i = 0; i < data.length; i += 4) {
+        for (const name of ["ink", "fill", "plate"] as const)
+            if (ASCII.logo[name].every((v, c) => v === data[i + c])) seen[name]++;
         if (data[i] === before[i] && data[i + 1] === before[i + 1] && data[i + 2] === before[i + 2])
             continue;
         const [x, y] = [(i / 4) % width, Math.floor(i / 4 / width)];
@@ -184,6 +188,17 @@ test("#204 AC5 the core stamps the serio logo into the bottom-right corner and n
         inside++;
     }
     assert.ok(inside > h * h, `${inside} logo pixels`);
+    const pad = Math.round(h * ASCII.logo.pad);
+    const top = height - h - 2 * pad;
+    const row = (y: number) => {
+        let x = 0;
+        while (data[(y * width + x) * 4] === 200) x++;
+        return x;
+    };
+    assert.ok(row(top) - row(height - 1) > h * 0.25, "the top-left corner of the plate is round");
+    assert.equal(data[((top + 1) * width - 1) * 4], ASCII.logo.plate[0]);
+    assert.ok(seen.ink > h * h * 0.5 && seen.plate > h * h, JSON.stringify(seen));
+    assert.ok(seen.fill > h * h * 0.05, JSON.stringify(seen));
 });
 
 test("#204 captions print Polish letters with their own glyphs and refuse characters the atlas lacks", () => {

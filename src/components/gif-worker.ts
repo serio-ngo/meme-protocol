@@ -1,23 +1,20 @@
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import { gifCeiling } from "../lib/config.ts";
 import { drawCaption } from "./caption-draw.ts";
-import { decoded, type Source } from "./gif-frames.ts";
+import { decoded, surface, type Send, type Source } from "./gif-frames.ts";
 
 type Job = { bytes: ArrayBuffer; type: string; caption: string; lang: string };
 
-const send = (message: object, transfer: Transferable[] = []) =>
-    (self as unknown as Worker).postMessage(message, transfer);
-
 function makeLayers(w: number, h: number, caption: string, lang: string) {
-    const context = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
-    const overlay = new OffscreenCanvas(w, h);
+    const context = surface(w, h).getContext("2d", { willReadFrequently: true });
+    const overlay = surface(w, h);
     const layer = overlay.getContext("2d");
     if (!context || !layer) throw new Error("canvas");
     drawCaption(layer, caption, w, h, lang);
     return { context, overlay };
 }
 
-async function encode({ bytes, type, caption, lang }: Job) {
+export async function run({ bytes, type, caption, lang }: Job, send: Send) {
     const frames = decoded({ bytes, type });
     const [total, repeat] = (await frames.next()).value as number[];
     const gif = GIFEncoder();
@@ -47,7 +44,7 @@ async function encode({ bytes, type, caption, lang }: Job) {
         });
         const full = gifCeiling({ output: gif.bytesView().length });
         if (full) throw new Error(full);
-        send({ done: ++done, total });
+        await send({ done: ++done, total });
     }
     gif.finish();
     const out = gif.bytes();
@@ -56,6 +53,9 @@ async function encode({ bytes, type, caption, lang }: Job) {
     send({ bytes: out.buffer }, [out.buffer]);
 }
 
-addEventListener("message", (e: MessageEvent<Job>) => {
-    encode(e.data).catch((error: Error) => send({ error: error.message }));
-});
+if (!("document" in self))
+    addEventListener("message", (e: MessageEvent<Job>) => {
+        const send: Send = (message, transfer = []) =>
+            (self as unknown as Worker).postMessage(message, transfer);
+        run(e.data, send).catch((error: Error) => send({ error: error.message }));
+    });

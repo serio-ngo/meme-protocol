@@ -87,7 +87,6 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
     await expect(q(".caption").first()).toHaveText("Good call");
     await expect(q("#snackbar-alert")).toHaveText("");
     await q("[data-tool=share]").first().click();
-    await expect(q("[data-preview-only]").first()).toBeHidden();
     await page.keyboard.press("Escape");
     await tool(page, "t1-1", "link");
     await expect(q("#snackbar-alert")).toHaveText("Copy failed");

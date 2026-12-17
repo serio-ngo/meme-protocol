@@ -1,4 +1,5 @@
 import { ATLAS } from "./atlas.ts";
+import { logoHeight, type Logo } from "./logo.ts";
 
 export type Rgb = readonly [number, number, number];
 
@@ -22,7 +23,6 @@ export type Preset = {
 export type Picture = { width: number; height: number; data: Uint8ClampedArray<ArrayBuffer> };
 export type Slot = readonly [number, number, number, number, number];
 export type Lettering = { size: number; line: number; ink: Rgb; edge: Rgb };
-export type Logo = { height: number; margin: readonly [number, number]; colour: Rgb };
 
 export type Frame = {
     cols: number;
@@ -38,7 +38,9 @@ export const GLYPH = { width: ATLAS.width, height: ATLAS.height } as const;
 const hex = (text: string) => Uint8Array.from(text.match(/../g) ?? [], (h) => parseInt(h, 16));
 const BITS = hex(ATLAS.bits);
 const LETTERS = hex(ATLAS.letterBits);
-const LOGO = Uint8Array.from(ATLAS.logo.alpha, (h) => parseInt(h, 16));
+const [LOGO, FILL] = [ATLAS.logo.alpha, ATLAS.logo.fill].map((map) =>
+    Uint8Array.from(map, (h) => parseInt(h, 16)),
+) as [Uint8Array, Uint8Array];
 const SHAPES = hex(ATLAS.shapes);
 const LINEAR = (() => {
     const view = new DataView(hex(ATLAS.linear).buffer);
@@ -353,25 +355,41 @@ export function caption(picture: Picture, text: string, slots: readonly Slot[], 
 export function stamp(picture: Picture, logo: Logo) {
     const { width, height, data } = picture;
     const { width: lw, height: lh } = ATLAS.logo;
-    const h = Math.max(4, Math.round(width * logo.height));
+    const h = logoHeight(width, height, logo);
     const w = Math.round((h * lw) / lh);
-    const left = width - w - Math.round(h * logo.margin[0]);
-    const top = height - h - Math.round(h * logo.margin[1]);
-    const alpha = (x: number, y: number) =>
-        LOGO[Math.min(lh - 1, Math.max(0, y)) * lw + Math.min(lw - 1, Math.max(0, x))]! / 15;
-    for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-            const fx = ((x + 0.5) * lw) / w - 0.5;
-            const fy = ((y + 0.5) * lh) / h - 0.5;
-            const [ix, iy] = [Math.floor(fx), Math.floor(fy)];
-            const [tx, ty] = [fx - ix, fy - iy];
-            const a =
-                (alpha(ix, iy) * (1 - tx) + alpha(ix + 1, iy) * tx) * (1 - ty) +
-                (alpha(ix, iy + 1) * (1 - tx) + alpha(ix + 1, iy + 1) * tx) * ty;
-            const at = ((top + y) * width + left + x) * 4;
-            if (a <= 0 || top + y < 0 || left + x < 0) continue;
-            for (let c = 0; c < 3; c++)
-                data[at + c] = Math.round(data[at + c]! * (1 - a) + logo.colour[c]! * a);
+    const pad = Math.round(h * logo.pad);
+    const left = width - w - pad;
+    const top = height - h - pad;
+    const radius = h * logo.radius;
+    const corner = (x: number, y: number) => {
+        const dx = left - pad + radius - x - 0.5;
+        const dy = top - pad + radius - y - 0.5;
+        return dx > 0 && dy > 0 ? Math.min(1, Math.max(0, radius + 0.5 - Math.hypot(dx, dy))) : 1;
+    };
+    const read = (map: Uint8Array, x: number, y: number) =>
+        map[Math.min(lh - 1, Math.max(0, y)) * lw + Math.min(lw - 1, Math.max(0, x))]! / 15;
+    const smooth = (map: Uint8Array, x: number, y: number) => {
+        const fx = ((x + 0.5) * lw) / w - 0.5;
+        const fy = ((y + 0.5) * lh) / h - 0.5;
+        const [ix, iy] = [Math.floor(fx), Math.floor(fy)];
+        const [tx, ty] = [fx - ix, fy - iy];
+        return (
+            (read(map, ix, iy) * (1 - tx) + read(map, ix + 1, iy) * tx) * (1 - ty) +
+            (read(map, ix, iy + 1) * (1 - tx) + read(map, ix + 1, iy + 1) * tx) * ty
+        );
+    };
+    for (let y = Math.max(0, top - pad); y < height; y++)
+        for (let x = Math.max(0, left - pad); x < width; x++) {
+            const on = x >= left && x < left + w && y >= top && y < top + h;
+            const alpha = on ? smooth(LOGO, x - left, y - top) : 0;
+            const fill = on ? smooth(FILL, x - left, y - top) : 0;
+            const plate = corner(x, y);
+            for (let c = 0; c < 3; c++) {
+                const at = (y * width + x) * 4 + c;
+                const mark = logo.ink[c]! * (1 - fill) + logo.fill[c]! * fill;
+                const back = data[at]! * (1 - plate) + logo.plate[c]! * plate;
+                data[at] = back * (1 - alpha) + mark * alpha;
+            }
         }
     return picture;
 }

@@ -1,9 +1,10 @@
 import type { Preset, Slot } from "../ascii/index.ts";
-import { ASCII_MEMES, GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
+import { ASCII, ASCII_MEMES, GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { hide, notify } from "./flow-browser.ts";
 import { file, mediaBlob, save } from "./flow-media.ts";
+import type { Send } from "./gif-frames.ts";
 
 async function capped(response: Response) {
     const reader = response.body?.getReader();
@@ -24,8 +25,6 @@ async function capped(response: Response) {
     }
     return new Blob(parts, { type: response.headers.get("content-type") ?? "" });
 }
-
-const supported = "ImageDecoder" in self && "Worker" in self;
 
 export type Own = {
     caption: string;
@@ -62,14 +61,19 @@ const seeked = (video: HTMLVideoElement, time: number, signal: AbortSignal) =>
 
 async function videoFrames(blob: Blob, signal: AbortSignal) {
     const video = document.createElement("video");
-    video.muted = true;
+    video.muted = video.playsInline = true;
     video.preload = "auto";
     video.src = URL.createObjectURL(blob);
+    const nudge = setTimeout(() => video.play().catch(() => {}), ASCII_MEMES.upload.nudgeMs);
     try {
         await new Promise((ok, fail) => {
             video.onloadeddata = ok;
             video.onerror = () => fail(new Error("media"));
+            setTimeout(video.onerror, ASCII_MEMES.upload.seekMs);
+            signal.addEventListener("abort", () => fail(signal.reason), { once: true });
         });
+        clearTimeout(nudge);
+        video.pause();
         if (!Number.isFinite(video.duration)) await seeked(video, Number.MAX_SAFE_INTEGER, signal);
         const { seconds, fps } = ASCII_MEMES.upload;
         const length = Math.min(video.duration || 0, seconds);
@@ -108,6 +112,56 @@ async function area(blob: Blob) {
     }
 }
 
+function inline(module: Promise<{ run: (job: never, send: Send) => Promise<unknown> }>) {
+    let live = true;
+    const worker = {
+        onmessage: undefined as ((e: { data: object }) => void) | undefined,
+        onerror: () => {},
+        terminate: () => void (live = false),
+        postMessage: (job: object) => {
+            const send: Send = (data) => {
+                if (!live) throw new Error("stopped");
+                worker.onmessage?.({ data });
+                return new Promise((ok) => setTimeout(ok));
+            };
+            module
+                .then((m) => m.run(job as never, send))
+                .catch((error: Error) => live && send({ error: error.message }));
+        },
+    };
+    return worker as unknown as Worker;
+}
+
+function startWorker(ascii: boolean) {
+    if (!("OffscreenCanvas" in self && "Worker" in self))
+        return inline(ascii ? import("./ascii-worker.ts") : import("./gif-worker.ts"));
+    return ascii
+        ? new Worker(new URL("./ascii-worker.ts", import.meta.url), { type: "module" })
+        : new Worker(new URL("./gif-worker.ts", import.meta.url), { type: "module" });
+}
+
+let busy = 0;
+const queue = new Set<() => void>();
+async function turn<T>(signal: AbortSignal, run: () => Promise<T>) {
+    if (busy < ASCII.parallel) busy++;
+    else
+        await new Promise<void>((ok, fail) => {
+            queue.add(ok);
+            const leave = () => queue.delete(ok) && fail(signal.reason);
+            signal.addEventListener("abort", leave, { once: true });
+            if (signal.aborted) leave();
+        });
+    try {
+        return await run();
+    } finally {
+        const [next] = queue;
+        if (next) {
+            queue.delete(next);
+            next();
+        } else busy--;
+    }
+}
+
 const encodeGif = (
     blob: Blob,
     caption: string,
@@ -118,9 +172,7 @@ const encodeGif = (
     extra: Extra = {},
 ) =>
     new Promise<Blob>((ok, fail) => {
-        const worker = preset
-            ? new Worker(new URL("./ascii-worker.ts", import.meta.url), { type: "module" })
-            : new Worker(new URL("./gif-worker.ts", import.meta.url), { type: "module" });
+        const worker = startWorker(!!preset);
         const end = (settle: () => void) => {
             worker.terminate();
             settle();
@@ -187,6 +239,7 @@ export async function asciiVersion(
 ) {
     const gif = o.mime === GIF_MIME;
     const video = o.mime.startsWith("video/");
+    let frames: ImageBitmap[] | undefined;
     const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
         if (gif || video) show(labels.loading, cancel);
@@ -196,9 +249,12 @@ export async function asciiVersion(
         const join = own?.join;
         const other = join && (await mediaBlob(join.o, stop.signal));
         const extra: Extra = video
-            ? { frames: await videoFrames(blob, stop.signal), delay: 1000 / ASCII_MEMES.upload.fps }
+            ? {
+                  frames: (frames = await videoFrames(blob, stop.signal)),
+                  delay: 1000 / ASCII_MEMES.upload.fps,
+              }
             : {
-                  animated: own?.upload && supported,
+                  animated: own?.upload && "ImageDecoder" in self,
                   square: own?.square,
                   join: other && {
                       bytes: await other.arrayBuffer(),
@@ -208,14 +264,18 @@ export async function asciiVersion(
                   },
               };
         const caption = own?.caption ?? "";
-        const out = await encodeGif(blob, caption, progress, stop.signal, preset, first, {
-            ...extra,
-            slots: own?.slots,
-        });
+        const out = await turn(stop.signal, () =>
+            encodeGif(blob, caption, progress, stop.signal, preset, first, {
+                ...extra,
+                slots: own?.slots,
+            }),
+        );
         end(true);
         return out;
     } catch (error) {
-        if (!stop.signal.aborted) notify(labels.retry, true);
+        frames?.forEach((f) => f.close());
+        if (stop.signal.aborted) throw stop.signal.reason;
+        notify(labels.retry, true);
         throw error;
     } finally {
         end(false);
@@ -234,7 +294,6 @@ export async function exportGif(
 ) {
     const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
-        if (!supported) throw new Error("unsupported");
         show(labels.loading, cancel);
         const blob = await mediaBlob(o, stop.signal, capped);
         const meme = file(await encodeGif(blob, caption, progress, stop.signal, preset));

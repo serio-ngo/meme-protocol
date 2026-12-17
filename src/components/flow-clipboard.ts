@@ -37,7 +37,9 @@ export function createClipboard(labels: FlowCopy) {
                           import("./flow-media.ts"),
                           import("./caption-png.ts"),
                       ]).then(([m, c]) =>
-                          (source ?? m.ownBlob(option)).then((blob) => c.toPng(blob, caption)),
+                          (source ?? m.ownBlob(option)).then((blob) =>
+                              c.toPng(blob, caption, !!source),
+                          ),
                       );
                       void png.catch(() => {});
                       return navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);

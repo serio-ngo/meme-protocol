@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { GLYPH } from "../../src/ascii/index.ts";
 import { ASCII } from "../../src/lib/config.ts";
 import { COPY } from "../../src/lib/translations.ts";
-import { app, cell, gif, png } from "./app.ts";
+import { app, cell, gif, logo, png } from "./app.ts";
 
 const width = ASCII.versions.afterGlow.cols * GLYPH.width * ASCII.scale;
 const drawing = `data:image/png;base64,${readFileSync(new URL("../../extension/icon-128.png", import.meta.url)).toString("base64")}`;
@@ -29,31 +29,6 @@ async function download(page: Page, target: Locator) {
     const done = await file;
     return { name: done.suggestedFilename(), bytes: readFileSync((await done.path())!) };
 }
-
-const logo = (page: Page, bytes: Buffer, type: string) =>
-    page.evaluate(
-        async ([data, mime, { height, colour }]) => {
-            const blob = new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], {
-                type: mime,
-            });
-            const bmp = await createImageBitmap(blob);
-            const canvas = new OffscreenCanvas(bmp.width, bmp.height);
-            const context = canvas.getContext("2d")!;
-            context.drawImage(bmp, 0, 0);
-            const h = Math.round(bmp.width * height);
-            const { data: px } = context.getImageData(
-                bmp.width - h * 5,
-                bmp.height - h * 2,
-                h * 5,
-                h * 2,
-            );
-            let hits = 0;
-            for (let i = 0; i < px.length; i += 4)
-                if ([0, 1, 2].every((c) => Math.abs(px[i + c]! - colour[c]!) < 24)) hits++;
-            return { width: bmp.width, height: bmp.height, hits };
-        },
-        [bytes.toString("base64"), type, ASCII.logo] as const,
-    );
 
 async function open(page: Page, path: string, pick = true) {
     const opened = await app(page, { clipboard: true, set: () => ({ options: modules }) });
@@ -158,6 +133,80 @@ test("ops#210 swapping an ASCII double reverses the order of its memes and keeps
     expect(errors).toEqual([]);
 });
 
+test("editing an ASCII double changes the caption of each square in its place, swapped or stacked", async ({
+    page,
+}) => {
+    test.setTimeout(60_000);
+    const { errors, lead } = await open(page, "/en/intent");
+    const inputs = lead.locator(".caption-input");
+    const edit = lead.locator("[data-tool=edit]");
+    const before = await download(page, lead);
+    await edit.click();
+    await expect(inputs).toHaveCount(2);
+    await expect(inputs.nth(0)).toHaveValue("");
+    await expect(inputs.nth(1)).toHaveValue("ZAŻÓŁĆ 4");
+    const [a, b] = [await inputs.nth(0).boundingBox(), await inputs.nth(1).boundingBox()];
+    expect(a!.x + a!.width).toBeLessThan(b!.x);
+    await inputs.nth(0).fill("first");
+    await inputs.nth(1).fill("second");
+    await lead.locator("[data-tool=done]").click();
+    const after = await download(page, lead);
+    expect(after.bytes.equals(before.bytes)).toBe(false);
+    await lead.locator("[data-tool=move]").click();
+    await lead.locator("[data-tool=turn]").click();
+    await edit.click();
+    await expect(inputs.nth(0)).toHaveValue("second");
+    await expect(inputs.nth(1)).toHaveValue("first");
+    const [c, d] = [await inputs.nth(0).boundingBox(), await inputs.nth(1).boundingBox()];
+    expect(c!.y + c!.height).toBeLessThan(d!.y);
+    await inputs.nth(1).fill("dropped");
+    await page.keyboard.press("Escape");
+    await edit.click();
+    await expect(inputs.nth(1)).toHaveValue("first");
+    expect(errors).toEqual([]);
+});
+
+test("every ASCII tile covers itself with the serio logo until the meme is uncovered", async ({
+    page,
+}) => {
+    await app(page, { clipboard: true, set: () => ({ options: modules }) });
+    await page.goto("/en/intent");
+    await page.locator("[data-media=ascii]").click();
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    const loaders = page.locator("#options .ascii-loader");
+    await expect(loaders).toHaveCount(4);
+    await expect(loaders).toHaveCount(0, { timeout: 15_000 });
+    for (const img of await page.locator("#options .tile img").all())
+        await expect(img).toHaveAttribute("src", /^blob:/);
+});
+
+test("a new upload replaces a video that is still converting, with no false error and no endless loader", async ({
+    page,
+}) => {
+    const { errors } = await app(page);
+    await page.addInitScript(() =>
+        Object.defineProperty(HTMLMediaElement.prototype, "onloadeddata", { set() {} }),
+    );
+    await page.goto("/en/ascii");
+    await page.locator("#file").setInputFiles({
+        name: "stuck.webm",
+        mimeType: "video/webm",
+        buffer: Buffer.from("1a45dfa3", "hex"),
+    });
+    await expect(page.locator(".ascii-loader")).toHaveCount(1);
+    await page.locator("#file").setInputFiles({
+        name: "still.png",
+        mimeType: "image/png",
+        buffer: png,
+    });
+    const img = cell(page, "still.png").locator(".tile img");
+    await expect(img).toHaveAttribute("src", /^blob:/, { timeout: 15_000 });
+    await expect(page.locator(".ascii-loader")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.locator("#snackbar-alert")).toHaveText("");
+    expect(errors).toEqual([]);
+});
+
 test("ops#210 turning an ASCII double switches between side by side and stacked and keeps the order", async ({
     page,
 }) => {
@@ -223,7 +272,7 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
         canvas.width = 160;
         canvas.height = 120;
         const context = canvas.getContext("2d")!;
-        const record = (type: string) =>
+        const record = (type: string): Promise<string | null> =>
             new Promise<string | null>((done) => {
                 if (!MediaRecorder.isTypeSupported(type)) return done(null);
                 const recorder = new MediaRecorder(canvas.captureStream(20), { mimeType: type });
@@ -231,6 +280,7 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
                 recorder.ondataavailable = (e) => parts.push(e.data);
                 recorder.onstop = async () => {
                     const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+                    if (bytes.length < 1_000) return done(await record(type));
                     done(btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join("")));
                 };
                 let n = 0;
@@ -410,6 +460,7 @@ test("the ASCII page explains its three steps and the device notice in a row on 
 test("the ASCII page picks a file with an accent button and still accepts a file dropped anywhere or pasted", async ({
     page,
 }) => {
+    page.on("filechooser", () => {});
     await page.goto("/en/ascii");
     const button = page
         .getByRole("button", { name: COPY.en.asciiPage.pick, exact: true })

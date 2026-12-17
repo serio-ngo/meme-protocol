@@ -245,7 +245,33 @@ const GLOW = {
 } as const;
 
 export const ASCII = {
-    logo: { height: 0.024, margin: [0.6, 0.45], colour: [154, 154, 162] },
+    logo: {
+        height: 0.075,
+        pad: 0.25,
+        radius: 0.5,
+        ink: [252, 250, 251],
+        fill: [216, 27, 96],
+        plate: [17, 17, 17],
+    },
+    parallel: 2,
+    loader: {
+        cols: 64,
+        cell: [10, 16],
+        font: 1.15,
+        width: 0.84,
+        ramp: ".:-=+*#%@",
+        noise: "01<>/*+=#%",
+        dim: "#4a3a48",
+        solid: "#%@",
+        ink: [0.2, 0.9],
+        fade: 0.8,
+        spread: 0.5,
+        shimmer: 0.04,
+        frameMs: 50,
+        holdMs: 700,
+        revealMs: 2_000,
+        cellMs: 600,
+    },
     scale: 2,
     maxWidth: 2_048,
     maxPixels: 16_000_000,
@@ -261,19 +287,19 @@ export const ASCII = {
 } as const;
 export const ASCII_MEMES = {
     caption: { size: 0.006, line: 1.15, ink: [255, 255, 255], edge: [0, 0, 0] },
-    upload: { seconds: 10, fps: 10, seekMs: 5_000 },
+    upload: { seconds: 10, fps: 10, seekMs: 5_000, nudgeMs: 500 },
     square: 512,
     zoom: 0.86,
     light: 127,
     luma: [0.2126, 0.7152, 0.0722],
     templates: {
         module: [
-            [0.04, 0.6, 0.92, 0.18, 1],
-            [0.04, 0.79, 0.92, 0.18, 1],
+            [0.04, 0.5, 0.92, 0.18, 1],
+            [0.04, 0.69, 0.92, 0.18, 1],
         ],
         face: [
             [0.04, 0.03, 0.92, 0.2, -1],
-            [0.04, 0.77, 0.92, 0.2, 1],
+            [0.04, 0.67, 0.92, 0.2, 1],
         ],
     },
     presetCaptions: {
@@ -380,6 +406,7 @@ export const BRAND = {
     icon: "/favicon.svg",
     appleIcon: "/apple-touch-icon.png",
     logo: "/serio-logo.svg",
+    logoOnDark: "/serio-logo-on-dark.svg",
     name: "Meme Protocol",
     installIcons: [
         { src: "/icon-192.png", sizes: "192x192" },

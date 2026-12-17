@@ -213,6 +213,14 @@
     height: 100%;
     object-fit: contain;
   }
+  .ascii-loader {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
   .own .frame {
     aspect-ratio: auto;
     height: min(75dvh, calc(100cqi * var(--ratio, 1)));
@@ -328,6 +336,40 @@
     border-radius: 8px;
     background: color-mix(in srgb, var(--night) 30%, transparent);
     resize: none;
+  }
+  .own .caption-input {
+    height: calc(33% - 8px);
+    background: var(--night);
+  }
+  .pair .caption-input {
+    right: calc(50% + 4px);
+    font-size: max(16px, 4cqi);
+  }
+  .pair .caption-input + .caption-input {
+    right: 8px;
+    left: calc(50% + 4px);
+  }
+  .pair.stacked .caption-input {
+    right: 8px;
+    bottom: calc(50% + 8px);
+    left: 8px;
+    height: calc(16.5% - 8px);
+  }
+  .pair.stacked .caption-input + .caption-input {
+    bottom: 8px;
+  }
+  .caption,
+  .watermark {
+    --shown: min(100cqw, 100cqh / var(--ratio, 0.75));
+  }
+  .cell:not(.own):has([data-tool="ascii"][aria-pressed="true"]) .caption {
+    margin-bottom: calc(0.1125 * min(var(--shown), var(--shown) * var(--ratio, 0.75)));
+  }
+  .cell:has([data-tool="ascii"][aria-pressed="true"]) .watermark {
+    right: calc(
+      (100cqw - var(--shown)) / 2 + 0.24 * min(var(--shown), var(--shown) * var(--ratio, 0.75)) +
+        8px
+    );
   }
   .tools {
     position: absolute;
@@ -520,9 +562,15 @@
     background: var(--tint);
     color: var(--accent-text);
   }
+  .picked .pair.editing {
+    grid-column: 1 / -1;
+  }
   @media (width < 32rem) {
     .picked .grid {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, max(138px, 8.5rem)), 1fr));
+    }
+    .picked .pair {
+      grid-column: 1 / -1;
     }
   }
   @media (width >= 32rem) {
