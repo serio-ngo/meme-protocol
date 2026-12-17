@@ -460,6 +460,7 @@ test("the ASCII page explains its three steps and the device notice in a row on 
 test("the ASCII page picks a file with an accent button and still accepts a file dropped anywhere or pasted", async ({
     page,
 }) => {
+    page.on("filechooser", () => {});
     await page.goto("/en/ascii");
     const button = page
         .getByRole("button", { name: COPY.en.asciiPage.pick, exact: true })
