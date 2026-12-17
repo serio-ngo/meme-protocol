@@ -358,11 +358,18 @@
   .pair.stacked .caption-input + .caption-input {
     bottom: 8px;
   }
+  .caption,
+  .watermark {
+    --shown: min(100cqw, 100cqh / var(--ratio, 0.75));
+  }
   .cell:not(.own):has([data-tool="ascii"][aria-pressed="true"]) .caption {
-    margin-bottom: calc(11.25cqi * min(1, var(--ratio, 0.75)));
+    margin-bottom: calc(0.1125 * min(var(--shown), var(--shown) * var(--ratio, 0.75)));
   }
   .cell:has([data-tool="ascii"][aria-pressed="true"]) .watermark {
-    right: calc(24cqi * min(1, var(--ratio, 0.75)) + 8px);
+    right: calc(
+      (100cqw - var(--shown)) / 2 + 0.24 * min(var(--shown), var(--shown) * var(--ratio, 0.75)) +
+        8px
+    );
   }
   .tools {
     position: absolute;

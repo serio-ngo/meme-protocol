@@ -30,7 +30,8 @@ function unpack(data: Uint8Array, least: number, size: number) {
                 [next, width, old] = [clear + 2, least + 1, -1];
                 continue;
             }
-            if (code === clear + 1 || code > next || (old < 0 && code > clear)) return out;
+            if (code === clear + 1 || code > next || (old < 0 && code > clear))
+                return out.subarray(0, n);
             let at = code;
             let top = 0;
             if (code === next) {
@@ -48,7 +49,7 @@ function unpack(data: Uint8Array, least: number, size: number) {
             old = code;
         }
     }
-    return out;
+    return out.subarray(0, n);
 }
 
 const rowsOf = (h: number, interlaced: boolean) =>
@@ -134,8 +135,8 @@ export function* drawGif({ width, height, pieces }: ReturnType<typeof parseGif>)
         const pixels = unpack(raw, bits, w * h);
         rowsOf(h, interlaced).forEach((row, i) => {
             for (let c = 0; c < Math.min(w, width - x) && y + row < height; c++) {
-                const index = pixels[i * w + c]!;
-                if (index === clear) continue;
+                const index = pixels[i * w + c];
+                if (index === undefined || index === clear) continue;
                 const to = ((y + row) * width + x + c) * 4;
                 for (let k = 0; k < 3; k++) data[to + k] = palette[index * 3 + k] ?? 0;
                 data[to + 3] = 255;

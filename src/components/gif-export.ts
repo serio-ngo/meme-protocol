@@ -69,6 +69,8 @@ async function videoFrames(blob: Blob, signal: AbortSignal) {
         await new Promise((ok, fail) => {
             video.onloadeddata = ok;
             video.onerror = () => fail(new Error("media"));
+            setTimeout(video.onerror, ASCII_MEMES.upload.seekMs);
+            signal.addEventListener("abort", () => fail(signal.reason), { once: true });
         });
         clearTimeout(nudge);
         video.pause();
@@ -139,16 +141,24 @@ function startWorker(ascii: boolean) {
 }
 
 let busy = 0;
-const queue: (() => void)[] = [];
-async function turn<T>(run: () => Promise<T>) {
+const queue = new Set<() => void>();
+async function turn<T>(signal: AbortSignal, run: () => Promise<T>) {
     if (busy < ASCII.parallel) busy++;
-    else await new Promise<void>((ok) => queue.push(ok));
+    else
+        await new Promise<void>((ok, fail) => {
+            queue.add(ok);
+            const leave = () => queue.delete(ok) && fail(signal.reason);
+            signal.addEventListener("abort", leave, { once: true });
+            if (signal.aborted) leave();
+        });
     try {
         return await run();
     } finally {
-        const next = queue.shift();
-        if (next) next();
-        else busy--;
+        const [next] = queue;
+        if (next) {
+            queue.delete(next);
+            next();
+        } else busy--;
     }
 }
 
@@ -229,6 +239,7 @@ export async function asciiVersion(
 ) {
     const gif = o.mime === GIF_MIME;
     const video = o.mime.startsWith("video/");
+    let frames: ImageBitmap[] | undefined;
     const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
         if (gif || video) show(labels.loading, cancel);
@@ -238,7 +249,10 @@ export async function asciiVersion(
         const join = own?.join;
         const other = join && (await mediaBlob(join.o, stop.signal));
         const extra: Extra = video
-            ? { frames: await videoFrames(blob, stop.signal), delay: 1000 / ASCII_MEMES.upload.fps }
+            ? {
+                  frames: (frames = await videoFrames(blob, stop.signal)),
+                  delay: 1000 / ASCII_MEMES.upload.fps,
+              }
             : {
                   animated: own?.upload && "ImageDecoder" in self,
                   square: own?.square,
@@ -250,7 +264,7 @@ export async function asciiVersion(
                   },
               };
         const caption = own?.caption ?? "";
-        const out = await turn(() =>
+        const out = await turn(stop.signal, () =>
             encodeGif(blob, caption, progress, stop.signal, preset, first, {
                 ...extra,
                 slots: own?.slots,
@@ -259,7 +273,9 @@ export async function asciiVersion(
         end(true);
         return out;
     } catch (error) {
-        if (!stop.signal.aborted) notify(labels.retry, true);
+        frames?.forEach((f) => f.close());
+        if (stop.signal.aborted) throw stop.signal.reason;
+        notify(labels.retry, true);
         throw error;
     } finally {
         end(false);

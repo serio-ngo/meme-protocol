@@ -28,6 +28,23 @@ test("the GIF decoder restores every pixel, delay and loop count that the encode
     assert.equal(n, 3);
 });
 
+test("a GIF cut short leaves the missing pixels transparent", () => {
+    const [w, h] = [97, 61];
+    const palette = Array.from({ length: 256 }, (_, i) => [i, i, i]);
+    const gif = GIFEncoder();
+    gif.writeFrame(
+        Uint8Array.from({ length: w * h }, (_, i) => (i * i) % 256),
+        w,
+        h,
+        { palette },
+    );
+    gif.finish();
+    const bytes = gif.bytes();
+    const [frame] = drawGif(parseGif(Uint8Array.from(bytes.slice(0, bytes.length / 2)).buffer));
+    assert.equal(frame!.data[3], 255);
+    assert.equal(frame!.data.at(-1), 0);
+});
+
 test("the GIF decoder refuses bytes that are not a GIF", () => {
     assert.throws(() => parseGif(new Uint8Array(20).buffer));
 });

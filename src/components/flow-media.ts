@@ -379,22 +379,26 @@ function ceiling(cell: HTMLElement, split: HTMLElement, error: Error) {
 function cache() {
     const jobs = new Map<string, ReturnType<typeof asciiJob>>();
     const tried = new Set<string>();
-    let good: Promise<Blob> | undefined;
+    let good: ReturnType<typeof asciiJob> | undefined;
     let last: ReturnType<typeof asciiJob> | undefined;
     const add = (at: string, job: ReturnType<typeof asciiJob>) => {
+        for (const [key, old] of jobs)
+            if (old === last && !old.stop.signal.aborted) jobs.delete(key);
         last?.stop.abort();
         jobs.set(at, (last = job));
         job.url.then(
-            () => (good = job.blob),
-            () => jobs.delete(at),
+            () => (good = job),
+            () => jobs.get(at) === job && jobs.delete(at),
         );
         return job;
     };
     return {
         add,
         get: (at: string) => jobs.get(at),
-        blob: (at: string) => jobs.get(at)?.blob ?? good,
-        retry: (at: string) => !tried.has(at) && !!tried.add(at),
+        blob: (at: string) => jobs.get(at)?.blob ?? good?.blob,
+        url: (otherwise: string) => good?.url ?? Promise.resolve(otherwise),
+        retry: (at: string, { name }: Error) =>
+            name !== "AbortError" && !tried.has(at) && !!tried.add(at),
     };
 }
 
@@ -423,8 +427,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     let pair = pairOf(o);
     const key = (version: Version) =>
         own(o) ? `${version}\n${caption.textContent}\n${pairKey(pair)}` : version;
-    let shown: Version = "original";
-    let settled: Promise<unknown> = Promise.resolve();
+    let [shown, settled]: [Version, Promise<unknown>] = ["original", Promise.resolve()];
     if (own(o)) cell.style.setProperty("--ratio", String(shape(o, pair, img)));
     const { display, preview, load } = picture(query(cell, ".tile"), img);
     const show = (version: Version) => {
@@ -439,8 +442,9 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
         return jobs.add(at, asciiJob(o, labels, version, early, caption.textContent, pair));
     };
     const fail = (version: Version, error: Error, at: string) => {
-        if (own(o) && key(shown) !== at) return;
-        if (own(o)) return jobs.retry(at) ? choose(version, true) : display(o.url);
+        if (jobs.get(at) || (own(o) && key(shown) !== at)) return;
+        if (own(o) && jobs.retry(at, error)) return choose(version, true);
+        if (own(o)) return void jobs.url(o.url).then(display);
         ceiling(cell, query(cell, ".split"), error);
         if (shown !== version) return;
         show("original");
@@ -509,7 +513,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     const text = () => (own(o) ? "" : caption.textContent);
     let prepared: { key: string; blob: Promise<Blob> } | undefined;
     const exported = (bit: "copyImage" | "downloadStarted" | "nativeShareCompleted") => {
-        const rendered = caption.textContent;
+        const rendered = version.captions().some((c) => c.textContent);
         return (done: boolean) => {
             if (!done) return;
             track(bit);

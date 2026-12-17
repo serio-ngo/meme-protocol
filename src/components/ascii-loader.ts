@@ -1,8 +1,9 @@
 import { ASCII, ASCII_ART, BRAND } from "../lib/config.ts";
 
-const { cols, cell, font, width, ramp, noise, dim, shimmer, frameMs, holdMs, revealMs, cellMs } =
-    ASCII.loader;
+const { cols, cell, font, width, ramp, noise, solid, dim, fade, spread, shimmer } = ASCII.loader;
+const { frameMs, holdMs, revealMs, cellMs } = ASCII.loader;
 const [cw, ch] = cell;
+const [least, full] = ASCII.loader.ink;
 const logo = new Image();
 logo.src = BRAND.logoOnDark;
 
@@ -16,7 +17,7 @@ function pixels(image: HTMLImageElement, w: number, h: number, box = [0, 0, w, h
     if (!context) return new Uint8ClampedArray(w * h * 4);
     context.imageSmoothingQuality = "high";
     const [x = 0, y = 0, dw = w, dh = h] = box;
-    context.drawImage(image, x, y, dw, dh);
+    if (image.naturalWidth) context.drawImage(image, x, y, dw, dh);
     return context.getImageData(0, 0, w, h).data;
 }
 
@@ -38,10 +39,10 @@ function createBoard(canvas: HTMLCanvasElement) {
     const alpha = (i: number) => (mask[i * 4 + 3] ?? 0) / 255;
     const rest = (i: number) => {
         const ink = alpha(i);
-        if (ink < 0.2) return put(i, pickOf(noise), dim);
+        if (ink < least) return put(i, pickOf(noise), dim);
         put(
             i,
-            ink > 0.9 ? pickOf("#%@") : (ramp[Math.round(ink * (ramp.length - 1))] ?? "#"),
+            ink > full ? pickOf(solid) : (ramp[Math.round(ink * (ramp.length - 1))] ?? "#"),
             rgb(mask, i),
         );
     };
@@ -62,7 +63,7 @@ function createBoard(canvas: HTMLCanvasElement) {
     };
     const morph = (i: number, k: number, goal: Uint8ClampedArray) => {
         if (k < 0) return Math.random() < shimmer && rest(i);
-        if (k < 1) return put(i, pickOf(noise), rgb(goal, i), rgb(goal, i, k * 0.8));
+        if (k < 1) return put(i, pickOf(noise), rgb(goal, i), rgb(goal, i, k * fade));
         context?.clearRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
     };
     return { rest, lay, morph, alpha };
@@ -120,7 +121,8 @@ export function createLoader(tile: HTMLElement, img: HTMLImageElement) {
         starts = Array.from(
             { length: cells },
             (_, i) =>
-                (revealMs - cellMs) * (Math.random() * 0.5 + (board.alpha(i) > 0.2 ? 0.5 : 0)),
+                (revealMs - cellMs) *
+                (Math.random() * (1 - spread) + (board.alpha(i) > least ? spread : 0)),
         );
     };
     return { start, reveal, stop };

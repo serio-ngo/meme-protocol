@@ -181,6 +181,32 @@ test("every ASCII tile covers itself with the serio logo until the meme is uncov
         await expect(img).toHaveAttribute("src", /^blob:/);
 });
 
+test("a new upload replaces a video that is still converting, with no false error and no endless loader", async ({
+    page,
+}) => {
+    const { errors } = await app(page);
+    await page.addInitScript(() =>
+        Object.defineProperty(HTMLMediaElement.prototype, "onloadeddata", { set() {} }),
+    );
+    await page.goto("/en/ascii");
+    await page.locator("#file").setInputFiles({
+        name: "stuck.webm",
+        mimeType: "video/webm",
+        buffer: Buffer.from("1a45dfa3", "hex"),
+    });
+    await expect(page.locator(".ascii-loader")).toHaveCount(1);
+    await page.locator("#file").setInputFiles({
+        name: "still.png",
+        mimeType: "image/png",
+        buffer: png,
+    });
+    const img = cell(page, "still.png").locator(".tile img");
+    await expect(img).toHaveAttribute("src", /^blob:/, { timeout: 15_000 });
+    await expect(page.locator(".ascii-loader")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.locator("#snackbar-alert")).toHaveText("");
+    expect(errors).toEqual([]);
+});
+
 test("ops#210 turning an ASCII double switches between side by side and stacked and keeps the order", async ({
     page,
 }) => {
