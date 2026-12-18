@@ -7,7 +7,6 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
     page,
 }) => {
     await page.addInitScript(() => {
-        sessionStorage.setItem("draft:intent", "Old draft");
         Object.assign(window, {
             seedAnswer: Storage.prototype.setItem.bind(localStorage, "meme:local-answer", "yes"),
         });
