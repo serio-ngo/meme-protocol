@@ -13,6 +13,7 @@ const pageLook: Look = {
     back: BRAND.background,
     dim: BRAND.border,
     logo: image(BRAND.logo),
+    bar: true,
 };
 type Look = {
     back: string;
@@ -21,7 +22,9 @@ type Look = {
     holdMs: number;
     revealMs: number;
     cellMs: number;
+    bar?: boolean;
 };
+const { ms: barMs, upTo, done: barDone, todo: barTodo } = ASCII_ART.page.bar;
 
 function pixels(image: HTMLImageElement, w: number, h: number, box = [0, 0, w, h]) {
     const context = Object.assign(document.createElement("canvas"), {
@@ -38,15 +41,20 @@ function pixels(image: HTMLImageElement, w: number, h: number, box = [0, 0, w, h
 const rgb = (from: ArrayLike<number>, i: number) =>
     `rgb(${[0, 1, 2].map((c) => Math.round(from[i * 4 + c] ?? 0)).join(" ")})`;
 
-function createBoard(canvas: HTMLCanvasElement, { back, dim, logo }: Look) {
-    const context = canvas.getContext("2d");
+const blend = (back: string) => {
     const base = [1, 3, 5].map((at) => parseInt(back.slice(at, at + 2), 16));
-    const toward = (goal: Uint8ClampedArray, i: number, k: number) =>
+    return (goal: Uint8ClampedArray, i: number, k: number) =>
         rgb(
             base.map((from, c) => from + ((goal[i * 4 + c] ?? 0) - from) * k),
             0,
         );
+};
+
+function createBoard(canvas: HTMLCanvasElement, { back, dim, logo, bar }: Look) {
+    const toward = blend(back);
+    const context = canvas.getContext("2d");
     let mask = new Uint8ClampedArray();
+    let [line, filled, count] = [new Map<number, number>(), 0, 0];
     const put = (i: number, text: string, ink: string, paper = back) => {
         if (!context) return;
         const [x, y] = [(i % cols) * cw, Math.floor(i / cols) * ch];
@@ -57,6 +65,9 @@ function createBoard(canvas: HTMLCanvasElement, { back, dim, logo }: Look) {
     };
     const alpha = (i: number) => (mask[i * 4 + 3] ?? 0) / 255;
     const rest = (i: number) => {
+        const at = line.get(i);
+        if (at !== undefined)
+            return put(i, at < filled ? barDone : barTodo, at < filled ? BRAND.accent : dim);
         const ink = alpha(i);
         if (ink < least) return put(i, pickOf(noise), dim);
         put(
@@ -77,15 +88,27 @@ function createBoard(canvas: HTMLCanvasElement, { back, dim, logo }: Look) {
         const w = cols * width * Math.min(1, ratio / shape);
         const h = (w * shape * cw) / ch;
         mask = pixels(logo, cols, rows, [(cols - w) / 2, (rows - h) / 2, w, h]);
-        for (let i = 0; i < cols * rows; i++) rest(i);
-        return cols * rows;
+        const [x, y] = [Math.round((cols - w) / 2), Math.round((rows + h) / 2) + 1];
+        line = new Map(
+            bar && y < rows
+                ? Array.from({ length: Math.round(w) }, (_, k) => [y * cols + x + k, k])
+                : [],
+        );
+        count = cols * rows;
+        for (let i = 0; i < count; i++) rest(i);
+        return count;
     };
     const morph = (i: number, k: number, goal: Uint8ClampedArray) => {
         if (k < 0) return Math.random() < shimmer && rest(i);
         if (k < 1) return put(i, pickOf(noise), rgb(goal, i), toward(goal, i, k * fade));
         context?.clearRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
     };
-    return { rest, lay, morph, alpha };
+    const idle = (share: number) => {
+        for (let n = count * shimmer; n > 0; n--) rest(Math.floor(Math.random() * count));
+        filled = Math.round(share * line.size);
+        line.forEach((_, i) => rest(i));
+    };
+    return { rest, lay, morph, alpha, idle };
 }
 
 export function createLoader(
@@ -115,8 +138,7 @@ export function createLoader(
             const colours = goal;
             starts.forEach((at, i) => board.morph(i, (now - revealAt - at) / cellMs, colours));
             if (calm || now - revealAt >= revealMs) stop();
-        } else if (!calm)
-            for (let n = cells * shimmer; n > 0; n--) board.rest(Math.floor(Math.random() * cells));
+        } else if (!calm) board.idle(goal ? 1 : upTo * (1 - Math.exp(-(now - shownAt) / barMs)));
     };
     const frame = (now: number) => {
         raf = requestAnimationFrame(frame);

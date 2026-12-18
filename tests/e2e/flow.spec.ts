@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { REDIRECTS } from "../../src/lib/config.ts";
 import { TERMS } from "../../src/lib/translations.ts";
 import { app, cell, option, png, tool } from "./app.ts";
 
@@ -233,7 +232,7 @@ test("the terms disclose set type, media and per-card activity in both languages
     await expect(page.locator("#images + p")).toContainText(TERMS.en.gifUse);
 });
 
-test("intent is the only mode: no switch, the request wait covers the page, requests carry mode intent, /reply redirects", async ({
+test("intent is the only mode: no switch, the request wait covers the page, requests carry mode intent", async ({
     page,
 }) => {
     let respond = () => {};
@@ -257,9 +256,4 @@ test("intent is the only mode: no switch, the request wait covers the page, requ
     await expect(page.locator("#choices")).toBeVisible();
     await expect(wait).toHaveCount(0, { timeout: 3000 });
     expect(sent.rounds[0]!.mode).toBe("intent");
-    for (const [from, to] of Object.entries(REDIRECTS)) {
-        const res = await page.request.get(from, { maxRedirects: 0 });
-        expect(res.status()).toBe(301);
-        expect(res.headers().location).toBe(to);
-    }
 });

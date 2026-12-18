@@ -81,7 +81,12 @@ export const ASCII_ART = {
     sample: [3, 5],
     reveal: 450,
     cellMs: 120,
-    page: { maxMs: 4_000, safetyMs: 8_000, look: { holdMs: 250, revealMs: 800, cellMs: 250 } },
+    page: {
+        maxMs: 4_000,
+        safetyMs: 8_000,
+        look: { holdMs: 250, revealMs: 800, cellMs: 250 },
+        bar: { ms: 3_000, upTo: 0.9, done: "#", todo: "." },
+    },
     pad: 0.1,
     weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -445,7 +450,6 @@ export const BRAND = {
 } as const;
 
 export const PATHS: Record<Mode, string> = { intent: "/intent" };
-export const REDIRECTS = { "/reply": "/intent", "/en/reply": "/en/intent" };
 export const EXAMPLE_QUERY = "example";
 export const PREF = {
     language: "meme:language",
