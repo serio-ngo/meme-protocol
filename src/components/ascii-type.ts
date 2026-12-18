@@ -1,11 +1,11 @@
-import { cellText, createBoard, starts } from "../ascii/board.ts";
+import { cellText, starts } from "../ascii/board.ts";
 import { ASCII, ASCII_ART, BRAND } from "../lib/config.ts";
 import { shade } from "./ascii-art.ts";
 
 type Mark = [DOMRect, (g: CanvasRenderingContext2D, box: DOMRect) => void];
 const [sx, sy] = ASCII_ART.sample;
 const sources = new WeakMap<HTMLElement, ChildNode[]>();
-const { frameMs, noise, spread, shimmer } = ASCII.loader;
+const { frameMs, noise } = ASCII.loader;
 const { showAfterMs, maxMs } = ASCII_ART.page;
 const { reveal, cellMs } = ASCII_ART;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -195,46 +195,17 @@ document.querySelectorAll(".logo img").forEach((img) => img.addEventListener("lo
 document.fonts.ready.then(open);
 setTimeout(open, maxMs);
 
-const logo = new Image();
-logo.src = BRAND.logoOnDark;
 const wait = setTimeout(async () => {
-    await logo.decode().catch(() => {});
+    const { createLoader } = await import("./ascii-loader.ts");
     if (settled || !main) return;
     main.style.visibility = "hidden";
-    const canvas = document.createElement("canvas");
-    canvas.className = "page-loader";
-    canvas.ariaHidden = "true";
-    canvas.style.top = `${Math.max(0, document.querySelector("header")?.getBoundingClientRect().bottom ?? 0)}px`;
-    const board = createBoard(
-        canvas,
-        logo,
-        { ...ASCII.loader, weight: ASCII_ART.weight, family: ASCII_ART.font },
-        { paper: BRAND.night, field: true },
-    );
-    const cells = board.lay(1);
-    const light = new Uint8ClampedArray(cells * 4).fill(255);
-    main.insertAdjacentElement("beforebegin", canvas);
-    let from = 0;
-    let at: number[] = [];
-    const timer = setInterval(() => {
-        const ms = from ? performance.now() - from : -1;
-        if (ms >= ASCII.loader.revealMs) {
-            clearInterval(timer);
-            canvas.remove();
-        } else if (from)
-            at.forEach((start, i) => board.morph(i, (ms - start) / ASCII.loader.cellMs, light));
-        else
-            for (let n = cells * shimmer; n > 0; n--) board.rest(Math.floor(Math.random() * cells));
-    }, frameMs);
-    if (calm) clearInterval(timer);
-    dissolve = () => {
-        if (calm) return canvas.remove();
-        at = starts(
-            cells,
-            ASCII.loader.revealMs - ASCII.loader.cellMs,
-            spread,
-            (i) => board.alpha(i) > ASCII.loader.ink[0],
-        );
-        from = performance.now();
-    };
+    const box = document.createElement("div");
+    box.className = "page-loader";
+    box.style.top = `${document.querySelector("header")?.getBoundingClientRect().bottom ?? 0}px`;
+    main.insertAdjacentElement("beforebegin", box);
+    const paper = new Image();
+    paper.src = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${encodeURIComponent(BRAND.background)}"/></svg>`;
+    const loader = createLoader(box, paper);
+    loader.start(1);
+    dissolve = loader.reveal;
 }, showAfterMs);

@@ -11,7 +11,10 @@ const width = ASCII.versions.asciiMono.cols * GLYPH.width * ASCII.scale;
 
 const asciiChunks = (page: Page) => {
     const urls: string[] = [];
-    page.on("request", (r) => /\/ascii/.test(new URL(r.url()).pathname) && urls.push(r.url()));
+    page.on(
+        "request",
+        (r) => /\/ascii(?!-loader)/.test(new URL(r.url()).pathname) && urls.push(r.url()),
+    );
     return urls;
 };
 

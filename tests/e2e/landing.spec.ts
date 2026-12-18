@@ -117,5 +117,7 @@ test("ops#223 on a slow first visit the header is never plain text and the loade
     await page.waitForFunction(
         () => "painted" in (document.querySelector<HTMLElement>(".hero")?.dataset ?? {}),
     );
-    await expect(loader).toHaveCount(0, { timeout: ASCII.loader.revealMs + 300 });
+    await expect(loader.locator("canvas")).toHaveCount(0, {
+        timeout: ASCII.loader.holdMs + ASCII.loader.revealMs + 500,
+    });
 });

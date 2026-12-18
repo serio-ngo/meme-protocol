@@ -72,9 +72,9 @@
         "dist/client/_astro/*.js",
         "!dist/client/_astro/flow-media.*.js",
         "!dist/client/_astro/gif-*.js",
-        "!dist/client/_astro/ascii-*.js"
+        "!dist/client/_astro/ascii-worker*.js"
       ],
-      "limit": "17.4 kB",
+      "limit": "18.3 kB",
       "gzip": true
     },
     {
@@ -85,7 +85,7 @@
     },
     {
       "name": "ASCII worker",
-      "path": "dist/client/_astro/ascii-*.js",
+      "path": "dist/client/_astro/ascii-worker*.js",
       "limit": "24.6 kB",
       "gzip": true
     },

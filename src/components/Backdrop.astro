@@ -83,6 +83,7 @@ const shapes = SPRITES.map((_, i) => SPRITES[(i + shift) % SPRITES.length]!);
             });
             const from = performance.now();
             setInterval(() => {
+                if (document.hidden) return;
                 const ms = (performance.now() - from) % (cycle * shapes.length);
                 shapes.forEach(({ svg, lines, finals, at }, s) => {
                     const t = ms - s * cycle;
