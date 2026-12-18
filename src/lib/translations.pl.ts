@@ -8,9 +8,6 @@ export const pl = {
         steps: ["Wybierz plik", "Wybierz styl", "Pobierz lub udostępnij"],
     },
     hero: ["Wyraź", "to", "memem"],
-    modeDescription: {
-        intent: "Opisz, co chcesz przekazać, i wybierz jeden z czterech memów.",
-    },
     skip: "Przejdź do treści",
     foundation: "Fundacja SERIO",
     foundationWord: "fundacja",
@@ -21,7 +18,6 @@ export const pl = {
         ascii: "ASCII",
         image: "Obraz",
         gif: "GIF",
-        intent: "Intencja",
         examples: "Przykłady",
         message: "Wiadomość",
         prompt: "Napisz, co chcesz przekazać memem.",
@@ -142,7 +138,7 @@ export const plTerms = {
         "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
     researchTitle: "Co zapisujemy",
     research:
-        "Przy każdej rundzie zapisujemy: tryb, użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, ustawiony nastrój (radość, smutek, zaskoczenie, spokój), wybór AI, Twój wybór, emocję obu wybranych memów, czas oraz dane techniczne: wersję modelu i instrukcji oraz błąd, gdy pokazaliśmy zestaw zastępczy. Zapisujemy też, z którego z trzech zestawów (zbalansowany, dosłowny, abstrakcyjny) pochodziła runda; każdy zestaw to osobna runda. Zapisujemy też, czy pokazała memy ASCII, obrazy czy GIF-y, oraz które z czterech memów podpisano, skopiowano, pobrano lub udostępniono. Nie zapisujemy treści podpisów. Nie zapisujemy adresu IP ani identyfikatora osoby. Wynik rundy zapisujemy też wtedy, gdy pominiesz pytanie na końcu. Na końcu możesz dobrowolnie odpowiedzieć, czy jesteś osobą neuroatypową. Kliknięcie odpowiedzi oznacza zgodę na zapisanie jej z tą rundą. Przeglądarka zapamięta zgodę i odpowiedź i dołączy ją do kolejnych rund. Przycisk „Usuń odpowiedź” usuwa je z przeglądarki; kolejne rundy zapisujemy bez niej. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później wskazać ani usunąć na prośbę.",
+        "Przy każdej rundzie zapisujemy: użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, ustawiony nastrój (radość, smutek, zaskoczenie, spokój), wybór AI, Twój wybór, emocję obu wybranych memów, czas oraz dane techniczne: wersję modelu i instrukcji oraz błąd, gdy pokazaliśmy zestaw zastępczy. Zapisujemy też, z którego z trzech zestawów (zbalansowany, dosłowny, abstrakcyjny) pochodziła runda; każdy zestaw to osobna runda. Zapisujemy też, czy pokazała memy ASCII, obrazy czy GIF-y, oraz które z czterech memów podpisano, skopiowano, pobrano lub udostępniono. Nie zapisujemy treści podpisów. Nie zapisujemy adresu IP ani identyfikatora osoby. Wynik rundy zapisujemy też wtedy, gdy pominiesz pytanie na końcu. Na końcu możesz dobrowolnie odpowiedzieć, czy jesteś osobą neuroatypową. Kliknięcie odpowiedzi oznacza zgodę na zapisanie jej z tą rundą. Przeglądarka zapamięta zgodę i odpowiedź i dołączy ją do kolejnych rund. Przycisk „Usuń odpowiedź” usuwa je z przeglądarki; kolejne rundy zapisujemy bez niej. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później wskazać ani usunąć na prośbę.",
     recipientsTitle: "Odbiorcy danych",
     cloudflare:
         "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund.",

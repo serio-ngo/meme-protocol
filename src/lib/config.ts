@@ -1,8 +1,6 @@
-export const MODES = ["intent"] as const;
 export const EMOTIONS = ["joy", "sadness", "surprise", "calm"] as const;
 export const MEDIA_FILTERS = ["ascii", "image", "gif"] as const;
 export const SETS = ["balanced", "literal", "abstract"] as const;
-export type Mode = (typeof MODES)[number];
 export type Feeling = (typeof EMOTIONS)[number];
 export type Emotion = Record<Feeling, number>;
 export type MediaFilter = (typeof MEDIA_FILTERS)[number];
@@ -102,7 +100,7 @@ export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-18-intent-only",
+    PROMPT_VERSION: "2026-12-18-no-mode",
     DEFAULT_MEDIA: "image",
     PICK_EFFORT: "low",
     MAX_TOKENS: 6144,
@@ -449,7 +447,6 @@ export const BRAND = {
     },
 } as const;
 
-export const PATHS: Record<Mode, string> = { intent: "/intent" };
 export const EXAMPLE_QUERY = "example";
 export const PREF = {
     language: "meme:language",

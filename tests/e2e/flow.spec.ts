@@ -47,7 +47,7 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
         answers: () => answer,
     });
     const q = page.locator.bind(page);
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await expect(q("#submit")).toBeEnabled();
     await expect(q("#text")).toHaveValue("");
     const pad = (await q("#pad").boundingBox())!;
@@ -120,7 +120,7 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
 
 test("a successful copy replaces the already-picked notice", async ({ page }) => {
     await app(page, { clipboard: true, pick: 2 });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#choices")).toBeVisible();
@@ -153,7 +153,7 @@ test("dictation sends the text shown and stops changing the box after sending", 
         });
     });
     const { sent } = await app(page);
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#dictate").click();
     const say = (text: string, final: boolean) =>
         page.evaluate(
@@ -175,7 +175,7 @@ test("copy and download accept an image served as image/jpg", async ({ page }) =
         mime: () => "image/jpeg",
         image: (route) => route.fulfill({ contentType: "image/jpg", body: png }),
     });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#choices")).toBeVisible();
@@ -189,7 +189,7 @@ test("copy and download accept an image served as image/jpg", async ({ page }) =
 
 test("GIF copy and Copy link fail with the same notice and Open action", async ({ page }) => {
     await app(page, { clipboard: false });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#choices")).toBeVisible();
@@ -213,7 +213,7 @@ test("a round response without four complete options shows the retry notice and 
                 })),
         }),
     });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#snackbar-alert")).toHaveText("Try again");
@@ -230,30 +230,4 @@ test("the terms disclose set type, media and per-card activity in both languages
     await expect(page.locator("#images + p")).toContainText(TERMS.pl.gifUse);
     await page.goto("/en/terms");
     await expect(page.locator("#images + p")).toContainText(TERMS.en.gifUse);
-});
-
-test("intent is the only mode: no switch, the request wait covers the page, requests carry mode intent", async ({
-    page,
-}) => {
-    let respond = () => {};
-    const held = new Promise<void>((done) => (respond = done));
-    const { sent } = await app(page, { set: () => held });
-    await page.goto("/en", { waitUntil: "networkidle" });
-    await expect(page.locator(".modes")).toHaveCount(0);
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    const wait = page.locator("#loader canvas");
-    await expect(wait).toBeVisible();
-    const box = (await wait.boundingBox())!;
-    const view = page.viewportSize()!;
-    expect([box.x, box.y, box.width, box.height].map(Math.round)).toEqual([
-        0,
-        0,
-        view.width,
-        view.height,
-    ]);
-    respond();
-    await expect(page.locator("#choices")).toBeVisible();
-    await expect(wait).toHaveCount(0, { timeout: 3000 });
-    expect(sent.rounds[0]!.mode).toBe("intent");
 });

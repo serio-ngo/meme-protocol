@@ -114,7 +114,6 @@ function prepare(): Ask | undefined {
     if (t.length > CONFIG.TEXT_MAX)
         return void (setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`), text.focus());
     const body: RoundBody = {
-        mode: "intent",
         emotion,
         media,
         ...(example && t === example.text ? { example_id: example.id } : { text: t }),

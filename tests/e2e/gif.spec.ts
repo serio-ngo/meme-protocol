@@ -10,7 +10,7 @@ const bits = (...names: (keyof typeof ACTIVITY)[]) =>
 const gifCell = (page: Page) => cell(page, "t1-1");
 
 async function pick(page: Page) {
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#choices")).toBeVisible();

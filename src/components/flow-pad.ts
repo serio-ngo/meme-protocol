@@ -1,8 +1,7 @@
-import { CONFIG, EMOTIONS, type Emotion, type MediaFilter, type Mode } from "../lib/config.ts";
+import { CONFIG, EMOTIONS, type Emotion, type MediaFilter } from "../lib/config.ts";
 import { $ } from "./flow-browser.ts";
 
 export type RoundBody = {
-    mode: Mode;
     emotion: Emotion | null;
     media: MediaFilter;
     example_id?: string;

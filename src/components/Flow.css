@@ -36,10 +36,6 @@
     min-width: 0;
     max-width: clamp(16rem, calc(45dvh + var(--axis-size)), 30rem);
   }
-  .mode-description {
-    margin: 0;
-    font-size: 0.875rem;
-  }
   .field-box {
     display: flex;
     flex-direction: column;

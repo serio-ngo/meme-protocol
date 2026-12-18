@@ -50,7 +50,6 @@ const rows = {
     code: "..X.......X../.X.....X...X./X.....X.....X/.X...X.....X./..X.X.....X..",
     person: "....XXXX..../...XXXXXX.../...XXXXXX.../....XXXX..../............/..XXXXXXXX../.XXXXXXXXXX./XXXXXXXXXXXX/XXXXXXXXXXXX",
     robot: ".....XX...../.....XX...../.XXXXXXXXXX./.X........X./.X.XX..XX.X./.X........X./.X..XXXX..X./.XXXXXXXXXX./XX........XX/.XXXXXXXXXX.",
-    intent: "XXXXXXXXXX/X........X/X.XXXXXX.X/X........X/XXXXXXXXXX/.XX......./.X........",
     noAds: "....XXXX..../..XX....XX../.XXX......X./.X..X.....X./X....X.....X/X.....X....X/X......X...X/X.......X..X/.X.......XX./.X........X./..XX....XX../....XXXX....",
     mask: ".XXXXXXXXXX./XXXXXXXXXXXX/XX...XX...XX/XX...XX...XX/XXXXX..XXXXX/.XXX....XXX.",
     check: "XXXXXXXXXXXX/X..........X/X........X.X/X.......XX.X/X.X....XX..X/X.XX..XX...X/X..XXXX....X/X...XX.....X/X..........X/XXXXXXXXXXXX",

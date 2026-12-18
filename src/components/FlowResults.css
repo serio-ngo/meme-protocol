@@ -17,22 +17,6 @@
     border-radius: 14px;
     background: var(--card);
   }
-  .mode-chip {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 0 12px;
-    border-radius: 10px;
-    background: var(--night);
-    color: var(--on-accent);
-    font-size: 1rem;
-  }
-  .mode-chip svg {
-    width: 16px;
-    height: 16px;
-  }
   .said {
     flex: 1;
     min-width: 0;
@@ -694,12 +678,6 @@
     }
     .picked .grid {
       gap: 0.75rem;
-    }
-  }
-  @media (width < 46rem) {
-    .mode-chip {
-      font-size: 0;
-      gap: 0;
     }
   }
 }

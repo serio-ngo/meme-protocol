@@ -169,7 +169,7 @@ export const bits = (...names: (keyof typeof ACTIVITY)[]) =>
     names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);
 
 export async function pick(page: Page, alt: string) {
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#choices")).toBeVisible();

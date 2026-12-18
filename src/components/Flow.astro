@@ -7,15 +7,15 @@ import {
     ASCII_ART,
     type Feeling,
 } from "../lib/config.ts";
-import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
+import { COPY, TERMS, examples, type Language } from "../lib/translations.ts";
 import Backdrop from "./Backdrop.astro";
 import FlowResults from "./FlowResults.astro";
 import Snackbar from "./Snackbar.astro";
 import ActionIcon from "./ActionIcon.astro";
 import "./Flow.css";
 
-type Props = { language: Language; description?: boolean };
-const { language, description } = Astro.props;
+type Props = { language: Language };
+const { language } = Astro.props;
 const { hero, flow: copy } = COPY[language];
 const samples = examples(language);
 const { cols, rows, plain, axis, point } = DECOR.pad;
@@ -44,11 +44,6 @@ const half = CONFIG.EMOTION_MAX / 2;
             ))}
         </h1>
         <div class="compose">
-            {description && (
-                <p id="intent" class="mode-description">
-                    {COPY[language].modeDescription.intent}
-                </p>
-            )}
             <div class="field-box">
                 <label for="text" class="visually-hidden">
                     {copy.message}
@@ -62,7 +57,6 @@ const half = CONFIG.EMOTION_MAX / 2;
                         autocomplete="off"
                         rows="3"
                         placeholder={copy.prompt}
-                        autofocus={Astro.url.pathname !== localPath(language, "/")}
                         aria-describedby="text-hint"
                     ></textarea>
                 </div>

@@ -104,9 +104,3 @@ test("ops#223 the page loader covers the whole page, header included, then disso
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator(".hero canvas")).toHaveAttribute("aria-label", "Wyraź to memem");
 });
-
-test("ops#223 the intent page hero is ASCII too", async ({ page }) => {
-    await page.goto("/intent", { waitUntil: "networkidle" });
-    await expect(page.locator(".hero canvas")).toHaveAttribute("aria-label", "Wyraź to memem");
-    await expect(page.locator(".hero > :not(canvas)")).toHaveCount(0);
-});

@@ -16,7 +16,6 @@ const byId = new Map(catalogue.map((a) => [a.asset_id, a]));
 export const caseOf = (id) => cases.find((c) => c.id === id);
 
 const input = (c) => ({
-    mode: c.mode,
     text: c.text,
     example_id: null,
     emotion: c.emotion ?? null,
@@ -113,7 +112,6 @@ export default class MemeProvider {
     async callApi(prompt, context) {
         const c = caseOf(context?.vars?.id) ?? {
             kind: "pick",
-            mode: "intent",
             media: "image",
             text: prompt,
         };

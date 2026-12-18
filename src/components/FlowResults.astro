@@ -2,7 +2,6 @@
 import { CONFIG, ROUTES, SETS } from "../lib/config.ts";
 import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
 import StatsChart from "./StatsChart.astro";
-import Pixel from "./Pixel.astro";
 import ActionIcon from "./ActionIcon.astro";
 import Tile from "./Tile.astro";
 import "./FlowResults.css";
@@ -18,10 +17,6 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
 
 <div id="choices" hidden>
     <div class="asked">
-        <span class="mode-chip">
-            <Pixel name="intent" />
-            {copy.intent}
-        </span>
         <p class="said" id="asked-text"></p>
         <span class="glyph" id="asked-glyph" role="img" style={{ "--n": CONFIG.GLYPH_CELLS }}>
             {glyph.map(() => (

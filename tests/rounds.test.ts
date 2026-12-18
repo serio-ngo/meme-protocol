@@ -41,7 +41,6 @@ const own = (set: SetType) =>
         .map((a) => a.asset_id);
 const four = own("balanced");
 const input: Input = {
-    mode: "intent",
     text: "thanks",
     example_id: null,
     emotion: null,
@@ -53,13 +52,11 @@ const allow = { limit: async () => ({ success: true }) };
 const deny = { limit: async () => ({ success: false }) };
 const { errors, flow } = COPY.pl;
 
-function d1(t: TestContext, before?: { file: string; run: (raw: DatabaseSync) => void }) {
+function d1(t: TestContext) {
     const raw = new DatabaseSync(":memory:");
     t.after(() => raw.close());
-    for (const file of readdirSync("migrations").sort()) {
-        if (file === before?.file) before.run(raw);
+    for (const file of readdirSync("migrations").sort())
         raw.exec(readFileSync(`migrations/${file}`, "utf8"));
-    }
     const prepare = (sql: string, args: SQLInputValue[] = []): unknown => ({
         bind: (...values: SQLInputValue[]) => prepare(sql, values),
         first: async () => raw.prepare(sql).get(...args) ?? null,
@@ -323,7 +320,7 @@ test("#199 AC5 from 1 with four excluded IDs asks for two sets, each from its ow
     const { pick, sent } = model(
         answerWith({ literal: own("literal"), abstract: own("abstract") }),
     );
-    const parsed = parseInput({ mode: "intent", text: "x", from: 1, exclude: four }) as Input;
+    const parsed = parseInput({ text: "x", from: 1, exclude: four }) as Input;
     assert.deepEqual(parsed.sets, ["literal", "abstract"]);
     const got = await lines(pick, parsed);
     assert.equal(sent.length, 1);
@@ -336,7 +333,7 @@ test("#199 AC5 from 1 with four excluded IDs asks for two sets, each from its ow
 
 test("#199 AC6 single mode asks for the balanced set only", async () => {
     const { pick, sent } = model(answerWith({ balanced: four }));
-    const parsed = parseInput({ mode: "intent", text: "x", single: true }) as Input;
+    const parsed = parseInput({ text: "x", single: true }) as Input;
     const got = await lines(pick, parsed);
     assert.equal(sent.length, 1);
     assert.equal(got.length, 1);
@@ -364,7 +361,7 @@ test("#199 AC7 every request shape sends the same cached system blocks and puts 
 test("#199 AC8 exclude must be unique and hold four IDs per set before from", () => {
     const some = images.slice(0, 9).map((a) => a.asset_id);
     const parse = (from: number, exclude: string[]) =>
-        "error" in parseInput({ mode: "intent", text: "x", from, exclude });
+        "error" in parseInput({ text: "x", from, exclude });
     for (const [from, n] of [
         [0, 0],
         [1, 4],
@@ -384,7 +381,7 @@ test("#199 AC9 the rounds route streams one NDJSON line per set and single mode 
     const res = await api(
         new Request("https://meme.test/api/rounds", {
             method: "POST",
-            body: JSON.stringify({ mode: "intent", text: "x" }),
+            body: JSON.stringify({ text: "x" }),
         }),
         e,
         catalogue,
@@ -406,9 +403,9 @@ test("#199 AC9 the rounds route streams one NDJSON line per set and single mode 
         ],
     );
     assert.equal(new Set(got.flatMap(ids)).size, 12);
-    const single = await call(e, ROUTES.rounds, { mode: "intent", text: "x", single: true });
+    const single = await call(e, ROUTES.rounds, { text: "x", single: true });
     assert.deepEqual([single.status, Object.keys(single.body).sort()], [200, ["random", "top"]]);
-    const bad = await call(e, ROUTES.rounds, { mode: "intent", text: "x", from: 1, exclude: [] });
+    const bad = await call(e, ROUTES.rounds, { text: "x", from: 1, exclude: [] });
     assert.equal(bad.status, 400);
 });
 
@@ -475,7 +472,7 @@ test("#26 AC1 chosen rounds store media kind and four zero masks; unchosen round
     );
 });
 
-test("#208 statistics record the mode and stay one overall chart", async (t) => {
+test("#208 statistics stay one overall chart", async (t) => {
     const db = d1(t);
     await chosen(db);
     const mono = byMedia(catalogue, "ascii");
@@ -510,24 +507,6 @@ test("#208 statistics record the mode and stay one overall chart", async (t) => 
             { media: "image", atypical: "", n: 1 },
         ],
     );
-});
-
-test("#208 the mode migration keeps the same statistics and adds the mode", async (t) => {
-    const columns =
-        "INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, atypical, media_kind) VALUES";
-    const db = d1(t, {
-        file: "0006_stats_mode.sql",
-        run: (raw) =>
-            raw.exec(`${columns}
-                ('a', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, 'x', 'yes', 'image'),
-                ('b', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, 'y', 'yes', 'image'),
-                ('c', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, 'none', NULL, 'gif'),
-                ('d', 'intent', '[]', '[]', 'x', 'm', 'p', 0, 0, NULL, NULL, NULL)`),
-    });
-    const s = await stats(db);
-    assert.deepEqual([s.rounds, s.votes], [4, 2]);
-    assert.deepEqual(s.groups.yes, { rounds: 2, same: 1, different: 1 });
-    assert.deepEqual(s.groups.skipped, { rounds: 2, same: 0, different: 0 });
 });
 
 test("#26 AC2 activity ORs four masks into the row once", async (t) => {
@@ -591,14 +570,13 @@ test("#26 AC4 activity is accepted for 24 hours while answers expire after 30 mi
     );
 });
 
-test("#30 AC2 bodies with a wrong type, an unknown mode or text over the limit answer 400 with the current message", async (t) => {
+test("#30 AC2 bodies with a wrong type or text over the limit answer 400 with the current message", async (t) => {
     const { token, receipt } = await chosen(d1(t));
     const e = env(d1(t));
     const long = "x".repeat(CONFIG.TEXT_MAX + 1);
     for (const [path, body, error] of [
-        [ROUTES.rounds, { mode: "story", text: "hi" }, errors.invalid],
-        [ROUTES.rounds, { mode: "intent", text: 5 }, errors.invalid],
-        [ROUTES.rounds, { mode: "intent", text: long }, `${flow.limit}: ${CONFIG.TEXT_MAX}`],
+        [ROUTES.rounds, { text: 5 }, errors.invalid],
+        [ROUTES.rounds, { text: long }, `${flow.limit}: ${CONFIG.TEXT_MAX}`],
         [ROUTES.choices, { token, asset_id: 3 }, errors.invalid],
         [ROUTES.answers, { receipt, atypical: "maybe" }, errors.invalid],
         [

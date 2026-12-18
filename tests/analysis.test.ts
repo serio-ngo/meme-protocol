@@ -6,25 +6,21 @@ import { test } from "node:test";
 const db = new DatabaseSync(":memory:");
 for (const file of readdirSync("migrations").sort())
     db.exec(readFileSync(`migrations/${file}`, "utf8"));
-db.exec(`INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES
-  ('legacy', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'a', NULL, NULL, NULL, NULL, NULL, NULL),
-  ('one', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'b', 'literal', 'image', 19, 328, 36, 0),
-  ('two', 'reply', '[]', '["e","f","g","h"]', NULL, 'm', 'p', 1796688000000, 0, 'e', 'abstract', 'gif', 0, 128, 0, 1)`);
+db.exec(`INSERT INTO rounds (token, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES
+  ('legacy', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'a', NULL, NULL, NULL, NULL, NULL, NULL),
+  ('one', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'b', 'literal', 'image', 19, 328, 36, 0),
+  ('two', '[]', '["e","f","g","h"]', NULL, 'm', 'p', 1796688000000, 0, 'e', 'abstract', 'gif', 0, 128, 0, 1)`);
 const [cards, rounds, exports, captions] = readFileSync("analysis/activity.sql", "utf8")
     .split(/;\s*$/m)
     .filter((sql) => sql.trim())
     .map((sql) => db.prepare(sql).all());
 
 test("#28 AC1 one row per displayed card of instrumented rounds with its flags", () => {
-    const row = (r: Record<string, unknown>) => Object.values(r).slice(0, 9).join(" ");
-    const flags = (r: object) => Object.values(r).slice(9).join("");
+    const row = (r: Record<string, unknown>) => Object.values(r).slice(0, 8).join(" ");
+    const flags = (r: object) => Object.values(r).slice(8).join("");
     assert.deepEqual(
         [cards!.length, row(cards![1]!), row(cards![4]!)],
-        [
-            8,
-            "2026-12-07 2026-W50 intent image literal 1 b 1 0",
-            "2026-12-08 2026-W50 reply gif abstract 0 e 1 ",
-        ],
+        [8, "2026-12-07 2026-W50 image literal 1 b 1 0", "2026-12-08 2026-W50 gif abstract 0 e 1 "],
     );
     assert.deepEqual([flags(cards![0]!), flags(cards![1]!)], ["110010000", "000100101"]);
 });
@@ -74,9 +70,9 @@ test("#199 AC1 an old None round stays in the round count but not in the agreeme
     const old = new DatabaseSync(":memory:");
     for (const file of readdirSync("migrations").sort())
         old.exec(readFileSync(`migrations/${file}`, "utf8"));
-    old.exec(`INSERT INTO rounds (token, mode, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES
-  ('hit', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'a', 0, 0, 0, 0),
-  ('none', 'intent', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'none', 0, 0, 0, 0)`);
+    old.exec(`INSERT INTO rounds (token, asset_ids, display_order, ai_pick, model, prompt_version, created_at, expires_at, human_pick, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES
+  ('hit', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'a', 0, 0, 0, 0),
+  ('none', '[]', '["a","b","c","d"]', 'a', 'm', 'p', 1796601600000, 0, 'none', 0, 0, 0, 0)`);
     const weekly = readFileSync("analysis/activity.sql", "utf8").split(/;\s*$/m)[1]!;
     assert.deepEqual(
         old

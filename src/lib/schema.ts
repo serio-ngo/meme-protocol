@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, MODES, PICKS, SERVER, SETS } from "./config.ts";
+import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, PICKS, SERVER, SETS } from "./config.ts";
 
 const text = v.pipe(v.string(), v.nonEmpty());
 
@@ -39,7 +39,6 @@ export const Emotion = v.strictObject({
 });
 
 export const RoundBody = v.object({
-    mode: v.picklist(MODES),
     text: v.nullish(v.string()),
     example_id: v.optional(v.unknown()),
     emotion: v.nullish(Emotion),
