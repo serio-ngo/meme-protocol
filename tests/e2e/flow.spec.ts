@@ -2,9 +2,7 @@ import { expect, test } from "@playwright/test";
 import { TERMS } from "../../src/lib/translations.ts";
 import { app, cell, option, png, tool } from "./app.ts";
 
-test("draft, pad, answers, caption, media, sets cancelled by Edit and language", async ({
-    page,
-}) => {
+test("pad, answers, caption, media, sets cancelled by Edit and language", async ({ page }) => {
     await page.addInitScript(() => {
         Object.assign(window, {
             seedAnswer: Storage.prototype.setItem.bind(localStorage, "meme:local-answer", "yes"),

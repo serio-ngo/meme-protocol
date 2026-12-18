@@ -41,9 +41,6 @@ const rows = {
     pad: "XXXXXXXXXXX/X....X....X/X....X.XX.X/X....X.XX.X/X....X....X/XXXXXXXXXXX/X....X....X/X....X....X/X....X....X/X....X....X/XXXXXXXXXXX",
     pick: "X......./XX....../XXX...../XXXX..../XXXXX.../XXXXXX../XXXXXXX./XXXX..../XX.XX.../X..XX.../....XX../....XX..",
     joy: "XX..X../XX...X./......X/......X/XX....X/XX....X/.X...X./X...X..",
-    sadness: "XX....X/XX...X./....X../....X../XX..X../XX..X../.X...X./X.....X",
-    surprise: "......./XX...../XX..XX./...X..X/...X..X/XX.X..X/XX..XX./.......",
-    calm: ".....X./XX...X./XX...X./.....X./.....X./XX...X./XX...X./.....X.",
     arrow: "...X.../...XX../XXXXXX./XXXXXXX/XXXXXX./...XX../...X...",
     shield: ".XXXXXXXXXX./XX........XX/X..........X/X.......X..X/X......X...X/X.X...X....X/X..X.X.....X/X...X......X/XX........XX/.XX......XX./..XXX..XXX../....XXXX....",
     people: "...XX....XX./..XXXX..XXXX/..XXXX..XXXX/...XX....XX./............/.XXXXXX.XXXX/XXXXXXXXXXXX/XXXXXXXXXXXX",
@@ -53,7 +50,6 @@ const rows = {
     noAds: "....XXXX..../..XX....XX../.XXX......X./.X..X.....X./X....X.....X/X.....X....X/X......X...X/X.......X..X/.X.......XX./.X........X./..XX....XX../....XXXX....",
     mask: ".XXXXXXXXXX./XXXXXXXXXXXX/XX...XX...XX/XX...XX...XX/XXXXX..XXXXX/.XXX....XXX.",
     check: "XXXXXXXXXXXX/X..........X/X........X.X/X.......XX.X/X.X....XX..X/X.XX..XX...X/X..XXXX....X/X...XX.....X/X..........X/XXXXXXXXXXXX",
-    memes: "XXXX.XXXX/XXXX.XXXX/XXXX.XXXX/XXXX.XXXX/........./XXXX.XXXX/XXXX.XXXX/XXXX.XXXX/XXXX.XXXX",
 };
 
 export type IconName = keyof typeof rows;

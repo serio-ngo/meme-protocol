@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { RETRIES, ROUTES, SERVER } from "./config.ts";
+import { PREVIEW, RETRIES, ROUTES, SERVER } from "./config.ts";
 import {
     activity,
     byMedia,
@@ -35,7 +35,7 @@ function network(ip: string) {
 let localSecret: string | undefined;
 
 export async function api(req: Request, env: Env, assets = catalogue): Promise<Response> {
-    const { pathname } = new URL(req.url);
+    const { hostname, pathname } = new URL(req.url);
     const language = preferredLanguage(req.headers);
     const { errors, flow } = COPY[language];
     const json = (status: number, body: object, headers: Record<string, string> = {}) =>
@@ -59,16 +59,23 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                   ? "captions"
                   : pathname === ROUTES.activity
                     ? "activity"
-                    : null;
+                    : pathname === ROUTES.model && hostname.endsWith(PREVIEW.host)
+                      ? "model"
+                      : null;
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
-    const bodyMax = route === "rounds" ? SERVER.ROUNDS_BODY_MAX : SERVER.BODY_MAX;
+    const bodyMax =
+        route === "model"
+            ? SERVER.MODEL_BODY_MAX
+            : route === "rounds"
+              ? SERVER.ROUNDS_BODY_MAX
+              : SERVER.BODY_MAX;
     if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });
     const limiter =
         route === "captions"
             ? env.RL_CAPTIONS
-            : route === "rounds"
+            : route === "rounds" || route === "model"
               ? env.RL_ROUNDS
               : env.RL_RECORDS;
     const { success } = await limiter.limit({
@@ -104,6 +111,26 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
               maxRetries: RETRIES,
           })
         : null;
+    if (route === "model") {
+        const { model, max_tokens } = body as { model?: unknown; max_tokens?: unknown };
+        if (
+            !client ||
+            (model !== SERVER.MODEL && model !== SERVER.GRADER_MODEL) ||
+            typeof max_tokens !== "number" ||
+            max_tokens > SERVER.MAX_TOKENS
+        )
+            return json(400, { error: errors.invalid });
+        try {
+            return json(
+                200,
+                await client.messages.create(body as Anthropic.MessageCreateParamsNonStreaming),
+            );
+        } catch (e) {
+            return json(e instanceof Anthropic.APIError ? (e.status ?? 502) : 502, {
+                error: e instanceof Error ? e.message : "error",
+            });
+        }
+    }
     if (route === "captions") {
         const out = await caption(captioner(client), body, secret, Date.now(), language, assets);
         return json(out.status, out.body);

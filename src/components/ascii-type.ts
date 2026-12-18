@@ -184,8 +184,11 @@ const paintAll = () => {
     cancelAnimationFrame(queued);
     if (ready)
         queued = requestAnimationFrame(() => {
-            targets.forEach(paint);
-            if (!settled) settle();
+            try {
+                targets.forEach(paint);
+            } finally {
+                if (!settled) settle();
+            }
         });
 };
 const open = () => {
@@ -196,9 +199,9 @@ const resize = new ResizeObserver(paintAll);
 targets.forEach((el) => resize.observe(el));
 document.querySelectorAll(".logo img").forEach((img) => img.addEventListener("load", paintAll));
 document.fonts.ready.then(open);
-setTimeout(open, maxMs);
+setTimeout(() => !ready && open(), maxMs);
 
 const box = document.createElement("div");
 box.className = "page-loader";
 main?.insertAdjacentElement("beforebegin", box);
-const dissolve = cover(box, () => box.remove());
+const dissolve = cover(box, () => box.remove(), true);
