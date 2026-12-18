@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Download, type Page } from "@playwright/test";
 import { parseGif } from "../../src/ascii/gif.ts";
 import { ASCII } from "../../src/lib/config.ts";
 import { GLYPH } from "../../src/ascii/index.ts";
@@ -34,12 +34,16 @@ async function choose(page: Page, alt: string, version: string) {
 }
 
 async function download(page: Page, alt: string) {
-    const file = page.waitForEvent("download");
     const menu = cell(page, alt).locator(".tools > .menu");
-    if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
-    await cell(page, alt).locator("[data-tool=download]").click();
-    const done = await file;
-    return { name: done.suggestedFilename(), bytes: readFileSync((await done.path())!) };
+    let done: Download | undefined;
+    await expect(async () => {
+        if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
+        [done] = await Promise.all([
+            page.waitForEvent("download", { timeout: 3000 }),
+            cell(page, alt).locator("[data-tool=download]").click({ timeout: 1000 }),
+        ]);
+    }).toPass();
+    return { name: done!.suggestedFilename(), bytes: readFileSync((await done!.path())!) };
 }
 
 async function caption(page: Page, alt: string, text: string) {

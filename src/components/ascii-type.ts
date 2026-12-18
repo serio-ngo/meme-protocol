@@ -35,7 +35,11 @@ function marks(el: HTMLElement) {
                     (g, box) => {
                         g.font = font;
                         g.fillStyle = style.color;
-                        g.fillText(ch, box.left, box.top + ascent);
+                        g.fillText(
+                            style.textTransform === "uppercase" ? ch.toUpperCase() : ch,
+                            box.left,
+                            box.top + ascent,
+                        );
                     },
                 ]);
         }
