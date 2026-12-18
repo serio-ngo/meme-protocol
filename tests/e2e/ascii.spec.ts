@@ -19,12 +19,13 @@ const asciiChunks = (page: Page) => {
 };
 
 async function choose(page: Page, alt: string, version: string) {
-    await cell(page, alt).locator("[data-tool=versions]").click();
-    await cell(page, alt).locator(`[data-version=${version}]`).click();
-    await expect(cell(page, alt).locator(`[data-version=${version}]`)).toHaveAttribute(
-        "aria-pressed",
-        "true",
-    );
+    const item = cell(page, alt).locator(`[data-version=${version}]`);
+    await expect(async () => {
+        if (!(await item.isVisible()))
+            await cell(page, alt).locator("[data-tool=versions]").click();
+        await item.click({ timeout: 1000 });
+    }).toPass();
+    await expect(item).toHaveAttribute("aria-pressed", "true");
     await expect(cell(page, alt).locator(".versions")).toBeHidden();
     await expect(cell(page, alt).locator("[data-tool=ascii]")).toHaveAttribute(
         "aria-pressed",
