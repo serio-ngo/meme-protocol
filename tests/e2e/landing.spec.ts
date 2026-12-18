@@ -22,7 +22,7 @@ for (const width of [390, 1440])
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto("/", { waitUntil: "networkidle" });
         const h1 = page.getByRole("heading", { level: 1 });
-        await expect(h1).toHaveAccessibleName(/Wyraź\s*to\s*memem/);
+        await expect(h1).toHaveAccessibleName("Wyraź to memem");
         const left = await page
             .locator(".hero, .landing h2, .vs, .brand .logo")
             .evaluateAll((all) => all.map((el) => el.children[0]!.tagName + el.textContent));

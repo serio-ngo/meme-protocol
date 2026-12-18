@@ -99,6 +99,13 @@ function intro(
     }, frameMs);
 }
 
+const label = (nodes: ChildNode[]) =>
+    nodes
+        .map((node) => node.textContent)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+
 function paint(el: HTMLElement) {
     const first = !("painted" in el.dataset);
     el.dataset.painted = "";
@@ -128,7 +135,7 @@ function paint(el: HTMLElement) {
     canvas.width = Math.ceil(cols * cw * devicePixelRatio);
     canvas.height = Math.ceil(rows * cell * devicePixelRatio);
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", el.textContent.replace(/\s+/g, " ").trim());
+    canvas.setAttribute("aria-label", label(source));
     const own = el.getBoundingClientRect();
     const x = left - own.left - el.clientLeft - parseFloat(style.paddingLeft);
     const y = top - own.top - el.clientTop - parseFloat(style.paddingTop);
