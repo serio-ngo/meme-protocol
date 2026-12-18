@@ -10,7 +10,7 @@ const ink = async (el: Locator) =>
             const d = g.getImageData(0, 0, img.width, img.height).data;
             return d.reduce((s, v, i) => (i % 4 === 3 ? s : s + Math.abs(v - d[i % 4]!)), 0);
         },
-        `data:image/png;base64,${(await el.screenshot()).toString("base64")}`,
+        `data:image/png;base64,${(await el.screenshot({ style: ".sprites{display:none}" })).toString("base64")}`,
     );
 
 for (const width of [390, 1440])
