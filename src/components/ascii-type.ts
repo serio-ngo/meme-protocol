@@ -6,7 +6,7 @@ type Mark = [DOMRect, (g: CanvasRenderingContext2D, box: DOMRect) => void];
 const [sx, sy] = ASCII_ART.sample;
 const sources = new WeakMap<HTMLElement, ChildNode[]>();
 const { frameMs, noise, spread, shimmer } = ASCII.loader;
-const { showAfterMs, maxMs, revealMs } = ASCII.page;
+const { showAfterMs, maxMs, revealMs } = ASCII_ART.page;
 const { reveal, cellMs } = ASCII_ART;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const intros: (() => void)[] = [];
@@ -198,7 +198,12 @@ const wait = setTimeout(async () => {
     canvas.className = "page-loader";
     canvas.ariaHidden = "true";
     canvas.style.top = `${Math.max(0, document.querySelector("header")?.getBoundingClientRect().bottom ?? 0)}px`;
-    const board = createBoard(canvas, logo, ASCII.loader, { paper: null, field: false });
+    const board = createBoard(
+        canvas,
+        logo,
+        { ...ASCII.loader, weight: ASCII_ART.weight, family: ASCII_ART.font },
+        { paper: null, field: false },
+    );
     const cells = board.lay(logo.naturalHeight / logo.naturalWidth || 1);
     main.insertAdjacentElement("beforebegin", canvas);
     let from = 0;

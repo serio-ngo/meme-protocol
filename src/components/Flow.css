@@ -98,6 +98,7 @@
     min-height: 44px;
     padding: 0 8px;
     border: 1px solid var(--line);
+    border-radius: 0;
     background: transparent;
     color: var(--ink-2);
     font: 500 0.75rem var(--mono);

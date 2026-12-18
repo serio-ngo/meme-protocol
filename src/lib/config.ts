@@ -81,6 +81,7 @@ export const ASCII_ART = {
     sample: [3, 5],
     reveal: 450,
     cellMs: 120,
+    page: { showAfterMs: 200, maxMs: 4_000, revealMs: 700, safetyMs: 8_000 },
     pad: 0.1,
     weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -255,10 +256,7 @@ export const ASCII = {
         plate: [17, 17, 17],
     },
     parallel: 2,
-    page: { showAfterMs: 200, maxMs: 4_000, revealMs: 700, safetyMs: 8_000 },
     loader: {
-        weight: ASCII_ART.weight,
-        family: ASCII_ART.font,
         cols: 64,
         cell: [10, 16],
         font: 1.15,

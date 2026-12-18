@@ -1,4 +1,4 @@
-import { ASCII, BRAND } from "../lib/config.ts";
+import { ASCII, ASCII_ART, BRAND } from "../lib/config.ts";
 import { createBoard, starts } from "../ascii/board.ts";
 
 const { cols, spread, shimmer, frameMs, holdMs, revealMs, cellMs } = ASCII.loader;
@@ -10,7 +10,12 @@ export function createLoader(tile: HTMLElement, img: HTMLImageElement) {
     const canvas = document.createElement("canvas");
     canvas.className = "ascii-loader";
     canvas.ariaHidden = "true";
-    const board = createBoard(canvas, logo, ASCII.loader, { paper: BRAND.night, field: true });
+    const board = createBoard(
+        canvas,
+        logo,
+        { ...ASCII.loader, weight: ASCII_ART.weight, family: ASCII_ART.font },
+        { paper: BRAND.night, field: true },
+    );
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let goal: Uint8ClampedArray | undefined;
     let at: number[] = [];

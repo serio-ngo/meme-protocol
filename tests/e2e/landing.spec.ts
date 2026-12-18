@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { ASCII } from "../../src/lib/config.ts";
+import { ASCII_ART } from "../../src/lib/config.ts";
 
 const ink = async (el: Locator) =>
     el.page().evaluate(
@@ -117,5 +117,5 @@ test("ops#223 on a slow first visit the header is never plain text and the loade
     await page.waitForFunction(
         () => "painted" in (document.querySelector<HTMLElement>(".hero")?.dataset ?? {}),
     );
-    await expect(loader).toHaveCount(0, { timeout: ASCII.page.revealMs + 300 });
+    await expect(loader).toHaveCount(0, { timeout: ASCII_ART.page.revealMs + 300 });
 });
