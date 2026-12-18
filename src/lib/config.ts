@@ -83,7 +83,9 @@ export const ASCII_ART = {
         maxMs: 4_000,
         safetyMs: 8_000,
         look: { holdMs: 250, revealMs: 800, cellMs: 250 },
-        bar: { ms: 3_000, upTo: 0.9, done: "#", todo: "." },
+        cell: [7, 12],
+        logo: { px: 260, share: 0.7 },
+        bar: { ms: 3_000, upTo: 0.9, done: "=", todo: "-" },
     },
     pad: 0.1,
     weight: 800,
@@ -109,6 +111,8 @@ export const SERVER = {
     ACTIVITY_TTL_MS: 24 * 60 * 60_000,
     BODY_MAX: 4_096,
     ROUNDS_BODY_MAX: 8_192,
+    MODEL_BODY_MAX: 262_144,
+    GRADER_MODEL: "claude-sonnet-5-5",
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
     MEDIA_ORIGINS: ["https://i.imgflip.com", CONFIG.GIPHY.origin],
@@ -480,6 +484,8 @@ export const INDEXNOW = {
 } as const;
 export const PREVIEW = {
     host: ".workers.dev",
+    origin: "https://:branch-meme-protocol.adrian-801.workers.dev",
+    slug: 39,
     assets: "https://:version.:subdomain.workers.dev/*",
 };
 export const ROUND_URL = "/api/rounds";
@@ -489,6 +495,7 @@ export const CHOICE_URL = "/api/choices";
 export const CAPTION_URL = "/api/captions";
 export const ANSWER_URL = "/api/answers";
 export const ACTIVITY_URL = "/api/activity";
+export const MODEL_URL = "/api/model";
 export const ACTIVITY = {
     aiGenerated: 0,
     aiEdited: 1,
@@ -520,4 +527,5 @@ export const ROUTES = {
     answers: ANSWER_URL,
     captions: CAPTION_URL,
     activity: ACTIVITY_URL,
+    model: MODEL_URL,
 } as const;

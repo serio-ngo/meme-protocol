@@ -28,10 +28,6 @@ const { description = HOME_DESCRIPTIONS[language] } = Astro.props;
 const canonical = new URL(localPath(language, path), Astro.site);
 const socialImage = new URL(SOCIAL_CARD.image, Astro.site);
 const locale = language === "pl" ? "pl_PL" : "en_US";
-const hidden = ASCII_ART.selector
-    .split(", ")
-    .map((target) => `.ascii-wait ${target}:not([data-painted])`)
-    .join();
 const structuredData = JSON.stringify({
     ...STRUCTURED_DATA,
     name: BRAND.name,
@@ -99,7 +95,7 @@ const structuredData = JSON.stringify({
         <meta name="twitter:image" content={socialImage} />
         <meta name="twitter:image:alt" content={BRAND.name} />
         <link rel="stylesheet" href={baseStyles} />
-        <style set:html={`${hidden},.ascii-wait body{visibility:hidden}`}></style>
+        <style set:html=".ascii-wait body{visibility:hidden}"></style>
         <script is:inline define:vars={{ safety: ASCII_ART.page.safetyMs }}>
             const root = document.documentElement;
             root.classList.add("ascii-wait");

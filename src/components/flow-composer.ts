@@ -77,7 +77,7 @@ function loader(on: boolean) {
     const box = $("loader");
     if (on && !dissolve) {
         box.hidden = false;
-        dissolve = cover(box, () => (box.hidden = true));
+        dissolve = cover(box, () => (box.hidden = !dissolve));
     }
     if (!on) {
         dissolve?.();

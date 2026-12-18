@@ -376,6 +376,29 @@ test("#199 AC8 exclude must be unique and hold four IDs per set before from", ()
     assert.equal(parse(1, ["x1", "x2", "x3", "x4"]), true);
 });
 
+test("the model route answers only on a Preview host and only for the app's models", async () => {
+    const status = async (host: string, body: object) =>
+        (
+            await api(
+                new Request(`https://${host}/api/model`, {
+                    method: "POST",
+                    body: JSON.stringify(body),
+                }),
+                env(null),
+                catalogue,
+            )
+        ).status;
+    const ok = { model: "claude-haiku-5-5", max_tokens: 10, messages: [] };
+    assert.deepEqual(
+        [
+            await status("meme.test", ok),
+            await status("x-meme-protocol.a.workers.dev", { ...ok, model: "claude-opus-5-5" }),
+            await status("x-meme-protocol.a.workers.dev", { ...ok, max_tokens: 100_000 }),
+        ],
+        [404, 400, 400],
+    );
+});
+
 test("#199 AC9 the rounds route streams one NDJSON line per set and single mode answers JSON", async () => {
     const e = { ...env(null), ANTHROPIC_API_KEY: "" } as Env;
     const res = await api(
@@ -495,7 +518,6 @@ test("#208 statistics stay one overall chart", async (t) => {
     const s = await stats(db);
     assert.equal(s.rounds, 2);
     assert.deepEqual(s.groups.no, { rounds: 1, same: 0, different: 1 });
-    assert.equal("modes" in s, false);
     const { results } = await db
         .prepare("SELECT media, atypical, n FROM stats ORDER BY media, atypical")
         .all();

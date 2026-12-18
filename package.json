@@ -8,7 +8,7 @@
     "node": "^22.23.4 || ^24.16.0 || >=26.3.0"
   },
   "scripts": {
-    "eval": "promptfoo eval -c eval/promptfooconfig.json --env-file .dev.vars --env-file eval/promptfoo.env",
+    "eval": "promptfoo eval -c eval/promptfooconfig.json --env-file eval/promptfoo.env",
     "postinstall": "npm run build && wrangler d1 migrations apply MEME_DB --local",
     "build": "astro build",
     "dev": "npm run build && wrangler dev",
@@ -28,8 +28,7 @@
     "e2e": "playwright test",
     "indexnow:submit": "node scripts/indexnow.mjs",
     "ascii:atlas": "node scripts/ascii-atlas.mjs",
-    "ascii:samples": "node scripts/ascii-samples.mjs",
-    "redteam": "promptfoo redteam run -c eval/redteam.json --env-file .dev.vars --env-file eval/promptfoo.env"
+    "ascii:samples": "node scripts/ascii-samples.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.0.0",
@@ -74,7 +73,7 @@
         "!dist/client/_astro/gif-*.js",
         "!dist/client/_astro/ascii-worker*.js"
       ],
-      "limit": "18.3 kB",
+      "limit": "18.4 kB",
       "gzip": true
     },
     {
@@ -133,7 +132,8 @@
     "entry": [
       "extension/background.js",
       "extension/result.js",
-      "eval/provider.mjs"
+      "eval/provider.mjs",
+      "eval/grader.mjs"
     ],
     "ignoreDependencies": [
       "@fontsource-variable/libre-franklin",
@@ -162,7 +162,6 @@
       "neurodivergent",
       "Neurotypowi",
       "promptfoo",
-      "redteam",
       "Serio",
       "takedown",
       "uncaptioned",

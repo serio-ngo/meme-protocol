@@ -80,7 +80,7 @@ async function mask(page: Page) {
     return (await request).postDataJSON().masks[0] as number;
 }
 
-test("#201 AC1 with Original the default flow is unchanged and loads no ASCII code", async ({
+test("#201 AC1 with Original the default flow is unchanged and loads no ASCII worker", async ({
     page,
 }) => {
     const chunks = asciiChunks(page);
