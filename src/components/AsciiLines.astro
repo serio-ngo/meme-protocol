@@ -2,13 +2,12 @@
 import { ASCII_ART } from "../lib/config.ts";
 import type { ascii } from "./pixels.ts";
 
-type Props = { art: ReturnType<typeof ascii>; stroke: number; lines?: string[]; style?: object };
-const { art, stroke, lines = art.lines, style } = Astro.props;
-const { x, y, cw, cell } = art;
+type Props = { art: ReturnType<typeof ascii>; stroke: number };
+const { art, stroke } = Astro.props;
+const { lines, x, y, cw, cell } = art;
 ---
 
 <g
-    {style}
     font-size={cell * ASCII_ART.iconFontScale}
     stroke-width={cell * stroke}
     font-family={ASCII_ART.font}

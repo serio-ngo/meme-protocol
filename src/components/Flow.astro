@@ -3,10 +3,9 @@ import {
     CONFIG,
     MEDIA_FILTERS,
     DEFAULT_MEDIA,
-    MODES,
     DECOR,
+    ASCII_ART,
     type Feeling,
-    type Mode,
 } from "../lib/config.ts";
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import Backdrop from "./Backdrop.astro";
@@ -17,11 +16,14 @@ import Pixel from "./Pixel.astro";
 import ActionIcon from "./ActionIcon.astro";
 import "./Flow.css";
 
-type Props = { mode: Mode; language: Language; description?: boolean };
-const { mode, language, description } = Astro.props;
+type Props = { language: Language; description?: boolean };
+const { language, description } = Astro.props;
 const { hero, flow: copy } = COPY[language];
 const samples = examples(language);
-const cells = [...Array(DECOR.padCells ** 2).keys()];
+const { cols, rows, plain, axis, point } = DECOR.pad;
+const cells = [...Array(cols * rows).keys()];
+const glyph = (i: number) =>
+    i % cols === (cols - 1) / 2 || Math.floor(i / cols) === (rows - 1) / 2 ? axis : plain;
 const axes: [Feeling, Feeling, string][] = [
     ["sadness", "joy", "pad-x"],
     ["surprise", "calm", "pad-y"],
@@ -32,7 +34,7 @@ const half = CONFIG.EMOTION_MAX / 2;
 
 <section
     id="flow"
-    data-mode={mode}
+    style={{ "--mono": ASCII_ART.font }}
     data-copy={JSON.stringify(copy)}
     data-examples={JSON.stringify(samples)}
 >
@@ -44,38 +46,28 @@ const half = CONFIG.EMOTION_MAX / 2;
             ))}
         </h1>
         <div class="compose">
-            <div class="modes" role="group" aria-label={copy.mode}>
-                {MODES.map((value) => (
-                    <button type="button" data-mode={value} aria-pressed={value === mode} disabled>
-                        <Pixel name={value} />
-                        {copy[value]}
-                    </button>
-                ))}
-            </div>
-            {description &&
-                MODES.map((value) => (
-                    <p
-                        id={value}
-                        data-title={`${copy[value]} · Meme Protocol`}
-                        class="mode-description"
-                        data-show-mode={value}
-                        hidden={value !== mode}
-                    >
-                        {COPY[language].modeDescription[value]}
-                    </p>
-                ))}
+            {description && (
+                <p id="intent" class="mode-description">
+                    {COPY[language].modeDescription.intent}
+                </p>
+            )}
             <div class="field-box">
                 <label for="text" class="visually-hidden">
                     {copy.message}
                 </label>
-                <textarea
-                    id="text"
-                    autocomplete="off"
-                    rows="3"
-                    placeholder={copy.prompt}
-                    autofocus={Astro.url.pathname !== localPath(language, "/")}
-                    aria-describedby="text-hint"
-                ></textarea>
+                <div class="prompt">
+                    <span class="caret" aria-hidden="true">
+                        &gt;
+                    </span>
+                    <textarea
+                        id="text"
+                        autocomplete="off"
+                        rows="3"
+                        placeholder={copy.prompt}
+                        autofocus={Astro.url.pathname !== localPath(language, "/")}
+                        aria-describedby="text-hint"
+                    ></textarea>
+                </div>
                 <p class="visually-hidden" id="text-hint">
                     {copy.limit}: {CONFIG.TEXT_MAX}
                 </p>
@@ -128,23 +120,18 @@ const half = CONFIG.EMOTION_MAX / 2;
                     style={{
                         "--hold": `${CONFIG.PAD_HOLD_MS}ms`,
                         "--pulse": `${CONFIG.PAD_PULSE_MS}ms`,
-                        "--n": DECOR.padCells,
+                        "--cols": cols,
+                        "--rows": rows,
                         "--inset": `${CONFIG.PAD_INSET_PX}px`,
                     }}
                 >
                     <span class="dots" aria-hidden="true">
                         {cells.map((i) => (
-                            <span
-                                class="dot"
-                                style={{
-                                    "--c": i % DECOR.padCells,
-                                    "--r": Math.floor(i / DECOR.padCells),
-                                }}
-                            />
+                            <span>{glyph(i)}</span>
                         ))}
                         <span class="ring"></span>
                         <span class="ripple"></span>
-                        <span class="point"></span>
+                        <span class="point">{point}</span>
                     </span>
                 </div>
                 {axes.map(([first, last, id]) => (

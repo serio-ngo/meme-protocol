@@ -3,6 +3,8 @@ import baseStyles from "./base.css?url";
 import Brand from "../components/Brand.astro";
 import ActionIcon from "../components/ActionIcon.astro";
 import {
+    ASCII,
+    ASCII_ART,
     BRAND,
     HOME_DESCRIPTIONS,
     LANGUAGE_NAMES,
@@ -27,6 +29,10 @@ const { description = HOME_DESCRIPTIONS[language] } = Astro.props;
 const canonical = new URL(localPath(language, path), Astro.site);
 const socialImage = new URL(SOCIAL_CARD.image, Astro.site);
 const locale = language === "pl" ? "pl_PL" : "en_US";
+const hidden = ASCII_ART.selector
+    .split(", ")
+    .map((target) => `.ascii-wait ${target}:not([data-painted])`)
+    .join();
 const structuredData = JSON.stringify({
     ...STRUCTURED_DATA,
     name: BRAND.name,
@@ -94,6 +100,12 @@ const structuredData = JSON.stringify({
         <meta name="twitter:image" content={socialImage} />
         <meta name="twitter:image:alt" content={BRAND.name} />
         <link rel="stylesheet" href={baseStyles} />
+        <style set:html={`${hidden}{visibility:hidden}`}></style>
+        <script is:inline define:vars={{ safety: ASCII.page.safetyMs }}>
+            const root = document.documentElement;
+            root.classList.add("ascii-wait");
+            setTimeout(() => root.classList.remove("ascii-wait"), safety);
+        </script>
         <link rel="icon" href={BRAND.icon} type="image/svg+xml" />
         <link rel="manifest" href={MANIFEST.path} />
         <link rel="apple-touch-icon" sizes="180x180" href={BRAND.appleIcon} />

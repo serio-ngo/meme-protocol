@@ -10,7 +10,6 @@ export const pl = {
     hero: ["Wyraź", "to", "memem"],
     modeDescription: {
         intent: "Opisz, co chcesz przekazać, i wybierz jeden z czterech memów.",
-        reply: "Wklej wiadomość i wybierz mem, którym odpowiesz.",
     },
     skip: "Przejdź do treści",
     foundation: "Fundacja SERIO",
@@ -22,9 +21,7 @@ export const pl = {
         ascii: "ASCII",
         image: "Obraz",
         gif: "GIF",
-        mode: "Tryb",
         intent: "Intencja",
-        reply: "Odpowiedź",
         examples: "Przykłady",
         message: "Wiadomość",
         prompt: "Napisz, co chcesz przekazać memem.",
@@ -132,7 +129,7 @@ export const plTerms = {
         "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
     serviceTitle: "Co robi serwis",
     service:
-        "Wpisujesz, co chcesz przekazać, albo wiadomość, na którą chcesz odpowiedzieć. Serwis pokazuje po cztery memy w każdym z trzech zestawów. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta. Korzystając z aplikacji, akceptujesz regulamin.",
+        "Wpisujesz, co chcesz przekazać. Serwis pokazuje po cztery memy w każdym z trzech zestawów. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta. Korzystając z aplikacji, akceptujesz regulamin.",
     imagesTitle: "Źródła i prawa do obrazów",
     images: "W trybie ASCII Twoja przeglądarka zamienia szablony memów z Imgflip w ASCII, bez linku do źródła; każdy plik ASCII ma małe logo serio. Na stronie ASCII Twoja przeglądarka zamienia wybrany plik na Twoim urządzeniu i nie wysyła go do nas. Obrazy to szablony memów opublikowane w serwisie Imgflip, a animowane GIF-y – w serwisie GIPHY. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip lub GIPHY, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. GIF-y z GIPHY mają znak Powered By GIPHY. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
     takedown: "Usuniemy go.",
@@ -156,7 +153,7 @@ export const plTerms = {
         "Te firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
     cookiesTitle: "Ciasteczka",
     cookies:
-        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, tryb i format. Rozszerzenie Chrome wysyła zaznaczony tekst do doboru memu dopiero po wybraniu „Odpowiedz memem”. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
+        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język i format. Rozszerzenie Chrome wysyła zaznaczony tekst do doboru memu dopiero po wybraniu „Odpowiedz memem”. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
     availabilityTitle: "Dostępność serwisu",
     availability:
         "Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny albo prośba zostanie zablokowana, pokazujemy stały zestaw zastępczy i mówimy o tym.",

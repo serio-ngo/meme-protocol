@@ -64,7 +64,7 @@ test("#32 AC2 picks need valid JSON and three sets of four codes from their own 
 test("#199 the eval is short and pick rubrics describe the three sets", () => {
     assert.ok(cases.length <= 20);
     assert.ok(cases.every((c: { set?: string; exclude?: string[] }) => !c.set && !c.exclude));
-    for (const key of ["mode", "media", "lang"])
+    for (const key of ["media", "lang"])
         assert.ok(new Set(cases.map((c: Record<string, string>) => c[key])).size >= 2);
     assert.ok(cases.filter((c: { blocked?: boolean }) => c.blocked).length >= 2);
     const rubric = tests().find((t: { vars: { id: string } }) => t.vars.id === cases[0].id)!;

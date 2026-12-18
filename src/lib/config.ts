@@ -1,4 +1,4 @@
-export const MODES = ["intent", "reply"] as const;
+export const MODES = ["intent"] as const;
 export const EMOTIONS = ["joy", "sadness", "surprise", "calm"] as const;
 export const MEDIA_FILTERS = ["ascii", "image", "gif"] as const;
 export const SETS = ["balanced", "literal", "abstract"] as const;
@@ -38,14 +38,13 @@ export const CONFIG = {
 } as const;
 
 export const DECOR = {
-    padCells: 12,
-    spriteCycleMs: 8_000,
-    spriteRevealMs: 2_400,
-    spriteHoldMs: 2_600,
-    spriteFadeMs: 2_200,
+    pad: { cols: 15, rows: 9, plain: "·", axis: "+", point: "@" },
+    spriteRevealMs: 900,
+    spriteHoldMs: 2_200,
+    spriteFadeMs: 900,
+    spriteGapMs: 700,
     spriteOpacity: 0.16,
     spriteCell: 16,
-    spriteSteps: 5,
     spriteChar: 12,
     spriteMaxVw: 40,
     spriteEdge: 16,
@@ -80,6 +79,8 @@ export const ASCII_ART = {
     iconStroke: 0.2,
     spriteStroke: 0.03,
     sample: [3, 5],
+    reveal: 450,
+    cellMs: 120,
     pad: 0.1,
     weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -95,7 +96,7 @@ export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-09-set-pools",
+    PROMPT_VERSION: "2026-12-18-intent-only",
     DEFAULT_MEDIA: "image",
     PICK_EFFORT: "low",
     MAX_TOKENS: 6144,
@@ -254,7 +255,10 @@ export const ASCII = {
         plate: [17, 17, 17],
     },
     parallel: 2,
+    page: { showAfterMs: 200, maxMs: 4_000, revealMs: 700, safetyMs: 8_000 },
     loader: {
+        weight: ASCII_ART.weight,
+        family: ASCII_ART.font,
         cols: 64,
         cell: [10, 16],
         font: 1.15,
@@ -442,11 +446,11 @@ export const BRAND = {
     },
 } as const;
 
-export const PATHS: Record<Mode, string> = { intent: "/intent", reply: "/reply" };
+export const PATHS: Record<Mode, string> = { intent: "/intent" };
+export const REDIRECTS = { "/reply": "/intent", "/en/reply": "/en/intent" };
 export const EXAMPLE_QUERY = "example";
 export const PREF = {
     language: "meme:language",
-    mode: "meme:mode",
     media: "meme:media",
     answer: "meme:local-answer",
 } as const;

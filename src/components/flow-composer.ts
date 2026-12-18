@@ -3,12 +3,10 @@ import {
     EXAMPLE_QUERY,
     MEDIA_FILTERS,
     DEFAULT_MEDIA,
-    MODES,
     PREF,
     ROUND_URL,
     type Emotion,
     type MediaFilter,
-    type Mode,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
@@ -27,8 +25,6 @@ import { bindResults } from "./flow-results.ts";
 import { DENIED, hasStt, listen, stitch, stopListening } from "./flow-voice.ts";
 
 const flow = $("flow");
-const home = !$("intent");
-let mode = (home ? recall(PREF.mode, MODES) : undefined) ?? (flow.dataset.mode as Mode);
 let media: MediaFilter = recall(PREF.media, MEDIA_FILTERS) ?? DEFAULT_MEDIA;
 const parse = (key: "copy" | "examples"): unknown => JSON.parse(flow.dataset[key] ?? "null");
 const isCopy = (value: unknown): value is FlowCopy => isData(value);
@@ -39,15 +35,12 @@ const examples = parse("examples");
 const isExample = (value: unknown): value is Example => isData(value);
 const samples = Array.isArray(examples) ? examples.filter(isExample) : [];
 const asked = new URLSearchParams(location.search).get(EXAMPLE_QUERY);
-let example = samples.find((sample) => sample.id === asked && (home || sample.mode === mode));
-if (example) mode = example.mode;
+let example = samples.find((sample) => sample.id === asked);
 const form = $<HTMLFormElement>("form");
 const submit = $<HTMLButtonElement>("submit");
 const text = $<HTMLTextAreaElement>("text");
 const roundStatus = $("round-status");
-const modeButtons = form.querySelectorAll<HTMLButtonElement>("[data-mode]");
 const mediaButtons = form.querySelectorAll<HTMLButtonElement>("[data-media]");
-const modeDetails = form.querySelectorAll<HTMLElement>("[data-show-mode]");
 if (example) text.value = example.text;
 
 const show = (results: boolean, focus = true) => {
@@ -62,35 +55,6 @@ const pad = bindPad(
     () => form.inert || results.busy,
 );
 
-function syncMode() {
-    for (const control of modeButtons) control.ariaPressed = String(control.dataset.mode === mode);
-    for (const detail of modeDetails) detail.hidden = detail.dataset.showMode !== mode;
-}
-syncMode();
-for (const button of modeButtons) {
-    button.disabled = false;
-    button.addEventListener("click", () => {
-        const next = button.dataset.mode as Mode;
-        if (next === mode || $("pad").dataset.phase === "sent") return;
-        stopListening();
-        mode = next;
-        example = undefined;
-        clearErrors();
-        remember(PREF.mode, mode);
-        const detail = $(mode);
-        if (detail) {
-            const path = (url: string) => url.replace(/\/(intent|reply)\/?$/, "/" + mode);
-            history.replaceState(null, "", path(location.pathname));
-            document.title = detail.dataset.title ?? document.title;
-            $<HTMLMetaElement>("description").content = detail.textContent.trim();
-            for (const link of document.querySelectorAll<HTMLLinkElement | HTMLAnchorElement>(
-                "[rel=canonical],[hreflang]",
-            ))
-                link.href = path(link.href);
-        }
-        syncMode();
-    });
-}
 for (const button of mediaButtons) {
     button.disabled = false;
     button.ariaPressed = String(button.dataset.media === media);
@@ -140,7 +104,7 @@ function prepare(): Ask | undefined {
     if (t.length > CONFIG.TEXT_MAX)
         return void (setError("text", `${labels.limit}: ${CONFIG.TEXT_MAX}`), text.focus());
     const body: RoundBody = {
-        mode,
+        mode: "intent",
         emotion,
         media,
         ...(example && t === example.text ? { example_id: example.id } : { text: t }),
@@ -150,8 +114,6 @@ function prepare(): Ask | undefined {
 
 function drawAsked(t: string, emotion: Emotion | null, [x, y]: readonly [number, number]) {
     $("asked-text").textContent = t || feeling(emotion);
-    for (const chip of document.querySelectorAll<HTMLElement>("[data-asked]"))
-        chip.hidden = chip.dataset.asked !== mode;
     const glyph = $("asked-glyph");
     const n = CONFIG.GLYPH_CELLS;
     const cell = Math.min(n - 1, Math.floor(y * n)) * n + Math.min(n - 1, Math.floor(x * n));
