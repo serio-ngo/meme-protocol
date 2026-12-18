@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Download, type Page } from "@playwright/test";
 import { parseGif } from "../../src/ascii/gif.ts";
 import { ASCII } from "../../src/lib/config.ts";
 import { GLYPH } from "../../src/ascii/index.ts";
@@ -11,17 +11,21 @@ const width = ASCII.versions.asciiMono.cols * GLYPH.width * ASCII.scale;
 
 const asciiChunks = (page: Page) => {
     const urls: string[] = [];
-    page.on("request", (r) => /\/ascii/.test(new URL(r.url()).pathname) && urls.push(r.url()));
+    page.on(
+        "request",
+        (r) => /\/ascii(?!-loader)/.test(new URL(r.url()).pathname) && urls.push(r.url()),
+    );
     return urls;
 };
 
 async function choose(page: Page, alt: string, version: string) {
-    await cell(page, alt).locator("[data-tool=versions]").click();
-    await cell(page, alt).locator(`[data-version=${version}]`).click();
-    await expect(cell(page, alt).locator(`[data-version=${version}]`)).toHaveAttribute(
-        "aria-pressed",
-        "true",
-    );
+    const item = cell(page, alt).locator(`[data-version=${version}]`);
+    await expect(async () => {
+        if (!(await item.isVisible()))
+            await cell(page, alt).locator("[data-tool=versions]").click();
+        await item.click({ timeout: 1000 });
+    }).toPass();
+    await expect(item).toHaveAttribute("aria-pressed", "true");
     await expect(cell(page, alt).locator(".versions")).toBeHidden();
     await expect(cell(page, alt).locator("[data-tool=ascii]")).toHaveAttribute(
         "aria-pressed",
@@ -30,12 +34,16 @@ async function choose(page: Page, alt: string, version: string) {
 }
 
 async function download(page: Page, alt: string) {
-    const file = page.waitForEvent("download");
     const menu = cell(page, alt).locator(".tools > .menu");
-    if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
-    await cell(page, alt).locator("[data-tool=download]").click();
-    const done = await file;
-    return { name: done.suggestedFilename(), bytes: readFileSync((await done.path())!) };
+    let done: Download | undefined;
+    await expect(async () => {
+        if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
+        [done] = await Promise.all([
+            page.waitForEvent("download", { timeout: 3000 }),
+            cell(page, alt).locator("[data-tool=download]").click({ timeout: 1000 }),
+        ]);
+    }).toPass();
+    return { name: done!.suggestedFilename(), bytes: readFileSync((await done!.path())!) };
 }
 
 async function caption(page: Page, alt: string, text: string) {

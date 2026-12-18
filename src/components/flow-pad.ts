@@ -1,8 +1,7 @@
-import { CONFIG, EMOTIONS, type Emotion, type MediaFilter, type Mode } from "../lib/config.ts";
+import { CONFIG, EMOTIONS, type Emotion, type MediaFilter } from "../lib/config.ts";
 import { $ } from "./flow-browser.ts";
 
 export type RoundBody = {
-    mode: Mode;
     emotion: Emotion | null;
     media: MediaFilter;
     example_id?: string;
@@ -118,14 +117,13 @@ function bindPointer(onRelease: () => void, busy: () => boolean) {
     pad.addEventListener("pointerleave", () => pad.dataset.phase === "hover" && cancel());
     pad.addEventListener("pointerup", (e) => {
         if (!held) return;
-        const send = pad.dataset.phase === "drag";
         place(...at(e), false);
         clearTimeout(timer);
         held = false;
         chosen = true;
         saved = [x, y];
-        phase(send ? "sent" : "set");
-        if (send) release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
+        phase("sent");
+        release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
     });
     for (const type of ["pointercancel", "lostpointercapture"])
         pad.addEventListener(type, () => held && cancel());

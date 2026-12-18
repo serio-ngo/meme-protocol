@@ -6,18 +6,6 @@ import { SPRITES } from "./pixels.ts";
 type Props = { spots: readonly (readonly [number, number])[]; bleed?: string; shift?: number };
 const { spots, bleed = "0px", shift = 0 } = Astro.props;
 const shapes = SPRITES.map((_, i) => SPRITES[(i + shift) % SPRITES.length]!);
-const total = DECOR.spriteCycleMs * SPRITES.length;
-const share = (ms: number) => `${(ms / total) * 100}%`;
-const steps = SPRITES[0]!.parts.length;
-const step = DECOR.spriteRevealMs / steps;
-const shown = DECOR.spriteRevealMs + DECOR.spriteHoldMs;
-const keyframes = [...Array(steps).keys()]
-    .map(
-        (k) =>
-            `@keyframes sprite${k}{0%,${share(shown + DECOR.spriteFadeMs - k * step)},to{opacity:0}` +
-            `${share(step)},${share(shown - k * step)}{opacity:${DECOR.spriteOpacity}}}`,
-    )
-    .join("");
 ---
 
 <div
@@ -26,12 +14,10 @@ const keyframes = [...Array(steps).keys()]
     style={{
         "--bleed": bleed,
         "--sprite-opacity": DECOR.spriteOpacity,
-        "--sprite-total": `${total}ms`,
         "--sprite-max": `${DECOR.spriteMaxVw}vw`,
         "--sprite-edge": `${DECOR.spriteEdge}px`,
     }}
 >
-    <style is:inline set:html={keyframes}></style>
     {shapes.map((sprite, i) => (
         <svg
             style={{
@@ -43,17 +29,7 @@ const keyframes = [...Array(steps).keys()]
             class="px"
             viewBox={`0 0 ${sprite.w} ${sprite.h}`}
         >
-            {sprite.parts.map((lines, k) => (
-                <AsciiLines
-                    art={sprite}
-                    lines={lines}
-                    stroke={ASCII_ART.spriteStroke}
-                    style={{
-                        "animation-name": `sprite${k}`,
-                        "animation-delay": `calc(${i} * ${DECOR.spriteCycleMs}ms + ${k * step}ms)`,
-                    }}
-                />
-            ))}
+            <AsciiLines art={sprite} stroke={ASCII_ART.spriteStroke} />
         </svg>
     ))}
 </div>
@@ -78,14 +54,58 @@ const keyframes = [...Array(steps).keys()]
     }
     svg > :global(g) {
         opacity: 0;
-        animation: var(--sprite-total) linear infinite;
+    }
+    svg[data-on] > :global(g) {
+        opacity: var(--sprite-opacity);
     }
     @media (prefers-reduced-motion: reduce) {
-        svg > :global(g) {
-            animation-name: none !important;
-        }
         svg:first-of-type > :global(g) {
             opacity: var(--sprite-opacity);
         }
     }
 </style>
+
+<script>
+    import { cellText, starts } from "../ascii/board.ts";
+    import { ASCII, ASCII_ART, DECOR } from "../lib/config.ts";
+
+    const { spriteRevealMs: enter, spriteHoldMs: hold, spriteFadeMs: leave } = DECOR;
+    const { cellMs } = ASCII_ART;
+    const live = enter + hold + leave;
+    const cycle = live + DECOR.spriteGapMs;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        for (const box of document.querySelectorAll(".sprites")) {
+            const shapes = [...box.querySelectorAll("svg")].map((svg) => {
+                const lines = [...svg.querySelectorAll("text")];
+                const finals = lines.map((line) => line.textContent ?? "");
+                const count = finals.join("").replace(/ /g, "").length;
+                return { svg, lines, finals, at: starts(count, enter - cellMs, 0, () => false) };
+            });
+            const from = performance.now();
+            setInterval(() => {
+                if (document.hidden) return;
+                const ms = (performance.now() - from) % (cycle * shapes.length);
+                shapes.forEach(({ svg, lines, finals, at }, s) => {
+                    const t = ms - s * cycle;
+                    svg.toggleAttribute("data-on", t >= 0 && t < live);
+                    if (t < 0 || t >= live) return;
+                    const k = t < enter + hold ? t : t - enter - hold;
+                    let n = 0;
+                    lines.forEach((line, r) => {
+                        line.textContent = [...(finals[r] ?? "")]
+                            .map((ch) =>
+                                ch === " "
+                                    ? ch
+                                    : cellText(
+                                          ch,
+                                          (k - (at[n++] ?? 0)) / cellMs,
+                                          ASCII.loader.noise,
+                                          t >= enter + hold,
+                                      ),
+                            )
+                            .join("");
+                    });
+                });
+            }, ASCII.loader.frameMs);
+        }
+</script>

@@ -18,7 +18,6 @@ const mono = byMedia(catalogue, "ascii");
 const read = (file: string) =>
     (JSON.parse(readFileSync(file, "utf8")) as { asset_id: string; url: string }[]).map((a) => a);
 const input: Input = {
-    mode: "intent",
     text: "znowu poniedziałek",
     example_id: null,
     emotion: null,
@@ -169,7 +168,7 @@ test("#208 AC5 ASCII rounds run on every host and read no database", async () =>
             new Request(`https://${host}/api/rounds`, {
                 method: "POST",
                 headers: { "accept-language": "pl" },
-                body: JSON.stringify({ mode: "intent", text: "hej", media: "ascii" }),
+                body: JSON.stringify({ text: "hej", media: "ascii" }),
             }),
             env,
         );

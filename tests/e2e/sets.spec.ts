@@ -7,7 +7,7 @@ const button = (page: Page, n: number) => page.locator(`[data-set='${n - 1}']`);
 const alts = (page: Page) =>
     page.locator(".tile img").evaluateAll((all) => all.map((i) => (i as HTMLImageElement).alt));
 
-async function submit(page: Page, path = "/en/intent") {
+async function submit(page: Page, path = "/en") {
     await page.goto(path);
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
@@ -288,7 +288,7 @@ test("#199 AC7 the active and picked sets are marked and named in English and Po
     );
     await expect(button(page, 2).locator("svg")).toBeVisible();
 
-    await submit(page, "/intent");
+    await submit(page, "/");
     const pl = COPY.pl.flow;
     await expect(page.getByRole("navigation", { name: pl.sets })).toBeVisible();
     await expect(button(page, 1)).toHaveAccessibleName(new RegExp(pl.balanced));

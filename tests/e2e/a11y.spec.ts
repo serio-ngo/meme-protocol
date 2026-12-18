@@ -15,7 +15,7 @@ test("start, results, error notice, caption editing and full-size viewer pass WC
     page,
 }) => {
     await app(page, { clipboard: false });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await axe(page);
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
@@ -47,7 +47,7 @@ for (const width of [320, 390])
                 return "break";
             },
         });
-        await page.goto("/en/intent");
+        await page.goto("/en");
         await page.locator("#text").fill("hi");
         await page.locator("#submit").click();
         await expect(page.locator("#choices")).toBeVisible();

@@ -5,7 +5,7 @@ description: Design and review Meme Protocol UI, interface copy, and prototypes 
 
 # Meme Protocol design
 
-Make it easy to express intent or reply with a meme. Keep the interface quiet so the images carry the personality.
+Make it easy to express an intent with a meme. Keep the interface quiet so the images carry the personality.
 
 ## Start with the existing product
 
@@ -20,7 +20,7 @@ Make it easy to express intent or reply with a meme. Keep the interface quiet so
 
 ## Preserve the main path
 
-- Keep both Intent and Reply usable. Keep the existing composer and selection behavior unless asked to change them. A pointer gesture must not be the only way to complete the flow.
+- There are no modes (owner, 18 December 2026). Keep the existing composer and selection behavior unless asked to change them. A pointer gesture must not be the only way to complete the flow.
 - Use a discreet, clearly named source/rights entry. The source page and the media file are not interchangeable. Do not remove required attribution or paint the SERIO mark onto third-party artwork.
 - Design loading, no match, unavailable media, failed copy, and success states that say what actually happened. Preserve draft text when retrying. Never show a success state in place of a failed action.
 

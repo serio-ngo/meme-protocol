@@ -64,7 +64,7 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     page,
 }) => {
     test.setTimeout(90_000);
-    const { sent, errors, pair } = await open(page, "/en/intent", false);
+    const { sent, errors, pair } = await open(page, "/en", false);
     expect(sent.rounds[0]!.media).toBe("ascii");
     await expect(page.locator(".sets")).toBeVisible();
     const alts = page.locator("#options .cell .tile img");
@@ -117,7 +117,7 @@ test("ops#210 swapping an ASCII double reverses the order of its memes and keeps
     page,
 }) => {
     test.setTimeout(60_000);
-    const { errors, lead } = await open(page, "/en/intent");
+    const { errors, lead } = await open(page, "/en");
     const img = lead.locator(".tile img");
     await expect(img).toHaveAttribute("alt", "t1-2 | t1-4");
     const side = await download(page, lead);
@@ -137,7 +137,7 @@ test("editing an ASCII double changes the caption of each square in its place, s
     page,
 }) => {
     test.setTimeout(60_000);
-    const { errors, lead } = await open(page, "/en/intent");
+    const { errors, lead } = await open(page, "/en");
     const inputs = lead.locator(".caption-input");
     const edit = lead.locator("[data-tool=edit]");
     const before = await download(page, lead);
@@ -170,7 +170,7 @@ test("every ASCII tile covers itself with the serio logo until the meme is uncov
     page,
 }) => {
     await app(page, { clipboard: true, set: () => ({ options: modules }) });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("[data-media=ascii]").click();
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
@@ -211,7 +211,7 @@ test("ops#210 turning an ASCII double switches between side by side and stacked 
     page,
 }) => {
     test.setTimeout(60_000);
-    const { errors, lead } = await open(page, "/en/intent");
+    const { errors, lead } = await open(page, "/en");
     const img = lead.locator(".tile img");
     const side = await download(page, lead);
     await lead.locator("[data-tool=turn]").click();
@@ -232,8 +232,8 @@ test("ops#210 the swap and turn buttons appear only on the doubles and carry the
 }) => {
     test.setTimeout(60_000);
     for (const [path, move, turn] of [
-        ["/en/intent", "Move", "Turn"],
-        ["/intent", "Przesuń", "Obróć"],
+        ["/en", "Move", "Turn"],
+        ["/", "Przesuń", "Obróć"],
     ] as const) {
         const tab = await page.context().newPage();
         await open(tab, path);

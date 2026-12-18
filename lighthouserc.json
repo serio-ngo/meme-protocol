@@ -1,12 +1,7 @@
 {
   "ci": {
     "collect": {
-      "url": [
-        "http://127.0.0.1:8792/",
-        "http://127.0.0.1:8792/intent",
-        "http://127.0.0.1:8792/reply",
-        "http://127.0.0.1:8792/terms"
-      ],
+      "url": ["http://127.0.0.1:8792/", "http://127.0.0.1:8792/terms"],
       "numberOfRuns": 2
     },
     "assert": {

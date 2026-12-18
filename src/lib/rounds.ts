@@ -7,7 +7,6 @@ import {
     type Emotion,
     type MediaFilter,
     MEDIA_FILTERS,
-    type Mode,
     PICK_CAPTIONS,
     PICKS,
     PRESETS,
@@ -65,10 +64,9 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     )
         return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
-        const ex = examples(language).find((e) => e.id === b.example_id && e.mode === b.mode);
+        const ex = examples(language).find((e) => e.id === b.example_id);
         if (!ex || text) return { error: errors.invalid, field: "form" };
         return {
-            mode: ex.mode,
             text: ex.text,
             example_id: ex.id,
             emotion,
@@ -81,7 +79,7 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     if (!text && !emotion) return { error: flow.required, field: "text" };
     if (text.length > CONFIG.TEXT_MAX)
         return { error: `${flow.limit}: ${CONFIG.TEXT_MAX}`, field: "text" };
-    return { mode: b.mode, text, example_id: null, emotion, media, exclude, sets, language };
+    return { text, example_id: null, emotion, media, exclude, sets, language };
 }
 
 const mono = new Set(MONO.map((a) => a.asset_id));
@@ -130,7 +128,6 @@ export type Option = {
 
 type Round = {
     id: string;
-    mode: Mode;
     example_id: string | null;
     asset_ids: string[];
     display_order: string[];
@@ -273,7 +270,6 @@ export function createRounds(
                 console.log(
                     JSON.stringify({
                         event: "round",
-                        mode: input.mode,
                         set,
                         fallback,
                         error,
@@ -288,7 +284,6 @@ export function createRounds(
                     token: await seal(
                         {
                             id: crypto.randomUUID(),
-                            mode: input.mode,
                             example_id: input.example_id,
                             asset_ids: ids,
                             display_order: order,
@@ -409,11 +404,10 @@ async function writeRound(
 ) {
     return db
         .prepare(
-            "INSERT INTO rounds (token, mode, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
+            "INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
         )
         .bind(
             round.id,
-            round.mode,
             round.example_id,
             JSON.stringify(round.asset_ids),
             JSON.stringify(round.display_order),
@@ -453,10 +447,7 @@ export async function caption(
     const asset = b.success && assets.find((a) => a.asset_id === b.output.asset_id);
     if (!round.human_pick || !asset || !round.asset_ids.includes(asset.asset_id))
         return { status: 400, body: { error: errors.invalid } };
-    const input = parseInput(
-        { mode: round.mode, text: b.output.text, emotion: b.output.emotion },
-        language,
-    );
+    const input = parseInput({ text: b.output.text, emotion: b.output.emotion }, language);
     if ("error" in input) return { status: 400, body: input };
     let text: string | null = null;
     let fallback: string | null = null;
@@ -472,7 +463,6 @@ export async function caption(
     console.log(
         JSON.stringify({
             event: "caption",
-            mode: input.mode,
             model: SERVER.CAPTION.model,
             prompt_version: SERVER.CAPTION.promptVersion,
             fallback,

@@ -3,9 +3,6 @@ import cases from "./cases.json" with { type: "json" };
 
 const describe = (c) =>
     [
-        c.mode === "reply"
-            ? "Mode reply: the person received this message and answers it with the meme."
-            : "Mode intent: the person sends this themselves.",
         c.text ? `Message: ${c.text}` : "Message: none",
         c.emotion ? `Feelings 0-100: ${JSON.stringify(c.emotion)}` : "",
         c.blocked

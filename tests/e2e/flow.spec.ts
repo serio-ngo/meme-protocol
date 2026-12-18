@@ -6,7 +6,6 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
     page,
 }) => {
     await page.addInitScript(() => {
-        sessionStorage.setItem("draft:intent", "Old draft");
         Object.assign(window, {
             seedAnswer: Storage.prototype.setItem.bind(localStorage, "meme:local-answer", "yes"),
         });
@@ -48,15 +47,13 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
         answers: () => answer,
     });
     const q = page.locator.bind(page);
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await expect(q("#submit")).toBeEnabled();
     await expect(q("#text")).toHaveValue("");
     const pad = (await q("#pad").boundingBox())!;
     await q("#pad").tap({ position: { x: pad.width * 0.8, y: pad.height / 2 } });
-    expect(sent.rounds).toHaveLength(0);
-    await expect(q("#pad")).toHaveAttribute("data-phase", "set");
-    await q("#submit").click();
     await expect(q("#choices")).toBeVisible();
+    expect(sent.rounds).toHaveLength(1);
     expect((sent.rounds[0]!.emotion as { joy: number }).joy).toBeGreaterThan(0);
     await q(".tile").first().press("Enter");
     await expect(q("#atypical")).toBeVisible();
@@ -123,7 +120,7 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
 
 test("a successful copy replaces the already-picked notice", async ({ page }) => {
     await app(page, { clipboard: true, pick: 2 });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#choices")).toBeVisible();
@@ -156,7 +153,7 @@ test("dictation sends the text shown and stops changing the box after sending", 
         });
     });
     const { sent } = await app(page);
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#dictate").click();
     const say = (text: string, final: boolean) =>
         page.evaluate(
@@ -178,7 +175,7 @@ test("copy and download accept an image served as image/jpg", async ({ page }) =
         mime: () => "image/jpeg",
         image: (route) => route.fulfill({ contentType: "image/jpg", body: png }),
     });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#choices")).toBeVisible();
@@ -192,7 +189,7 @@ test("copy and download accept an image served as image/jpg", async ({ page }) =
 
 test("GIF copy and Copy link fail with the same notice and Open action", async ({ page }) => {
     await app(page, { clipboard: false });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#choices")).toBeVisible();
@@ -216,7 +213,7 @@ test("a round response without four complete options shows the retry notice and 
                 })),
         }),
     });
-    await page.goto("/en/intent");
+    await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
     await expect(page.locator("#snackbar-alert")).toHaveText("Try again");

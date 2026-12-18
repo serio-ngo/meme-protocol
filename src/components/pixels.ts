@@ -50,8 +50,6 @@ const rows = {
     code: "..X.......X../.X.....X...X./X.....X.....X/.X...X.....X./..X.X.....X..",
     person: "....XXXX..../...XXXXXX.../...XXXXXX.../....XXXX..../............/..XXXXXXXX../.XXXXXXXXXX./XXXXXXXXXXXX/XXXXXXXXXXXX",
     robot: ".....XX...../.....XX...../.XXXXXXXXXX./.X........X./.X.XX..XX.X./.X........X./.X..XXXX..X./.XXXXXXXXXX./XX........XX/.XXXXXXXXXX.",
-    intent: "XXXXXXXXXX/X........X/X.XXXXXX.X/X........X/XXXXXXXXXX/.XX......./.X........",
-    reply: "...X....../..XX....../.XXXXXXXX./XXXXXXXXXX/.XXXXXXXXX/..XX.....X/...X.....X/.........X",
     noAds: "....XXXX..../..XX....XX../.XXX......X./.X..X.....X./X....X.....X/X.....X....X/X......X...X/X.......X..X/.X.......XX./.X........X./..XX....XX../....XXXX....",
     mask: ".XXXXXXXXXX./XXXXXXXXXXXX/XX...XX...XX/XX...XX...XX/XXXXX..XXXXX/.XXX....XXX.",
     check: "XXXXXXXXXXXX/X..........X/X........X.X/X.......XX.X/X.X....XX..X/X.XX..XX...X/X..XXXX....X/X...XX.....X/X..........X/XXXXXXXXXXXX",
@@ -72,16 +70,4 @@ const memes = [
     "...XXXXXX.../..XXXXXXXX../.XXXXXXXXXX./.XXXXXXXXXX./XXX..XX..XXX/XXX..XX..XXX/XXX..XX..XXX/XXXXXXXXXXXX/XXXXXXXXXXXX/XXXXXXXXXXXX/XXX.XXXX.XXX/XX...XX...XX",
 ];
 
-const noise = (n: number) => {
-    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-    return x - Math.floor(x);
-};
-
-export const SPRITES = memes.map((bitmap) => {
-    const art = ascii(bitmap, DECOR.spriteChar / DECOR.spriteCell);
-    const part = (r: number, c: number) => Math.floor(noise(r * 31 + c * 7) * DECOR.spriteSteps);
-    const parts = Array.from({ length: DECOR.spriteSteps }, (_, k) =>
-        art.lines.map((line, r) => line.replace(/./g, (ch, c) => (part(r, c) === k ? ch : " "))),
-    );
-    return { ...art, parts };
-});
+export const SPRITES = memes.map((bitmap) => ascii(bitmap, DECOR.spriteChar / DECOR.spriteCell));

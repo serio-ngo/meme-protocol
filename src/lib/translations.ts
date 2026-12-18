@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LANGUAGES, MODES, PATHS, ROUTES, type Mode } from "./config.ts";
+import { DEFAULT_LANGUAGE, LANGUAGES, ROUTES } from "./config.ts";
 import { pl, plTerms } from "./translations.pl.ts";
 
 export type Language = (typeof LANGUAGES)[number];
@@ -8,7 +8,7 @@ export const localPath = (language: Language, path: string) =>
 
 export const siteUrls = (site: URL | string) =>
     LANGUAGES.flatMap((language) =>
-        ["/", ...MODES.map((mode) => PATHS[mode]), ROUTES.ascii, ROUTES.terms, ROUTES.stats].map(
+        ["/", ROUTES.ascii, ROUTES.terms, ROUTES.stats].map(
             (path) => new URL(localPath(language, path), site).href,
         ),
     );
@@ -46,36 +46,22 @@ export function preferredLanguage(headers: Headers): Language {
 }
 
 type ExampleCopy = { label: string; text: string };
-const exampleData: readonly ({ id: string; mode: Mode } & Record<Language, ExampleCopy>)[] = [
+const exampleData: readonly ({ id: string } & Record<Language, ExampleCopy>)[] = [
     {
         id: "done-early",
-        mode: "intent",
         en: { label: "Success!", text: "Project done early!" },
         pl: { label: "Sukces!", text: "Projekt oddany przed czasem!" },
     },
     {
         id: "decline-warmly",
-        mode: "intent",
-        en: { label: "Decline", text: "Can't make it today, next time!" },
-        pl: { label: "Odmowa", text: "Dziś nie dam rady, następnym razem!" },
-    },
-    {
-        id: "success-received",
-        mode: "reply",
-        en: { label: "Success!", text: "Project done early!" },
-        pl: { label: "Sukces!", text: "Projekt oddany przed czasem!" },
-    },
-    {
-        id: "decline-received",
-        mode: "reply",
         en: { label: "Decline", text: "Can't make it today, next time!" },
         pl: { label: "Odmowa", text: "Dziś nie dam rady, następnym razem!" },
     },
 ];
 
-export type Example = { id: string; mode: Mode } & ExampleCopy;
+export type Example = { id: string } & ExampleCopy;
 export const examples = (language: Language): Example[] =>
-    exampleData.map(({ id, mode, [language]: copy }) => ({ id, mode, ...copy }));
+    exampleData.map(({ id, [language]: copy }) => ({ id, ...copy }));
 
 const en = {
     home: "Express it with a meme",
@@ -87,10 +73,6 @@ const en = {
         steps: ["Choose a file", "Choose a style", "Download or share"],
     },
     hero: ["Say", "it with", "a meme"],
-    modeDescription: {
-        intent: "Describe what you want to say and choose from four memes.",
-        reply: "Paste a message and choose a meme to reply with.",
-    },
     skip: "Skip to content",
     foundation: "SERIO Foundation",
     foundationWord: "foundation",
@@ -101,9 +83,6 @@ const en = {
         ascii: "ASCII",
         image: "Image",
         gif: "GIF",
-        mode: "Mode",
-        intent: "Intent",
-        reply: "Reply",
         examples: "Examples",
         message: "Message",
         prompt: "Write what you want to say with a meme.",
@@ -210,7 +189,7 @@ const enTerms = {
         "Meme Protocol is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at",
     serviceTitle: "What the service does",
     service:
-        "Enter what you want to say or a message you want to reply to. The service shows four memes in each of three sets. Copy your choice and send it in your messaging app. You can use the service without an account. By using the app, you accept these terms.",
+        "Enter what you want to say. The service shows four memes in each of three sets. Copy your choice and send it in your messaging app. You can use the service without an account. By using the app, you accept these terms.",
     imagesTitle: "Image sources and rights",
     images: "In ASCII mode your browser turns meme templates from Imgflip into ASCII art, shown without a source link; every ASCII file carries a small serio logo. On the ASCII page your browser converts the file you choose on your device and does not send it to us. The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source file. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
     takedown: "We will remove it.",
@@ -223,7 +202,7 @@ const enTerms = {
         "We do not store your text. Please leave out personal or confidential information.",
     researchTitle: "What we record",
     research:
-        "For each round, we record the mode, example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the error when we showed a fallback set. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed ASCII memes, images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
+        "For each round, we record the example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the error when we showed a fallback set. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed ASCII memes, images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
     recipientsTitle: "Data recipients",
     cloudflare: "Cloudflare processes data on our behalf to host the service and store round data.",
     anthropic: "Anthropic processes the text from each round to select memes and write captions.",
@@ -233,7 +212,7 @@ const enTerms = {
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",
     cookies:
-        "The service uses no cookies, analytics or advertising. Your browser remembers the language, mode and format you select. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
+        "The service uses no cookies, analytics or advertising. Your browser remembers the language and format you select. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
         "The service comes without a guarantee. When meme selection is unavailable or a request is blocked, we show a fixed fallback set and tell you.",
