@@ -69,7 +69,7 @@ export const DECOR = {
 } as const;
 
 export const ASCII_ART = {
-    selector: "form:not(:has(.mode-description)) > .hero, .landing h2, .vs, .logo",
+    selector: ".hero, .landing h2, .vs, .logo",
     ramp: " .:-=+*#%@",
     gamma: 0.6,
     charAspect: 0.6,
@@ -81,7 +81,7 @@ export const ASCII_ART = {
     sample: [3, 5],
     reveal: 450,
     cellMs: 120,
-    page: { showAfterMs: 200, maxMs: 4_000, safetyMs: 8_000 },
+    page: { maxMs: 4_000, safetyMs: 8_000 },
     pad: 0.1,
     weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',

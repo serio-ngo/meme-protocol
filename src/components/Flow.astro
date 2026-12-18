@@ -10,9 +10,7 @@ import {
 import { COPY, TERMS, examples, localPath, type Language } from "../lib/translations.ts";
 import Backdrop from "./Backdrop.astro";
 import FlowResults from "./FlowResults.astro";
-import Brand from "./Brand.astro";
 import Snackbar from "./Snackbar.astro";
-import Pixel from "./Pixel.astro";
 import ActionIcon from "./ActionIcon.astro";
 import "./Flow.css";
 
@@ -179,27 +177,6 @@ const half = CONFIG.EMOTION_MAX / 2;
     </form>
 
     <div class="loader" id="loader" hidden>
-        <Brand />
-        <div class="stages" aria-hidden="true">
-            <span class="tile done">
-                <Pixel name="intent" />
-                <span class="check">
-                    <ActionIcon name="tick" />
-                </span>
-            </span>
-            {(["robot", "memes"] as const).map((icon, n) => (
-                <Fragment>
-                    <span class="link">
-                        {[0, 1, 2].map((d) => (
-                            <span style={{ "--i": n * 4 + d }} />
-                        ))}
-                    </span>
-                    <span class="tile wave" style={{ "--i": n * 4 + 3 }}>
-                        <Pixel name={icon} />
-                    </span>
-                </Fragment>
-            ))}
-        </div>
         <p id="round-status" tabindex="-1" class="visually-hidden" role="status"></p>
     </div>
 

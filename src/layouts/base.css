@@ -61,9 +61,6 @@ main {
 .page-loader {
   position: fixed;
   inset: 0;
-  margin: auto;
-  width: min(20rem, 90vw);
-  height: min(20rem, 90vw);
   pointer-events: none;
 }
 .page-loader canvas {

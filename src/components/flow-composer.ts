@@ -9,6 +9,7 @@ import {
     type MediaFilter,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
+import { cover } from "./ascii-loader.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import {
     $,
@@ -70,9 +71,18 @@ const feeling = (emotion: ReturnType<typeof pad.emotion>) => {
     return top ? labels[top] : labels.message;
 };
 
+let dissolve: (() => void) | undefined;
 function loader(on: boolean) {
     form.inert = on;
-    $("loader").hidden = !on;
+    const box = $("loader");
+    if (on && !dissolve) {
+        box.hidden = false;
+        dissolve = cover(box, () => (box.hidden = true));
+    }
+    if (!on) {
+        dissolve?.();
+        dissolve = undefined;
+    }
     roundStatus.textContent = on ? labels.loading : "";
     if (on) roundStatus.focus();
 }

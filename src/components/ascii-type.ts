@@ -1,12 +1,13 @@
 import { cellText, starts } from "../ascii/board.ts";
-import { ASCII, ASCII_ART, BRAND } from "../lib/config.ts";
+import { ASCII, ASCII_ART } from "../lib/config.ts";
 import { shade } from "./ascii-art.ts";
+import { cover } from "./ascii-loader.ts";
 
 type Mark = [DOMRect, (g: CanvasRenderingContext2D, box: DOMRect) => void];
 const [sx, sy] = ASCII_ART.sample;
 const sources = new WeakMap<HTMLElement, ChildNode[]>();
 const { frameMs, noise } = ASCII.loader;
-const { showAfterMs, maxMs } = ASCII_ART.page;
+const { maxMs } = ASCII_ART.page;
 const { reveal, cellMs } = ASCII_ART;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const intros: (() => void)[] = [];
@@ -167,13 +168,11 @@ function paint(el: HTMLElement) {
 
 let queued = 0;
 let [ready, settled] = [false, false];
-let dissolve = () => {};
 const targets = [...document.querySelectorAll<HTMLElement>(ASCII_ART.selector)];
 const main = document.querySelector<HTMLElement>("main");
 const settle = () => {
     settled = true;
-    clearTimeout(wait);
-    if (main) main.style.visibility = "";
+    document.documentElement.classList.remove("ascii-wait");
     intros.forEach((play) => play());
     dissolve();
 };
@@ -195,17 +194,8 @@ document.querySelectorAll(".logo img").forEach((img) => img.addEventListener("lo
 document.fonts.ready.then(open);
 setTimeout(open, maxMs);
 
-const wait = setTimeout(async () => {
-    const { createLoader } = await import("./ascii-loader.ts");
-    if (settled || !main) return;
-    main.style.visibility = "hidden";
-    const box = document.createElement("div");
-    box.className = "page-loader";
-    box.style.top = `${document.querySelector("header")?.getBoundingClientRect().bottom ?? 0}px`;
-    main.insertAdjacentElement("beforebegin", box);
-    const paper = new Image();
-    paper.src = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${encodeURIComponent(BRAND.background)}"/></svg>`;
-    const loader = createLoader(box, paper);
-    loader.start(1);
-    dissolve = loader.reveal;
-}, showAfterMs);
+const box = document.createElement("div");
+box.className = "page-loader";
+box.style.top = `${document.querySelector("header")?.getBoundingClientRect().bottom ?? 0}px`;
+main?.insertAdjacentElement("beforebegin", box);
+const dissolve = cover(box, () => box.remove());

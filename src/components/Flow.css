@@ -334,68 +334,13 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2.75rem;
     background: var(--bg);
-    animation: pop 300ms var(--ease);
   }
-  .loader {
-    --loader-step: 150ms;
-    --loader-cycle: 1.6s;
-  }
-  .loader .logo {
-    font-size: min(5.2rem, 11vw);
-  }
-  .stages {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  .stages .tile {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 4.5rem;
-    height: 4.5rem;
-    border-radius: 14px;
-    background: var(--surface);
-  }
-  .stages .tile > svg {
-    width: 2rem;
-    height: 2rem;
-    color: var(--ink);
-  }
-  .link {
-    display: flex;
-    gap: 5px;
-  }
-  .link span {
-    width: 6px;
-    height: 6px;
-    background: var(--line);
-    animation: travel var(--loader-cycle) steps(1) infinite;
-    animation-delay: calc(var(--i) * var(--loader-step));
-  }
-  .check {
+  .loader canvas {
     position: absolute;
-    top: -6px;
-    right: -6px;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border: 2px solid var(--accent-text);
-    border-radius: 4px;
-    background: var(--bg);
-    animation: check-in 400ms 200ms var(--ease) backwards;
-  }
-  .check svg {
-    width: 11px;
-    height: 11px;
-    color: var(--accent-text);
-  }
-  .wave {
-    animation: wave var(--loader-cycle) ease-in-out infinite;
-    animation-delay: calc(var(--i) * var(--loader-step));
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
   .snackbar {
     position: fixed;
@@ -491,31 +436,6 @@
 @keyframes pad-pulse {
   50% {
     transform: scale(0.97);
-  }
-}
-@keyframes wave {
-  12% {
-    transform: translateY(-8px);
-    background: var(--tint);
-  }
-  30% {
-    transform: none;
-    background: var(--surface);
-  }
-}
-@keyframes travel {
-  0%,
-  20% {
-    background: var(--accent);
-  }
-  21%,
-  to {
-    background: var(--line);
-  }
-}
-@keyframes check-in {
-  from {
-    transform: scale(0);
   }
 }
 @keyframes pop {

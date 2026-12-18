@@ -68,7 +68,7 @@ function createBoard(canvas: HTMLCanvasElement) {
     return { rest, lay, morph, alpha };
 }
 
-export function createLoader(tile: HTMLElement, img: HTMLImageElement) {
+export function createLoader(tile: HTMLElement, img: HTMLImageElement, done = () => {}) {
     const canvas = document.createElement("canvas");
     canvas.className = "ascii-loader";
     canvas.ariaHidden = "true";
@@ -81,6 +81,7 @@ export function createLoader(tile: HTMLElement, img: HTMLImageElement) {
         cancelAnimationFrame(raf);
         seen.disconnect();
         canvas.remove();
+        done();
     };
     const step = (now: number) => {
         if (goal && now - shownAt >= holdMs) {
@@ -120,4 +121,12 @@ export function createLoader(tile: HTMLElement, img: HTMLImageElement) {
         starts = later(cells, revealMs - cellMs, spread, (i) => board.alpha(i) > least);
     };
     return { start, reveal, stop };
+}
+
+export function cover(box: HTMLElement, done = () => {}) {
+    const paper = new Image();
+    paper.src = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${encodeURIComponent(BRAND.background)}"/></svg>`;
+    const loader = createLoader(box, paper, done);
+    void loader.start(box.clientHeight / box.clientWidth || 1);
+    return loader.reveal;
 }
