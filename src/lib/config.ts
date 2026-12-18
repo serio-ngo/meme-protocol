@@ -81,7 +81,7 @@ export const ASCII_ART = {
     sample: [3, 5],
     reveal: 450,
     cellMs: 120,
-    page: { maxMs: 4_000, safetyMs: 8_000 },
+    page: { maxMs: 4_000, safetyMs: 8_000, look: { holdMs: 250, revealMs: 800, cellMs: 250 } },
     pad: 0.1,
     weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',

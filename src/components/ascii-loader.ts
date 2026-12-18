@@ -1,12 +1,27 @@
 import { pickOf, starts as later } from "../ascii/board.ts";
 import { ASCII, ASCII_ART, BRAND } from "../lib/config.ts";
 
-const { cols, cell, font, width, ramp, noise, solid, dim, fade, spread, shimmer } = ASCII.loader;
-const { frameMs, holdMs, revealMs, cellMs } = ASCII.loader;
+const { cols, cell, font, width, ramp, noise, solid, fade, spread, shimmer, frameMs } =
+    ASCII.loader;
 const [cw, ch] = cell;
 const [least, full] = ASCII.loader.ink;
-const logo = new Image();
-logo.src = BRAND.logoOnDark;
+const image = (src: string) => Object.assign(new Image(), { src });
+const tileLook: Look = { ...ASCII.loader, back: BRAND.night, logo: image(BRAND.logoOnDark) };
+const pageLook: Look = {
+    ...ASCII.loader,
+    ...ASCII_ART.page.look,
+    back: BRAND.background,
+    dim: BRAND.border,
+    logo: image(BRAND.logo),
+};
+type Look = {
+    back: string;
+    dim: string;
+    logo: HTMLImageElement;
+    holdMs: number;
+    revealMs: number;
+    cellMs: number;
+};
 
 function pixels(image: HTMLImageElement, w: number, h: number, box = [0, 0, w, h]) {
     const context = Object.assign(document.createElement("canvas"), {
@@ -20,12 +35,17 @@ function pixels(image: HTMLImageElement, w: number, h: number, box = [0, 0, w, h
     return context.getImageData(0, 0, w, h).data;
 }
 
-const back: string = BRAND.night;
-const rgb = (from: Uint8ClampedArray, i: number, k = 1) =>
-    `rgb(${[0, 1, 2].map((c) => Math.round((from[i * 4 + c] ?? 0) * k)).join(" ")})`;
+const rgb = (from: ArrayLike<number>, i: number) =>
+    `rgb(${[0, 1, 2].map((c) => Math.round(from[i * 4 + c] ?? 0)).join(" ")})`;
 
-function createBoard(canvas: HTMLCanvasElement) {
+function createBoard(canvas: HTMLCanvasElement, { back, dim, logo }: Look) {
     const context = canvas.getContext("2d");
+    const base = [1, 3, 5].map((at) => parseInt(back.slice(at, at + 2), 16));
+    const toward = (goal: Uint8ClampedArray, i: number, k: number) =>
+        rgb(
+            base.map((from, c) => from + ((goal[i * 4 + c] ?? 0) - from) * k),
+            0,
+        );
     let mask = new Uint8ClampedArray();
     const put = (i: number, text: string, ink: string, paper = back) => {
         if (!context) return;
@@ -62,17 +82,23 @@ function createBoard(canvas: HTMLCanvasElement) {
     };
     const morph = (i: number, k: number, goal: Uint8ClampedArray) => {
         if (k < 0) return Math.random() < shimmer && rest(i);
-        if (k < 1) return put(i, pickOf(noise), rgb(goal, i), rgb(goal, i, k * fade));
+        if (k < 1) return put(i, pickOf(noise), rgb(goal, i), toward(goal, i, k * fade));
         context?.clearRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
     };
     return { rest, lay, morph, alpha };
 }
 
-export function createLoader(tile: HTMLElement, img: HTMLImageElement, done = () => {}) {
+export function createLoader(
+    tile: HTMLElement,
+    img: HTMLImageElement,
+    done = () => {},
+    look: Look = tileLook,
+) {
+    const { holdMs, revealMs, cellMs, logo } = look;
     const canvas = document.createElement("canvas");
     canvas.className = "ascii-loader";
     canvas.ariaHidden = "true";
-    const board = createBoard(canvas);
+    const board = createBoard(canvas, look);
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let goal: Uint8ClampedArray | undefined;
     let starts: number[] = [];
@@ -124,9 +150,11 @@ export function createLoader(tile: HTMLElement, img: HTMLImageElement, done = ()
 }
 
 export function cover(box: HTMLElement, done = () => {}) {
-    const paper = new Image();
-    paper.src = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${encodeURIComponent(BRAND.background)}"/></svg>`;
-    const loader = createLoader(box, paper, done);
+    const [w, h] = [box.clientWidth || 1, box.clientHeight || 1];
+    const paper = image(
+        `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${encodeURIComponent(BRAND.border)}"/></svg>`,
+    );
+    const loader = createLoader(box, paper, done, pageLook);
     void loader.start(box.clientHeight / box.clientWidth || 1);
     return loader.reveal;
 }

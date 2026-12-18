@@ -53,10 +53,8 @@ test("draft, pad, answers, caption, media, sets cancelled by Edit and language",
     await expect(q("#text")).toHaveValue("");
     const pad = (await q("#pad").boundingBox())!;
     await q("#pad").tap({ position: { x: pad.width * 0.8, y: pad.height / 2 } });
-    expect(sent.rounds).toHaveLength(0);
-    await expect(q("#pad")).toHaveAttribute("data-phase", "set");
-    await q("#submit").click();
     await expect(q("#choices")).toBeVisible();
+    expect(sent.rounds).toHaveLength(1);
     expect((sent.rounds[0]!.emotion as { joy: number }).joy).toBeGreaterThan(0);
     await q(".tile").first().press("Enter");
     await expect(q("#atypical")).toBeVisible();
@@ -235,15 +233,29 @@ test("the terms disclose set type, media and per-card activity in both languages
     await expect(page.locator("#images + p")).toContainText(TERMS.en.gifUse);
 });
 
-test("intent is the only mode: no switch, requests carry mode intent, /reply redirects", async ({
+test("intent is the only mode: no switch, the request wait covers the page, requests carry mode intent, /reply redirects", async ({
     page,
 }) => {
-    const { sent } = await app(page);
-    await page.goto("/en");
+    let respond = () => {};
+    const held = new Promise<void>((done) => (respond = done));
+    const { sent } = await app(page, { set: () => held });
+    await page.goto("/en", { waitUntil: "networkidle" });
     await expect(page.locator(".modes")).toHaveCount(0);
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
+    const wait = page.locator("#loader canvas");
+    await expect(wait).toBeVisible();
+    const box = (await wait.boundingBox())!;
+    const view = page.viewportSize()!;
+    expect([box.x, box.y, box.width, box.height].map(Math.round)).toEqual([
+        0,
+        0,
+        view.width,
+        view.height,
+    ]);
+    respond();
     await expect(page.locator("#choices")).toBeVisible();
+    await expect(wait).toHaveCount(0, { timeout: 3000 });
     expect(sent.rounds[0]!.mode).toBe("intent");
     for (const [from, to] of Object.entries(REDIRECTS)) {
         const res = await page.request.get(from, { maxRedirects: 0 });

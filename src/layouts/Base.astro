@@ -99,7 +99,7 @@ const structuredData = JSON.stringify({
         <meta name="twitter:image" content={socialImage} />
         <meta name="twitter:image:alt" content={BRAND.name} />
         <link rel="stylesheet" href={baseStyles} />
-        <style set:html={`${hidden},.ascii-wait main{visibility:hidden}`}></style>
+        <style set:html={`${hidden},.ascii-wait body{visibility:hidden}`}></style>
         <script is:inline define:vars={{ safety: ASCII_ART.page.safetyMs }}>
             const root = document.documentElement;
             root.classList.add("ascii-wait");

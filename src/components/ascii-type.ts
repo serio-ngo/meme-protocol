@@ -196,6 +196,5 @@ setTimeout(open, maxMs);
 
 const box = document.createElement("div");
 box.className = "page-loader";
-box.style.top = `${document.querySelector("header")?.getBoundingClientRect().bottom ?? 0}px`;
 main?.insertAdjacentElement("beforebegin", box);
 const dissolve = cover(box, () => box.remove());

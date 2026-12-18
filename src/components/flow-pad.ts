@@ -118,14 +118,13 @@ function bindPointer(onRelease: () => void, busy: () => boolean) {
     pad.addEventListener("pointerleave", () => pad.dataset.phase === "hover" && cancel());
     pad.addEventListener("pointerup", (e) => {
         if (!held) return;
-        const send = pad.dataset.phase === "drag";
         place(...at(e), false);
         clearTimeout(timer);
         held = false;
         chosen = true;
         saved = [x, y];
-        phase(send ? "sent" : "set");
-        if (send) release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
+        phase("sent");
+        release = setTimeout(onRelease, CONFIG.PAD_PULSE_MS);
     });
     for (const type of ["pointercancel", "lostpointercapture"])
         pad.addEventListener(type, () => held && cancel());

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { ASCII } from "../../src/lib/config.ts";
+import { ASCII_ART } from "../../src/lib/config.ts";
 
 const ink = async (el: Locator) =>
     el.page().evaluate(
@@ -82,42 +82,31 @@ test("ops#223 reduced motion: headers are final at once and backgrounds do not c
     expect(await sprites(page)).toEqual({ on: 0, text, open: 1 });
 });
 
-test("ops#223 on a slow first visit the header is never plain text and the loader sits below it", async ({
+test("ops#223 the page loader covers the whole page, header included, then dissolves to an ASCII hero", async ({
     page,
 }) => {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Network.emulateNetworkConditions", {
-        offline: false,
-        latency: 560,
-        downloadThroughput: 200_000,
-        uploadThroughput: 94_000,
-    });
     await page.route("**/*.woff2", async (route) => {
         await new Promise((done) => setTimeout(done, 1500));
         await route.continue();
     });
     await page.goto("/", { waitUntil: "commit" });
-    await page.locator(".hero").waitFor({ state: "attached" });
-    const hero = () =>
-        page
-            .locator(".hero")
-            .evaluate((el) => [!!el.querySelector("canvas"), getComputedStyle(el).visibility]);
-    for (let i = 0; i < 4; i++) {
-        const [canvas, visibility] = await hero();
-        expect(canvas || visibility === "hidden").toBe(true);
-        await page.waitForTimeout(150);
-    }
-    const loader = page.locator(".page-loader");
+    const loader = page.locator(".page-loader canvas");
     await expect(loader).toBeVisible();
-    const [top, bottom] = await page.evaluate(() => [
-        document.querySelector(".page-loader")!.getBoundingClientRect().top,
-        document.querySelector("header")!.getBoundingClientRect().bottom,
-    ]);
-    expect(top).toBeGreaterThanOrEqual(bottom);
-    await page.waitForFunction(
-        () => "painted" in (document.querySelector<HTMLElement>(".hero")?.dataset ?? {}),
-    );
-    await expect(loader.locator("canvas")).toHaveCount(0, {
-        timeout: ASCII.loader.holdMs + ASCII.loader.revealMs + 500,
+    const cover = await page.evaluate(() => {
+        const box = document.querySelector(".page-loader canvas")!.getBoundingClientRect();
+        return [box.left, box.top, box.width - innerWidth, box.height - innerHeight];
     });
+    expect(cover.map(Math.round)).toEqual([0, 0, 0, 0]);
+    for (const part of ["header", ".hero", "#pad"])
+        await expect(page.locator(part)).not.toBeVisible();
+    const { holdMs, revealMs } = ASCII_ART.page.look;
+    await expect(loader).toHaveCount(0, { timeout: 1500 + holdMs + revealMs + 1000 });
+    await expect(page.locator("header")).toBeVisible();
+    await expect(page.locator(".hero canvas")).toHaveAttribute("aria-label", "Wyraź to memem");
+});
+
+test("ops#223 the intent page hero is ASCII too", async ({ page }) => {
+    await page.goto("/intent", { waitUntil: "networkidle" });
+    await expect(page.locator(".hero canvas")).toHaveAttribute("aria-label", "Wyraź to memem");
+    await expect(page.locator(".hero > :not(canvas)")).toHaveCount(0);
 });
