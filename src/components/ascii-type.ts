@@ -6,7 +6,7 @@ type Mark = [DOMRect, (g: CanvasRenderingContext2D, box: DOMRect) => void];
 const [sx, sy] = ASCII_ART.sample;
 const sources = new WeakMap<HTMLElement, ChildNode[]>();
 const { frameMs, noise, spread, shimmer } = ASCII.loader;
-const { showAfterMs, maxMs, revealMs } = ASCII_ART.page;
+const { showAfterMs, maxMs } = ASCII_ART.page;
 const { reveal, cellMs } = ASCII_ART;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const intros: (() => void)[] = [];
@@ -196,7 +196,7 @@ document.fonts.ready.then(open);
 setTimeout(open, maxMs);
 
 const logo = new Image();
-logo.src = BRAND.logo;
+logo.src = BRAND.logoOnDark;
 const wait = setTimeout(async () => {
     await logo.decode().catch(() => {});
     if (settled || !main) return;
@@ -209,25 +209,32 @@ const wait = setTimeout(async () => {
         canvas,
         logo,
         { ...ASCII.loader, weight: ASCII_ART.weight, family: ASCII_ART.font },
-        { paper: null, field: false },
+        { paper: BRAND.night, field: true },
     );
-    const cells = board.lay(logo.naturalHeight / logo.naturalWidth || 1);
+    const cells = board.lay(1);
+    const light = new Uint8ClampedArray(cells * 4).fill(255);
     main.insertAdjacentElement("beforebegin", canvas);
     let from = 0;
     let at: number[] = [];
     const timer = setInterval(() => {
         const ms = from ? performance.now() - from : -1;
-        if (ms >= revealMs) {
+        if (ms >= ASCII.loader.revealMs) {
             clearInterval(timer);
             canvas.remove();
-        } else if (from) at.forEach((start, i) => board.morph(i, (ms - start) / cellMs));
+        } else if (from)
+            at.forEach((start, i) => board.morph(i, (ms - start) / ASCII.loader.cellMs, light));
         else
             for (let n = cells * shimmer; n > 0; n--) board.rest(Math.floor(Math.random() * cells));
     }, frameMs);
     if (calm) clearInterval(timer);
     dissolve = () => {
         if (calm) return canvas.remove();
-        at = starts(cells, revealMs - cellMs, spread, (i) => board.alpha(i) > ASCII.loader.ink[0]);
+        at = starts(
+            cells,
+            ASCII.loader.revealMs - ASCII.loader.cellMs,
+            spread,
+            (i) => board.alpha(i) > ASCII.loader.ink[0],
+        );
         from = performance.now();
     };
 }, showAfterMs);

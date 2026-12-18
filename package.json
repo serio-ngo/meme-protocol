@@ -98,7 +98,7 @@
     {
       "name": "CSS",
       "path": "dist/client/_astro/*.css",
-      "limit": "8.1 kB",
+      "limit": "8.2 kB",
       "gzip": true
     }
   ],

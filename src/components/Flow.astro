@@ -127,7 +127,9 @@ const half = CONFIG.EMOTION_MAX / 2;
                 >
                     <span class="dots" aria-hidden="true">
                         {cells.map((i) => (
-                            <span>{glyph(i)}</span>
+                            <span style={{ "--c": i % cols, "--r": Math.floor(i / cols) }}>
+                                {glyph(i)}
+                            </span>
                         ))}
                         <span class="ring"></span>
                         <span class="ripple"></span>
