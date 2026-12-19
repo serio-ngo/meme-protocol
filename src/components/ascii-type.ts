@@ -176,8 +176,12 @@ const targets = [...document.querySelectorAll<HTMLElement>(ASCII_ART.selector)];
 const compose = document.querySelector<HTMLElement>(".compose");
 const veils = new Map<HTMLElement | null, ReturnType<typeof veil>[]>();
 const lift = (host: HTMLElement | null, now = calm) => {
-    if (host) delete host.dataset.skeleton;
-    veils.get(host)?.forEach((v) => (now ? v.stop() : void v.reveal()));
+    delete host?.dataset.skeleton;
+    veils
+        .get(host)
+        ?.forEach((v) =>
+            now || v.canvas.getBoundingClientRect().top > innerHeight ? v.stop() : v.reveal(),
+        );
 };
 function skeleton(host: HTMLElement) {
     const block = host === compose;

@@ -1,7 +1,17 @@
 import { pickOf, starts as later } from "../ascii/board.ts";
 import { ASCII, ASCII_ART, BRAND } from "../lib/config.ts";
 
-const { font, ramp, noise, solid, fade, spread, shimmer, frameMs } = ASCII.loader;
+const {
+    font,
+    ramp,
+    noise,
+    solid,
+    fade,
+    spread,
+    shimmer,
+    frameMs,
+    cell: [stride],
+} = ASCII.loader;
 const [least, full] = ASCII.loader.ink;
 const image = (src: string) => Object.assign(new Image(), { src });
 const tileLook: Look = { ...ASCII.loader, back: BRAND.night, logo: image(BRAND.logoOnDark) };
@@ -196,20 +206,16 @@ export function cover(box: HTMLElement, done = () => {}) {
 
 export function veil(host: HTMLElement, part: DOMRect, bars: DOMRect[]) {
     const own = host.getBoundingClientRect();
-    const [w, h, ink] = [
-        Math.max(1, part.width),
-        Math.max(1, part.height),
-        getComputedStyle(host).color,
-    ];
+    const { width: w, height: h } = part;
     const rects = bars.map(
         (b) =>
             `<rect x="${b.x - part.x}" y="${b.y - part.y}" width="${b.width}" height="${b.height}"/>`,
     );
-    const logo = svg(w, h, ink, rects.join(""));
+    const logo = svg(w, h, getComputedStyle(host).color, rects.join(""));
     const loader = createLoader(host, logo, undefined, {
         ...ASCII.loader,
         ...ASCII_ART.page.look,
-        cols: Math.max(1, Math.round(w / ASCII.loader.cell[0])),
+        cols: Math.max(1, Math.round(w / stride)),
         back: "transparent",
         dim: "transparent",
         logo,
