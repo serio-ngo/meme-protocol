@@ -1,5 +1,5 @@
 ---
-import { ASCII_ART, DECOR } from "../lib/config.ts";
+import { ASCII_ICON, DECOR } from "../lib/config.ts";
 import AsciiLines from "./AsciiLines.astro";
 import { SPRITES } from "./pixels.ts";
 
@@ -29,7 +29,7 @@ const shapes = SPRITES.map((_, i) => SPRITES[(i + shift) % SPRITES.length]!);
             class="px"
             viewBox={`0 0 ${sprite.w} ${sprite.h}`}
         >
-            <AsciiLines art={sprite} stroke={ASCII_ART.spriteStroke} />
+            <AsciiLines art={sprite} stroke={ASCII_ICON.sprite} />
         </svg>
     ))}
 </div>

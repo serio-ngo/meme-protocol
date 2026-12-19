@@ -93,15 +93,16 @@ function intro(
     canvas: HTMLCanvasElement,
     draw: (text: (i: number) => string) => void,
     final: (i: number) => string,
-    out = false,
+    end?: () => void,
 ) {
-    const at = starts(count, reveal - cellMs, 0, () => false);
+    const at = starts(count, reveal - cellMs, 0, Boolean);
     const from = performance.now();
     const timer = setInterval(() => {
         const ms = performance.now() - from;
         const done = ms >= reveal || !canvas.isConnected;
-        draw((i) => cellText(final(i), done ? 1 : (ms - (at[i] ?? 0)) / cellMs, noise, out));
+        draw((i) => cellText(final(i), (ms - (at[i] ?? 0)) / cellMs, noise, !!end));
         if (done) clearInterval(timer);
+        if (done) end?.();
     }, frameMs);
 }
 
@@ -138,16 +139,16 @@ function paint(el: HTMLElement) {
     g.setTransform(sx / cw, 0, 0, sy / cell, (-left * sx) / cw, (-top * sy) / cell);
     found.forEach(([box, draw]) => draw(g, box));
     const data = g.getImageData(0, 0, raster.width, raster.height).data;
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(cols * cw * devicePixelRatio);
-    canvas.height = Math.ceil(rows * cell * devicePixelRatio);
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", label(source));
     const own = el.getBoundingClientRect();
     const x = left - own.left - el.clientLeft - parseFloat(style.paddingLeft);
     const y = top - own.top - el.clientTop - parseFloat(style.paddingTop);
     const w = own.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const h = own.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(cols * cw * devicePixelRatio);
+    canvas.height = Math.ceil(rows * cell * devicePixelRatio);
+    canvas.role = "img";
+    canvas.ariaLabel = label(source);
     canvas.style.cssText = `display:inline-block;vertical-align:top;width:${cols * cw}px;height:${rows * cell}px;margin:${y}px ${w - x - cols * cw}px ${h - y - rows * cell}px ${x}px`;
     const out = context(canvas);
     out.scale(devicePixelRatio, devicePixelRatio);
@@ -182,12 +183,13 @@ const unskeleton = (el = compose) => {
 function skeleton(host: HTMLElement) {
     const [cw, ch] = ASCII.loader.cell;
     host.dataset.skeleton = host === compose ? "block" : "text";
+    const h = host.getBoundingClientRect();
     for (const part of host.querySelector(".line") ? host.querySelectorAll(".line") : [host]) {
         const r = part.getBoundingClientRect();
         const canvas = document.createElement("canvas");
-        canvas.setAttribute("aria-hidden", "true");
+        canvas.ariaHidden = "true";
         [canvas.width, canvas.height] = [r.width * devicePixelRatio, r.height * devicePixelRatio];
-        canvas.style.cssText = `position:absolute;pointer-events:none;left:${r.left - host.getBoundingClientRect().left - host.clientLeft}px;top:${r.top - host.getBoundingClientRect().top - host.clientTop}px;width:${r.width}px;height:${r.height}px`;
+        canvas.style.cssText = `position:absolute;pointer-events:none;left:${r.left - h.left - host.clientLeft}px;top:${r.top - h.top - host.clientTop}px;width:${r.width}px;height:${r.height}px`;
         const g = type(context(canvas), ch);
         g.scale(devicePixelRatio, devicePixelRatio);
         g.fillStyle = getComputedStyle(host).color;
@@ -200,8 +202,8 @@ function skeleton(host: HTMLElement) {
         };
         const fuzz = () => pickOf(noise);
         draw(fuzz);
-        const play = () => (intro(count, canvas, draw, fuzz, true), setTimeout(unskeleton, reveal));
-        if (host === compose) intros.push(calm ? unskeleton : play);
+        if (host === compose)
+            intros.push(calm ? unskeleton : () => intro(count, canvas, draw, fuzz, unskeleton));
         host.appendChild(canvas);
     }
 }
