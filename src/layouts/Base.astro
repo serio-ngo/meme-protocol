@@ -3,6 +3,7 @@ import baseStyles from "./base.css?url";
 import Brand from "../components/Brand.astro";
 import ActionIcon from "../components/ActionIcon.astro";
 import {
+    ASCII_ART,
     BRAND,
     HOME_DESCRIPTIONS,
     LANGUAGE_NAMES,
@@ -70,6 +71,8 @@ const structuredData = JSON.stringify({
         "--caption": THEME.fonts.caption,
         "--cool": THEME.cool,
         "--cool-tint": THEME.coolTint,
+        "--reveal": `${ASCII_ART.page.look.revealMs}ms`,
+        "--veil": ASCII_ART.skeleton.opacity,
     }}
 >
     <head>

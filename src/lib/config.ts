@@ -80,6 +80,7 @@ export const ASCII_ART = {
         desktop: { min: 1024, width: 0.672 },
         bar: { ms: 3_000, upTo: 0.9, done: "=", todo: "-" },
     },
+    skeleton: { opacity: 0.35, inset: 0.2 },
     pad: 0.1,
     weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',

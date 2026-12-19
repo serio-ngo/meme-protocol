@@ -43,6 +43,7 @@ const rgb = (from: ArrayLike<number>, i: number) =>
     `rgb(${[0, 1, 2].map((c) => Math.round(from[i * 4 + c] ?? 0)).join(" ")})`;
 
 const blend = (back: string) => {
+    if (!back.startsWith("#")) return () => back;
     const base = [1, 3, 5].map((at) => parseInt(back.slice(at, at + 2), 16));
     return (goal: Uint8ClampedArray, i: number, k: number) =>
         rgb(
@@ -54,7 +55,7 @@ const blend = (back: string) => {
 const barLine = (on: boolean, start: number, length: number) =>
     new Map(on ? Array.from({ length }, (_, k) => [start + k, k]) : []);
 
-export const type = (context: CanvasRenderingContext2D, ch: number) =>
+const type = (context: CanvasRenderingContext2D, ch: number) =>
     Object.assign(context, {
         font: `${ASCII_ART.weight} ${ch * font}px ${ASCII_ART.font}`,
         textAlign: "center",
@@ -71,6 +72,7 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
     const put = (i: number, text: string, ink: string, paper = back) => {
         if (!context) return;
         const [x, y] = [(i % cols) * cw, Math.floor(i / cols) * ch];
+        context.clearRect(x, y, cw, ch);
         context.fillStyle = paper;
         context.fillRect(x, y, cw, ch);
         context.fillStyle = ink;
@@ -175,17 +177,46 @@ export function createLoader(
         goal = pixels(img, cols, cells / cols);
         starts = later(cells, revealMs - cellMs, spread, (i) => board.alpha(i) > least);
     };
-    return { start, reveal, stop };
+    return { start, reveal, stop, canvas };
 }
+
+const svg = (w: number, h: number, fill: string, rects = `<rect width="${w}" height="${h}"/>`) =>
+    image(
+        `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" fill="${fill}">${rects}</svg>`)}`,
+    );
 
 export function cover(box: HTMLElement, done = () => {}) {
     const [w, h] = [box.clientWidth || 1, box.clientHeight || 1];
     const { min, width } = ASCII_ART.page.desktop;
     const look = matchMedia(`(min-width: ${min}px)`).matches ? { ...pageLook, width } : pageLook;
-    const paper = image(
-        `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${encodeURIComponent(BRAND.border)}"/></svg>`,
-    );
-    const loader = createLoader(box, paper, done, look);
+    const loader = createLoader(box, svg(w, h, BRAND.border), done, look);
     void loader.start(h / w);
     return loader.reveal;
+}
+
+export function veil(host: HTMLElement, part: DOMRect, bars: DOMRect[]) {
+    const own = host.getBoundingClientRect();
+    const [w, h, ink] = [
+        Math.max(1, part.width),
+        Math.max(1, part.height),
+        getComputedStyle(host).color,
+    ];
+    const rects = bars.map(
+        (b) =>
+            `<rect x="${b.x - part.x}" y="${b.y - part.y}" width="${b.width}" height="${b.height}"/>`,
+    );
+    const logo = svg(w, h, ink, rects.join(""));
+    const loader = createLoader(host, logo, undefined, {
+        ...ASCII.loader,
+        ...ASCII_ART.page.look,
+        cols: Math.max(1, Math.round(w / ASCII.loader.cell[0])),
+        back: "transparent",
+        dim: "transparent",
+        logo,
+        width: 1,
+    });
+    loader.canvas.className = "veil";
+    loader.canvas.style.cssText = `left:${part.x - own.x}px;top:${part.y - own.y}px;width:${w}px;height:${h}px`;
+    void loader.start(h / w);
+    return loader;
 }
