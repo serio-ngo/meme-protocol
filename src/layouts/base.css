@@ -63,8 +63,15 @@ main {
   width: 100%;
   height: 100%;
 }
-[data-skeleton] {
+:has(> .veil) {
   position: relative;
+}
+.veil {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-skeleton] {
   -webkit-text-fill-color: transparent;
 }
 [data-skeleton] > :not(canvas) {

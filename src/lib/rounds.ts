@@ -19,6 +19,7 @@ import {
     AnswerBody,
     CaptionBody,
     Catalogue,
+    EvalBody,
     ChoiceBody,
     RoundBody,
 } from "./schema.ts";
@@ -31,9 +32,12 @@ import IMAGES from "../../catalogue/images.json" with { type: "json" };
 import MONO from "../../catalogue/mono.json" with { type: "json" };
 import {
     allowed,
+    captionRequest,
     costUsd,
     Fallback,
+    gradeRequest,
     pool,
+    request,
     validCaptions,
     validPick,
     type Asset,
@@ -475,4 +479,25 @@ export async function caption(
     return text
         ? { status: 200, body: { caption: text } }
         : { status: 503, body: { error: flow.retry } };
+}
+
+export function evalRequest(
+    body: unknown,
+    language: Language,
+    assets = catalogue,
+): Anthropic.MessageCreateParamsNonStreaming | null {
+    const parsed = v.safeParse(EvalBody, body);
+    if (!parsed.success) return null;
+    const b = parsed.output;
+    if (b.kind === "grade") return gradeRequest(b.rubric, b.output);
+    const input = parseInput(body, language);
+    if ("error" in input) return null;
+    const asset = assets.find((a) => a.asset_id === b.asset_id);
+    const params =
+        b.kind === "pick"
+            ? request(input, byMedia(assets, input.media))
+            : asset && captionRequest({ ...input, language, asset, set_type: b.set_type });
+    return params
+        ? { ...params, output_config: { ...params.output_config, effort: b.effort } }
+        : null;
 }

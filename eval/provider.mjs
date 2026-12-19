@@ -2,61 +2,37 @@ import { execSync } from "node:child_process";
 import promptfoo from "promptfoo";
 import { PICK_CAPTIONS, PICKS, PREVIEW, ROUTES, SERVER, SETS } from "../src/lib/config.ts";
 import { byMedia, catalogue } from "../src/lib/rounds.ts";
-import {
-    captionRequest,
-    request,
-    setIds,
-    setPicks,
-    validCaption,
-    validCaptions,
-    validPick,
-} from "../src/lib/selection.ts";
+import { setIds, setPicks, validCaption, validCaptions, validPick } from "../src/lib/selection.ts";
 import cases from "./cases.json" with { type: "json" };
 
 const branch = execSync("git branch --show-current").toString().trim().toLowerCase();
 const origin =
     process.env.PREVIEW_URL ??
     PREVIEW.origin.replace(":branch", branch.replace(/[^a-z0-9-]+/g, "-").slice(0, PREVIEW.slug));
-export const model = (body) =>
+export const model = (body, lang = "pl") =>
     promptfoo.cache.fetchWithCache(`${origin}${ROUTES.model}`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "accept-language": lang },
         body: JSON.stringify(body),
     });
 
 const byId = new Map(catalogue.map((a) => [a.asset_id, a]));
 export const caseOf = (id) => cases.find((c) => c.id === id);
 
-const input = (c) => ({
-    text: c.text,
-    example_id: null,
-    emotion: c.emotion ?? null,
-    media: c.media,
-    exclude: [],
-    sets: [...SETS],
-    language: c.lang,
-});
 const picks = (c, answer, set) => {
     const pool = byMedia(catalogue, c.media);
     return PICK_CAPTIONS[c.media]
         ? setPicks(answer?.[set] ?? {}, set, pool)
         : { ids: setIds(answer?.[set], set, pool) };
 };
-const build = (c, effort) => {
-    const params =
-        c.kind === "caption"
-            ? captionRequest({
-                  ...input(c),
-                  language: c.lang,
-                  asset: byId.get(c.asset_id),
-                  set_type: c.set_type,
-              })
-            : request(input(c), byMedia(catalogue, c.media));
-    return {
-        ...params,
-        output_config: { ...params.output_config, effort: effort ?? params.output_config.effort },
-    };
-};
+const build = (c, effort) => ({
+    kind: c.kind,
+    text: c.text,
+    emotion: c.emotion ?? null,
+    media: c.media,
+    effort,
+    ...(c.kind === "caption" && { asset_id: c.asset_id, set_type: c.set_type }),
+});
 
 const words = (s) => s.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
 export const copied = (caption, a) => {
@@ -127,7 +103,7 @@ export default class MemeProvider {
             media: "image",
             text: prompt,
         };
-        const { data, cached, status } = await model(build(c, this.effort));
+        const { data, cached, status } = await model(build(c, this.effort), c.lang);
         if (status !== 200) return { error: `HTTP ${status}: ${JSON.stringify(data)}` };
         let answer =
             data.stop_reason === "refusal"

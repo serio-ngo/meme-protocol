@@ -38,6 +38,17 @@ export const Emotion = v.strictObject({
     calm: level,
 });
 
+const Graded = v.pipe(v.string(), v.minLength(1), v.maxLength(SERVER.GRADE.maxChars));
+export const EvalBody = v.variant("kind", [
+    v.object({ kind: v.literal("grade"), rubric: Graded, output: Graded }),
+    v.object({
+        kind: v.picklist(["pick", "caption"]),
+        effort: v.picklist(["low", "medium"]),
+        asset_id: v.optional(v.string()),
+        set_type: v.optional(v.picklist(SETS)),
+    }),
+]);
+
 export const RoundBody = v.object({
     text: v.nullish(v.string()),
     example_id: v.optional(v.unknown()),
