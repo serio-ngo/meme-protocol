@@ -66,13 +66,10 @@ main {
 :has(> .veil) {
   position: relative;
 }
-:has(> .veil):not([data-skeleton]) > :not(canvas) {
-  transition: opacity var(--reveal);
-}
 .veil {
   position: absolute;
+  z-index: 1;
   pointer-events: none;
-  opacity: var(--veil);
 }
 [data-skeleton] {
   -webkit-text-fill-color: transparent;

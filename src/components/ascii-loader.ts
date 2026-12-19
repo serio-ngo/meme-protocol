@@ -204,20 +204,27 @@ export function cover(box: HTMLElement, done = () => {}) {
     return loader.reveal;
 }
 
+const paper = (el: Element | null): string => {
+    const c = el ? getComputedStyle(el).backgroundColor : BRAND.background;
+    return el && /, 0\)$|^transparent/.test(c) ? paper(el.parentElement) : c;
+};
+
 export function veil(host: HTMLElement, part: DOMRect, bars: DOMRect[]) {
     const own = host.getBoundingClientRect();
     const { width: w, height: h } = part;
+    const [back, { mix, look }] = [paper(host), ASCII_ART.skeleton];
     const rects = bars.map(
         (b) =>
             `<rect x="${b.x - part.x}" y="${b.y - part.y}" width="${b.width}" height="${b.height}"/>`,
     );
-    const logo = svg(w, h, getComputedStyle(host).color, rects.join(""));
-    const loader = createLoader(host, logo, undefined, {
+    const ink = `color-mix(in srgb, ${getComputedStyle(host).color} ${mix}%, ${back})`;
+    const logo = svg(w, h, ink, rects.join(""));
+    const loader = createLoader(host, svg(w, h, ink), undefined, {
         ...ASCII.loader,
-        ...ASCII_ART.page.look,
+        ...look,
         cols: Math.max(1, Math.round(w / stride)),
-        back: "transparent",
-        dim: "transparent",
+        back,
+        dim: back,
         logo,
         width: 1,
     });

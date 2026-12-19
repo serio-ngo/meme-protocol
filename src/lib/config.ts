@@ -80,7 +80,7 @@ export const ASCII_ART = {
         desktop: { min: 1024, width: 0.672 },
         bar: { ms: 3_000, upTo: 0.9, done: "=", todo: "-" },
     },
-    skeleton: { opacity: 0.35, inset: 0.2 },
+    skeleton: { mix: 35, inset: 0.2, look: { holdMs: 0, revealMs: 400, cellMs: 150 } },
     pad: 0.1,
     weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -407,20 +407,22 @@ export const CAPTION_STYLE = {
     fill: "#ffffff",
 } as const;
 
-export const BRAND = {
+export const BRAND_PAGE = {
     foundation: "https://serio.org.pl",
     source: "https://github.com/serio-ngo/meme-protocol",
     mark: "/meme-protocol-mark.svg",
     icon: "/favicon.svg",
     appleIcon: "/apple-touch-icon.png",
-    logo: "/serio-logo.svg",
-    logoOnDark: "/serio-logo-on-dark.svg",
     name: "Meme Protocol",
     installIcons: [
         { src: "/icon-192.png", sizes: "192x192" },
         { src: "/icon-512.png", sizes: "512x512" },
         { src: "/icon-maskable-512.png", sizes: "512x512", purpose: "maskable" },
     ],
+} as const;
+export const BRAND = {
+    logo: "/serio-logo.svg",
+    logoOnDark: "/serio-logo-on-dark.svg",
     accent: "#d81b60",
     background: "#fcfafb",
     border: "#e7d8de",
