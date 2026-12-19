@@ -65,9 +65,10 @@ main {
 }
 [data-skeleton] {
   position: relative;
-}
-[data-skeleton="text"] {
   color: transparent;
+}
+[data-skeleton] > :not(canvas) {
+  opacity: 0;
 }
 main:focus {
   outline: none;

@@ -92,14 +92,18 @@ function intro(
     canvas: HTMLCanvasElement,
     draw: (text: (i: number) => string) => void,
     final: (i: number) => string,
+    leave?: () => void,
 ) {
     const at = starts(count, reveal - cellMs, 0, () => false);
     const from = performance.now();
     const timer = setInterval(() => {
         const ms = performance.now() - from;
         const done = ms >= reveal || !canvas.isConnected;
-        draw(done ? final : (i) => cellText(final(i), (ms - (at[i] ?? 0)) / cellMs, noise));
+        draw(
+            done ? final : (i) => cellText(final(i), (ms - (at[i] ?? 0)) / cellMs, noise, !!leave),
+        );
         if (done) clearInterval(timer);
+        if (done) leave?.();
     }, frameMs);
 }
 
@@ -183,27 +187,36 @@ function skeleton(host: HTMLElement, kind: "text" | "block") {
     const [cw, ch] = ASCII.loader.cell;
     const own = host.getBoundingClientRect();
     const ink = getComputedStyle(host).color;
-    const lines = kind === "text" ? [...host.querySelectorAll(".line")] : [];
+    const lines = [...host.querySelectorAll(".line")];
     host.dataset.skeleton = kind;
     for (const part of lines.length ? lines : [host]) {
         const box = part.getBoundingClientRect();
         const canvas = document.createElement("canvas");
         canvas.setAttribute("aria-hidden", "true");
-        canvas.width = box.width;
-        canvas.height = box.height;
         canvas.style.cssText = `position:absolute;pointer-events:none;left:${box.left - own.left - host.clientLeft}px;top:${box.top - own.top - host.clientTop}px;width:${box.width}px;height:${box.height}px`;
+        canvas.width = box.width * devicePixelRatio;
+        canvas.height = box.height * devicePixelRatio;
         const g = context(canvas);
+        g.scale(devicePixelRatio, devicePixelRatio);
         g.font = `${ASCII_ART.weight} ${ch * ASCII.loader.font}px ${ASCII_ART.font}`;
         g.fillStyle = ink;
-        for (let y = 0; y < Math.max(1, Math.round(box.height / ch)); y++)
-            for (let x = 0; x < Math.ceil(box.width / cw); x++)
-                g.fillText(pickOf(noise), x * cw, (y + 1) * ch);
+        const cols = Math.ceil(box.width / cw);
+        const count = Math.max(1, Math.round(box.height / ch)) * cols;
+        const final = () => pickOf(noise);
+        const draw = (text: (i: number) => string) => {
+            g.clearRect(0, 0, box.width, box.height);
+            for (let i = 0; i < count; i++)
+                g.fillText(text(i), (i % cols) * cw, (Math.floor(i / cols) + 1) * ch);
+        };
+        draw(final);
+        if (kind === "block" && !calm)
+            intros.push(() => intro(count, canvas, draw, final, () => unskeleton(host)));
         host.appendChild(canvas);
     }
 }
 const settle = () => {
     settled = true;
-    unskeleton();
+    if (calm) unskeleton();
     intros.forEach((play) => play());
 };
 const paintAll = () => {
