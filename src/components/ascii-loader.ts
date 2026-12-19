@@ -53,7 +53,7 @@ const rgb = (from: ArrayLike<number>, i: number) =>
     `rgb(${[0, 1, 2].map((c) => Math.round(from[i * 4 + c] ?? 0)).join(" ")})`;
 
 const blend = (back: string) => {
-    if (!back.startsWith("#")) return () => back;
+    if (back[0] !== "#") return () => back;
     const base = [1, 3, 5].map((at) => parseInt(back.slice(at, at + 2), 16));
     return (goal: Uint8ClampedArray, i: number, k: number) =>
         rgb(
