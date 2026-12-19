@@ -93,13 +93,14 @@ function intro(
     canvas: HTMLCanvasElement,
     draw: (text: (i: number) => string) => void,
     final: (i: number) => string,
+    out = false,
 ) {
     const at = starts(count, reveal - cellMs, 0, () => false);
     const from = performance.now();
     const timer = setInterval(() => {
         const ms = performance.now() - from;
         const done = ms >= reveal || !canvas.isConnected;
-        draw(done ? final : (i) => cellText(final(i), (ms - (at[i] ?? 0)) / cellMs, noise));
+        draw((i) => cellText(final(i), done ? 1 : (ms - (at[i] ?? 0)) / cellMs, noise, out));
         if (done) clearInterval(timer);
     }, frameMs);
 }
@@ -180,27 +181,26 @@ const unskeleton = (el = compose) => {
 };
 function skeleton(host: HTMLElement) {
     const [cw, ch] = ASCII.loader.cell;
-    const lines = [...host.querySelectorAll(".line")];
     host.dataset.skeleton = host === compose ? "block" : "text";
-    for (const part of lines.length ? lines : [host]) {
-        const box = part.getBoundingClientRect();
+    for (const part of host.querySelector(".line") ? host.querySelectorAll(".line") : [host]) {
+        const r = part.getBoundingClientRect();
         const canvas = document.createElement("canvas");
         canvas.setAttribute("aria-hidden", "true");
-        canvas.width = box.width * devicePixelRatio;
-        canvas.height = box.height * devicePixelRatio;
-        canvas.style.cssText = `position:absolute;pointer-events:none;left:${box.left - host.getBoundingClientRect().left - host.clientLeft}px;top:${box.top - host.getBoundingClientRect().top - host.clientTop}px;width:${box.width}px;height:${box.height}px`;
+        [canvas.width, canvas.height] = [r.width * devicePixelRatio, r.height * devicePixelRatio];
+        canvas.style.cssText = `position:absolute;pointer-events:none;left:${r.left - host.getBoundingClientRect().left - host.clientLeft}px;top:${r.top - host.getBoundingClientRect().top - host.clientTop}px;width:${r.width}px;height:${r.height}px`;
         const g = type(context(canvas), ch);
         g.scale(devicePixelRatio, devicePixelRatio);
         g.fillStyle = getComputedStyle(host).color;
-        const cols = Math.ceil(box.width / cw);
-        const count = Math.max(1, Math.round(box.height / ch)) * cols;
+        const cols = Math.ceil(r.width / cw);
+        const count = Math.max(1, Math.round(r.height / ch)) * cols;
         const draw = (text: (i: number) => string) => {
-            g.clearRect(0, 0, box.width, box.height);
+            g.clearRect(0, 0, r.width, r.height);
             for (let i = 0; i < count; i++)
                 g.fillText(text(i), (i % cols) * cw + cw / 2, (Math.floor(i / cols) + 0.5) * ch);
         };
-        draw(() => pickOf(noise));
-        const play = () => (intro(count, canvas, draw, () => " "), setTimeout(unskeleton, reveal));
+        const fuzz = () => pickOf(noise);
+        draw(fuzz);
+        const play = () => (intro(count, canvas, draw, fuzz, true), setTimeout(unskeleton, reveal));
         if (host === compose) intros.push(calm ? unskeleton : play);
         host.appendChild(canvas);
     }
