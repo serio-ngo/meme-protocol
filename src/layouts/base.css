@@ -65,7 +65,7 @@ main {
 }
 [data-skeleton] {
   position: relative;
-  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 [data-skeleton] > :not(canvas) {
   opacity: 0;
