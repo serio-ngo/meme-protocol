@@ -54,7 +54,7 @@ const blend = (back: string) => {
 const barLine = (on: boolean, start: number, length: number) =>
     new Map(on ? Array.from({ length }, (_, k) => [start + k, k]) : []);
 
-const type = (context: CanvasRenderingContext2D, ch: number) =>
+export const type = (context: CanvasRenderingContext2D, ch: number) =>
     Object.assign(context, {
         font: `${ASCII_ART.weight} ${ch * font}px ${ASCII_ART.font}`,
         textAlign: "center",

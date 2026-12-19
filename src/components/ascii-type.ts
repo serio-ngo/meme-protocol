@@ -1,6 +1,7 @@
 import { cellText, pickOf, starts } from "../ascii/board.ts";
 import { ASCII, ASCII_ART } from "../lib/config.ts";
 import { shade } from "./ascii-art.ts";
+import { type } from "./ascii-loader.ts";
 
 type Mark = [DOMRect, (g: CanvasRenderingContext2D, box: DOMRect) => void];
 const [sx, sy] = ASCII_ART.sample;
@@ -92,18 +93,14 @@ function intro(
     canvas: HTMLCanvasElement,
     draw: (text: (i: number) => string) => void,
     final: (i: number) => string,
-    leave?: () => void,
 ) {
     const at = starts(count, reveal - cellMs, 0, () => false);
     const from = performance.now();
     const timer = setInterval(() => {
         const ms = performance.now() - from;
         const done = ms >= reveal || !canvas.isConnected;
-        draw(
-            done ? final : (i) => cellText(final(i), (ms - (at[i] ?? 0)) / cellMs, noise, !!leave),
-        );
+        draw(done ? final : (i) => cellText(final(i), (ms - (at[i] ?? 0)) / cellMs, noise));
         if (done) clearInterval(timer);
-        if (done) leave?.();
     }, frameMs);
 }
 
@@ -117,7 +114,7 @@ const label = (nodes: ChildNode[]) =>
 function paint(el: HTMLElement) {
     const first = !("painted" in el.dataset);
     el.dataset.painted = "";
-    delete el.dataset.skeleton;
+    unskeleton(el);
     const kind = ASCII_ART[el.matches(".logo") ? "logo" : "type"];
     const source = sources.get(el) ?? [...el.childNodes];
     sources.set(el, source);
@@ -174,49 +171,42 @@ function paint(el: HTMLElement) {
     el.replaceChildren(canvas);
 }
 
-let queued = 0;
-let [ready, settled] = [false, false];
+let [queued, ready, settled] = [0, false, false];
 const targets = [...document.querySelectorAll<HTMLElement>(ASCII_ART.selector)];
 const compose = document.querySelector<HTMLElement>(".compose");
 const unskeleton = (el = compose) => {
     el?.querySelectorAll(":scope > canvas[aria-hidden]").forEach((c) => c.remove());
     delete el?.dataset.skeleton;
 };
-function skeleton(host: HTMLElement, kind: "text" | "block") {
-    sources.set(host, [...host.childNodes]);
+function skeleton(host: HTMLElement) {
     const [cw, ch] = ASCII.loader.cell;
-    const own = host.getBoundingClientRect();
-    const ink = getComputedStyle(host).color;
     const lines = [...host.querySelectorAll(".line")];
-    host.dataset.skeleton = kind;
+    host.dataset.skeleton = host === compose ? "block" : "text";
     for (const part of lines.length ? lines : [host]) {
         const box = part.getBoundingClientRect();
         const canvas = document.createElement("canvas");
         canvas.setAttribute("aria-hidden", "true");
-        canvas.style.cssText = `position:absolute;pointer-events:none;left:${box.left - own.left - host.clientLeft}px;top:${box.top - own.top - host.clientTop}px;width:${box.width}px;height:${box.height}px`;
         canvas.width = box.width * devicePixelRatio;
         canvas.height = box.height * devicePixelRatio;
-        const g = context(canvas);
+        canvas.style.cssText = `position:absolute;pointer-events:none;left:${box.left - host.getBoundingClientRect().left - host.clientLeft}px;top:${box.top - host.getBoundingClientRect().top - host.clientTop}px;width:${box.width}px;height:${box.height}px`;
+        const g = type(context(canvas), ch);
         g.scale(devicePixelRatio, devicePixelRatio);
-        g.font = `${ASCII_ART.weight} ${ch * ASCII.loader.font}px ${ASCII_ART.font}`;
-        g.fillStyle = ink;
+        g.fillStyle = getComputedStyle(host).color;
         const cols = Math.ceil(box.width / cw);
         const count = Math.max(1, Math.round(box.height / ch)) * cols;
-        const final = () => pickOf(noise);
         const draw = (text: (i: number) => string) => {
             g.clearRect(0, 0, box.width, box.height);
             for (let i = 0; i < count; i++)
-                g.fillText(text(i), (i % cols) * cw, (Math.floor(i / cols) + 1) * ch);
+                g.fillText(text(i), (i % cols) * cw + cw / 2, (Math.floor(i / cols) + 0.5) * ch);
         };
-        draw(final);
-        if (kind === "block" && !calm)
-            intros.push(() => intro(count, canvas, draw, final, () => unskeleton(host)));
+        draw(() => pickOf(noise));
+        const play = () => (intro(count, canvas, draw, () => " "), setTimeout(unskeleton, reveal));
+        if (host === compose) intros.push(calm ? unskeleton : play);
         host.appendChild(canvas);
     }
 }
 const settle = () => {
     settled = true;
-    if (calm) unskeleton();
     intros.forEach((play) => play());
 };
 const paintAll = () => {
@@ -237,8 +227,7 @@ const open = () => {
 const resize = new ResizeObserver(paintAll);
 targets.forEach((el) => resize.observe(el));
 document.querySelectorAll(".logo img").forEach((img) => img.addEventListener("load", paintAll));
-targets.forEach((el) => skeleton(el, "text"));
-if (compose) skeleton(compose, "block");
+[...targets, compose].forEach((el) => el && skeleton(el));
 compose?.addEventListener("focusin", () => unskeleton());
 document.fonts.ready.then(open);
 setTimeout(() => !ready && open(), maxMs);
