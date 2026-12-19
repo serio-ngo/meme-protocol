@@ -81,10 +81,8 @@ export const ASCII_ART = {
     cellMs: 120,
     page: {
         maxMs: 4_000,
-        safetyMs: 8_000,
         look: { holdMs: 250, revealMs: 800, cellMs: 250 },
-        cell: [7, 12],
-        logo: { px: 260, share: 0.7 },
+        desktop: { min: 1024, width: 0.672 },
         bar: { ms: 3_000, upTo: 0.9, done: "=", todo: "-" },
     },
     pad: 0.1,

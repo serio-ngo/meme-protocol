@@ -58,18 +58,16 @@ main {
   flex-direction: column;
   padding-block: 0.5rem 1rem;
 }
-.page-loader {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  visibility: visible;
-  pointer-events: none;
-}
-.page-loader canvas,
 .loader canvas {
   display: block;
   width: 100%;
   height: 100%;
+}
+[data-skeleton] {
+  position: relative;
+}
+[data-skeleton="text"] {
+  color: transparent;
 }
 main:focus {
   outline: none;

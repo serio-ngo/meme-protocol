@@ -1,7 +1,6 @@
-import { cellText, starts } from "../ascii/board.ts";
+import { cellText, pickOf, starts } from "../ascii/board.ts";
 import { ASCII, ASCII_ART } from "../lib/config.ts";
 import { shade } from "./ascii-art.ts";
-import { cover } from "./ascii-loader.ts";
 
 type Mark = [DOMRect, (g: CanvasRenderingContext2D, box: DOMRect) => void];
 const [sx, sy] = ASCII_ART.sample;
@@ -114,6 +113,7 @@ const label = (nodes: ChildNode[]) =>
 function paint(el: HTMLElement) {
     const first = !("painted" in el.dataset);
     el.dataset.painted = "";
+    delete el.dataset.skeleton;
     const kind = ASCII_ART[el.matches(".logo") ? "logo" : "type"];
     const source = sources.get(el) ?? [...el.childNodes];
     sources.set(el, source);
@@ -173,12 +173,38 @@ function paint(el: HTMLElement) {
 let queued = 0;
 let [ready, settled] = [false, false];
 const targets = [...document.querySelectorAll<HTMLElement>(ASCII_ART.selector)];
-const main = document.querySelector<HTMLElement>("main");
+const compose = document.querySelector<HTMLElement>(".compose");
+const unskeleton = (el = compose) => {
+    el?.querySelectorAll(":scope > canvas[aria-hidden]").forEach((c) => c.remove());
+    delete el?.dataset.skeleton;
+};
+function skeleton(host: HTMLElement, kind: "text" | "block") {
+    sources.set(host, [...host.childNodes]);
+    const [cw, ch] = ASCII.loader.cell;
+    const own = host.getBoundingClientRect();
+    const ink = getComputedStyle(host).color;
+    const lines = kind === "text" ? [...host.querySelectorAll(".line")] : [];
+    host.dataset.skeleton = kind;
+    for (const part of lines.length ? lines : [host]) {
+        const box = part.getBoundingClientRect();
+        const canvas = document.createElement("canvas");
+        canvas.setAttribute("aria-hidden", "true");
+        canvas.width = box.width;
+        canvas.height = box.height;
+        canvas.style.cssText = `position:absolute;pointer-events:none;left:${box.left - own.left - host.clientLeft}px;top:${box.top - own.top - host.clientTop}px;width:${box.width}px;height:${box.height}px`;
+        const g = context(canvas);
+        g.font = `${ASCII_ART.weight} ${ch * ASCII.loader.font}px ${ASCII_ART.font}`;
+        g.fillStyle = ink;
+        for (let y = 0; y < Math.max(1, Math.round(box.height / ch)); y++)
+            for (let x = 0; x < Math.ceil(box.width / cw); x++)
+                g.fillText(pickOf(noise), x * cw, (y + 1) * ch);
+        host.appendChild(canvas);
+    }
+}
 const settle = () => {
     settled = true;
-    document.documentElement.classList.remove("ascii-wait");
+    unskeleton();
     intros.forEach((play) => play());
-    dissolve();
 };
 const paintAll = () => {
     cancelAnimationFrame(queued);
@@ -198,10 +224,8 @@ const open = () => {
 const resize = new ResizeObserver(paintAll);
 targets.forEach((el) => resize.observe(el));
 document.querySelectorAll(".logo img").forEach((img) => img.addEventListener("load", paintAll));
+targets.forEach((el) => skeleton(el, "text"));
+if (compose) skeleton(compose, "block");
+compose?.addEventListener("focusin", () => unskeleton());
 document.fonts.ready.then(open);
 setTimeout(() => !ready && open(), maxMs);
-
-const box = document.createElement("div");
-box.className = "page-loader";
-main?.insertAdjacentElement("beforebegin", box);
-const dissolve = cover(box, () => box.remove(), true);
