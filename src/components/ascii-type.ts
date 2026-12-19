@@ -187,7 +187,7 @@ function skeleton(host: HTMLElement) {
     for (const part of host.querySelector(".line") ? host.querySelectorAll(".line") : [host]) {
         const r = part.getBoundingClientRect();
         const canvas = document.createElement("canvas");
-        canvas.ariaHidden = "true";
+        canvas.setAttribute("aria-hidden", "true");
         [canvas.width, canvas.height] = [r.width * devicePixelRatio, r.height * devicePixelRatio];
         canvas.style.cssText = `position:absolute;pointer-events:none;left:${r.left - h.left - host.clientLeft}px;top:${r.top - h.top - host.clientTop}px;width:${r.width}px;height:${r.height}px`;
         const g = type(context(canvas), ch);
