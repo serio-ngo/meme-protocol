@@ -9,16 +9,20 @@
   },
   "prompts": ["{{id}}"],
   "providers": [
-    { "id": "file://provider.mjs", "label": "haiku-low", "config": { "effort": "low" } },
-    { "id": "file://provider.mjs", "label": "haiku-medium", "config": { "effort": "medium" } }
-  ],
-  "defaultTest": {
-    "options": {
-      "provider": {
-        "id": "file://grader.mjs",
-        "label": "grader"
+    {
+      "id": "file://provider.mjs",
+      "label": "haiku-low",
+      "config": {
+        "effort": "low"
+      }
+    },
+    {
+      "id": "file://provider.mjs",
+      "label": "haiku-medium",
+      "config": {
+        "effort": "medium"
       }
     }
-  },
+  ],
   "tests": "file://tests.mjs"
 }

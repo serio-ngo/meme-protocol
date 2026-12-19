@@ -53,11 +53,8 @@ test("#32 AC2 picks need valid JSON and three sets of four codes from their own 
     assert.equal(run("caption-sarcasm", { status: "OK", caption: "Jasne, coolly" }), true);
     for (const t of tests().filter((t: { providers?: string[] }) => t.providers))
         assert.ok(
-            t.assert.some(
-                (a: { type: string; value: string }) =>
-                    a.type === "llm-rubric" &&
-                    a.value.includes(cases.find((c: { id: string }) => c.id === t.vars.id).want),
-            ),
+            t.vars.rubric.includes(cases.find((c: { id: string }) => c.id === t.vars.id).want) &&
+                t.assert.some((a: { value: string }) => a.value === "file://grade.mjs"),
         );
 });
 
@@ -68,14 +65,17 @@ test("#199 the eval is short and pick rubrics describe the three sets", () => {
         assert.ok(new Set(cases.map((c: Record<string, string>) => c[key])).size >= 2);
     assert.ok(cases.filter((c: { blocked?: boolean }) => c.blocked).length >= 2);
     const rubric = tests().find((t: { vars: { id: string } }) => t.vars.id === cases[0].id)!;
-    for (const word of [...SETS, "Judge each set"])
-        assert.ok(rubric.assert.some((a: { value: string }) => a.value.includes(word)));
+    for (const word of [...SETS, "Judge each set"]) assert.ok(rubric.vars.rubric.includes(word));
 });
 
 test("#32 AC3 an unchanged run is served from the promptfoo cache, grader included", () => {
     assert.equal(config.evaluateOptions.cache, true);
     assert.equal(config.evaluateOptions.maxConcurrency, 1);
-    assert.ok(config.defaultTest.options.provider.label);
+    assert.ok(
+        tests().some((t: { assert: { value: string }[] }) =>
+            t.assert.some((a) => a.value === "file://grade.mjs"),
+        ),
+    );
 });
 
 test("#32 AC4 a pass rate below the configured threshold ends the eval with a non-zero exit code", () => {

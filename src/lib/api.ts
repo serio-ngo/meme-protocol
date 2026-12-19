@@ -8,6 +8,7 @@ import {
     catalogue,
     choose,
     createRounds,
+    evalRequest,
     parseInput,
     picker,
     save,
@@ -65,10 +66,10 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
     const bodyMax =
-        route === "model"
-            ? SERVER.MODEL_BODY_MAX
-            : route === "rounds"
-              ? SERVER.ROUNDS_BODY_MAX
+        route === "rounds"
+            ? SERVER.ROUNDS_BODY_MAX
+            : route === "model"
+              ? 4 * SERVER.GRADE.maxChars
               : SERVER.BODY_MAX;
     if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });
@@ -112,19 +113,10 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
           })
         : null;
     if (route === "model") {
-        const { model, max_tokens } = body as { model?: unknown; max_tokens?: unknown };
-        if (
-            !client ||
-            (model !== SERVER.MODEL && model !== SERVER.GRADER_MODEL) ||
-            typeof max_tokens !== "number" ||
-            max_tokens > SERVER.MAX_TOKENS
-        )
-            return json(400, { error: errors.invalid });
+        const params = client && evalRequest(body, language, assets);
+        if (!params) return json(400, { error: errors.invalid });
         try {
-            return json(
-                200,
-                await client.messages.create(body as Anthropic.MessageCreateParamsNonStreaming),
-            );
+            return json(200, await client.messages.create(params));
         } catch (e) {
             return json(e instanceof Anthropic.APIError ? (e.status ?? 502) : 502, {
                 error: e instanceof Error ? e.message : "error",

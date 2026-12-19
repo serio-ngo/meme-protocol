@@ -15,12 +15,10 @@ const describe = (c) =>
 export default () =>
     cases.map((c) => ({
         description: c.id,
-        vars: { id: c.id },
+        vars: { id: c.id, rubric: `${describe(c)}\nWanted: ${c.want}` },
         ...(c.kind === "pick" && { providers: [`haiku-${SERVER.PICK_EFFORT}`] }),
         assert: [
             { type: "javascript", value: "file://check.mjs" },
-            ...(c.kind === "pick"
-                ? [{ type: "llm-rubric", value: `${describe(c)}\nWanted: ${c.want}` }]
-                : []),
+            ...(c.kind === "pick" ? [{ type: "javascript", value: "file://grade.mjs" }] : []),
         ],
     }));
