@@ -69,7 +69,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
         route === "rounds"
             ? SERVER.ROUNDS_BODY_MAX
             : route === "model"
-              ? 4 * SERVER.GRADE.maxChars
+              ? SERVER.GRADE.bodyMax
               : SERVER.BODY_MAX;
     if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });

@@ -23,6 +23,7 @@ import {
     checkCatalogue,
     choose,
     createRounds,
+    evalRequest,
     parseInput,
     picker,
     request,
@@ -377,25 +378,20 @@ test("#199 AC8 exclude must be unique and hold four IDs per set before from", ()
 });
 
 test("the model route answers only on a Preview host and only for the app's models", async () => {
-    const status = async (host: string, body: object) =>
-        (
-            await api(
-                new Request(`https://${host}/api/model`, {
-                    method: "POST",
-                    body: JSON.stringify(body),
-                }),
-                env(null),
-                catalogue,
-            )
-        ).status;
-    const ok = { model: "claude-haiku-5-5", max_tokens: 10, messages: [] };
+    const at = "x-meme-protocol.a.workers.dev";
+    const post = (b: object) => ({ method: "POST", body: JSON.stringify(b) });
+    const status = async (host: string, b: object) =>
+        (await api(new Request(`https://${host}/api/model`, post(b)), env(null), catalogue)).status;
+    const pick = { kind: "pick", effort: "low", text: "x" };
+    const bad = [{ ...pick, effort: "high" }, { ...pick, kind: "x" }, { kind: "grade" }];
+    const grade = evalRequest({ kind: "grade", rubric: "r", output: "o" }, "pl");
     assert.deepEqual(
-        [
-            await status("meme.test", ok),
-            await status("x-meme-protocol.a.workers.dev", { ...ok, model: "claude-opus-5-5" }),
-            await status("x-meme-protocol.a.workers.dev", { ...ok, max_tokens: 100_000 }),
-        ],
-        [404, 400, 400],
+        [await status("meme.test", pick), ...(await Promise.all(bad.map((b) => status(at, b))))],
+        [404, 400, 400, 400],
+    );
+    assert.deepEqual(
+        [evalRequest(pick, "pl")?.output_config?.effort, grade?.model],
+        ["low", SERVER.GRADE.model],
     );
 });
 

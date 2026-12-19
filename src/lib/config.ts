@@ -106,7 +106,12 @@ export const SERVER = {
     ACTIVITY_TTL_MS: 24 * 60 * 60_000,
     BODY_MAX: 4_096,
     ROUNDS_BODY_MAX: 8_192,
-    GRADE: { model: "claude-sonnet-5-5", maxTokens: 1024, maxChars: 8_000 },
+    GRADE: {
+        model: "claude-sonnet-5-5",
+        maxTokens: 1024,
+        maxChars: 8_000,
+        bodyMax: 2 * 6 * 8_000 + 1_024,
+    },
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
     MEDIA_ORIGINS: ["https://i.imgflip.com", CONFIG.GIPHY.origin],
