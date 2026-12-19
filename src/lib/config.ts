@@ -71,20 +71,13 @@ export const ASCII_ART = {
     ramp: " .:-=+*#%@",
     gamma: 0.6,
     charAspect: 0.6,
-    baseline: 0.82,
-    iconRowsPerPixel: 3,
-    iconFontScale: 1.15,
-    iconStroke: 0.2,
-    spriteStroke: 0.03,
     sample: [3, 5],
     reveal: 450,
     cellMs: 120,
     page: {
         maxMs: 4_000,
-        safetyMs: 8_000,
         look: { holdMs: 250, revealMs: 800, cellMs: 250 },
-        cell: [7, 12],
-        logo: { px: 260, share: 0.7 },
+        desktop: { min: 1024, width: 0.672 },
         bar: { ms: 3_000, upTo: 0.9, done: "=", todo: "-" },
     },
     pad: 0.1,
@@ -93,6 +86,7 @@ export const ASCII_ART = {
     type: { divisor: 32, min: 1.6, max: 5, fontScale: 1.3, stroke: 0.12 },
     logo: { divisor: 44, min: 1.1, max: 3, fontScale: 1.4, stroke: 0.2 },
 } as const;
+export const ASCII_ICON = { baseline: 0.82, rows: 3, font: 1.15, icon: 0.2, sprite: 0.03 } as const;
 
 export const GIF_MIME = "image/gif";
 
@@ -423,16 +417,19 @@ export const BRAND = {
         { src: "/icon-maskable-512.png", sizes: "512x512", purpose: "maskable" },
     ],
     accent: "#d81b60",
+    background: "#fcfafb",
+    border: "#e7d8de",
+    night: CAPTION_STYLE.stroke,
+} as const;
+export const THEME = {
     accentHover: "#b3154f",
     accentText: "#8f103f",
     tint: "#fbe0ea",
     cool: "#4f6a86",
     coolTint: "#eef2f6",
     text: "#111111",
-    background: "#fcfafb",
     surface: "#f3eef0",
     onAccent: CAPTION_STYLE.fill,
-    border: "#e7d8de",
     card: "#ffffff",
     inkSoft: "#4a423a",
     control: "#857a67",
@@ -440,7 +437,6 @@ export const BRAND = {
     dangerTint: "#f2b8b5",
     grid: "#f7f2f4",
     muted: "#6b6258",
-    night: CAPTION_STYLE.stroke,
     nightText: "#fcfafb",
     nightAccent: "#f08fb5",
     nightMuted: "#d9cfd3",

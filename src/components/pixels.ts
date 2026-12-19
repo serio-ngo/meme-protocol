@@ -1,4 +1,4 @@
-import { ASCII_ART, DECOR } from "../lib/config.ts";
+import { ASCII_ART, ASCII_ICON, DECOR } from "../lib/config.ts";
 import { shade } from "./ascii-art.ts";
 
 const filled = (bitmap: readonly string[], x0: number, y0: number, x1: number, y1: number) => {
@@ -29,7 +29,7 @@ export function ascii(source: string, cell: number) {
 }
 
 function icon(bitmap: string) {
-    const art = ascii(bitmap, 1 / ASCII_ART.iconRowsPerPixel);
+    const art = ascii(bitmap, 1 / ASCII_ICON.rows);
     const m = Math.max(art.w, art.h);
     return { ...art, vb: `${-(m - art.w) / 2} ${-(m - art.h) / 2} ${m} ${m}` };
 }

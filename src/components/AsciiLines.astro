@@ -1,5 +1,5 @@
 ---
-import { ASCII_ART } from "../lib/config.ts";
+import { ASCII_ART, ASCII_ICON } from "../lib/config.ts";
 import type { ascii } from "./pixels.ts";
 
 type Props = { art: ReturnType<typeof ascii>; stroke: number };
@@ -8,7 +8,7 @@ const { lines, x, y, cw, cell } = art;
 ---
 
 <g
-    font-size={cell * ASCII_ART.iconFontScale}
+    font-size={cell * ASCII_ICON.font}
     stroke-width={cell * stroke}
     font-family={ASCII_ART.font}
     font-weight={ASCII_ART.weight}
@@ -18,7 +18,7 @@ const { lines, x, y, cw, cell } = art;
             line && (
                 <text
                     x={x}
-                    y={y + (r + ASCII_ART.baseline) * cell}
+                    y={y + (r + ASCII_ICON.baseline) * cell}
                     textLength={line.length * cw}
                     lengthAdjust="spacingAndGlyphs"
                     xml:space="preserve"

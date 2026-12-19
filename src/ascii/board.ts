@@ -6,7 +6,5 @@ export const starts = (count: number, span: number, spread: number, late: (i: nu
         (_, i) => span * (Math.random() * (1 - spread) + (late(i) ? spread : 0)),
     );
 
-export const cellText = (final: string, k: number, noise: string, leaving = false) => {
-    const [before, after] = leaving ? [final, " "] : [" ", final];
-    return k < 0 ? before : k < 1 ? pickOf(noise) : after;
-};
+export const cellText = (final: string, k: number, noise: string, leaving = false) =>
+    k < 0 ? (leaving ? final : " ") : k < 1 ? pickOf(noise) : leaving ? " " : final;
