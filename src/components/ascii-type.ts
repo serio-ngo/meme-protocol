@@ -192,7 +192,7 @@ function skeleton(host: HTMLElement) {
         g.scale(devicePixelRatio, devicePixelRatio);
         g.fillStyle = getComputedStyle(host).color;
         const cols = Math.ceil(r.width / cw);
-        const count = Math.max(1, Math.round(r.height / ch)) * cols;
+        const count = Math.max(1, Math.floor(r.height / ch)) * cols;
         const draw = (text: (i: number) => string) => {
             g.clearRect(0, 0, r.width, r.height);
             for (let i = 0; i < count; i++)
