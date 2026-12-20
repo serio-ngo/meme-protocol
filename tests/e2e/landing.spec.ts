@@ -95,11 +95,13 @@ const proof = async (page: Page, name: string) => {
 
 test("pages show their body from the first paint without a page loader", async ({ page }) => {
     await page.addInitScript(() => {
-        const seen = { loaders: 0, wait: false, first: "" };
+        const seen = { loaders: 0, hidden: undefined as string | undefined, first: "" };
         Reflect.set(window, "__seen", seen);
         const tick = () => {
             seen.loaders = Math.max(seen.loaders, document.querySelectorAll(".page-loader").length);
-            seen.wait ||= document.documentElement?.classList.contains("ascii-wait");
+            seen.hidden ??=
+                ((l) => l && getComputedStyle(l).opacity)(document.querySelector(".hero .line")) ??
+                undefined;
             seen.first ||= document.body ? getComputedStyle(document.body).visibility : "";
             requestAnimationFrame(tick);
         };
@@ -119,7 +121,7 @@ test("pages show their body from the first paint without a page loader", async (
             await page.goto(path, { waitUntil: "networkidle" });
             expect(await page.evaluate(() => Reflect.get(window, "__seen"))).toEqual({
                 loaders: 0,
-                wait: false,
+                hidden: "0",
                 first: "visible",
             });
         }

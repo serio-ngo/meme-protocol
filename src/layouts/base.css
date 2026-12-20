@@ -71,12 +71,6 @@ main {
   z-index: 1;
   pointer-events: none;
 }
-[data-skeleton] {
-  -webkit-text-fill-color: transparent;
-}
-[data-skeleton] > :not(canvas) {
-  opacity: 0;
-}
 main:focus {
   outline: none;
 }

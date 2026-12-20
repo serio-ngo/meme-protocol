@@ -173,10 +173,11 @@ function paint(el: HTMLElement) {
 
 let [queued, ready, settled] = [0, false, false];
 const targets = [...document.querySelectorAll<HTMLElement>(ASCII_ART.selector)];
-const compose = document.querySelector<HTMLElement>(".compose");
+const compose = document.querySelector<HTMLElement>(ASCII_ART.skeleton.block);
 const veils = new Map<HTMLElement | null, ReturnType<typeof veil>[]>();
 const lift = (host: HTMLElement | null, now = calm) => {
     delete host?.dataset.skeleton;
+    if (host) host.dataset.lifted = "";
     veils.get(host)?.forEach((v) => {
         const r = v.canvas.getBoundingClientRect();
         return now || r.bottom < 0 || r.top > innerHeight ? v.stop() : v.reveal();
