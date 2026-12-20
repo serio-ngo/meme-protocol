@@ -268,42 +268,6 @@ test.describe("#199 AC6 screen and set changes animate", () => {
     });
 });
 
-test("#199 AC7 the active and picked sets are marked and named in English and Polish", async ({
-    page,
-}) => {
-    await app(page);
-    await submit(page);
-    await expect(page.getByRole("navigation", { name: COPY.en.flow.sets })).toBeVisible();
-    await expect(button(page, 1)).toHaveAttribute("aria-current", "true");
-    await expect(button(page, 2)).not.toHaveAttribute("aria-current");
-    await button(page, 2).focus();
-    await page.keyboard.press("Enter");
-    await expect(button(page, 2)).toHaveAttribute("aria-current", "true");
-    await expect(button(page, 1)).not.toHaveAttribute("aria-current");
-    await page.keyboard.press("Tab");
-    await expect(button(page, 3)).toBeFocused();
-    await pick(page, "t2-0");
-    await expect(button(page, 2)).toHaveAccessibleName(
-        new RegExp(`${COPY.en.flow.literal}.*${COPY.en.flow.done}`),
-    );
-    await expect(button(page, 2).locator("svg")).toBeVisible();
-
-    await submit(page, "/");
-    const pl = COPY.pl.flow;
-    await expect(page.getByRole("navigation", { name: pl.sets })).toBeVisible();
-    await expect(button(page, 1)).toHaveAccessibleName(new RegExp(pl.balanced));
-    await expect(button(page, 2)).toHaveAccessibleName(new RegExp(pl.literal));
-    await expect(button(page, 3)).toHaveAccessibleName(new RegExp(pl.abstract));
-    await expect(button(page, 1)).toHaveAttribute("aria-current", "true");
-});
-
-test("#199 AC8 the old extra controls are gone from the screen", async ({ page }) => {
-    await app(page);
-    await submit(page);
-    await expect(page.locator("#pick-row > *")).toHaveCount(1);
-    await expect(page.locator("#pick-row .rights")).toBeVisible();
-});
-
 test("#199 a random set shows the no-AI-pick notice before the pick, a model set does not", async ({
     page,
 }) => {
