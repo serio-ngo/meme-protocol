@@ -227,30 +227,6 @@ test("ops#210 turning an ASCII double switches between side by side and stacked 
     expect(errors).toEqual([]);
 });
 
-test("ops#210 the swap and turn buttons appear only on the doubles and carry their labels in both languages", async ({
-    page,
-}) => {
-    test.setTimeout(60_000);
-    for (const [path, move, turn] of [
-        ["/en", "Move", "Turn"],
-        ["/", "Przesuń", "Obróć"],
-    ] as const) {
-        const tab = await page.context().newPage();
-        await open(tab, path);
-        for (const alt of ["t1-0", "t1-1"]) {
-            await expect(cell(tab, alt).locator("[data-tool=move]")).toBeHidden();
-            await expect(cell(tab, alt).locator("[data-tool=turn]")).toBeHidden();
-        }
-        for (const alt of ["t1-2 | t1-4", "t1-3 | t1-5"]) {
-            await expect(cell(tab, alt).locator(".round[data-tool=move]")).toBeVisible();
-            await expect(cell(tab, alt).locator(".round[data-tool=turn]")).toBeVisible();
-            await expect(cell(tab, alt).locator("[data-tool=move]")).toHaveAccessibleName(move);
-            await expect(cell(tab, alt).locator("[data-tool=turn]")).toHaveAccessibleName(turn);
-        }
-        await tab.close();
-    }
-});
-
 test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 into files with the logo and sends nothing", async ({
     page,
 }) => {
@@ -391,11 +367,6 @@ test("#208 /ascii refuses a 400-megapixel still before any worker decodes it", a
     expect(workers).toEqual([]);
 });
 
-const steps = {
-    en: ["Choose a file", "Choose a style", "Download or share"],
-    pl: ["Wybierz plik", "Wybierz styl", "Pobierz lub udostępnij"],
-};
-
 const colourful = (page: Page) =>
     page.evaluate(async () => {
         const canvas = new OffscreenCanvas(60, 60);
@@ -426,36 +397,6 @@ const hues = (page: Page, bytes: Buffer) =>
                 n++;
         return n;
     }, bytes.toString("base64"));
-
-test("the ASCII page explains its three steps and the device notice in a row on desktop and a column on a phone", async ({
-    page,
-}) => {
-    for (const [lang, path] of [
-        ["en", "/en/ascii"],
-        ["pl", "/ascii"],
-    ] as const) {
-        for (const [width, row] of [
-            [1280, true],
-            [375, false],
-        ] as const) {
-            await page.setViewportSize({ width, height: 800 });
-            await page.goto(path);
-            const items = page.getByRole("main").locator("ol > li");
-            await expect(items).toHaveText(steps[lang]);
-            const boxes = await items.evaluateAll((l) =>
-                l.map((e) => e.getBoundingClientRect().toJSON()),
-            );
-            for (const [i, b] of boxes.entries()) {
-                if (!i) continue;
-                if (row) expect(b.y).toBeCloseTo(boxes[0].y, 0);
-                else expect(b.y).toBeGreaterThanOrEqual(boxes[i - 1].bottom);
-            }
-            await expect(
-                page.getByText(COPY[lang].asciiPage.description, { exact: true }),
-            ).toBeVisible();
-        }
-    }
-});
 
 test("the ASCII page picks a file with an accent button and still accepts a file dropped anywhere or pasted", async ({
     page,

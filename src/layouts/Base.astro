@@ -3,6 +3,8 @@ import baseStyles from "./base.css?url";
 import Brand from "../components/Brand.astro";
 import ActionIcon from "../components/ActionIcon.astro";
 import {
+    ASCII,
+    ASCII_ART,
     BRAND,
     HOME_DESCRIPTIONS,
     LANGUAGE_NAMES,
@@ -10,6 +12,7 @@ import {
     MANIFEST,
     PREF,
     ROUTES,
+    BRAND_PAGE,
     SOCIAL_CARD,
     STRUCTURED_DATA,
     THEME,
@@ -28,14 +31,23 @@ const { description = HOME_DESCRIPTIONS[language] } = Astro.props;
 const canonical = new URL(localPath(language, path), Astro.site);
 const socialImage = new URL(SOCIAL_CARD.image, Astro.site);
 const locale = language === "pl" ? "pl_PL" : "en_US";
+const [cellW, cellH] = ASCII.loader.cell;
+const hosts = `:is(${ASCII_ART.selector}, ${ASCII_ART.skeleton.block}):not([data-lifted])`;
+const skeleton = [
+    `${hosts}{position:relative;-webkit-text-fill-color:transparent}`,
+    `${hosts}>:not(canvas){opacity:0;animation:lift 0s ${ASCII_ART.skeleton.safetyMs}ms forwards}`,
+    `${hosts}:not([data-skeleton])::before{content:${JSON.stringify(ASCII.loader.solid.repeat(2000))};position:absolute;inset:0;overflow:hidden;word-break:break-all;-webkit-text-fill-color:currentColor;color:color-mix(in srgb,currentColor ${ASCII_ART.skeleton.mix}%,transparent);font:${ASCII_ART.weight} ${cellH * ASCII.loader.font}px/${cellH}px ${ASCII_ART.font};letter-spacing:${cellW - cellH * ASCII.loader.font * ASCII_ART.charAspect}px;animation:drop 0s ${ASCII_ART.skeleton.safetyMs}ms forwards}`,
+    "@keyframes lift{to{opacity:1}}@keyframes drop{to{opacity:0}}",
+].join("");
+const skeletonCss = `@media (scripting:enabled){${skeleton}}`;
 const structuredData = JSON.stringify({
     ...STRUCTURED_DATA,
-    name: BRAND.name,
+    name: BRAND_PAGE.name,
     url: new URL(localPath(language, "/"), Astro.site),
     description: HOME_DESCRIPTIONS[language],
     inLanguage: language,
     image: socialImage,
-    publisher: { ...STRUCTURED_DATA.publisher, name: copy.foundation, url: BRAND.foundation },
+    publisher: { ...STRUCTURED_DATA.publisher, name: copy.foundation, url: BRAND_PAGE.foundation },
 });
 ---
 
@@ -78,14 +90,14 @@ const structuredData = JSON.stringify({
         <title>{title}</title>
         <meta id="description" name="description" content={description} />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content={BRAND.name} />
+        <meta property="og:site_name" content={BRAND_PAGE.name} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
         <meta property="og:locale" content={locale} />
         <meta property="og:locale:alternate" content={language === "pl" ? "en_US" : "pl_PL"} />
         <meta property="og:image" content={socialImage} />
-        <meta property="og:image:alt" content={BRAND.name} />
+        <meta property="og:image:alt" content={BRAND_PAGE.name} />
         <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content={String(SOCIAL_CARD.width)} />
         <meta property="og:image:height" content={String(SOCIAL_CARD.height)} />
@@ -93,11 +105,12 @@ const structuredData = JSON.stringify({
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
         <meta name="twitter:image" content={socialImage} />
-        <meta name="twitter:image:alt" content={BRAND.name} />
+        <meta name="twitter:image:alt" content={BRAND_PAGE.name} />
         <link rel="stylesheet" href={baseStyles} />
-        <link rel="icon" href={BRAND.icon} type="image/svg+xml" />
+        <style set:html={skeletonCss}></style>
+        <link rel="icon" href={BRAND_PAGE.icon} type="image/svg+xml" />
         <link rel="manifest" href={MANIFEST.path} />
-        <link rel="apple-touch-icon" sizes="180x180" href={BRAND.appleIcon} />
+        <link rel="apple-touch-icon" sizes="180x180" href={BRAND_PAGE.appleIcon} />
         <link rel="canonical" href={canonical} />
         <meta name="theme-color" content={BRAND.accent} />
         <link
@@ -151,13 +164,13 @@ const structuredData = JSON.stringify({
         </main>
         <footer>
             <div class="shell footer">
-                <a href={BRAND.foundation} class="foundation" aria-label={copy.foundation}>
+                <a href={BRAND_PAGE.foundation} class="foundation" aria-label={copy.foundation}>
                     <span aria-hidden="true">{copy.foundationWord}</span>
                     <img class="serio" src={BRAND.logo} alt="" width="513" height="172" />
                 </a>
                 <nav>
                     <a href={localPath(language, ROUTES.terms)}>{TERMS[language].title}</a>
-                    <a href={BRAND.source}>{copy.source}</a>
+                    <a href={BRAND_PAGE.source}>{copy.source}</a>
                     {LANGUAGES.filter((l) => l !== language).map((l) => (
                         <a
                             href={localPath(l, path)}

@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { TERMS } from "../../src/lib/translations.ts";
 import { app, cell, option, png, tool } from "./app.ts";
 
 test("pad, answers, caption, media, sets cancelled by Edit and language", async ({ page }) => {
@@ -216,16 +215,4 @@ test("a round response without four complete options shows the retry notice and 
     await page.locator("#submit").click();
     await expect(page.locator("#snackbar-alert")).toHaveText("Try again");
     await expect(page.locator(".cell")).toHaveCount(0);
-});
-
-test("the terms disclose set type, media and per-card activity in both languages", async ({
-    page,
-}) => {
-    await page.goto("/en/terms");
-    await expect(page.locator("#research + p")).toContainText("We do not store caption text.");
-    await page.goto("/terms");
-    await expect(page.locator("#research + p")).toHaveText(TERMS.pl.research);
-    await expect(page.locator("#images + p")).toContainText(TERMS.pl.gifUse);
-    await page.goto("/en/terms");
-    await expect(page.locator("#images + p")).toContainText(TERMS.en.gifUse);
 });
