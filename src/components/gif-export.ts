@@ -132,7 +132,7 @@ async function videoFrames(url: string, signal: AbortSignal) {
     const video = document.createElement("video");
     video.muted = video.playsInline = true;
     video.preload = "auto";
-    video.src = `blob:${url.replace("blob:", "")}`;
+    video.src = url;
     const nudge = setTimeout(() => video.play().catch(() => {}), nudgeMs);
     try {
         await new Promise((ok, fail) => {
