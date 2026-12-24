@@ -236,6 +236,8 @@ const ASCII_PRESET = {
     span: 128,
     shift: 24,
     still: 1,
+    ease: 0.15,
+    cut: 24,
     background: [17, 17, 17],
     ink: [252, 250, 251],
 } as const;
@@ -256,6 +258,18 @@ const GLOW = {
         [5, 0.75],
         [14, 0.45],
     ],
+} as const;
+
+const CHRISTMAS = {
+    ...GLOW,
+    ramp: [
+        [0, [18, 84, 50]],
+        [0.35, [44, 172, 92]],
+        [0.6, [244, 58, 70]],
+        [0.82, [255, 204, 92]],
+        [1, [255, 248, 228]],
+    ],
+    snow: { ink: [226, 244, 255], glyphs: "*+.", gap: 24, rowMs: 100 },
 } as const;
 
 export const ASCII = {
@@ -289,19 +303,33 @@ export const ASCII = {
     scale: 2,
     maxWidth: 2_048,
     maxPixels: 16_000_000,
-    projectAfter: 0.25,
-    ceilings: ["size", "bytes", "frames", "pixels", "output"],
+    probes: 10,
+    colours: [256, 128, 64],
+    margin: 0.92,
+    ceilings: ["size", "bytes", "frames", "pixels"],
     versions: {
         asciiMono: { ...ASCII_PRESET, colour: false, lift: 0 },
         asciiColour: { ...ASCII_PRESET, colour: true, lift: 255 },
         asciiGlow: GLOW,
         afterGlow: GLOW,
         asciiGlowInvert: { ...GLOW, invert: true },
+        asciiChristmas: CHRISTMAS,
     },
 } as const;
 export const ASCII_MEMES = {
     caption: { size: 0.006, line: 1.15, ink: [255, 255, 255], edge: [0, 0, 0] },
-    upload: { seconds: 10, fps: 10, seekMs: 5_000, nudgeMs: 500 },
+    upload: {
+        gigabytes: 1,
+        seconds: 60,
+        fps: 10,
+        frames: 300,
+        pixels: 36_000_000,
+        cells: 5_248,
+        outputBytes: 20 * 1024 * 1024,
+        rate: 4,
+        seekMs: 5_000,
+        nudgeMs: 500,
+    },
     square: 512,
     zoom: 0.86,
     light: 127,
@@ -378,16 +406,17 @@ export const ASCII_VERSIONS = [
     "asciiColour",
     "afterGlow",
     "asciiGlowInvert",
+    "asciiChristmas",
 ] as const;
 export const ASCII_TOGGLE = { label: "ASCII" } as const;
 export const ASCII_MENUS = {
     picked: {
-        versions: ["original", "asciiMono", "asciiGlow", "asciiColour"],
+        versions: ["original", "asciiMono", "asciiGlow", "asciiColour", "asciiChristmas"],
         toggle: "asciiColour",
     },
-    own: { versions: ["afterGlow", "asciiGlowInvert"], toggle: "afterGlow" },
+    own: { versions: ["afterGlow", "asciiGlowInvert", "asciiChristmas"], toggle: "afterGlow" },
     upload: {
-        versions: ["asciiColour", "afterGlow", "asciiGlowInvert"],
+        versions: ["asciiColour", "afterGlow", "asciiGlowInvert", "asciiChristmas"],
         toggle: "afterGlow",
     },
 } as const;

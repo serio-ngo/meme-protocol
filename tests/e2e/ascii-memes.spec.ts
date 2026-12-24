@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
+import gifenc from "gifenc";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { GLYPH } from "../../src/ascii/index.ts";
-import { ASCII } from "../../src/lib/config.ts";
+import { drawGif, parseGif } from "../../src/ascii/gif.ts";
+import { ASCII, ASCII_MEMES, GIF_EXPORT } from "../../src/lib/config.ts";
 import { COPY } from "../../src/lib/translations.ts";
 import { app, cell, gif, logo, png } from "./app.ts";
 
+const { GIFEncoder } = gifenc as unknown as typeof import("gifenc");
 const width = ASCII.versions.afterGlow.cols * GLYPH.width * ASCII.scale;
 const drawing = `data:image/png;base64,${readFileSync(new URL("../../extension/icon-128.png", import.meta.url)).toString("base64")}`;
 const module = (token: string, i: number) => ({
@@ -86,6 +89,7 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     await expect(lead.locator(".versions button:not([hidden])")).toHaveText([
         "AfterGlow",
         "AfterGlow + invert",
+        "ASCII Christmas",
     ]);
     await expect(lead.locator("[data-version=afterGlow]")).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
@@ -310,6 +314,105 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
     expect(errors).toEqual([]);
 });
 
+for (const plays of [true, false])
+    test(`a video longer than the limit becomes a GIF of its first 60 seconds that fits the size limit, playback allowed: ${plays}`, async ({
+        page,
+    }) => {
+        test.setTimeout(90_000);
+        if (!plays)
+            await page.addInitScript(() => {
+                HTMLMediaElement.prototype.play = () => Promise.reject(new Error("denied"));
+            });
+        await page.goto("/en/ascii");
+        await page.locator("#file").setInputFiles("tests/e2e/long.webm");
+        const tile = page.locator("#options .cell");
+        await tile.locator("[data-tool=versions]").click();
+        await tile.locator("[data-version=asciiChristmas]").click();
+        await expect(page.locator("#snackbar-alert")).toHaveText("");
+        const { bytes } = await download(page, tile);
+        const gif = parseGif(new Uint8Array(bytes).buffer);
+        const { seconds, frames, outputBytes } = ASCII_MEMES.upload;
+        const total = gif.pieces.reduce((ms, { delay }) => ms + delay, 0);
+        expect(Math.abs(total / 1000 - seconds)).toBeLessThan(1);
+        expect(gif.pieces.length).toBeGreaterThan(seconds);
+        expect(gif.pieces.length).toBeLessThanOrEqual(frames);
+        expect(bytes.length).toBeLessThanOrEqual(outputBytes);
+        const lit: number[] = [];
+        for (const { data } of drawGif({ ...gif, pieces: gif.pieces.slice(0, 40) })) {
+            let count = 0;
+            for (let i = 0; i < data.length; i += 4) if (data[i]! + data[i + 1]! > 300) count++;
+            lit.push(count);
+        }
+        expect(Math.max(...lit), "old frames leave no trail").toBeLessThan(lit[0]! * 2);
+    });
+
+test("a video that drops frames at speed is read again slowly and keeps its frames and length", async ({
+    page,
+}) => {
+    test.setTimeout(60_000);
+    await page.addInitScript(() => {
+        const video = HTMLVideoElement.prototype;
+        const real = video.requestVideoFrameCallback;
+        let dropped = 0;
+        video.getVideoPlaybackQuality = () =>
+            ({ droppedVideoFrames: dropped }) as VideoPlaybackQuality;
+        video.requestVideoFrameCallback = function (done) {
+            let skip = this.playbackRate > 1 ? 4 : 0;
+            const next: VideoFrameRequestCallback = (now, data) => {
+                if (skip-- <= 0) return done(now, data);
+                dropped++;
+                real.call(this, next);
+            };
+            return real.call(this, next);
+        };
+    });
+    await page.goto("/en/ascii");
+    await page.locator("#file").setInputFiles("tests/e2e/short.webm");
+    const { bytes } = await download(page, page.locator("#options .cell"));
+    const { pieces } = parseGif(new Uint8Array(bytes).buffer);
+    expect(pieces.length).toBeGreaterThan(35);
+    expect(Math.abs(pieces.reduce((ms, { delay }) => ms + delay, 0) - 4_000)).toBeLessThan(200);
+});
+
+test("a GIF whose ASCII version would pass the size limit loses frames, not time, and fits", async ({
+    page,
+}) => {
+    test.setTimeout(90_000);
+    const [side, count, delay] = [64, 90, 100];
+    const noisy = GIFEncoder();
+    let seed = 7;
+    for (let f = 0; f < count; f++) {
+        const index = Uint8Array.from({ length: side * side }, () => {
+            seed = (seed * 1103515245 + 12345) % 2147483648;
+            return (seed >> 16) & 3;
+        });
+        const palette = [0, 85, 170, 255].map((v) => [v, v, v]);
+        noisy.writeFrame(index, side, side, { palette: f ? undefined : palette, delay });
+    }
+    noisy.finish();
+    await page.goto("/en/ascii");
+    await page.locator("#file").setInputFiles({
+        name: "noise.gif",
+        mimeType: "image/gif",
+        buffer: Buffer.from(noisy.bytes()),
+    });
+    const { bytes } = await download(page, page.locator("#options .cell"));
+    const { pieces } = parseGif(new Uint8Array(bytes).buffer);
+    expect(bytes.length).toBeLessThanOrEqual(GIF_EXPORT.outputBytes);
+    expect(pieces.length).toBeLessThan(count);
+    expect(pieces.reduce((ms, piece) => ms + piece.delay, 0)).toBe(count * delay);
+});
+
+test("/ascii refuses a file over 1 GB and says what it takes", async ({ page }) => {
+    await page.addInitScript(() =>
+        Object.defineProperty(Blob.prototype, "size", { get: () => 1024 ** 3 + 1 }),
+    );
+    await page.goto("/en/ascii");
+    await page.locator("#file").setInputFiles("tests/e2e/long.webm");
+    await expect(page.locator("#snackbar-alert")).toHaveText(COPY.en.asciiPage.description);
+    await expect(page.locator("#options .cell")).toHaveCount(0);
+});
+
 test("#208 /ascii refuses a very tall picture at once instead of hanging", async ({ page }) => {
     await page.goto("/en/ascii");
     const tall = await page.evaluate(async () => {
@@ -483,7 +586,12 @@ test("an upload on the ASCII page offers natural colours next to AfterGlow and c
     await upload.locator("[data-tool=versions]").click();
     const shown = upload.locator(".versions button:not([hidden])");
     const { flow } = COPY.en;
-    await expect(shown).toHaveText([flow.asciiColour, flow.afterGlow, flow.asciiGlowInvert]);
+    await expect(shown).toHaveText([
+        flow.asciiColour,
+        flow.afterGlow,
+        flow.asciiGlowInvert,
+        flow.asciiChristmas,
+    ]);
     await expect(upload.locator("[data-version=afterGlow]")).toHaveAttribute(
         "aria-pressed",
         "true",

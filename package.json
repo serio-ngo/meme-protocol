@@ -62,7 +62,10 @@
   },
   "overrides": {
     "ws": "8.23.1",
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "7.1.2",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
   },
   "size-limit": [
     {
@@ -73,19 +76,19 @@
         "!dist/client/_astro/gif-*.js",
         "!dist/client/_astro/ascii-worker*.js"
       ],
-      "limit": "18.4 kB",
+      "limit": "18.6 kB",
       "gzip": true
     },
     {
       "name": "GIF encoder",
       "path": "dist/client/_astro/gif-*.js",
-      "limit": "15.4 kB",
+      "limit": "16 kB",
       "gzip": true
     },
     {
       "name": "ASCII worker",
       "path": "dist/client/_astro/ascii-worker*.js",
-      "limit": "24.6 kB",
+      "limit": "26 kB",
       "gzip": true
     },
     {

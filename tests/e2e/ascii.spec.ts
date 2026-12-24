@@ -226,7 +226,7 @@ test("#203 the ASCII button shows ASCII colour on one click and the original on 
         .toBe("revoked");
 });
 
-test("#203 the arrow lists all four versions and works by keyboard", async ({ page }) => {
+test("#203 the arrow lists every version and works by keyboard", async ({ page }) => {
     await app(page, { clipboard: true });
     await pick(page, STILL);
     const arrow = cell(page, STILL).locator("[data-tool=versions]");
@@ -240,6 +240,7 @@ test("#203 the arrow lists all four versions and works by keyboard", async ({ pa
         "ASCII mono",
         "ASCII glow",
         "ASCII colour",
+        "ASCII Christmas",
     ]);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");

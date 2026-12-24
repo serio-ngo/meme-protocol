@@ -208,3 +208,53 @@ test("#204 captions print Polish letters with their own glyphs and refuse charac
     const style = ASCII.versions.asciiMono;
     assert.notDeepEqual(meme(style, "ŻÓŁW").data, meme(style, "ZOLW").data);
 });
+
+test("the Christmas snow falls down over time and leaves the frame unchanged", () => {
+    const { snow, ...still }: Preset = { ...ASCII.versions.asciiChristmas, cols: 16 };
+    const frame = raster(
+        image(128, 256, () => [0, 0, 0]),
+        128,
+        256,
+        still,
+    );
+    const flakes = (ms: number) => {
+        const { data } = paint(frame, { ...still, snow }, 1, ms);
+        const bare = paint(frame, still, 1).data;
+        const rows = new Set<string>();
+        for (let i = 0; i < data.length; i += 4)
+            if (data[i] !== bare[i]) {
+                const [x, y] = [(i / 4) % 128, Math.floor(i / 4 / 128)];
+                rows.add(`${Math.floor(x / GLYPH.width)},${Math.floor(y / GLYPH.height)}`);
+            }
+        return rows;
+    };
+    const start = flakes(0);
+    assert.ok(start.size > 0);
+    assert.deepEqual(flakes(0), start);
+    const later = flakes(snow!.rowMs);
+    const moved = [...start].filter((at) => {
+        const [col, row] = at.split(",").map(Number) as [number, number];
+        return !later.has(at) && later.has(`${col},${row + 1}`);
+    });
+    assert.ok(moved.length > 0);
+});
+
+test("a dark scene after a bright one gets its own brightness, and a steady scene keeps it", () => {
+    const scene = (top: number, previous?: ReturnType<typeof raster>) => {
+        const rgba = image(128, 128, (x) => Array.from({ length: 3 }, () => (x * top) / 127));
+        return raster(rgba, 128, 128, mono, previous);
+    };
+    const dark = scene(160, scene(255));
+    assert.deepEqual(dark.range, scene(160).range);
+    assert.deepEqual(scene(160, dark).range, dark.range);
+    const eased = scene(170, dark).range[1];
+    assert.ok(eased > dark.range[1] && eased < scene(170).range[1]);
+    const tops: number[] = [];
+    for (let top = 250, last = scene(255); top > 60; top -= 10)
+        tops.push((last = scene(top, last)).range[1]);
+    let bright = scene(60);
+    for (let top = 80; top <= 240; top += 20) bright = scene(top, bright);
+    assert.ok(scene(240).range[1] - bright.range[1] <= mono.cut, "a fade-in is not washed out");
+    const steps = tops.slice(1).map((v, i) => Math.abs(v - tops[i]!));
+    assert.ok(Math.max(...steps) <= 10, `a fade has no jump: ${steps}`);
+});
