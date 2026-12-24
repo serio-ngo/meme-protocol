@@ -113,7 +113,7 @@ async function played(
         if (document.hidden) return video.pause();
         const stall = () => video.dispatchEvent(new Event("error"));
         idle = setTimeout(stall, ASCII_MEMES.upload.seekMs);
-        if (video.paused) void video.play().catch(() => {});
+        if (video.paused && !video.ended) void video.play().catch(() => {});
     };
     video.playbackRate = ASCII_MEMES.upload.rate;
     try {
@@ -132,6 +132,7 @@ async function played(
                 video.requestVideoFrameCallback(next);
             };
             video.onended = () => video.ended && ok();
+            if (video.ended) return ok();
             video.onerror = () => fail(new Error("media"));
             signal.addEventListener("abort", () => fail(signal.reason), { once: true });
             video.requestVideoFrameCallback(next);

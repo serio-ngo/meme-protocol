@@ -135,8 +135,11 @@ function levels(light: Uint8Array, clip: number) {
 
 function follow(now: Frame["range"], { ease, cut }: Preset, previous?: Frame): Frame["range"] {
     if (!previous || now.some((v, i) => Math.abs(v - previous.seen[i]!) > cut)) return now;
-    const [low, high] = previous.range;
-    return [low + (now[0] - low) * ease, high + (now[1] - high) * ease];
+    const [low, high] = now.map((v, i) => {
+        const eased = previous.range[i]! + (v - previous.range[i]!) * ease;
+        return Math.min(v + cut, Math.max(v - cut, eased));
+    });
+    return [low!, high!];
 }
 
 function match(levels: number[], density: number) {

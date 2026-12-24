@@ -252,6 +252,9 @@ test("a dark scene after a bright one gets its own brightness, and a steady scen
     const tops: number[] = [];
     for (let top = 250, last = scene(255); top > 60; top -= 10)
         tops.push((last = scene(top, last)).range[1]);
+    let bright = scene(60);
+    for (let top = 80; top <= 240; top += 20) bright = scene(top, bright);
+    assert.ok(scene(240).range[1] - bright.range[1] <= mono.cut, "a fade-in is not washed out");
     const steps = tops.slice(1).map((v, i) => Math.abs(v - tops[i]!));
     assert.ok(Math.max(...steps) <= 10, `a fade has no jump: ${steps}`);
 });
