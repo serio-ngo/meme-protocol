@@ -37,7 +37,7 @@ type Extra = {
     slots?: readonly Slot[];
     animated?: boolean;
     frames?: ImageBitmap[];
-    delay?: number;
+    delays?: number[];
     square?: boolean;
     join?: { bytes: ArrayBuffer; type: string; caption: string; place: number };
 };
@@ -59,42 +59,101 @@ const seeked = (video: HTMLVideoElement, time: number, signal: AbortSignal) =>
         video.currentTime = time;
     });
 
-async function videoFrames(blob: Blob, signal: AbortSignal) {
+async function played(
+    video: HTMLVideoElement,
+    count: number,
+    gap: number,
+    size: ImageBitmapOptions,
+    signal: AbortSignal,
+) {
+    const shots: Promise<{ time: number; image: ImageBitmap } | undefined>[] = [];
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    let last = -1;
+    const follow = () => {
+        clearTimeout(idle);
+        if (document.hidden) return video.pause();
+        const stall = () => video.dispatchEvent(new Event("error"));
+        idle = setTimeout(stall, ASCII_MEMES.upload.seekMs);
+        if (video.paused) void video.play().catch(() => {});
+    };
+    const shoot = (time: number) => {
+        const slot = Math.floor(time / gap + 0.01);
+        if (slot > last && slot < count)
+            shots.push(
+                createImageBitmap(video, size).then(
+                    (image) => ({ time, image }),
+                    () => undefined,
+                ),
+            );
+        last = Math.max(last, slot);
+        return slot < count;
+    };
+    const taken = async () => (await Promise.all(shots)).filter((shot) => !!shot);
+    video.playbackRate = ASCII_MEMES.upload.rate;
+    document.addEventListener("visibilitychange", follow);
+    try {
+        shoot(0);
+        await new Promise<void>((ok, fail) => {
+            const next = (_: number, { mediaTime }: VideoFrameCallbackMetadata) => {
+                if (!shoot(mediaTime)) return ok();
+                follow();
+                video.requestVideoFrameCallback(next);
+            };
+            video.onended = () => ok();
+            video.onerror = () => fail(new Error("media"));
+            signal.addEventListener("abort", () => fail(signal.reason), { once: true });
+            video.requestVideoFrameCallback(next);
+            follow();
+        });
+        return await taken();
+    } catch (error) {
+        void taken().then((all) => all.forEach(({ image }) => image.close()));
+        throw error;
+    } finally {
+        document.removeEventListener("visibilitychange", follow);
+        clearTimeout(idle);
+        video.pause();
+    }
+}
+
+async function videoFrames(url: string, signal: AbortSignal) {
+    const { seconds, fps, frames: most, pixels, seekMs, nudgeMs } = ASCII_MEMES.upload;
     const video = document.createElement("video");
     video.muted = video.playsInline = true;
     video.preload = "auto";
-    video.src = URL.createObjectURL(blob);
-    const nudge = setTimeout(() => video.play().catch(() => {}), ASCII_MEMES.upload.nudgeMs);
+    video.src = url;
+    const nudge = setTimeout(() => video.play().catch(() => {}), nudgeMs);
     try {
         await new Promise((ok, fail) => {
             video.onloadeddata = ok;
             video.onerror = () => fail(new Error("media"));
-            setTimeout(video.onerror, ASCII_MEMES.upload.seekMs);
+            setTimeout(video.onerror, seekMs);
             signal.addEventListener("abort", () => fail(signal.reason), { once: true });
         });
         clearTimeout(nudge);
         video.pause();
         if (!Number.isFinite(video.duration)) await seeked(video, Number.MAX_SAFE_INTEGER, signal);
-        const { seconds, fps } = ASCII_MEMES.upload;
         const length = Math.min(video.duration || 0, seconds);
-        const count = Math.max(1, Math.min(GIF_EXPORT.frames, Math.floor(length * fps)));
+        await seeked(video, 0, signal);
+        const count = Math.max(1, Math.min(most, Math.floor(length * fps)));
+        const gap = Math.max(1 / fps, length / count);
         const { videoWidth: w, videoHeight: h } = video;
-        const fit = Math.min(1, Math.sqrt(GIF_EXPORT.pixels / (count * w * h)));
+        const fit = Math.min(1, Math.sqrt(pixels / (count * w * h)));
         const size = {
             resizeWidth: Math.max(1, Math.floor(w * fit)),
             resizeHeight: Math.max(1, Math.floor(h * fit)),
             resizeQuality: "high" as const,
         };
-        const frames: ImageBitmap[] = [];
-        for (let i = 0; i < count && !signal.aborted; i++) {
-            await seeked(video, Math.min((i + 0.5) / fps, Math.max(0, length - 0.01)), signal);
-            frames.push(await createImageBitmap(video, size));
-        }
-        if (!signal.aborted) return frames;
-        frames.forEach((f) => f.close());
-        throw signal.reason;
+        const shots = await played(video, count, gap, size, signal);
+        if (!shots.length) throw new Error("media");
+        const starts = [0, ...shots.slice(1).map(({ time }) => time), length];
+        return {
+            frames: shots.map(({ image }) => image),
+            delays: shots.map((_, i) => ((starts[i + 1] ?? 0) - (starts[i] ?? 0)) * 1000),
+        };
     } finally {
-        URL.revokeObjectURL(video.src);
+        video.removeAttribute("src");
+        video.load();
     }
 }
 
@@ -239,20 +298,17 @@ export async function asciiVersion(
 ) {
     const gif = o.mime === GIF_MIME;
     const video = o.mime.startsWith("video/");
-    let frames: ImageBitmap[] | undefined;
+    let clip: Awaited<ReturnType<typeof videoFrames>> | undefined;
     const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
         if (gif || video) show(labels.loading, cancel);
-        const blob = await mediaBlob(o, stop.signal, gif ? capped : undefined);
+        const blob = video ? new Blob() : await mediaBlob(o, stop.signal, gif ? capped : undefined);
         const over = own?.upload && !video && gifCeiling({ pixels: await area(blob) });
         if (over) throw new Error(over);
         const join = own?.join;
         const other = join && (await mediaBlob(join.o, stop.signal));
         const extra: Extra = video
-            ? {
-                  frames: (frames = await videoFrames(blob, stop.signal)),
-                  delay: 1000 / ASCII_MEMES.upload.fps,
-              }
+            ? (clip = await videoFrames(o.url, stop.signal))
             : {
                   animated: own?.upload && "ImageDecoder" in self,
                   square: own?.square,
@@ -273,7 +329,7 @@ export async function asciiVersion(
         end(true);
         return out;
     } catch (error) {
-        frames?.forEach((f) => f.close());
+        clip?.frames.forEach((f) => f.close());
         if (stop.signal.aborted) throw stop.signal.reason;
         notify(labels.retry, true);
         throw error;

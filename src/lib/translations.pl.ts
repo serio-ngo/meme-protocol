@@ -1,9 +1,9 @@
+import { ASCII_MEMES } from "./config.ts";
 export const pl = {
     home: "Wyraź to memem",
     asciiPage: {
         title: "Zamień na ASCII",
-        description:
-            "Zamień obraz, GIF lub krótkie wideo w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.",
+        description: `Zamień obraz, GIF lub pierwsze ${ASCII_MEMES.upload.seconds} sekund wideo w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.`,
         pick: "Wybierz, upuść lub wklej obraz, GIF albo wideo",
         steps: ["Wybierz plik", "Wybierz styl", "Pobierz lub udostępnij"],
     },
@@ -44,6 +44,7 @@ export const pl = {
         asciiColour: "ASCII kolor",
         afterGlow: "AfterGlow",
         asciiGlowInvert: "AfterGlow + invert",
+        asciiChristmas: "Święta",
         versions: "Wersje",
         move: "Przesuń",
         turn: "Obróć",

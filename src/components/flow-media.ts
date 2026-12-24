@@ -58,8 +58,7 @@ const canShare = (type: string) => {
 export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Response) => r.blob()) {
     const response = await fetch(o.url, { signal });
     const type = response.headers.get("content-type") ?? "";
-    const local = o.url.startsWith("blob:") && type.startsWith("video/");
-    if (!response.ok || !(type.startsWith("image/") || local)) throw new Error("media");
+    if (!response.ok || !type.startsWith("image/")) throw new Error("media");
     return read(response);
 }
 

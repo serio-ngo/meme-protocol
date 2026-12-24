@@ -208,3 +208,33 @@ test("#204 captions print Polish letters with their own glyphs and refuse charac
     const style = ASCII.versions.asciiMono;
     assert.notDeepEqual(meme(style, "ŻÓŁW").data, meme(style, "ZOLW").data);
 });
+
+test("the Christmas snow falls down over time and leaves the frame unchanged", () => {
+    const { snow, ...still }: Preset = { ...ASCII.versions.asciiChristmas, cols: 16 };
+    const frame = raster(
+        image(128, 256, () => [0, 0, 0]),
+        128,
+        256,
+        still,
+    );
+    const flakes = (ms: number) => {
+        const { data } = paint(frame, { ...still, snow }, 1, ms);
+        const bare = paint(frame, still, 1).data;
+        const rows = new Set<string>();
+        for (let i = 0; i < data.length; i += 4)
+            if (data[i] !== bare[i]) {
+                const [x, y] = [(i / 4) % 128, Math.floor(i / 4 / 128)];
+                rows.add(`${Math.floor(x / GLYPH.width)},${Math.floor(y / GLYPH.height)}`);
+            }
+        return rows;
+    };
+    const start = flakes(0);
+    assert.ok(start.size > 0);
+    assert.deepEqual(flakes(0), start);
+    const later = flakes(snow!.rowMs);
+    const moved = [...start].filter((at) => {
+        const [col, row] = at.split(",").map(Number) as [number, number];
+        return !later.has(at) && later.has(`${col},${row + 1}`);
+    });
+    assert.ok(moved.length > 0);
+});
