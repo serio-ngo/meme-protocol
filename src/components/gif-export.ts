@@ -131,7 +131,7 @@ async function played(
                 follow();
                 video.requestVideoFrameCallback(next);
             };
-            video.onended = () => ok();
+            video.onended = () => video.ended && ok();
             video.onerror = () => fail(new Error("media"));
             signal.addEventListener("abort", () => fail(signal.reason), { once: true });
             video.requestVideoFrameCallback(next);

@@ -296,7 +296,7 @@ async function encode(
     return { bytes: gif.bytes(), sizes };
 }
 
-async function weigh(clip: Clip, job: Job, scale: number, colours: number) {
+async function weigh(clip: Clip, job: Job, scale: number, colours: number, send: Send) {
     const { length } = clip.frames;
     const { probes } = ASCII;
     if (length <= probes * 2) return 0;
@@ -304,7 +304,8 @@ async function weigh(clip: Clip, job: Job, scale: number, colours: number) {
         const at = Math.floor(((i + 0.5) * (length - 1)) / probes);
         return clip.frames.slice(at, at + 2);
     }).flat();
-    const { sizes } = await encode({ ...clip, frames }, job, scale, colours, () => {});
+    const wait = () => send({ done: length, total: length * 2 });
+    const { sizes } = await encode({ ...clip, frames }, job, scale, colours, wait);
     const steps = sizes.map((size, i) => (i % 2 ? size - (sizes[i - 1] ?? 0) : 0));
     return (sizes[0] ?? 0) + (steps.reduce((sum, step) => sum + step, 0) * (length - 1)) / probes;
 }
@@ -335,7 +336,7 @@ async function animated(job: Job, send: Send) {
     const limit = (job.frames ? ASCII_MEMES.upload : GIF_EXPORT).outputBytes;
     for (;;) {
         const colours = ASCII.colours[tone] ?? 0;
-        let size = await weigh(clip, job, scale, colours);
+        let size = await weigh(clip, job, scale, colours, send);
         if (size <= limit) {
             const { bytes } = await encode(clip, job, scale, colours, send);
             size = bytes.length;

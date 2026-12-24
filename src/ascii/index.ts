@@ -34,6 +34,7 @@ export type Frame = {
     colors?: Uint8Array;
     keys: Uint32Array;
     range: readonly [number, number];
+    seen: readonly [number, number];
 };
 
 export const GLYPH = { width: ATLAS.width, height: ATLAS.height } as const;
@@ -132,14 +133,10 @@ function levels(light: Uint8Array, clip: number) {
     return [low, high] as const;
 }
 
-function follow(
-    now: Frame["range"],
-    { span, ease, cut }: Preset,
-    before: Frame["range"] = now,
-): Frame["range"] {
-    const [low, high] = [now[0] - before[0], now[1] - before[1]];
-    if (before[1] - before[0] < span || Math.max(Math.abs(low), Math.abs(high)) > cut) return now;
-    return [before[0] + low * ease, before[1] + high * ease];
+function follow(now: Frame["range"], { ease, cut }: Preset, previous?: Frame): Frame["range"] {
+    if (!previous || now.some((v, i) => Math.abs(v - previous.seen[i]!) > cut)) return now;
+    const [low, high] = previous.range;
+    return [low + (now[0] - low) * ease, high + (now[1] - high) * ease];
 }
 
 function match(levels: number[], density: number) {
@@ -196,7 +193,8 @@ export function raster(
     const channels = preset.colour ? 4 : 1;
     const grid = sample(rgba, width, height, sx, sy, preset.colour);
     const light = Uint8Array.from({ length: sx * sy }, (_, i) => srgb(grid[i * channels]!));
-    const range = follow(levels(light, preset.clip), preset, previous?.range);
+    const seen = levels(light, preset.clip);
+    const range = follow(seen, preset, previous);
     const low = Math.max(0, Math.min(range[0], Math.ceil((range[0] + range[1] - preset.span) / 2)));
     const high = Math.min(255, Math.max(range[1], low + preset.span));
     for (let i = 0; i < light.length; i++)
@@ -242,7 +240,7 @@ export function raster(
             keys[c] = key;
             cells.push(ATLAS.chars[glyph]!);
         }
-    return { cols, rows, cells: cells.join(""), colors, keys, range };
+    return { cols, rows, cells: cells.join(""), colors, keys, range, seen };
 }
 
 function tint(grid: Float64Array, sx: number, cx: number, cy: number, glyph: number, lift: number) {

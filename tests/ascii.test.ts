@@ -249,4 +249,9 @@ test("a dark scene after a bright one gets its own brightness, and a steady scen
     assert.deepEqual(scene(160, dark).range, dark.range);
     const eased = scene(170, dark).range[1];
     assert.ok(eased > dark.range[1] && eased < scene(170).range[1]);
+    const tops: number[] = [];
+    for (let top = 250, last = scene(255); top > 60; top -= 10)
+        tops.push((last = scene(top, last)).range[1]);
+    const steps = tops.slice(1).map((v, i) => Math.abs(v - tops[i]!));
+    assert.ok(Math.max(...steps) <= 10, `a fade has no jump: ${steps}`);
 });

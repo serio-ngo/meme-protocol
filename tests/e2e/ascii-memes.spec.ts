@@ -346,6 +346,34 @@ for (const plays of [true, false])
         expect(Math.max(...lit), "old frames leave no trail").toBeLessThan(lit[0]! * 2);
     });
 
+test("a video that drops frames at speed is read again slowly and keeps its frames and length", async ({
+    page,
+}) => {
+    test.setTimeout(60_000);
+    await page.addInitScript(() => {
+        const video = HTMLVideoElement.prototype;
+        const real = video.requestVideoFrameCallback;
+        let dropped = 0;
+        video.getVideoPlaybackQuality = () =>
+            ({ droppedVideoFrames: dropped }) as VideoPlaybackQuality;
+        video.requestVideoFrameCallback = function (done) {
+            let skip = this.playbackRate > 1 ? 4 : 0;
+            const next: VideoFrameRequestCallback = (now, data) => {
+                if (skip-- <= 0) return done(now, data);
+                dropped++;
+                real.call(this, next);
+            };
+            return real.call(this, next);
+        };
+    });
+    await page.goto("/en/ascii");
+    await page.locator("#file").setInputFiles("tests/e2e/short.webm");
+    const { bytes } = await download(page, page.locator("#options .cell"));
+    const { pieces } = parseGif(new Uint8Array(bytes).buffer);
+    expect(pieces.length).toBeGreaterThan(35);
+    expect(Math.abs(pieces.reduce((ms, { delay }) => ms + delay, 0) - 4_000)).toBeLessThan(200);
+});
+
 test("a GIF whose ASCII version would pass the size limit loses frames, not time, and fits", async ({
     page,
 }) => {
