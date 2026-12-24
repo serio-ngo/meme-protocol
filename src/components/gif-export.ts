@@ -124,7 +124,6 @@ async function played(
     } finally {
         document.removeEventListener("visibilitychange", follow);
         clearTimeout(idle);
-        video.pause();
     }
 }
 
