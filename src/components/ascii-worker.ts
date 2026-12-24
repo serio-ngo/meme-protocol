@@ -272,9 +272,9 @@ async function encode(
     const palette = shades(seen, frames, preset, colours - 1);
     const clear = palette.length;
     const gif = GIFEncoder();
-    const limit = (job.frames ? ASCII_MEMES.upload : GIF_EXPORT).outputBytes;
+    const sizes: number[] = [];
     let before: Uint8Array | undefined;
-    let [ms, head] = [0, 0];
+    let ms = 0;
     for (const [i, { frame, delay }] of frames.entries()) {
         const data = i ? compose(paint(frame, preset, scale, ms).data) : seen;
         ms += delay;
@@ -289,15 +289,24 @@ async function encode(
             transparentIndex: clear,
             dispose: 1,
         });
-        const bytes = gif.bytesView().length;
-        head ||= bytes;
-        const projected = head + ((bytes - head) * (frames.length - 1)) / Math.max(1, i);
-        const settled = i + 1 >= Math.min(frames.length, ASCII.projectAfter);
-        if (frames.length > 1 && settled && projected > limit) return limit / projected;
+        sizes.push(gif.bytesView().length);
         await send({ done: frames.length + i + 1, total: frames.length * 2 });
     }
     gif.finish();
-    return gif.bytes();
+    return { bytes: gif.bytes(), sizes };
+}
+
+async function weigh(clip: Clip, job: Job, scale: number, colours: number) {
+    const { length } = clip.frames;
+    const { probes } = ASCII;
+    if (length <= probes * 2) return 0;
+    const frames = Array.from({ length: probes }, (_, i) => {
+        const at = Math.floor(((i + 0.5) * (length - 1)) / probes);
+        return clip.frames.slice(at, at + 2);
+    }).flat();
+    const { sizes } = await encode({ ...clip, frames }, job, scale, colours, () => {});
+    const steps = sizes.map((size, i) => (i % 2 ? size - (sizes[i - 1] ?? 0) : 0));
+    return (sizes[0] ?? 0) + (steps.reduce((sum, step) => sum + step, 0) * (length - 1)) / probes;
 }
 
 const thinned = (frames: Clip["frames"], share: number) =>
@@ -322,14 +331,20 @@ async function animated(job: Job, send: Send) {
         return send({ blob: await png(single.frame, job, fit(single.frame)) });
     const long = clip.frames.length > GIF_EXPORT.frames;
     let scale = long ? 1 : fit(clip.frames[0]?.frame ?? { cols: 1, rows: 1 });
-    let colours: number = ASCII.colours.most;
+    let tone = 0;
+    const limit = (job.frames ? ASCII_MEMES.upload : GIF_EXPORT).outputBytes;
     for (;;) {
-        const out = await encode(clip, job, scale, colours, send);
-        if (typeof out !== "number")
-            return send({ blob: new Blob([out.buffer as ArrayBuffer], { type: GIF_MIME }) });
+        const colours = ASCII.colours[tone] ?? 0;
+        let size = await weigh(clip, job, scale, colours);
+        if (size <= limit) {
+            const { bytes } = await encode(clip, job, scale, colours, send);
+            size = bytes.length;
+            if (size <= limit || clip.frames.length === 1)
+                return send({ blob: new Blob([bytes.buffer as ArrayBuffer], { type: GIF_MIME }) });
+        }
         if (scale > 1) scale--;
-        else if (colours > ASCII.colours.least) colours = ASCII.colours.least;
-        else clip.frames = thinned(clip.frames, out * ASCII.margin);
+        else if (tone < ASCII.colours.length - 1) tone++;
+        else clip.frames = thinned(clip.frames, (limit / size) * ASCII.margin);
     }
 }
 

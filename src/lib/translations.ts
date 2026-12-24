@@ -67,7 +67,7 @@ const en = {
     home: "Express it with a meme",
     asciiPage: {
         title: "Turn into ASCII",
-        description: `Turn an image, GIF or the first ${ASCII_MEMES.upload.seconds} seconds of a video into ASCII art in your browser. The file never leaves your device.`,
+        description: `Turn an image, GIF or the first ${ASCII_MEMES.upload.seconds} seconds of a video (up to ${ASCII_MEMES.upload.gigabytes} GB) into ASCII art in your browser. The file never leaves your device.`,
         pick: "Choose, drop or paste an image, GIF or video",
         steps: ["Choose a file", "Choose a style", "Download or share"],
     },
@@ -108,7 +108,7 @@ const en = {
         asciiColour: "ASCII colour",
         afterGlow: "AfterGlow",
         asciiGlowInvert: "AfterGlow + invert",
-        asciiChristmas: "Christmas",
+        asciiChristmas: "ASCII Christmas",
         versions: "Versions",
         move: "Move",
         turn: "Turn",

@@ -66,24 +66,25 @@ async function plays(video: HTMLVideoElement, signal: AbortSignal) {
     return playing;
 }
 
-async function played(
-    video: HTMLVideoElement,
-    count: number,
-    gap: number,
-    size: ImageBitmapOptions,
-    signal: AbortSignal,
-) {
-    const shots: Promise<{ time: number; image: ImageBitmap } | undefined>[] = [];
-    let idle: ReturnType<typeof setTimeout> | undefined;
-    let last = -1;
-    const follow = () => {
-        clearTimeout(idle);
-        if (document.hidden) return video.pause();
-        const stall = () => video.dispatchEvent(new Event("error"));
-        idle = setTimeout(stall, ASCII_MEMES.upload.seekMs);
-        if (video.paused) void video.play().catch(() => {});
+function brake(video: HTMLVideoElement, gap: number) {
+    let dropped = 0;
+    return (time: number, last: number) => {
+        const { droppedVideoFrames: now } = video.getVideoPlaybackQuality();
+        const lost = now > dropped && time > (last + 2) * gap && video.playbackRate > 1;
+        dropped = now;
+        if (!lost) return false;
+        video.playbackRate /= 2;
+        video.currentTime = (last + 1) * gap;
+        return true;
     };
+}
+
+function shooter(video: HTMLVideoElement, count: number, gap: number, size: ImageBitmapOptions) {
+    const shots: Promise<{ time: number; image: ImageBitmap } | undefined>[] = [];
+    const slowed = brake(video, gap);
+    let last = -1;
     const shoot = (time: number) => {
+        if (slowed(time, last)) return true;
         const slot = Math.floor(time / gap + 0.01);
         if (slot > last && slot < count)
             shots.push(
@@ -95,6 +96,25 @@ async function played(
         return slot < count;
     };
     const taken = async () => (await Promise.all(shots)).filter((shot) => !!shot);
+    return { shoot, taken };
+}
+
+async function played(
+    video: HTMLVideoElement,
+    count: number,
+    gap: number,
+    size: ImageBitmapOptions,
+    signal: AbortSignal,
+) {
+    const { shoot, taken } = shooter(video, count, gap, size);
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const follow = () => {
+        clearTimeout(idle);
+        if (document.hidden) return video.pause();
+        const stall = () => video.dispatchEvent(new Event("error"));
+        idle = setTimeout(stall, ASCII_MEMES.upload.seekMs);
+        if (video.paused) void video.play().catch(() => {});
+    };
     video.playbackRate = ASCII_MEMES.upload.rate;
     try {
         shoot(0);

@@ -236,6 +236,8 @@ const ASCII_PRESET = {
     span: 128,
     shift: 24,
     still: 1,
+    ease: 0.15,
+    cut: 24,
     background: [17, 17, 17],
     ink: [252, 250, 251],
 } as const;
@@ -261,11 +263,11 @@ const GLOW = {
 const CHRISTMAS = {
     ...GLOW,
     ramp: [
-        [0, [8, 44, 26]],
-        [0.35, [22, 120, 62]],
-        [0.6, [214, 34, 48]],
-        [0.82, [255, 188, 66]],
-        [1, [255, 240, 205]],
+        [0, [18, 84, 50]],
+        [0.35, [44, 172, 92]],
+        [0.6, [244, 58, 70]],
+        [0.82, [255, 204, 92]],
+        [1, [255, 248, 228]],
     ],
     snow: { ink: [226, 244, 255], glyphs: "*+.", gap: 24, rowMs: 100 },
 } as const;
@@ -301,9 +303,9 @@ export const ASCII = {
     scale: 2,
     maxWidth: 2_048,
     maxPixels: 16_000_000,
-    projectAfter: 12,
-    colours: { most: 256, least: 64 },
-    margin: 0.8,
+    probes: 10,
+    colours: [256, 128, 64],
+    margin: 0.92,
     ceilings: ["size", "bytes", "frames", "pixels"],
     versions: {
         asciiMono: { ...ASCII_PRESET, colour: false, lift: 0 },
@@ -317,6 +319,7 @@ export const ASCII = {
 export const ASCII_MEMES = {
     caption: { size: 0.006, line: 1.15, ink: [255, 255, 255], edge: [0, 0, 0] },
     upload: {
+        gigabytes: 1,
         seconds: 60,
         fps: 10,
         frames: 300,

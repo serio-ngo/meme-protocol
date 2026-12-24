@@ -238,3 +238,15 @@ test("the Christmas snow falls down over time and leaves the frame unchanged", (
     });
     assert.ok(moved.length > 0);
 });
+
+test("a dark scene after a bright one gets its own brightness, and a steady scene keeps it", () => {
+    const scene = (top: number, previous?: ReturnType<typeof raster>) => {
+        const rgba = image(128, 128, (x) => Array.from({ length: 3 }, () => (x * top) / 127));
+        return raster(rgba, 128, 128, mono, previous);
+    };
+    const dark = scene(160, scene(255));
+    assert.deepEqual(dark.range, scene(160).range);
+    assert.deepEqual(scene(160, dark).range, dark.range);
+    const eased = scene(170, dark).range[1];
+    assert.ok(eased > dark.range[1] && eased < scene(170).range[1]);
+});

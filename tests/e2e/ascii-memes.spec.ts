@@ -89,7 +89,7 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     await expect(lead.locator(".versions button:not([hidden])")).toHaveText([
         "AfterGlow",
         "AfterGlow + invert",
-        "Christmas",
+        "ASCII Christmas",
     ]);
     await expect(lead.locator("[data-version=afterGlow]")).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
@@ -373,6 +373,16 @@ test("a GIF whose ASCII version would pass the size limit loses frames, not time
     expect(bytes.length).toBeLessThanOrEqual(GIF_EXPORT.outputBytes);
     expect(pieces.length).toBeLessThan(count);
     expect(pieces.reduce((ms, piece) => ms + piece.delay, 0)).toBe(count * delay);
+});
+
+test("/ascii refuses a file over 1 GB and says what it takes", async ({ page }) => {
+    await page.addInitScript(() =>
+        Object.defineProperty(Blob.prototype, "size", { get: () => 1024 ** 3 + 1 }),
+    );
+    await page.goto("/en/ascii");
+    await page.locator("#file").setInputFiles("tests/e2e/long.webm");
+    await expect(page.locator("#snackbar-alert")).toHaveText(COPY.en.asciiPage.description);
+    await expect(page.locator("#options .cell")).toHaveCount(0);
 });
 
 test("#208 /ascii refuses a very tall picture at once instead of hanging", async ({ page }) => {

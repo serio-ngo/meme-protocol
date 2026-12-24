@@ -12,6 +12,8 @@ export type Preset = {
     span: number;
     shift: number;
     still: number;
+    ease: number;
+    cut: number;
     lift: number;
     ink: Rgb;
     background: Rgb;
@@ -130,6 +132,16 @@ function levels(light: Uint8Array, clip: number) {
     return [low, high] as const;
 }
 
+function follow(
+    now: Frame["range"],
+    { span, ease, cut }: Preset,
+    before: Frame["range"] = now,
+): Frame["range"] {
+    const [low, high] = [now[0] - before[0], now[1] - before[1]];
+    if (before[1] - before[0] < span || Math.max(Math.abs(low), Math.abs(high)) > cut) return now;
+    return [before[0] + low * ease, before[1] + high * ease];
+}
+
 function match(levels: number[], density: number) {
     let key = 0;
     for (const q of levels) key = key * 16 + q;
@@ -184,8 +196,7 @@ export function raster(
     const channels = preset.colour ? 4 : 1;
     const grid = sample(rgba, width, height, sx, sy, preset.colour);
     const light = Uint8Array.from({ length: sx * sy }, (_, i) => srgb(grid[i * channels]!));
-    const kept = previous && previous.range[1] - previous.range[0] >= preset.span;
-    const range = kept ? previous.range : levels(light, preset.clip);
+    const range = follow(levels(light, preset.clip), preset, previous?.range);
     const low = Math.max(0, Math.min(range[0], Math.ceil((range[0] + range[1] - preset.span) / 2)));
     const high = Math.min(255, Math.max(range[1], low + preset.span));
     for (let i = 0; i < light.length; i++)

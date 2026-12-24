@@ -4,7 +4,7 @@ export const pl = {
     home: "Wyraź to memem",
     asciiPage: {
         title: "Zamień na ASCII",
-        description: `Zamień obraz, GIF lub pierwsze ${ASCII_MEMES.upload.seconds} sekund wideo w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.`,
+        description: `Zamień obraz, GIF lub pierwsze ${ASCII_MEMES.upload.seconds} sekund wideo (plik do ${ASCII_MEMES.upload.gigabytes} GB) w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.`,
         pick: "Wybierz, upuść lub wklej obraz, GIF albo wideo",
         steps: ["Wybierz plik", "Wybierz styl", "Pobierz lub udostępnij"],
     },
@@ -45,7 +45,7 @@ export const pl = {
         asciiColour: "ASCII kolor",
         afterGlow: "AfterGlow",
         asciiGlowInvert: "AfterGlow + invert",
-        asciiChristmas: "Święta",
+        asciiChristmas: "ASCII Święta",
         versions: "Wersje",
         move: "Przesuń",
         turn: "Obróć",

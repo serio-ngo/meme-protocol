@@ -1,3 +1,4 @@
+import { ASCII_MEMES } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, notify, query } from "./flow-browser.ts";
@@ -11,6 +12,8 @@ let url = "";
 function show(file?: File) {
     if (!file) return;
     if (!/^(image|video)\//.test(file.type)) return notify(labels.retry, true);
+    if (file.size > ASCII_MEMES.upload.gigabytes * 1024 ** 3)
+        return notify(query($("flow"), "p").textContent, true);
     stopExport();
     URL.revokeObjectURL(url);
     url = URL.createObjectURL(file);
