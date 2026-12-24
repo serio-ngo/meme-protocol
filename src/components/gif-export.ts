@@ -59,12 +59,12 @@ const seeked = (video: HTMLVideoElement, time: number, signal: AbortSignal) =>
         video.currentTime = time;
     });
 
-const plays = async (video: HTMLVideoElement) =>
-    "requestVideoFrameCallback" in video &&
-    video.play().then(
-        () => true,
-        () => false,
-    );
+async function plays(video: HTMLVideoElement, signal: AbortSignal) {
+    const start = async () => "requestVideoFrameCallback" in video && (await video.play(), true);
+    const playing = await start().catch(() => false);
+    signal.throwIfAborted();
+    return playing;
+}
 
 async function played(
     video: HTMLVideoElement,
@@ -96,15 +96,15 @@ async function played(
     };
     const taken = async () => (await Promise.all(shots)).filter((shot) => !!shot);
     video.playbackRate = ASCII_MEMES.upload.rate;
-    document.addEventListener("visibilitychange", follow);
     try {
         shoot(0);
-        const still = !(await plays(video));
+        const still = !(await plays(video, signal));
         for (let i = 1; still && i < count; i++) {
             await seeked(video, i * gap, signal);
             shoot(i * gap);
         }
         if (still) return await taken();
+        document.addEventListener("visibilitychange", follow);
         await new Promise<void>((ok, fail) => {
             const next = (_: number, { mediaTime }: VideoFrameCallbackMetadata) => {
                 if (!shoot(mediaTime)) return ok();
@@ -308,7 +308,7 @@ export async function asciiVersion(
     own?: Own,
 ) {
     const gif = o.mime === GIF_MIME;
-    const video = o.mime.startsWith("video/");
+    const video = o.mime.startsWith("video/") && o.url.startsWith("blob:");
     let clip: Awaited<ReturnType<typeof videoFrames>> | undefined;
     const { show, progress, cancel, end } = snackbar(labels, stop);
     try {

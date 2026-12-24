@@ -251,9 +251,9 @@ async function encode(
     send: Send,
 ) {
     const { caption, lang, preset, slots } = job;
-    const [head] = frames;
-    if (!head) throw new Error("frames");
-    const first = paint(head.frame, preset, scale);
+    const [start] = frames;
+    if (!start) throw new Error("frames");
+    const first = paint(start.frame, preset, scale);
     const { width: w, height: h } = first;
     const out = context(w, h);
     const overlay = surface(w, h);
@@ -274,7 +274,7 @@ async function encode(
     const gif = GIFEncoder();
     const limit = (job.frames ? ASCII_MEMES.upload : GIF_EXPORT).outputBytes;
     let before: Uint8Array | undefined;
-    let ms = 0;
+    let [ms, head] = [0, 0];
     for (const [i, { frame, delay }] of frames.entries()) {
         const data = i ? compose(paint(frame, preset, scale, ms).data) : seen;
         ms += delay;
@@ -290,7 +290,8 @@ async function encode(
             dispose: 1,
         });
         const bytes = gif.bytesView().length;
-        const projected = (bytes * frames.length) / (i + 1);
+        head ||= bytes;
+        const projected = head + ((bytes - head) * (frames.length - 1)) / Math.max(1, i);
         const settled = i + 1 >= Math.min(frames.length, ASCII.projectAfter);
         if (frames.length > 1 && settled && projected > limit) return limit / projected;
         await send({ done: frames.length + i + 1, total: frames.length * 2 });

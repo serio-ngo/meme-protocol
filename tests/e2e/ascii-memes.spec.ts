@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
+import gifenc from "gifenc";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { GLYPH } from "../../src/ascii/index.ts";
 import { drawGif, parseGif } from "../../src/ascii/gif.ts";
-import { ASCII, ASCII_MEMES } from "../../src/lib/config.ts";
+import { ASCII, ASCII_MEMES, GIF_EXPORT } from "../../src/lib/config.ts";
 import { COPY } from "../../src/lib/translations.ts";
 import { app, cell, gif, logo, png } from "./app.ts";
 
+const { GIFEncoder } = gifenc as unknown as typeof import("gifenc");
 const width = ASCII.versions.afterGlow.cols * GLYPH.width * ASCII.scale;
 const drawing = `data:image/png;base64,${readFileSync(new URL("../../extension/icon-128.png", import.meta.url)).toString("base64")}`;
 const module = (token: string, i: number) => ({
@@ -343,6 +345,35 @@ for (const plays of [true, false])
         }
         expect(Math.max(...lit), "old frames leave no trail").toBeLessThan(lit[0]! * 2);
     });
+
+test("a GIF whose ASCII version would pass the size limit loses frames, not time, and fits", async ({
+    page,
+}) => {
+    test.setTimeout(90_000);
+    const [side, count, delay] = [64, 90, 100];
+    const noisy = GIFEncoder();
+    let seed = 7;
+    for (let f = 0; f < count; f++) {
+        const index = Uint8Array.from({ length: side * side }, () => {
+            seed = (seed * 1103515245 + 12345) % 2147483648;
+            return (seed >> 16) & 3;
+        });
+        const palette = [0, 85, 170, 255].map((v) => [v, v, v]);
+        noisy.writeFrame(index, side, side, { palette: f ? undefined : palette, delay });
+    }
+    noisy.finish();
+    await page.goto("/en/ascii");
+    await page.locator("#file").setInputFiles({
+        name: "noise.gif",
+        mimeType: "image/gif",
+        buffer: Buffer.from(noisy.bytes()),
+    });
+    const { bytes } = await download(page, page.locator("#options .cell"));
+    const { pieces } = parseGif(new Uint8Array(bytes).buffer);
+    expect(bytes.length).toBeLessThanOrEqual(GIF_EXPORT.outputBytes);
+    expect(pieces.length).toBeLessThan(count);
+    expect(pieces.reduce((ms, piece) => ms + piece.delay, 0)).toBe(count * delay);
+});
 
 test("#208 /ascii refuses a very tall picture at once instead of hanging", async ({ page }) => {
     await page.goto("/en/ascii");
