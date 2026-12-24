@@ -59,6 +59,13 @@ const seeked = (video: HTMLVideoElement, time: number, signal: AbortSignal) =>
         video.currentTime = time;
     });
 
+const plays = async (video: HTMLVideoElement) =>
+    "requestVideoFrameCallback" in video &&
+    video.play().then(
+        () => true,
+        () => false,
+    );
+
 async function played(
     video: HTMLVideoElement,
     count: number,
@@ -80,10 +87,9 @@ async function played(
         const slot = Math.floor(time / gap + 0.01);
         if (slot > last && slot < count)
             shots.push(
-                createImageBitmap(video, size).then(
-                    (image) => ({ time, image }),
-                    () => undefined,
-                ),
+                createImageBitmap(video, size)
+                    .then((image) => ({ time, image }))
+                    .catch(() => undefined),
             );
         last = Math.max(last, slot);
         return slot < count;
@@ -93,6 +99,12 @@ async function played(
     document.addEventListener("visibilitychange", follow);
     try {
         shoot(0);
+        const still = !(await plays(video));
+        for (let i = 1; still && i < count; i++) {
+            await seeked(video, i * gap, signal);
+            shoot(i * gap);
+        }
+        if (still) return await taken();
         await new Promise<void>((ok, fail) => {
             const next = (_: number, { mediaTime }: VideoFrameCallbackMetadata) => {
                 if (!shoot(mediaTime)) return ok();

@@ -79,7 +79,7 @@
     {
       "name": "GIF encoder",
       "path": "dist/client/_astro/gif-*.js",
-      "limit": "15.7 kB",
+      "limit": "15.8 kB",
       "gzip": true
     },
     {

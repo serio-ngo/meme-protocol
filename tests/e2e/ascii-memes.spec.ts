@@ -312,32 +312,37 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
     expect(errors).toEqual([]);
 });
 
-test("a video longer than the limit becomes a GIF of its first 60 seconds that fits the size limit", async ({
-    page,
-}) => {
-    test.setTimeout(90_000);
-    await page.goto("/en/ascii");
-    await page.locator("#file").setInputFiles("tests/e2e/long.webm");
-    const tile = page.locator("#options .cell");
-    await tile.locator("[data-tool=versions]").click();
-    await tile.locator("[data-version=asciiChristmas]").click();
-    await expect(page.locator("#snackbar-alert")).toHaveText("");
-    const { bytes } = await download(page, tile);
-    const gif = parseGif(new Uint8Array(bytes).buffer);
-    const { seconds, frames, outputBytes } = ASCII_MEMES.upload;
-    const total = gif.pieces.reduce((ms, { delay }) => ms + delay, 0);
-    expect(Math.abs(total / 1000 - seconds)).toBeLessThan(1);
-    expect(gif.pieces.length).toBeGreaterThan(seconds);
-    expect(gif.pieces.length).toBeLessThanOrEqual(frames);
-    expect(bytes.length).toBeLessThanOrEqual(outputBytes);
-    const lit: number[] = [];
-    for (const { data } of drawGif({ ...gif, pieces: gif.pieces.slice(0, 40) })) {
-        let count = 0;
-        for (let i = 0; i < data.length; i += 4) if (data[i]! + data[i + 1]! > 300) count++;
-        lit.push(count);
-    }
-    expect(Math.max(...lit), "old frames leave no trail").toBeLessThan(lit[0]! * 2);
-});
+for (const plays of [true, false])
+    test(`a video longer than the limit becomes a GIF of its first 60 seconds that fits the size limit, playback allowed: ${plays}`, async ({
+        page,
+    }) => {
+        test.setTimeout(90_000);
+        if (!plays)
+            await page.addInitScript(() => {
+                HTMLMediaElement.prototype.play = () => Promise.reject(new Error("denied"));
+            });
+        await page.goto("/en/ascii");
+        await page.locator("#file").setInputFiles("tests/e2e/long.webm");
+        const tile = page.locator("#options .cell");
+        await tile.locator("[data-tool=versions]").click();
+        await tile.locator("[data-version=asciiChristmas]").click();
+        await expect(page.locator("#snackbar-alert")).toHaveText("");
+        const { bytes } = await download(page, tile);
+        const gif = parseGif(new Uint8Array(bytes).buffer);
+        const { seconds, frames, outputBytes } = ASCII_MEMES.upload;
+        const total = gif.pieces.reduce((ms, { delay }) => ms + delay, 0);
+        expect(Math.abs(total / 1000 - seconds)).toBeLessThan(1);
+        expect(gif.pieces.length).toBeGreaterThan(seconds);
+        expect(gif.pieces.length).toBeLessThanOrEqual(frames);
+        expect(bytes.length).toBeLessThanOrEqual(outputBytes);
+        const lit: number[] = [];
+        for (const { data } of drawGif({ ...gif, pieces: gif.pieces.slice(0, 40) })) {
+            let count = 0;
+            for (let i = 0; i < data.length; i += 4) if (data[i]! + data[i + 1]! > 300) count++;
+            lit.push(count);
+        }
+        expect(Math.max(...lit), "old frames leave no trail").toBeLessThan(lit[0]! * 2);
+    });
 
 test("#208 /ascii refuses a very tall picture at once instead of hanging", async ({ page }) => {
     await page.goto("/en/ascii");

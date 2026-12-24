@@ -1,4 +1,5 @@
 import { ASCII_MEMES } from "./config.ts";
+
 export const pl = {
     home: "Wyraź to memem",
     asciiPage: {
