@@ -74,7 +74,10 @@ test("ops#224 the header switch turns dark on and off and keeps the choice after
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("body")).toHaveCSS("color", darkBg);
     for (const drawn of [".logo > [role=img]", ".hero > [role=img]", ".serio.on-dark"])
-        await expect(page.locator(drawn)).toHaveCSS("filter", "invert(1) hue-rotate(180deg)");
+        await expect(page.locator(drawn)).toHaveCSS(
+            "filter",
+            "invert(1) hue-rotate(180deg) brightness(0.7)",
+        );
     await page.emulateMedia({ media: "screen" });
     await proof(
         page,

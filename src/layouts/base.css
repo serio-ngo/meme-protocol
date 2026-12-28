@@ -16,7 +16,7 @@
     color-scheme: light;
   }
   [data-dark] :is(.logo > canvas, .hero > canvas, .band h2 > canvas, .serio) {
-    filter: invert(1) hue-rotate(180deg);
+    filter: invert(1) hue-rotate(180deg) brightness(0.7);
   }
 }
 * {
