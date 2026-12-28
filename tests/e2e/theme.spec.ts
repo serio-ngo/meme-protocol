@@ -69,6 +69,9 @@ test("ops#224 the header switch turns dark on and off and keeps the choice after
         await expect(toggle).toHaveAttribute("aria-checked", "true");
         expect(await stored()).toBe("dark");
     }
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("body")).toHaveCSS("color", darkBg);
+    await page.emulateMedia({ media: "screen" });
     await proof(
         page,
         "ops#224 the header switch turns dark on and off and keeps the choice after a reload",

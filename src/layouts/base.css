@@ -11,6 +11,11 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+@media print {
+  :root:root {
+    color-scheme: light;
+  }
+}
 * {
   box-sizing: border-box;
 }
