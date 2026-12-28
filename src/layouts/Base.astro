@@ -1,4 +1,5 @@
 ---
+import serioSvg from "../../public/serio-logo.svg?raw";
 import baseStyles from "./base.css?url";
 import Brand from "../components/Brand.astro";
 import ActionIcon from "../components/ActionIcon.astro";
@@ -16,7 +17,6 @@ import {
     SOCIAL_CARD,
     STRUCTURED_DATA,
     THEME,
-    THEME_KEY,
 } from "../lib/config.ts";
 import { COPY, TERMS, localPath, type Language } from "../lib/translations.ts";
 
@@ -33,6 +33,7 @@ const canonical = new URL(localPath(language, path), Astro.site);
 const socialImage = new URL(SOCIAL_CARD.image, Astro.site);
 const locale = language === "pl" ? "pl_PL" : "en_US";
 const [cellW, cellH] = ASCII.loader.cell;
+const serio = serioSvg.replace(THEME.text, "currentColor");
 const light = { ...BRAND, ...THEME };
 const pair = (key: keyof typeof THEME.dark) => `light-dark(${light[key]}, ${THEME.dark[key]})`;
 const hosts = `:is(${ASCII_ART.selector}, ${ASCII_ART.skeleton.block}):not([data-lifted])`;
@@ -59,7 +60,7 @@ const structuredData = JSON.stringify({
     lang={language}
     data-language-key={PREF.language}
     data-en-home={localPath("en", "/")}
-    data-theme-key={THEME_KEY}
+    data-theme-key={PREF.theme}
     style={{
         "--bg": pair("background"),
         "--surface": pair("surface"),
@@ -84,8 +85,6 @@ const structuredData = JSON.stringify({
         "--display": `"${THEME.fonts.display}", monospace`,
         "--body": `"${THEME.fonts.body}", system-ui, sans-serif`,
         "--caption": THEME.fonts.caption,
-        "--cool": THEME.cool,
-        "--cool-tint": THEME.coolTint,
         "--art": pair("art"),
         "--dot-no": pair("dotNo"),
         "--dot-unknown": pair("dotUnknown"),
@@ -157,6 +156,9 @@ const structuredData = JSON.stringify({
                 :root {
                     color-scheme: light;
                 }
+                .theme {
+                    display: none;
+                }
             </style>
         </noscript>
         <link rel="icon" href={BRAND_PAGE.icon} type="image/svg+xml" />
@@ -227,14 +229,7 @@ const structuredData = JSON.stringify({
             <div class="shell footer">
                 <a href={BRAND_PAGE.foundation} class="foundation" aria-label={copy.foundation}>
                     <span aria-hidden="true">{copy.foundationWord}</span>
-                    <img class="serio on-light" src={BRAND.logo} alt="" width="513" height="172" />
-                    <img
-                        class="serio on-dark"
-                        src={BRAND.logoOnDark}
-                        alt=""
-                        width="513"
-                        height="172"
-                    />
+                    <span class="serio" aria-hidden="true" set:html={serio} />
                 </a>
                 <nav>
                     <a href={localPath(language, ROUTES.terms)}>{TERMS[language].title}</a>

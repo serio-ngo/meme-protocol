@@ -467,8 +467,6 @@ export const THEME = {
     accentHover: "#b3154f",
     accentText: "#8f103f",
     tint: "#fbe0ea",
-    cool: "#4f6a86",
-    coolTint: "#eef2f6",
     text: "#111111",
     surface: "#f3eef0",
     onAccent: CAPTION_STYLE.fill,
@@ -482,7 +480,7 @@ export const THEME = {
     nightText: "#fcfafb",
     nightAccent: "#f08fb5",
     nightMuted: "#d9cfd3",
-    art: "#d81b60",
+    art: BRAND.accent,
     dotNo: "#2060a3",
     dotUnknown: "#7653a6",
     dotSkipped: "#596c35",
@@ -517,8 +515,8 @@ export const PREF = {
     language: "meme:language",
     media: "meme:media",
     answer: "meme:local-answer",
+    theme: "meme:theme",
 } as const;
-export const THEME_KEY = "meme:theme";
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];

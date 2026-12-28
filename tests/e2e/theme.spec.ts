@@ -1,18 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { BRAND, ROUTES, THEME } from "../../src/lib/config.ts";
+import { BRAND, PREF, ROUTES, THEME } from "../../src/lib/config.ts";
 import { localPath } from "../../src/lib/translations.ts";
-import { app, cell, pick } from "./app.ts";
+import { app, axe, cell, pick, proof } from "./app.ts";
 
-const key = "meme:theme";
+const key = PREF.theme;
 const darkBg = "rgb(17, 17, 17)";
 const lightBg = "rgb(252, 250, 251)";
-
-const proof = async (page: Page, name: string) => {
-    if (process.env.PROOF_DIR)
-        await page.screenshot({ path: `${process.env.PROOF_DIR}/${name}.png`, fullPage: true });
-};
 
 const firstFrame = (page: Page) =>
     page.addInitScript(() => {
@@ -73,7 +67,7 @@ test("ops#224 the header switch turns dark on and off and keeps the choice after
     }
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("body")).toHaveCSS("color", darkBg);
-    for (const drawn of [".logo > [role=img]", ".hero > [role=img]", ".serio.on-dark"])
+    for (const drawn of [".logo > [role=img]", ".hero > [role=img]"])
         await expect(page.locator(drawn)).toHaveCSS(
             "filter",
             "invert(1) hue-rotate(180deg) brightness(0.7)",
@@ -171,6 +165,30 @@ test("ops#224 results and their tools work when the loader gets no canvas contex
     await expect(cell(page, "t1-2").locator("[data-tool=copy]")).toBeVisible();
 });
 
+test("ops#224 the request loader takes the new colours when the theme changes", async ({
+    page,
+}) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.emulateMedia({ colorScheme: "light" });
+    await app(page, { set: () => held });
+    await page.goto(localPath("en", "/"));
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    const loader = page.locator("#loader canvas");
+    const corner = () =>
+        loader.evaluate((c: HTMLCanvasElement) =>
+            c.getContext("2d")!.getImageData(0, 0, 1, 1).data.slice(0, 3).join(", "),
+        );
+    await expect.poll(corner).toBe(lightBg.slice(4, -1));
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect.poll(corner).toBe(darkBg.slice(4, -1));
+    release();
+    await expect(page.locator("#choices")).toBeVisible();
+    await expect(page.locator("#loader")).toBeHidden();
+    await expect(loader).toHaveCount(0);
+});
+
 test("ops#224 a captioned meme downloads with the same bytes in light and in dark", async ({
     page,
     context,
@@ -217,20 +235,17 @@ test("ops#224 dark accents, icons and control edges have at least 3:1 on every d
 test("ops#224 dark pages pass WCAG 2.2 AA axe checks", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await app(page, { clipboard: true });
-    const axe = async () => {
+    const audit = async () => {
         await expect(page.locator("body")).toHaveCSS("background-color", darkBg);
-        const { violations } = await new AxeBuilder({ page })
-            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-            .analyze();
-        expect(violations).toEqual([]);
+        await axe(page);
     };
     await page.goto(localPath("en", "/"));
-    await axe();
+    await audit();
     await pick(page, "t1-0");
-    await axe();
+    await audit();
     for (const path of [ROUTES.ascii, ROUTES.stats, ROUTES.terms]) {
         await page.goto(localPath("en", path));
-        await axe();
+        await audit();
     }
     await proof(page, "ops#224 dark pages pass WCAG 2.2 AA axe checks");
 });

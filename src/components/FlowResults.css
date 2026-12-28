@@ -520,7 +520,7 @@
     color: var(--ink);
     box-shadow:
       0 10px 30px color-mix(in srgb, var(--night) 22%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--night) 6%, transparent);
+      0 0 0 1px light-dark(color-mix(in srgb, var(--night) 6%, transparent), var(--border));
   }
   .menu button {
     justify-content: flex-start;

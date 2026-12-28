@@ -72,14 +72,17 @@ const feeling = (emotion: ReturnType<typeof pad.emotion>) => {
 };
 
 let dissolve: (() => void) | undefined;
+const raise = () => {
+    const box = $("loader");
+    box.hidden = false;
+    box.querySelector("canvas")?.remove();
+    dissolve = cover(box, () => (box.hidden = !dissolve));
+};
+addEventListener("theme", () => dissolve && raise());
 function loader(on: boolean) {
     form.inert = on;
-    const box = $("loader");
-    if (on && !dissolve) {
-        box.hidden = false;
-        dissolve = cover(box, () => (box.hidden = !dissolve));
-    }
-    if (!on) {
+    if (on) raise();
+    else {
         dissolve?.();
         dissolve = undefined;
     }
@@ -96,7 +99,7 @@ const cancelRound = () => {
     loader(false);
 };
 
-window.addEventListener("pageshow", (event) => {
+addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
     cancelRound();
     text.value = "";

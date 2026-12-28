@@ -29,7 +29,7 @@ type Look = {
 };
 const { ms: barMs, upTo, done: barDone, todo: barTodo } = ASCII_ART.page.bar;
 
-function pixels(image: HTMLImageElement, w: number, h: number, box = [0, 0, w, h]) {
+function pixels(image: HTMLImageElement, w: number, h: number, ...box: number[]) {
     const context = Object.assign(document.createElement("canvas"), {
         width: w,
         height: h,
@@ -53,7 +53,7 @@ const blend = (back: string) => {
         );
 };
 
-const barLine = (on: boolean, start: number, length: number) =>
+const barLine = (on: boolean | undefined, start: number, length: number) =>
     new Map(on ? Array.from({ length }, (_, k) => [start + k, k]) : []);
 
 const type = (context: CanvasRenderingContext2D, ch: number) =>
@@ -101,9 +101,9 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         const shape = logo.naturalHeight / logo.naturalWidth || 1;
         const w = cols * width * Math.min(1, ratio / shape);
         const h = (w * shape * cw) / ch;
-        mask = pixels(logo, cols, rows, [(cols - w) / 2, (rows - h) / 2, w, h]);
+        mask = pixels(logo, cols, rows, (cols - w) / 2, (rows - h) / 2, w, h);
         const [x, y] = [Math.round((cols - w) / 2), Math.round((rows + h) / 2) + 2];
-        line = barLine(!!bar && y < rows, y * cols + x, Math.round(w));
+        line = barLine(bar && y < rows, y * cols + x, Math.round(w));
         count = cols * rows;
         for (let i = 0; i < count; i++) rest(i);
         return count;
@@ -135,7 +135,7 @@ export function createLoader(
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let goal: Uint8ClampedArray | undefined;
     let starts: number[] = [];
-    let [cells, shownAt, revealAt, last, raf] = [0, 0, 0, 0, 0];
+    let [shownAt, revealAt, last, raf] = [0, 0, 0, 0];
     const stop = () => {
         cancelAnimationFrame(raf);
         seen.disconnect();
@@ -162,11 +162,11 @@ export function createLoader(
     });
     const start = async (ratio: number) => {
         [shownAt, revealAt, goal] = [0, 0, undefined];
-        cells = board.lay(ratio);
+        board.lay(ratio);
         tile.appendChild(canvas);
         seen.observe(canvas);
         await logo.decode().catch(() => {});
-        if (!goal) cells = board.lay(ratio);
+        if (!goal) board.lay(ratio);
     };
     const reveal = async () => {
         if (!canvas.parentNode || goal) return;
@@ -174,7 +174,7 @@ export function createLoader(
         await Promise.all([img.decode(), logo.decode()]).catch(() => {});
         if (!canvas.parentNode || goal || img.src !== src) return;
         if (!img.naturalWidth) return stop();
-        cells = board.lay(img.naturalHeight / img.naturalWidth);
+        const cells = board.lay(img.naturalHeight / img.naturalWidth);
         goal = pixels(img, cols, cells / cols);
         starts = later(cells, revealMs - cellMs, spread, (i) => board.alpha(i) > least);
     };
@@ -199,14 +199,14 @@ export function cover(box: HTMLElement, done = () => {}) {
         logo: image(document.querySelector("[data-dark]") ? BRAND.logoOnDark : BRAND.logo),
         bar: true,
     };
-    const { start, reveal } = createLoader(box, svg(w, h, dim), done, look);
-    void start(h / w);
-    return reveal;
+    const loader = createLoader(box, svg(w, h, dim), done, look);
+    void loader.start(h / w);
+    return loader.reveal;
 }
 
-const paper = (el: Element | null): string => {
-    const c = el ? getComputedStyle(el).backgroundColor : BRAND.background;
-    return el && /, 0\)$|^transparent/.test(c) ? paper(el.parentElement) : c;
+const paper = (el: Element): string => {
+    const c = getComputedStyle(el).backgroundColor;
+    return el.parentElement && c.endsWith(", 0)") ? paper(el.parentElement) : c;
 };
 
 export function veil(host: HTMLElement, part: DOMRect, bars: DOMRect[]) {

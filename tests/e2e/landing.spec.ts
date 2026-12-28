@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ASCII_ART } from "../../src/lib/config.ts";
+import { proof } from "./app.ts";
 
 const sprites = (page: Page, at = "#flow") =>
     page.locator(`${at} .sprites`).evaluate((box) => ({
@@ -47,11 +48,6 @@ const slowFonts = (page: Page) =>
         await new Promise((done) => setTimeout(done, 1500));
         await route.continue();
     });
-
-const proof = async (page: Page, name: string) => {
-    if (process.env.PROOF_DIR)
-        await page.screenshot({ path: `${process.env.PROOF_DIR}/${name}.png`, fullPage: true });
-};
 
 test("pages show their body from the first paint without a page loader", async ({ page }) => {
     await page.addInitScript(() => {
