@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { app, cell, tool } from "./app.ts";
+import { app, cell, pick, tool } from "./app.ts";
 
 const axe = async (page: Page) =>
     expect(
@@ -11,9 +11,7 @@ const axe = async (page: Page) =>
         ).violations,
     ).toEqual([]);
 
-test("start, results, error notice, caption editing and full-size viewer pass WCAG 2.2 AA axe checks", async ({
-    page,
-}) => {
+test("start, results and the error notice pass WCAG 2.2 AA axe checks", async ({ page }) => {
     await app(page, { clipboard: false });
     await page.goto("/en");
     await axe(page);
@@ -25,6 +23,11 @@ test("start, results, error notice, caption editing and full-size viewer pass WC
     await axe(page);
     await expect(page.locator("#snackbar-alert")).toHaveText("Copy failed");
     await axe(page);
+});
+
+test("caption editing and the full-size viewer pass WCAG 2.2 AA axe checks", async ({ page }) => {
+    await app(page, { clipboard: false });
+    await pick(page, "t1-0");
     await cell(page, "t1-2").locator("[data-tool=edit]").click();
     await axe(page);
     await cell(page, "t1-2").locator(".caption-input").press("Escape");

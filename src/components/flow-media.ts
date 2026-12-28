@@ -153,10 +153,13 @@ function placeMenu(menu: HTMLElement, anchor: HTMLElement) {
     const below = r.bottom + gap + menu.offsetHeight <= clientHeight;
     menu.style.top = `${below ? r.bottom + gap : Math.max(gap, r.top - gap - menu.offsetHeight)}px`;
     menu.style.left = `${Math.max(gap, Math.min(r.right - menu.offsetWidth, clientWidth - menu.offsetWidth - gap))}px`;
-    addEventListener("scroll", () => menu.matches(":popover-open") && menu.hidePopover(), {
-        once: true,
-        passive: true,
-    });
+    const placedAt = scrollY;
+    const moved = () => {
+        if (scrollY === placedAt) return;
+        removeEventListener("scroll", moved);
+        if (menu.matches(":popover-open")) menu.hidePopover();
+    };
+    addEventListener("scroll", moved, { passive: true });
 }
 
 export const writes = () => writing > 0;

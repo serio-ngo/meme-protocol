@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { app, cell, option, png, tool } from "./app.ts";
+import { app, cell, option, pick, png, tool } from "./app.ts";
 
 test("pad, answers, caption, media, sets cancelled by Edit and language", async ({ page }) => {
     await page.addInitScript(() => {
@@ -164,6 +164,20 @@ test("dictation sends the text shown and stops changing the box after sending", 
     expect(sent.rounds[0]!.text).toBe("thanks for the help");
     await page.locator("#edit").click();
     await expect(page.locator("#text")).toHaveValue("thanks for the help");
+});
+
+test("the share menu ignores a late scroll event and closes when the page moves", async ({
+    page,
+}) => {
+    await app(page, { clipboard: true });
+    await pick(page, "t1-0");
+    await cell(page, "t1-2").locator("[data-tool=share]").click();
+    const copy = cell(page, "t1-2").locator("[data-tool=copy]");
+    await expect(page.locator(".menu:popover-open")).toHaveAttribute("style", /top/);
+    await page.evaluate(() => dispatchEvent(new Event("scroll")));
+    await expect(copy).toBeVisible();
+    await page.evaluate(() => scrollBy(0, -50));
+    await expect(copy).toBeHidden();
 });
 
 test("copy and download accept an image served as image/jpg", async ({ page }) => {
