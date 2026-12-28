@@ -145,7 +145,8 @@ test("ops#224 a heading scrolled into view stays readable when the system theme 
     const drawn = () =>
         heading.locator("[role=img]").evaluate((c: HTMLCanvasElement) => c.toDataURL());
     await heading.scrollIntoViewIfNeeded();
-    const light = await drawn();
+    let light = "";
+    await expect.poll(async () => light === (light = await drawn())).toBe(true);
     await page.emulateMedia({ colorScheme: "dark" });
     await expect.poll(drawn).not.toBe(light);
     await expect(heading.locator("canvas")).toHaveCount(1);
