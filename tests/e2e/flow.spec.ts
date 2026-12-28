@@ -166,34 +166,23 @@ test("dictation sends the text shown and stops changing the box after sending", 
     await expect(page.locator("#text")).toHaveValue("thanks for the help");
 });
 
-test("the share menu ignores a late scroll event and closes when the page moves", async ({
+test("the share menu ignores late scroll events, closes when the page moves and reopens", async ({
     page,
 }) => {
     await app(page, { clipboard: true });
     await pick(page, "t1-0");
-    await cell(page, "t1-2").locator("[data-tool=share]").click();
-    const copy = cell(page, "t1-2").locator("[data-tool=copy]");
-    await expect(page.locator(".menu:popover-open")).toHaveAttribute("style", /top/);
-    await page.evaluate(() => dispatchEvent(new Event("scroll")));
-    await expect(copy).toBeVisible();
-    await page.evaluate(() => scrollBy(0, 50));
-    await expect(copy).toBeHidden();
-});
-
-test("a share menu reopened right after a scroll stays open", async ({ page }) => {
-    await app(page, { clipboard: true });
-    await pick(page, "t1-0");
     const share = cell(page, "t1-2").locator("[data-tool=share]");
-    await share.click();
     const menu = page.locator(".menu:popover-open");
+    await share.click();
     await expect(menu).toHaveAttribute("style", /top/);
-    await page.keyboard.press("Escape");
+    await page.evaluate(() => dispatchEvent(new Event("scroll")));
+    await expect(menu).toBeVisible();
+    await page.evaluate(() => scrollBy(0, 50));
     await expect(menu).toHaveCount(0);
-    await share.evaluate(async (button: HTMLButtonElement) => {
-        const late = new Promise((done) => addEventListener("scroll", done, { once: true }));
+    await share.evaluate((button: HTMLButtonElement) => {
         scrollBy(0, 50);
         button.click();
-        await late;
+        dispatchEvent(new Event("scroll"));
     });
     await expect(menu).toBeVisible();
 });

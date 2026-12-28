@@ -154,7 +154,8 @@ function placeMenu(menu: HTMLElement, anchor: HTMLElement) {
     menu.style.top = `${below ? r.bottom + gap : Math.max(gap, r.top - gap - menu.offsetHeight)}px`;
     menu.style.left = `${Math.max(gap, Math.min(r.right - menu.offsetWidth, clientWidth - menu.offsetWidth - gap))}px`;
     const placedAt = scrollY;
-    onscroll = () => scrollY !== placedAt && menu.matches(":popover-open") && menu.hidePopover();
+    onscroll = () => scrollY !== placedAt && menu.hidePopover();
+    menu.onbeforetoggle = () => (onscroll = null);
 }
 
 export const writes = () => writing > 0;
@@ -314,10 +315,7 @@ function bindSplit(
     const menu = query(cell, ".versions");
     const { versions, toggle } = menuOf(o);
     tool(cell, "versions").popoverTargetElement = menu;
-    menu.ontoggle = (e) => {
-        onscroll = null;
-        if (e.newState === "open") placeMenu(menu, query(cell, ".split"));
-    };
+    menu.ontoggle = (e) => e.newState === "open" && placeMenu(menu, query(cell, ".split"));
     if (own(o)) tool(cell, "ascii").popoverTargetElement = menu;
     else tool(cell, "ascii").onclick = () => choose(shown() === "original" ? toggle : "original");
     for (const button of cell.querySelectorAll<HTMLButtonElement>("[data-version]")) {
@@ -538,10 +536,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     const render = () => captioned(o, text(), version.blob());
     const animate = (sending: boolean, bit: "downloadStarted" | "nativeShareCompleted") =>
         toGif(o, labels, text(), sending, track, version).then(exported(bit));
-    menu.ontoggle = (e) => {
-        onscroll = null;
-        if (e.newState === "open") prepare();
-    };
+    menu.ontoggle = (e) => e.newState === "open" && prepare();
     const act = (run: () => unknown) => () => {
         menu.hidePopover();
         void run();
