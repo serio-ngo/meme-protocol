@@ -33,7 +33,7 @@ const canonical = new URL(localPath(language, path), Astro.site);
 const socialImage = new URL(SOCIAL_CARD.image, Astro.site);
 const locale = language === "pl" ? "pl_PL" : "en_US";
 const [cellW, cellH] = ASCII.loader.cell;
-const serio = serioSvg.replace(THEME.text, "currentColor");
+const serio = serioSvg.replaceAll(THEME.text, "currentColor");
 const light = { ...BRAND, ...THEME };
 const pair = (key: keyof typeof THEME.dark) => `light-dark(${light[key]}, ${THEME.dark[key]})`;
 const hosts = `:is(${ASCII_ART.selector}, ${ASCII_ART.skeleton.block}):not([data-lifted])`;

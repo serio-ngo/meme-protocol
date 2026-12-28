@@ -29,6 +29,7 @@ test("ops#224 a dark system paints every page dark from the first frame unless l
         expect(await first(page), path).toBe(darkBg);
         await expect(page.locator("body")).toHaveCSS("background-color", darkBg);
         await expect(page.locator("body")).toHaveCSS("color", lightBg);
+        await expect(page.locator(`.serio [fill="${THEME.text}"]`)).toHaveCount(0);
         await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.*/);
     }
     await page.evaluate((k) => localStorage.setItem(k, "light"), key);
