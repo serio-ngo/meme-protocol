@@ -62,6 +62,8 @@ test("ops#224 the header switch turns dark on and off and keeps the choice after
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         320,
     );
+    const brand = (await header.locator(".brand").boundingBox())!;
+    expect(Math.abs(brand.y + brand.height / 2 - box.y - box.height / 2)).toBeLessThan(2);
     await toggle.click();
     for (const reload of [false, true]) {
         if (reload) await page.reload();
@@ -71,6 +73,8 @@ test("ops#224 the header switch turns dark on and off and keeps the choice after
     }
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("body")).toHaveCSS("color", darkBg);
+    for (const drawn of [".logo > [role=img]", ".hero > [role=img]", ".serio.on-dark"])
+        await expect(page.locator(drawn)).toHaveCSS("filter", "invert(1) hue-rotate(180deg)");
     await page.emulateMedia({ media: "screen" });
     await proof(
         page,
@@ -154,6 +158,23 @@ test("ops#224 a captioned meme downloads with the same bytes in light and in dar
     expect(dark.equals(light)).toBe(true);
 });
 
+const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((at) => {
+        const v = parseInt(hex.slice(at, at + 2), 16) / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+
+test("ops#224 dark accents, icons and control edges have at least 3:1 on every dark ground", () => {
+    const { art, control, dotNo, dotUnknown, dotSkipped, background, card, surface } = THEME.dark;
+    for (const ink of [BRAND.accent, art, control, dotNo, dotUnknown, dotSkipped])
+        for (const ground of [background, card, surface]) {
+            const ratio = (luminance(ink) + 0.05) / (luminance(ground) + 0.05);
+            expect(ratio, `${ink} on ${ground}`).toBeGreaterThanOrEqual(3);
+        }
+});
+
 test("ops#224 dark pages pass WCAG 2.2 AA axe checks", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await app(page, { clipboard: true });
@@ -168,7 +189,7 @@ test("ops#224 dark pages pass WCAG 2.2 AA axe checks", async ({ page }) => {
     await axe();
     await pick(page, "t1-0");
     await axe();
-    for (const path of [ROUTES.ascii, ROUTES.stats]) {
+    for (const path of [ROUTES.ascii, ROUTES.stats, ROUTES.terms]) {
         await page.goto(localPath("en", path));
         await axe();
     }

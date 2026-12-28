@@ -133,9 +133,13 @@ const structuredData = JSON.stringify({
                     if (toggle) toggle.ariaChecked = String(dark());
                     dispatchEvent(new Event("theme"));
                 };
-                const stored = storage((key) => localStorage.getItem(key));
-                if (stored === "light" || stored === "dark") root.dataset.theme = stored;
-                changed();
+                const restore = () => {
+                    const stored = storage((key) => localStorage.getItem(key));
+                    if (stored === "light" || stored === "dark") root.dataset.theme = stored;
+                    changed();
+                };
+                restore();
+                addEventListener("pageshow", (event) => event.persisted && restore());
                 system.addEventListener("change", changed);
                 document.addEventListener("DOMContentLoaded", changed);
                 document.addEventListener("click", (event) => {
