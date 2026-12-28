@@ -33,7 +33,8 @@ function pixels(image: HTMLImageElement, w: number, h: number, box = [0, 0, w, h
     const context = Object.assign(document.createElement("canvas"), {
         width: w,
         height: h,
-    }).getContext("2d") as CanvasRenderingContext2D;
+    }).getContext("2d");
+    if (!context) return new Uint8ClampedArray();
     context.imageSmoothingQuality = "high";
     const [x = 0, y = 0, dw = w, dh = h] = box;
     if (image.naturalWidth) context.drawImage(image, x, y, dw, dh);
@@ -66,9 +67,8 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
     const { cols, cell, width, back, dim, logo, fade, bar } = look;
     const [cw, ch] = cell;
     const context = canvas.getContext("2d") as CanvasRenderingContext2D;
-    context.fillStyle = back;
-    const toward = blend(context.fillStyle);
-    let mask = new Uint8ClampedArray();
+    let toward: ReturnType<typeof blend>;
+    let mask: Uint8ClampedArray;
     let [line, filled, count] = [new Map<number, number>(), 0, 0];
     const put = (i: number, text: string, ink: string, paper = back) => {
         const [x, y] = [(i % cols) * cw, Math.floor(i / cols) * ch];
@@ -95,7 +95,9 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         const rows = Math.max(1, Math.round((cols * ratio * cw) / ch));
         canvas.width = cols * cw;
         canvas.height = rows * ch;
-        type(context, ch);
+        if (!context) return 0;
+        type(context, ch).fillStyle = back;
+        toward = blend(context.fillStyle as string);
         const shape = logo.naturalHeight / logo.naturalWidth || 1;
         const w = cols * width * Math.min(1, ratio / shape);
         const h = (w * shape * cw) / ch;
@@ -116,7 +118,7 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         filled = Math.round(share * line.size);
         line.forEach((_, i) => rest(i));
     };
-    return { rest, lay, morph, alpha, idle };
+    return { lay, morph, alpha, idle };
 }
 
 export function createLoader(

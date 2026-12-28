@@ -135,6 +135,41 @@ test("ops#224 the open landing redraws the hero and logo when the theme changes"
     await proof(page, "ops#224 the open landing redraws the hero and logo when the theme changes");
 });
 
+test("ops#224 a heading scrolled into view stays readable when the system theme changes", async ({
+    page,
+}) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator("[data-skeleton]")).toHaveCount(0);
+    const heading = page.locator("#band-title");
+    const drawn = () =>
+        heading.locator("[role=img]").evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    await heading.scrollIntoViewIfNeeded();
+    const light = await drawn();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect.poll(drawn).not.toBe(light);
+    await expect(heading.locator("canvas")).toHaveCount(1);
+});
+
+test("ops#224 results and their tools work when the loader gets no canvas context", async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const real = HTMLCanvasElement.prototype.getContext as (...args: unknown[]) => unknown;
+        Reflect.set(
+            HTMLCanvasElement.prototype,
+            "getContext",
+            function (this: HTMLCanvasElement, ...args: unknown[]) {
+                return args.length > 1 ? real.apply(this, args) : null;
+            },
+        );
+    });
+    await app(page, { clipboard: true });
+    await pick(page, "t1-0");
+    await cell(page, "t1-2").locator("[data-tool=share]").click();
+    await expect(cell(page, "t1-2").locator("[data-tool=copy]")).toBeVisible();
+});
+
 test("ops#224 a captioned meme downloads with the same bytes in light and in dark", async ({
     page,
     context,
