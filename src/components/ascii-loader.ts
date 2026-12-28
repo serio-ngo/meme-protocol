@@ -6,7 +6,6 @@ const {
     ramp,
     noise,
     solid,
-    fade,
     spread,
     shimmer,
     frameMs,
@@ -15,14 +14,6 @@ const {
 const [least, full] = ASCII.loader.ink;
 const image = (src: string) => Object.assign(new Image(), { src });
 const tileLook: Look = { ...ASCII.loader, back: BRAND.night, logo: image(BRAND.logoOnDark) };
-const pageLook: Look = {
-    ...ASCII.loader,
-    ...ASCII_ART.page.look,
-    back: BRAND.background,
-    dim: BRAND.border,
-    logo: image(BRAND.logo),
-    bar: true,
-};
 type Look = {
     cols: number;
     cell: readonly [number, number];
@@ -33,6 +24,7 @@ type Look = {
     holdMs: number;
     revealMs: number;
     cellMs: number;
+    fade: number;
     bar?: boolean;
 };
 const { ms: barMs, upTo, done: barDone, todo: barTodo } = ASCII_ART.page.bar;
@@ -41,8 +33,7 @@ function pixels(image: HTMLImageElement, w: number, h: number, box = [0, 0, w, h
     const context = Object.assign(document.createElement("canvas"), {
         width: w,
         height: h,
-    }).getContext("2d");
-    if (!context) return new Uint8ClampedArray(w * h * 4);
+    }).getContext("2d") as CanvasRenderingContext2D;
     context.imageSmoothingQuality = "high";
     const [x = 0, y = 0, dw = w, dh = h] = box;
     if (image.naturalWidth) context.drawImage(image, x, y, dw, dh);
@@ -53,7 +44,6 @@ const rgb = (from: ArrayLike<number>, i: number) =>
     `rgb(${[0, 1, 2].map((c) => Math.round(from[i * 4 + c] ?? 0)).join(" ")})`;
 
 const blend = (back: string) => {
-    if (back[0] !== "#") return () => back;
     const base = [1, 3, 5].map((at) => parseInt(back.slice(at, at + 2), 16));
     return (goal: Uint8ClampedArray, i: number, k: number) =>
         rgb(
@@ -73,14 +63,14 @@ const type = (context: CanvasRenderingContext2D, ch: number) =>
     });
 
 function createBoard(canvas: HTMLCanvasElement, look: Look) {
-    const { cols, cell, width, back, dim, logo, bar } = look;
+    const { cols, cell, width, back, dim, logo, fade, bar } = look;
     const [cw, ch] = cell;
-    const toward = blend(back);
-    const context = canvas.getContext("2d");
+    const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+    context.fillStyle = back;
+    const toward = blend(context.fillStyle);
     let mask = new Uint8ClampedArray();
     let [line, filled, count] = [new Map<number, number>(), 0, 0];
     const put = (i: number, text: string, ink: string, paper = back) => {
-        if (!context) return;
         const [x, y] = [(i % cols) * cw, Math.floor(i / cols) * ch];
         context.clearRect(x, y, cw, ch);
         context.fillStyle = paper;
@@ -105,7 +95,6 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         const rows = Math.max(1, Math.round((cols * ratio * cw) / ch));
         canvas.width = cols * cw;
         canvas.height = rows * ch;
-        if (!context) return 0;
         type(context, ch);
         const shape = logo.naturalHeight / logo.naturalWidth || 1;
         const w = cols * width * Math.min(1, ratio / shape);
@@ -120,7 +109,7 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
     const morph = (i: number, k: number, goal: Uint8ClampedArray) => {
         if (k < 0) return Math.random() < shimmer && rest(i);
         if (k < 1) return put(i, pickOf(noise), rgb(goal, i), toward(goal, i, k * fade));
-        context?.clearRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
+        context.clearRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
     };
     const idle = (share: number) => {
         for (let n = count * shimmer; n > 0; n--) rest(Math.floor(Math.random() * count));
@@ -198,10 +187,19 @@ const svg = (w: number, h: number, fill: string, rects = `<rect width="${w}" hei
 export function cover(box: HTMLElement, done = () => {}) {
     const [w, h] = [box.clientWidth || 1, box.clientHeight || 1];
     const { min, width } = ASCII_ART.page.desktop;
-    const look = matchMedia(`(min-width: ${min}px)`).matches ? { ...pageLook, width } : pageLook;
-    const loader = createLoader(box, svg(w, h, BRAND.border), done, look);
-    void loader.start(h / w);
-    return loader.reveal;
+    const dim = getComputedStyle(box).color;
+    const look = {
+        ...ASCII.loader,
+        ...ASCII_ART.page.look,
+        ...(matchMedia(`(min-width: ${min}px)`).matches && { width }),
+        back: paper(box),
+        dim,
+        logo: image(document.querySelector("[data-dark]") ? BRAND.logoOnDark : BRAND.logo),
+        bar: true,
+    };
+    const { start, reveal } = createLoader(box, svg(w, h, dim), done, look);
+    void start(h / w);
+    return reveal;
 }
 
 const paper = (el: Element | null): string => {

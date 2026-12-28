@@ -232,6 +232,7 @@ const open = () => {
 const resize = new ResizeObserver(paintAll);
 targets.forEach((el) => resize.observe(el));
 document.querySelectorAll(".logo img").forEach((img) => img.addEventListener("load", paintAll));
+addEventListener("theme", paintAll);
 [...targets, compose].forEach((el) => el && skeleton(el));
 compose?.addEventListener("focusin", () => lift(compose, true));
 document.fonts.ready.then(open);

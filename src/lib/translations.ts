@@ -73,6 +73,7 @@ const en = {
     },
     hero: ["Say", "it with", "a meme"],
     skip: "Skip to content",
+    theme: "Dark theme",
     foundation: "SERIO Foundation",
     foundationWord: "foundation",
     source: "Code",

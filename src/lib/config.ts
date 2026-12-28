@@ -83,7 +83,7 @@ export const ASCII_ART = {
     skeleton: {
         mix: 35,
         inset: 0.2,
-        look: { holdMs: 0, revealMs: 400, cellMs: 150 },
+        look: { holdMs: 0, revealMs: 400, cellMs: 150, fade: 0 },
         block: ".compose",
         safetyMs: 8_000,
     },
@@ -482,6 +482,29 @@ export const THEME = {
     nightText: "#fcfafb",
     nightAccent: "#f08fb5",
     nightMuted: "#d9cfd3",
+    art: "#d81b60",
+    dotNo: "#2060a3",
+    dotUnknown: "#7653a6",
+    dotSkipped: "#596c35",
+    dark: {
+        background: "#111111",
+        border: "#2c2a2b",
+        art: "#e0306f",
+        accentText: "#f08fb5",
+        tint: "#331722",
+        text: "#fcfafb",
+        surface: "#242021",
+        card: "#161415",
+        inkSoft: "#d9cfd3",
+        control: "#8d8086",
+        danger: "#d99a8a",
+        dangerTint: "#2e1a17",
+        grid: "#1b1b1b",
+        muted: "#d9cfd3",
+        dotNo: "#93c1ea",
+        dotUnknown: "#d5a6ee",
+        dotSkipped: "#a9d083",
+    },
     fonts: {
         display: "Pixelify Sans Variable",
         body: "Libre Franklin Variable",
@@ -495,6 +518,7 @@ export const PREF = {
     media: "meme:media",
     answer: "meme:local-answer",
 } as const;
+export const THEME_KEY = "meme:theme";
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];

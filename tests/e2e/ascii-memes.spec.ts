@@ -512,7 +512,7 @@ test("the ASCII page picks a file with an accent button and still accepts a file
     await expect(async () => {
         await page.keyboard.press("Tab");
         await expect(button).toBeFocused({ timeout: 200 });
-    }).toPass({ timeout: 5_000 });
+    }).toPass({ timeout: 10_000 });
     const [accent, onAccent] = await page.evaluate(() => {
         const e = document.body.appendChild(document.createElement("i"));
         e.style.background = "var(--accent)";

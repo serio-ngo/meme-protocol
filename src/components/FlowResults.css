@@ -72,8 +72,8 @@
     white-space: nowrap;
   }
   .sets button[aria-current="true"] {
-    background: var(--night);
-    color: var(--on-accent);
+    background: var(--ink);
+    color: var(--card);
   }
   .mark {
     display: inline-flex;
@@ -248,6 +248,7 @@
   }
   .chip.ai {
     background: var(--ink);
+    color: var(--card);
   }
   .chip.neutral {
     display: inline-flex;
@@ -632,7 +633,7 @@
   #atypical {
     max-width: 35rem;
     margin: 2rem auto 0;
-    box-shadow: 0 0.6rem 1.5rem var(--line);
+    box-shadow: 0 0.6rem 1.5rem light-dark(var(--line), var(--night));
   }
   .answers button[aria-pressed="true"] {
     border-color: var(--accent);
@@ -656,7 +657,7 @@
     z-index: 15;
     max-width: 24rem;
     margin: 2rem 0 0 auto;
-    box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 25%, transparent);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--night) 25%, transparent);
   }
   .floating.away legend {
     padding-inline-end: 2.75rem;

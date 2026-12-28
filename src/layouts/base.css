@@ -3,7 +3,13 @@
 
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
   color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -138,6 +144,12 @@ a {
   transform: translateY(0.135em);
 }
 @media (max-width: 21rem) {
+  .header {
+    column-gap: 0;
+  }
+  .header .ascii-link {
+    padding-inline: 0;
+  }
   .brand .wordmark {
     display: none;
   }
@@ -151,8 +163,12 @@ a {
   font-size: 1.25rem;
   font-weight: 600;
 }
+:root:not([data-dark]) .on-dark,
+[data-dark] .on-light {
+  display: none;
+}
 .meme {
-  color: var(--accent);
+  color: var(--art);
 }
 .score {
   display: inline-block;
@@ -279,6 +295,18 @@ article {
   padding-inline: 0.4rem;
   font-size: 0.9375rem;
 }
+.theme {
+  gap: 2px;
+}
+.theme.icon svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--border);
+}
+.theme.icon[aria-checked="false"] .sun,
+.theme.icon[aria-checked="true"] .moon {
+  color: var(--ink);
+}
 .stats-link svg {
   width: 1.375rem;
   height: 1.375rem;
@@ -362,13 +390,13 @@ article {
   --dot: var(--accent-text);
 }
 #no-point {
-  --dot: #2060a3;
+  --dot: var(--dot-no);
 }
 #unknown-point {
-  --dot: #7653a6;
+  --dot: var(--dot-unknown);
 }
 #skipped-point {
-  --dot: #596c35;
+  --dot: var(--dot-skipped);
 }
 .stats-axis {
   grid-column: 2;
