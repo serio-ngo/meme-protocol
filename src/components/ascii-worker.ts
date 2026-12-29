@@ -162,7 +162,7 @@ async function modules(job: Job, send: Send) {
     const [w, h] = across ? [side * n, side] : [side, side * n];
     const out = context(w, h);
     for (const [k, part] of parts.entries())
-        await tile(out, part, across ? k * side : 0, across ? 0 : k * side, !!job.preset.snow);
+        await tile(out, part, across ? k * side : 0, across ? 0 : k * side, !!job.preset.fireworks);
     const cols = job.preset.cols * (across ? n : 1);
     const frame = raster(out.getImageData(0, 0, w, h).data, w, h, { ...job.preset, cols });
     const labels = parts.map(

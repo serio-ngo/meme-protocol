@@ -13,7 +13,6 @@ const {
 } = ASCII.loader;
 const [least, full] = ASCII.loader.ink;
 const image = (src: string) => Object.assign(new Image(), { src });
-const tileLook: Look = { ...ASCII.loader, back: BRAND.night, logo: image(BRAND.logoOnDark) };
 type Look = {
     cols: number;
     cell: readonly [number, number];
@@ -26,6 +25,12 @@ type Look = {
     cellMs: number;
     fade: number;
     bar?: boolean;
+};
+const lookOf = (w: number, back: string, dim: string, logo: HTMLImageElement): Look => {
+    const [fewest, most] = ASCII.loader.cols;
+    const cols = Math.min(most, Math.max(fewest, Math.round(w / stride)));
+    const width = (ASCII.loader.width * fewest) / cols;
+    return { ...ASCII.loader, cols, width, back, dim, logo };
 };
 const { ms: barMs, upTo, done: barDone, todo: barTodo } = ASCII_ART.page.bar;
 
@@ -64,7 +69,7 @@ const type = (context: CanvasRenderingContext2D, ch: number) =>
     });
 
 function createBoard(canvas: HTMLCanvasElement, look: Look) {
-    const { cols, cell, width, back, dim, logo, fade, bar } = look;
+    const { cols, cell, width, back, dim, logo, fade, bar, cellMs } = look;
     const [cw, ch] = cell;
     const context = canvas.getContext("2d") as CanvasRenderingContext2D;
     let toward: ReturnType<typeof blend>;
@@ -108,11 +113,14 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         for (let i = 0; i < count; i++) rest(i);
         return count;
     };
-    const morph = (i: number, k: number, goal: Uint8ClampedArray) => {
-        if (k < 0) return Math.random() < shimmer && rest(i);
-        if (k < 1) return put(i, pickOf(noise), rgb(goal, i), toward(goal, i, k * fade));
-        context.clearRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
-    };
+    const morph = (starts: number[], ms: number, goal: Uint8ClampedArray) =>
+        starts.forEach((at, i) => {
+            const k = (ms - at) / cellMs;
+            if (k < 0) return Math.random() < shimmer && rest(i);
+            if (k < 1) return put(i, pickOf(noise), rgb(goal, i), toward(goal, i, k * fade));
+            context.clearRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
+            delete starts[i];
+        });
     const idle = (share: number) => {
         for (let n = count * shimmer; n > 0; n--) rest(Math.floor(Math.random() * count));
         filled = Math.round(share * line.size);
@@ -125,7 +133,7 @@ export function createLoader(
     tile: HTMLElement,
     img: HTMLImageElement,
     done = () => {},
-    look: Look = tileLook,
+    look = lookOf(tile.clientWidth, BRAND.night, ASCII.loader.dim, image(BRAND.logoOnDark)),
 ) {
     const { holdMs, revealMs, cellMs, logo, cols } = look;
     const canvas = document.createElement("canvas");
@@ -145,8 +153,7 @@ export function createLoader(
     const step = (now: number) => {
         if (goal && now - shownAt >= holdMs) {
             revealAt ||= now;
-            const colours = goal;
-            starts.forEach((at, i) => board.morph(i, (now - revealAt - at) / cellMs, colours));
+            board.morph(starts, now - revealAt, goal);
             if (calm || now - revealAt >= revealMs) stop();
         } else if (!calm) board.idle(goal ? 1 : upTo * (1 - Math.exp(-(now - shownAt) / barMs)));
     };
@@ -188,18 +195,10 @@ const svg = (w: number, h: number, fill: string, rects = `<rect width="${w}" hei
 
 export function cover(box: HTMLElement, done = () => {}) {
     const [w, h] = [box.clientWidth || 1, box.clientHeight || 1];
-    const { min, width } = ASCII_ART.page.desktop;
     const dim = getComputedStyle(box).color;
-    const look = {
-        ...ASCII.loader,
-        ...ASCII_ART.page.look,
-        ...(matchMedia(`(min-width: ${min}px)`).matches && { width }),
-        back: paper(box),
-        dim,
-        logo: image(document.querySelector("[data-dark]") ? BRAND.logoOnDark : BRAND.logo),
-        bar: true,
-    };
-    const loader = createLoader(box, svg(w, h, dim), done, look);
+    const logo = image(document.querySelector("[data-dark]") ? BRAND.logoOnDark : BRAND.logo);
+    const look = lookOf(w, paper(box), dim, logo);
+    const loader = createLoader(box, svg(w, h, dim), done, { ...look, bar: true });
     void loader.start(h / w);
     return loader.reveal;
 }
@@ -220,15 +219,12 @@ export function veil(host: HTMLElement, part: DOMRect, bars: DOMRect[]) {
     const ink = `color-mix(in srgb, ${getComputedStyle(host).color} ${mix}%, ${back})`;
     const logo = svg(w, h, ink, rects.join(""));
     const loader = createLoader(host, svg(w, h, ink), undefined, {
-        ...ASCII.loader,
+        ...lookOf(w, back, back, logo),
         ...look,
         cols: Math.max(1, Math.round(w / stride)),
-        back,
-        dim: back,
-        logo,
         width: 1,
     });
-    loader.canvas.className = "veil";
+    loader.canvas.classList.add("veil");
     loader.canvas.style.cssText = `left:${part.x - own.x}px;top:${part.y - own.y}px;width:${w}px;height:${h}px`;
     void loader.start(h / w);
     return loader;

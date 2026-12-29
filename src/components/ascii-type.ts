@@ -43,6 +43,19 @@ function marks(el: HTMLElement) {
                 ]);
         }
     }
+    for (const dot of el.querySelectorAll(".dot")) {
+        const { color, outlineColor } = getComputedStyle(dot);
+        out.push([
+            dot.getBoundingClientRect(),
+            (g, { x, y, width }) =>
+                [outlineColor, color].forEach((ink, i) => {
+                    g.fillStyle = ink;
+                    g.beginPath();
+                    g.arc(x + width / 2, y + width / 2, width / 2 / (i + 1), 0, 7);
+                    g.fill();
+                }),
+        ]);
+    }
     return out.filter(([box]) => box.width);
 }
 

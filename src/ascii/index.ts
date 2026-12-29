@@ -20,7 +20,15 @@ export type Preset = {
     ramp?: readonly (readonly [number, Rgb])[];
     glow?: readonly (readonly [number, number])[];
     invert?: boolean;
-    snow?: { ink: Rgb; glyphs: string; gap: number; rowMs: number };
+    fireworks?: {
+        inks: readonly Rgb[];
+        glyphs: string;
+        gap: number;
+        rays: number;
+        reach: number;
+        rest: number;
+        stepMs: number;
+    };
 };
 
 export type Picture = { width: number; height: number; data: Uint8ClampedArray<ArrayBuffer> };
@@ -274,13 +282,22 @@ function shade(ramp: NonNullable<Preset["ramp"]>, key: number) {
     return from.map((v, c) => Math.round(v + (to[c]! - v) * k));
 }
 
-function flake({ snow }: Preset, col: number, row: number, ms: number) {
-    if (!snow) return -1;
-    const phase = Math.floor(Math.abs(Math.sin((col + 1) * 12.9898) * 43758.5453) % snow.gap);
-    const kind = phase % snow.glyphs.length;
-    const fallen = Math.floor(ms / (snow.rowMs * (kind + 1)));
-    const on = (row + phase + snow.gap - (fallen % snow.gap)) % snow.gap === 0;
-    return on ? snow.glyphs.charCodeAt(kind) - FIRST : -1;
+function spark({ fireworks }: Preset, col: number, row: number, ms: number) {
+    if (!fireworks) return;
+    const { inks, glyphs, gap, rays, reach, rest, stepMs } = fireworks;
+    const aspect = GLYPH.height / GLYPH.width;
+    const [bx, by] = [Math.floor(col / gap), Math.floor((row * aspect) / gap)];
+    const seed = Math.floor(Math.abs(Math.sin(bx * 12.9898 + by * 78.233 + 1)) * 43758.5453);
+    const x = (col - (bx + 0.5) * gap) / aspect + (seed % 3) - 1;
+    const y = row - ((by + 0.5) * gap) / aspect + ((seed >> 2) % 3) - 1;
+    const far = Math.hypot(x, y);
+    const step = (2 * Math.PI) / rays;
+    const angle = Math.atan2(y, x);
+    const off = Math.abs(angle - Math.round(angle / step) * step) * far;
+    const age = (Math.floor(ms / stepMs) + seed) % (reach + rest);
+    const glyph = glyphs.charCodeAt(age - Math.round(far));
+    if (far > reach || off > 0.5 || !glyph) return;
+    return { glyph: glyph - FIRST, ink: inks[seed % inks.length]! };
 }
 
 export function paint(frame: Frame, preset: Preset, scale: number, ms = 0): Picture {
@@ -293,10 +310,10 @@ export function paint(frame: Frame, preset: Preset, scale: number, ms = 0): Pict
     for (let n = 4; n < data.length; n *= 2) data.copyWithin(n, 0, Math.min(n, data.length - n));
     for (let c = 0; c < frame.cols * frame.rows; c++) {
         const [col, row] = [c % frame.cols, Math.floor(c / frame.cols)];
-        const snow = flake(preset, col, row, ms);
-        const glyph = snow < 0 ? frame.cells.charCodeAt(c) - FIRST : snow;
-        const own = frame.colors?.subarray(c * 3, c * 3 + 3) ?? preset.ink;
-        const ink = snow < 0 ? own : preset.snow!.ink;
+        const { glyph, ink } = spark(preset, col, row, ms) ?? {
+            glyph: frame.cells.charCodeAt(c) - FIRST,
+            ink: frame.colors?.subarray(c * 3, c * 3 + 3) ?? preset.ink,
+        };
         const left = col * gw;
         const top = row * gh;
         for (let y = 0; y < GLYPH.height; y++) {

@@ -76,8 +76,6 @@ export const ASCII_ART = {
     cellMs: 120,
     page: {
         maxMs: 4_000,
-        look: { holdMs: 250, revealMs: 800, cellMs: 250 },
-        desktop: { min: 1024, width: 0.672 },
         bar: { ms: 3_000, upTo: 0.9, done: "=", todo: "-" },
     },
     skeleton: {
@@ -259,16 +257,28 @@ const GLOW = {
     ],
 } as const;
 
-const CHRISTMAS = {
+const NEW_YEAR = {
     ...GLOW,
     ramp: [
-        [0, [18, 84, 50]],
-        [0.35, [44, 172, 92]],
-        [0.6, [244, 58, 70]],
-        [0.82, [255, 204, 92]],
+        [0, [30, 34, 110]],
+        [0.35, [84, 92, 214]],
+        [0.6, [226, 158, 62]],
+        [0.82, [255, 214, 110]],
         [1, [255, 248, 228]],
     ],
-    snow: { ink: [226, 244, 255], glyphs: "*+.", gap: 24, rowMs: 100 },
+    fireworks: {
+        inks: [
+            [255, 92, 138],
+            [110, 226, 255],
+            [255, 236, 150],
+        ],
+        glyphs: "*+.",
+        gap: 48,
+        rays: 12,
+        reach: 10,
+        rest: 4,
+        stepMs: 100,
+    },
 } as const;
 
 export const ASCII = {
@@ -282,22 +292,22 @@ export const ASCII = {
     },
     parallel: 2,
     loader: {
-        cols: 64,
+        cols: [64, 192],
         cell: [10, 16],
         font: 1.15,
         width: 0.84,
         ramp: ".:-=+*#%@",
         noise: "01<>/*+=#%",
-        dim: "#4a3a48",
+        dim: "#2c2a2b",
         solid: "#%@",
         ink: [0.2, 0.9],
         fade: 0.8,
         spread: 0.5,
         shimmer: 0.04,
         frameMs: 50,
-        holdMs: 700,
-        revealMs: 2_000,
-        cellMs: 600,
+        holdMs: 250,
+        revealMs: 800,
+        cellMs: 250,
     },
     scale: 2,
     maxWidth: 2_048,
@@ -312,7 +322,7 @@ export const ASCII = {
         asciiGlow: GLOW,
         afterGlow: GLOW,
         asciiGlowInvert: { ...GLOW, invert: true },
-        asciiChristmas: CHRISTMAS,
+        asciiNewYear: NEW_YEAR,
     },
 } as const;
 export const ASCII_MEMES = {
@@ -378,7 +388,7 @@ export const ASCII_MEMES = {
     },
 } as const;
 
-export const DEFAULT_MEDIA = "image";
+export const DEFAULT_MEDIA = "ascii";
 
 export const ASCII_TOOLS = {
     atlas: {
@@ -389,6 +399,7 @@ export const ASCII_TOOLS = {
         regions: { x: 2, y: 4 },
         rows: { top: 1, height: 14 },
         letters: "ĄĆĘŁŃÓŚŹŻąćęłńóśźż",
+        logo: "/serio-logo-on-dark.svg",
         logoHeight: 48,
     },
     samples: {
@@ -405,17 +416,17 @@ export const ASCII_VERSIONS = [
     "asciiColour",
     "afterGlow",
     "asciiGlowInvert",
-    "asciiChristmas",
+    "asciiNewYear",
 ] as const;
 export const ASCII_TOGGLE = { label: "ASCII" } as const;
 export const ASCII_MENUS = {
     picked: {
-        versions: ["original", "asciiMono", "asciiGlow", "asciiColour", "asciiChristmas"],
+        versions: ["original", "asciiMono", "asciiGlow", "asciiColour", "asciiNewYear"],
         toggle: "asciiColour",
     },
-    own: { versions: ["afterGlow", "asciiGlowInvert", "asciiChristmas"], toggle: "afterGlow" },
+    own: { versions: ["afterGlow", "asciiGlowInvert", "asciiNewYear"], toggle: "afterGlow" },
     upload: {
-        versions: ["asciiColour", "afterGlow", "asciiGlowInvert", "asciiChristmas"],
+        versions: ["asciiColour", "afterGlow", "asciiGlowInvert", "asciiNewYear"],
         toggle: "afterGlow",
     },
 } as const;
@@ -454,8 +465,8 @@ export const BRAND_PAGE = {
     ],
 } as const;
 export const BRAND = {
-    logo: "/serio-logo.svg",
-    logoOnDark: "/serio-logo-on-dark.svg",
+    logo: "/znak-logo.svg",
+    logoOnDark: "/znak-logo-on-dark.svg",
     accent: "#d81b60",
     background: "#fcfafb",
     border: "#e7d8de",

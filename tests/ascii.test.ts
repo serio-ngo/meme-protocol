@@ -209,34 +209,32 @@ test("#204 captions print Polish letters with their own glyphs and refuse charac
     assert.notDeepEqual(meme(style, "ŻÓŁW").data, meme(style, "ZOLW").data);
 });
 
-test("the Christmas snow falls down over time and leaves the frame unchanged", () => {
-    const { snow, ...still }: Preset = { ...ASCII.versions.asciiChristmas, cols: 16 };
+test("New Year fireworks burst, fade and start again over an unchanged frame", () => {
+    const { fireworks, ...still }: Preset = { ...ASCII.versions.asciiNewYear, cols: 64 };
+    const { reach, rest, stepMs } = fireworks!;
     const frame = raster(
-        image(128, 256, () => [0, 0, 0]),
+        image(128, 128, () => [0, 0, 0]),
         128,
-        256,
+        128,
         still,
     );
-    const flakes = (ms: number) => {
-        const { data } = paint(frame, { ...still, snow }, 1, ms);
-        const bare = paint(frame, still, 1).data;
-        const rows = new Set<string>();
+    const bare = paint(frame, still, 1).data;
+    const lit = (step: number) => {
+        const { data } = paint(frame, { ...still, fireworks }, 1, step * stepMs);
+        const cells = new Set<string>();
         for (let i = 0; i < data.length; i += 4)
             if (data[i] !== bare[i]) {
-                const [x, y] = [(i / 4) % 128, Math.floor(i / 4 / 128)];
-                rows.add(`${Math.floor(x / GLYPH.width)},${Math.floor(y / GLYPH.height)}`);
+                const [x, y] = [(i / 4) % (64 * GLYPH.width), Math.floor(i / 4 / 64 / GLYPH.width)];
+                cells.add(`${Math.floor(x / GLYPH.width)},${Math.floor(y / GLYPH.height)}`);
             }
-        return rows;
+        return cells;
     };
-    const start = flakes(0);
-    assert.ok(start.size > 0);
-    assert.deepEqual(flakes(0), start);
-    const later = flakes(snow!.rowMs);
-    const moved = [...start].filter((at) => {
-        const [col, row] = at.split(",").map(Number) as [number, number];
-        return !later.has(at) && later.has(`${col},${row + 1}`);
-    });
-    assert.ok(moved.length > 0);
+    const cycle = Array.from({ length: reach + rest }, (_, step) => lit(step));
+    assert.ok(cycle[0]!.size > 0);
+    assert.notDeepEqual(cycle[1], cycle[0]);
+    assert.deepEqual(lit(reach + rest), cycle[0]);
+    const all = frame.cols * frame.rows;
+    for (const cells of cycle) assert.ok(cells.size < all / 8);
 });
 
 test("a dark scene after a bright one gets its own brightness, and a steady scene keeps it", () => {

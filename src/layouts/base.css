@@ -81,18 +81,22 @@ main {
   flex-direction: column;
   padding-block: 0.5rem 1rem;
 }
-.loader canvas {
-  display: block;
+.ascii-loader {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.loader > .ascii-loader {
+  object-fit: fill;
 }
 :has(> .veil) {
   position: relative;
 }
 .veil {
-  position: absolute;
   z-index: 1;
-  pointer-events: none;
 }
 main:focus {
   outline: none;
@@ -143,9 +147,6 @@ a {
   align-items: center;
   min-width: 44px;
 }
-[data-code]::before {
-  content: attr(data-code);
-}
 .a-i {
   --a-size: 24px;
 }
@@ -154,6 +155,8 @@ a {
   --a-accent: var(--art);
 }
 .a-btn,
+.a-tabs,
+.a-tab,
 .a-card,
 .a-note {
   --a-cell: 6px;
@@ -163,11 +166,6 @@ a {
 }
 .a-btn:where(:not(.a-btn--2, .a-btn--3)) {
   --a-rim: var(--accent-text);
-}
-@media (forced-colors: active) {
-  .a-btn[aria-pressed="true"] {
-    outline: 2px solid Highlight;
-  }
 }
 .a-btn--s {
   --a-high: 48px;

@@ -240,7 +240,7 @@ test("#203 the arrow lists every version and works by keyboard", async ({ page }
         "ASCII mono",
         "ASCII glow",
         "ASCII colour",
-        "ASCII Christmas",
+        "ASCII New Year",
     ]);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");

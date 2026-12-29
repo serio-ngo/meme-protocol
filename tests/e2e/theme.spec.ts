@@ -195,6 +195,21 @@ test("ops#224 the request loader takes the new colours when the theme changes", 
     await expect(loader).toHaveCount(0);
 });
 
+test("the request loader draws small letters on a phone and on a desktop", async ({ page }) => {
+    await app(page, { set: () => new Promise(() => {}) });
+    for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 820 });
+        await page.goto(localPath("en", "/"));
+        await page.locator("#text").fill("hi");
+        await page.locator("#submit").click();
+        const letter = await page
+            .locator("#loader canvas")
+            .evaluate((c: HTMLCanvasElement, cell) => (c.clientWidth / c.width) * cell, 10);
+        expect(letter, `${width}`).toBeGreaterThan(5);
+        expect(letter, `${width}`).toBeLessThanOrEqual(10);
+    }
+});
+
 test("ops#224 a captioned meme downloads with the same bytes in light and in dark", async ({
     page,
     context,

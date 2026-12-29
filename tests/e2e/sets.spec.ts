@@ -49,7 +49,7 @@ test("#199 AC2 set 1 shows at once while sets 2 and 3 show a loading mark", asyn
     await expect(cell(page, "t1-0")).toBeVisible();
     await expect(button(page, 2)).toHaveAttribute("data-state", "loading");
     await expect(button(page, 2)).toHaveAccessibleName(/Literal.*Loading…/);
-    await expect(button(page, 2).locator(".wait")).toBeVisible();
+    await expect(button(page, 2).locator(".a-wave")).toBeVisible();
     await button(page, 2).click();
     await expect(page.locator("#set-status")).toHaveText("Loading…");
     await expect(page.locator("#options")).toBeHidden();

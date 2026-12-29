@@ -74,6 +74,7 @@ test("ops#224 the header stays in one row at every width around its breakpoints"
 test("ops#224 pressing a media type presses only that button", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const pressed = page.locator('.media [aria-pressed="true"]');
+    await expect(pressed).toHaveText(["ASCII"]);
     await page.getByRole("button", { name: "GIF", exact: true }).click();
     await expect(pressed).toHaveText(["GIF"]);
 });

@@ -27,12 +27,12 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
             {copy.edit}
         </button>
     </div>
-    <nav class="sets" aria-label={copy.sets}>
+    <nav class="sets a-tabs a-tabs--wide" aria-label={copy.sets}>
         {SETS.map((set, i) => (
-            <button type="button" data-set={i} data-state="loading">
+            <button type="button" class="a-tab" data-set={i} data-state="loading">
                 <span class="mark">
                     <ActionIcon name="check" />
-                    <span class="wait" aria-hidden="true">
+                    <span class="a-wave a-wave--wait" aria-hidden="true">
                         <i />
                         <i />
                         <i />
@@ -55,7 +55,7 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
     </p>
     <div class="grid" id="options"></div>
     <div class="pending" id="set-state" hidden>
-        <span class="wait" id="set-wait" aria-hidden="true">
+        <span class="a-wave a-wave--wait" id="set-wait" aria-hidden="true">
             <i></i>
             <i></i>
             <i></i>

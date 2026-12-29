@@ -31,9 +31,20 @@
   }
   .hero .line {
     display: block;
+    white-space: nowrap;
   }
   .hero .accent {
     color: var(--art);
+  }
+  .hero .dot {
+    display: inline-block;
+    width: 0.3em;
+    height: 0.3em;
+    margin-left: 0.04em;
+    vertical-align: -0.15em;
+    border-radius: 50%;
+    outline: 0 solid var(--ink);
+    background: radial-gradient(closest-side, currentColor 50%, var(--ink) 0);
   }
   .compose {
     --axis-size: 44px;
@@ -117,9 +128,6 @@
     margin: 4px 0 -2px;
     font-size: 1.5rem;
     line-height: 1;
-  }
-  .feel-title .accent {
-    color: var(--art);
   }
   .feel {
     display: grid;
