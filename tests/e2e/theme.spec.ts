@@ -195,6 +195,37 @@ test("ops#224 the request loader takes the new colours when the theme changes", 
     await expect(loader).toHaveCount(0);
 });
 
+test("the request loader dissolves without black bars after the phone is turned", async ({
+    page,
+}) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.emulateMedia({ colorScheme: "light" });
+    await app(page, { set: () => held });
+    await page.goto(localPath("en", "/"));
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    await expect(page.locator("#loader canvas")).toBeVisible();
+    await page.setViewportSize({ width: 820, height: 390 });
+    const darkest = page.locator("#loader").evaluate(
+        (box) =>
+            new Promise<number>((done) => {
+                let least = 255;
+                const look = () => {
+                    const canvas = box.querySelector("canvas");
+                    if (!canvas) return done(least);
+                    const { data } = canvas.getContext("2d")!.getImageData(0, 0, 20, canvas.height);
+                    for (let i = 0; i < data.length; i += 4)
+                        if (data[i + 3] === 255) least = Math.min(least, data[i]!);
+                    requestAnimationFrame(look);
+                };
+                look();
+            }),
+    );
+    release();
+    expect(await darkest).toBeGreaterThan(100);
+});
+
 test("the request loader draws small letters on a phone and on a desktop", async ({ page }) => {
     await app(page, { set: () => new Promise(() => {}) });
     for (const width of [390, 1440]) {

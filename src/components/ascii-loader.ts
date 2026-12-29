@@ -50,7 +50,7 @@ const lookOf = (w: number, back: string, dim: string, inks: readonly string[]): 
 };
 const { ms: barMs, upTo, done: barDone, todo: barTodo } = ASCII_ART.page.bar;
 
-function pixels(image: CanvasImageSource, w: number, h: number, ...box: number[]) {
+function pixels(image: CanvasImageSource, w: number, h: number, box: number[], back?: string) {
     const context = Object.assign(document.createElement("canvas"), {
         width: w,
         height: h,
@@ -58,6 +58,10 @@ function pixels(image: CanvasImageSource, w: number, h: number, ...box: number[]
     if (!context) return new Uint8ClampedArray();
     context.imageSmoothingQuality = "high";
     const [x = 0, y = 0, dw = w, dh = h] = box;
+    if (back) {
+        context.fillStyle = back;
+        context.fillRect(0, 0, w, h);
+    }
     context.drawImage(image, x, y, dw, dh);
     return context.getImageData(0, 0, w, h).data;
 }
@@ -131,7 +135,7 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         fit = Math.min(1, rows / mark.rows);
         const [w, h] = own ? [mark.cols * fit, mark.rows * fit] : [cols, rows];
         [left, top] = [Math.round((cols - w) / 2), Math.round((rows - h) / 2)];
-        mask = pixels(logo, cols, rows, left, top, w, h);
+        mask = pixels(logo, cols, rows, [left, top, w, h]);
         line = barLine(bar, (Math.ceil(top + h) + 1) * cols + left, w);
         count = cols * rows;
         for (let i = 0; i < count; i++) rest(i);
@@ -170,11 +174,11 @@ function ticker(canvas: HTMLCanvasElement, step: (now: number) => void) {
     return { start: () => seen.observe(canvas), stop };
 }
 
-function contain(img: HTMLImageElement, cols: number, rows: number) {
+function contain(img: HTMLImageElement, cols: number, rows: number, back: string) {
     const shape = ((img.naturalHeight / img.naturalWidth) * stride) / high;
     const w = Math.min(cols, rows / shape);
     const h = w * shape;
-    return pixels(img, cols, rows, (cols - w) / 2, (rows - h) / 2, w, h);
+    return pixels(img, cols, rows, [(cols - w) / 2, (rows - h) / 2, w, h], back);
 }
 
 export function createLoader(
@@ -211,7 +215,7 @@ export function createLoader(
     const lay = () => {
         const rows = board.lay(canvas.clientHeight / canvas.clientWidth || 1) / cols;
         if (!ready) return;
-        goal = contain(img, cols, rows);
+        goal = contain(img, cols, rows, look.back);
         starts = later(cols * rows, revealMs - cellMs, spread, (i) => board.alpha(i) > least);
         if (revealAt) board.morph(starts, performance.now() - revealAt, goal);
     };
