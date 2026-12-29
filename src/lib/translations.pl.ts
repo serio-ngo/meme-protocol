@@ -10,6 +10,7 @@ export const pl = {
     },
     hero: ["Wyraź", "to", "memem"],
     skip: "Przejdź do treści",
+    theme: "Ciemny motyw",
     foundation: "Fundacja SERIO",
     foundationWord: "fundacja",
     source: "Kod",

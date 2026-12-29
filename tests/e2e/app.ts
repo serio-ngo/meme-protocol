@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Request, type Route } from "@playwright/test";
 import { ACTIVITY, ASCII } from "../../src/lib/config.ts";
@@ -165,6 +166,11 @@ export async function app(page: Page, o: Options = {}) {
     return { sent, errors };
 }
 
+export const proof = async (page: Page, name: string) => {
+    if (process.env.PROOF_DIR)
+        await page.screenshot({ path: `${process.env.PROOF_DIR}/${name}.png`, fullPage: true });
+};
+
 export const bits = (...names: (keyof typeof ACTIVITY)[]) =>
     names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);
 
@@ -176,6 +182,15 @@ export async function pick(page: Page, alt: string) {
     await cell(page, alt).locator(".tile").press("Enter");
     await expect(page.locator("#atypical")).toBeVisible();
 }
+
+export const axe = async (page: Page) =>
+    expect(
+        (
+            await new AxeBuilder({ page })
+                .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+                .analyze()
+        ).violations,
+    ).toEqual([]);
 
 export const cell = (page: Page, alt: string) =>
     page.locator(".cell", { has: page.locator(`img[alt="${alt}"]`) }).first();

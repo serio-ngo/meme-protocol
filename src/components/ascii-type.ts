@@ -5,7 +5,6 @@ import { veil } from "./ascii-loader.ts";
 
 type Mark = [DOMRect, (g: CanvasRenderingContext2D, box: DOMRect) => void];
 const [sx, sy] = ASCII_ART.sample;
-const sources = new WeakMap<HTMLElement, ChildNode[]>();
 const { frameMs, noise } = ASCII.loader;
 const { maxMs } = ASCII_ART.page;
 const { reveal, cellMs } = ASCII_ART;
@@ -111,12 +110,11 @@ const label = (nodes: ChildNode[]) =>
         .replace(/\s+/g, " ")
         .trim();
 
-function paint(el: HTMLElement) {
+function paint(source: ChildNode[], el: HTMLElement) {
     const first = !("painted" in el.dataset);
     el.dataset.painted = "";
     const kind = ASCII_ART[el.matches(".logo") ? "logo" : "type"];
-    const source = sources.get(el) ?? [...el.childNodes];
-    sources.set(el, source);
+    const veiled = el.querySelectorAll(".veil");
     el.replaceChildren(...source);
     const found = marks(el);
     const boxes = found.map(([box]) => box);
@@ -167,12 +165,13 @@ function paint(el: HTMLElement) {
         draw(() => " ");
         intros.push(() => intro(cells.length, canvas, draw, final));
     } else draw(final);
-    el.replaceChildren(canvas, ...el.querySelectorAll(":scope > .veil"));
+    el.replaceChildren(canvas, ...veiled);
     lift(el);
 }
 
 let [queued, ready, settled] = [0, false, false];
 const targets = [...document.querySelectorAll<HTMLElement>(ASCII_ART.selector)];
+const sources = new Map(targets.map((el) => [el, [...el.childNodes]]));
 const compose = document.querySelector<HTMLElement>(ASCII_ART.skeleton.block);
 const veils = new Map<HTMLElement | null, ReturnType<typeof veil>[]>();
 const lift = (host: HTMLElement | null, now = calm) => {
@@ -219,7 +218,7 @@ const paintAll = () => {
     if (ready)
         queued = requestAnimationFrame(() => {
             try {
-                targets.forEach(paint);
+                sources.forEach(paint);
             } finally {
                 if (!settled) settle();
             }
@@ -232,6 +231,7 @@ const open = () => {
 const resize = new ResizeObserver(paintAll);
 targets.forEach((el) => resize.observe(el));
 document.querySelectorAll(".logo img").forEach((img) => img.addEventListener("load", paintAll));
+addEventListener("theme", paintAll);
 [...targets, compose].forEach((el) => el && skeleton(el));
 compose?.addEventListener("focusin", () => lift(compose, true));
 document.fonts.ready.then(open);
