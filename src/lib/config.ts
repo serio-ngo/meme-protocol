@@ -292,10 +292,19 @@ export const ASCII = {
     },
     parallel: 2,
     loader: {
-        cols: [64, 192],
-        cell: [10, 16],
-        font: 1.15,
-        width: 0.84,
+        mark: {
+            font: '"Serio ASCII znak ascii"',
+            text: ["[znak]", "\u2004"],
+            night: ["#fcfafb", "#e0306f"],
+            cols: 70,
+            rows: 14,
+            size: 24,
+            baseline: 22,
+        },
+        cols: [80, 240],
+        letter: 7,
+        cell: [10, 20],
+        font: 0.92,
         ramp: ".:-=+*#%@",
         noise: "01<>/*+=#%",
         dim: "#2c2a2b",
@@ -465,8 +474,6 @@ export const BRAND_PAGE = {
     ],
 } as const;
 export const BRAND = {
-    logo: "/znak-logo.svg",
-    logoOnDark: "/znak-logo-on-dark.svg",
     accent: "#d81b60",
     background: "#fcfafb",
     border: "#e7d8de",

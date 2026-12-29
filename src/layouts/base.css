@@ -155,6 +155,10 @@ a {
   --a-cell: 2.4px;
   --a-accent: var(--art);
 }
+.a-logo::before,
+.a-logo::after {
+  -webkit-text-stroke: 0;
+}
 .a-btn,
 .a-tabs,
 .a-tab,

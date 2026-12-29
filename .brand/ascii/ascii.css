@@ -699,6 +699,7 @@
 }
 
 .a-logo {
+  --a-x: 0px;
   display: inline-block;
   flex: none;
   width: calc(var(--a-cell) * var(--a-logo-wide));

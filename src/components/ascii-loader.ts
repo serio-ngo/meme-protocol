@@ -9,32 +9,50 @@ const {
     spread,
     shimmer,
     frameMs,
-    cell: [stride],
+    cell: [stride, high],
 } = ASCII.loader;
 const [least, full] = ASCII.loader.ink;
-const image = (src: string) => Object.assign(new Image(), { src });
+const { mark, letter } = ASCII.loader;
+type Logo = CanvasImageSource & Pick<HTMLImageElement, "decode">;
 type Look = {
     cols: number;
     cell: readonly [number, number];
-    width: number;
     back: string;
     dim: string;
-    logo: HTMLImageElement;
+    logo: Logo;
+    size?: readonly [number, number];
     holdMs: number;
     revealMs: number;
     cellMs: number;
     fade: number;
     bar?: boolean;
 };
-const lookOf = (w: number, back: string, dim: string, logo: HTMLImageElement): Look => {
+function drawMark(inks: readonly string[]): Logo {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [mark.cols * stride, mark.rows * high];
+    const font = `${mark.size * stride}px ${mark.font}`;
+    const decode = async () => {
+        await document.fonts.load(font, mark.text.join(""));
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.font = font;
+        mark.text.forEach((text, i) => {
+            context.fillStyle = inks[i] ?? "";
+            context.fillText(text, 0, mark.baseline * stride);
+        });
+    };
+    return Object.assign(canvas, { decode });
+}
+const lookOf = (w: number, back: string, dim: string, inks: readonly string[]): Look => {
     const [fewest, most] = ASCII.loader.cols;
-    const cols = Math.min(most, Math.max(fewest, Math.round(w / stride)));
-    const width = (ASCII.loader.width * fewest) / cols;
-    return { ...ASCII.loader, cols, width, back, dim, logo };
+    const cols = Math.min(most, Math.max(fewest, Math.round(w / letter)));
+    const size = [mark.cols, mark.rows] as const;
+    return { ...ASCII.loader, cols, back, dim, logo: drawMark(inks), size };
 };
 const { ms: barMs, upTo, done: barDone, todo: barTodo } = ASCII_ART.page.bar;
 
-function pixels(image: HTMLImageElement, w: number, h: number, ...box: number[]) {
+function pixels(image: CanvasImageSource, w: number, h: number, ...box: number[]) {
     const context = Object.assign(document.createElement("canvas"), {
         width: w,
         height: h,
@@ -42,7 +60,7 @@ function pixels(image: HTMLImageElement, w: number, h: number, ...box: number[])
     if (!context) return new Uint8ClampedArray();
     context.imageSmoothingQuality = "high";
     const [x = 0, y = 0, dw = w, dh = h] = box;
-    if (image.naturalWidth) context.drawImage(image, x, y, dw, dh);
+    context.drawImage(image, x, y, dw, dh);
     return context.getImageData(0, 0, w, h).data;
 }
 
@@ -68,13 +86,20 @@ const type = (context: CanvasRenderingContext2D, ch: number) =>
         textBaseline: "middle",
     });
 
+function stamp(g: CanvasRenderingContext2D, look: Look, i: number, left: number, top: number) {
+    const { cols, logo } = look;
+    const [x, y] = [i % cols, Math.floor(i / cols)];
+    const from = [(x - left) * stride, (y - top) * high] as const;
+    g.drawImage(logo, ...from, stride, high, x * stride, y * high, stride, high);
+}
+
 function createBoard(canvas: HTMLCanvasElement, look: Look) {
-    const { cols, cell, width, back, dim, logo, fade, bar, cellMs } = look;
+    const { cols, cell, size, back, dim, logo, fade, bar, cellMs } = look;
     const [cw, ch] = cell;
     const context = canvas.getContext("2d") as CanvasRenderingContext2D;
     let toward: ReturnType<typeof blend>;
     let mask: Uint8ClampedArray;
-    let [line, filled, count] = [new Map<number, number>(), 0, 0];
+    let [line, filled, count, left, top] = [new Map<number, number>(), 0, 0, 0, 0];
     const put = (i: number, text: string, ink: string, paper = back) => {
         const [x, y] = [(i % cols) * cw, Math.floor(i / cols) * ch];
         context.clearRect(x, y, cw, ch);
@@ -90,6 +115,7 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
             return put(i, at < filled ? barDone : barTodo, at < filled ? BRAND.accent : dim);
         const ink = alpha(i);
         if (ink < least) return put(i, pickOf(noise), dim);
+        if (size) return (put(i, "", dim), stamp(context, look, i, left, top));
         put(
             i,
             ink > full ? pickOf(solid) : (ramp[Math.round(ink * (ramp.length - 1))] ?? "#"),
@@ -103,12 +129,11 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         if (!context) return 0;
         type(context, ch).fillStyle = back;
         toward = blend(context.fillStyle as string);
-        const shape = logo.naturalHeight / logo.naturalWidth || 1;
-        const w = cols * width * Math.min(1, ratio / shape);
-        const h = (w * shape * cw) / ch;
-        mask = pixels(logo, cols, rows, (cols - w) / 2, (rows - h) / 2, w, h);
-        const [x, y] = [Math.round((cols - w) / 2), Math.round((rows + h) / 2) + 2];
-        line = barLine(bar && y < rows, y * cols + x, Math.round(w));
+        const [w, h] = size ?? [cols, rows];
+        [left, top] = [Math.round((cols - w) / 2), Math.round((rows - h) / 2)];
+        mask = pixels(logo, cols, rows, left, top, w, h);
+        const y = top + h + 1;
+        line = barLine(bar && y < rows, y * cols + left, w);
         count = cols * rows;
         for (let i = 0; i < count; i++) rest(i);
         return count;
@@ -133,7 +158,7 @@ export function createLoader(
     tile: HTMLElement,
     img: HTMLImageElement,
     done = () => {},
-    look = lookOf(tile.clientWidth, BRAND.night, ASCII.loader.dim, image(BRAND.logoOnDark)),
+    look = lookOf(tile.clientWidth, BRAND.night, ASCII.loader.dim, mark.night),
 ) {
     const { holdMs, revealMs, cellMs, logo, cols } = look;
     const canvas = document.createElement("canvas");
@@ -189,15 +214,17 @@ export function createLoader(
 }
 
 const svg = (w: number, h: number, fill: string, rects = `<rect width="${w}" height="${h}"/>`) =>
-    image(
-        `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" fill="${fill}">${rects}</svg>`)}`,
-    );
+    Object.assign(new Image(), {
+        src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" fill="${fill}">${rects}</svg>`)}`,
+    });
 
 export function cover(box: HTMLElement, done = () => {}) {
     const [w, h] = [box.clientWidth || 1, box.clientHeight || 1];
     const dim = getComputedStyle(box).color;
-    const logo = image(document.querySelector("[data-dark]") ? BRAND.logoOnDark : BRAND.logo);
-    const look = lookOf(w, paper(box), dim, logo);
+    const inks = ["::before", "::after"].map(
+        (part) => getComputedStyle(document.querySelector(".a-logo") ?? box, part).color,
+    );
+    const look = lookOf(w, paper(box), dim, inks);
     const loader = createLoader(box, svg(w, h, dim), done, { ...look, bar: true });
     void loader.start(h / w);
     return loader.reveal;
@@ -219,10 +246,12 @@ export function veil(host: HTMLElement, part: DOMRect, bars: DOMRect[]) {
     const ink = `color-mix(in srgb, ${getComputedStyle(host).color} ${mix}%, ${back})`;
     const logo = svg(w, h, ink, rects.join(""));
     const loader = createLoader(host, svg(w, h, ink), undefined, {
-        ...lookOf(w, back, back, logo),
+        ...ASCII.loader,
         ...look,
         cols: Math.max(1, Math.round(w / stride)),
-        width: 1,
+        back,
+        dim: back,
+        logo,
     });
     loader.canvas.classList.add("veil");
     loader.canvas.style.cssText = `left:${part.x - own.x}px;top:${part.y - own.y}px;width:${w}px;height:${h}px`;

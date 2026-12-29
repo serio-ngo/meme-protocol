@@ -205,8 +205,8 @@ test("the request loader draws small letters on a phone and on a desktop", async
         const letter = await page
             .locator("#loader canvas")
             .evaluate((c: HTMLCanvasElement, cell) => (c.clientWidth / c.width) * cell, 10);
-        expect(letter, `${width}`).toBeGreaterThan(5);
-        expect(letter, `${width}`).toBeLessThanOrEqual(10);
+        expect(letter, `${width}`).toBeGreaterThan(4);
+        expect(letter, `${width}`).toBeLessThanOrEqual(8);
     }
 });
 
