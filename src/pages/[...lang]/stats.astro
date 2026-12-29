@@ -2,7 +2,7 @@
 import { env } from "cloudflare:workers";
 import Base from "../../layouts/Base.astro";
 import StatsChart from "../../components/StatsChart.astro";
-import { ROUTES } from "../../lib/config.ts";
+import { BRAND_PAGE, ROUTES } from "../../lib/config.ts";
 import { COPY } from "../../lib/translations.ts";
 import { stats } from "../../lib/stats.ts";
 
@@ -23,7 +23,12 @@ const [foundation, research] =
 const data = await stats(env.MEME_DB);
 ---
 
-<Base title={copy.stats + " · meme_protocol"} {language} path={ROUTES.stats} description={research}>
+<Base
+    title={`${copy.stats} · ${BRAND_PAGE.name}`}
+    {language}
+    path={ROUTES.stats}
+    description={research}
+>
     <article>
         <StatsChart {language} {copy} {data} />
         <p>{foundation}</p>

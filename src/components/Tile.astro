@@ -13,7 +13,7 @@ const { copy } = Astro.props;
 
 <dialog id="viewer" class="picked" aria-label={copy.fullscreen}>
     <form method="dialog">
-        <button class="icon" id="viewer-close" aria-label={copy.close}>
+        <button class="a-btn a-btn--3 a-btn--s a-btn--i" id="viewer-close" aria-label={copy.close}>
             <ActionIcon name="close" />
         </button>
     </form>
@@ -35,7 +35,7 @@ const { copy } = Astro.props;
             ></textarea>
             <span class="chips">
                 <span class="chip human" data-mark="human">
-                    <ActionIcon name="tick" />
+                    <ActionIcon name="check" />
                     {copy.humanPick}
                 </span>
                 <span class="chip ai" data-mark="ai">
@@ -56,16 +56,16 @@ const { copy } = Astro.props;
                     <span class="label">{copy.captionAi}</span>
                 </button>
                 <button type="button" class="round" data-tool="edit" aria-label={copy.editCaption}>
-                    <ActionIcon name="pencil" />
+                    <ActionIcon name="pen" />
                 </button>
                 <button type="button" class="round" data-tool="move" aria-label={copy.move} hidden>
-                    <ActionIcon name="swap" />
+                    <ActionIcon name="alternative" />
                 </button>
                 <button type="button" class="round" data-tool="turn" aria-label={copy.turn} hidden>
-                    <ActionIcon name="restart" />
+                    <ActionIcon name="retry" />
                 </button>
                 <button type="button" class="pill done" data-tool="done">
-                    <ActionIcon name="tick" />
+                    <ActionIcon name="check" />
                     {copy.done}
                 </button>
                 <div class="split">
@@ -104,7 +104,7 @@ const { copy } = Astro.props;
                         {copy.share}…
                     </button>
                     <button type="button" data-tool="full">
-                        <ActionIcon name="full" />
+                        <ActionIcon name="expand" />
                         {copy.fullscreen}
                     </button>
                 </div>

@@ -15,8 +15,16 @@
     min-height: calc(100dvh - 7rem);
     padding-block: 1rem 3rem;
   }
-  .hero {
+  .intro {
     flex: 999 1 30rem;
+    min-width: 0;
+  }
+  .lead {
+    margin: 1.25rem 0 0;
+    color: var(--ink-2);
+    font-size: 1.25rem;
+  }
+  .hero {
     margin: 0;
     font-size: clamp(4rem, 11.5vw, 10.75rem);
     line-height: 0.88;
@@ -40,14 +48,12 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 14px;
-    border: 1px solid var(--ink);
-    background: var(--card);
+    --a-pad: 12px;
+    --a-pad-y: 12px;
     font-family: var(--mono);
-    transition: border-color 200ms var(--ease);
   }
   .field-box:focus-within {
-    border-color: var(--accent-text);
+    --a-rim: var(--accent-text);
   }
   .prompt {
     display: flex;
@@ -80,60 +86,28 @@
   }
   .bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    justify-content: flex-end;
+    gap: 6px;
+    font-family: var(--body);
   }
   .media {
     display: flex;
-    flex: none;
     gap: 6px;
-    margin-left: auto;
+    margin-right: auto;
   }
   .media button {
-    min-width: 0;
-    min-height: 44px;
-    padding: 0 8px;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    background: transparent;
-    color: var(--ink-2);
-    font: 500 0.75rem var(--mono);
-    text-transform: lowercase;
+    --a-pad: 6px;
   }
-  .media button[aria-pressed="true"] {
-    border-color: var(--accent);
-    color: var(--accent-text);
-    font-weight: 800;
-  }
-  .media button[aria-pressed="true"]::before {
-    content: "[";
-  }
-  .media button[aria-pressed="true"]::after {
-    content: "]";
-  }
-  .field-box .icon {
-    color: var(--ink-2);
-  }
-  .field-box .icon svg {
-    width: 20px;
-    height: 20px;
+  @media (width < 23rem) {
+    .media {
+      flex: 1 0 100%;
+    }
   }
   #dictate[aria-pressed="false"] .mic-off,
   #dictate[aria-pressed="true"] .mic {
     display: none;
-  }
-  #dictate[aria-pressed="true"] {
-    background: var(--tint);
-    color: var(--accent-text);
-  }
-  .field-box .send {
-    margin-left: 8px;
-    border-radius: 0;
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .field-box .send:hover {
-    background: var(--accent-hover);
   }
   #submit[aria-disabled="true"] {
     cursor: wait;
@@ -294,6 +268,9 @@
     writing-mode: vertical-lr;
     direction: rtl;
   }
+  .reset .a-i {
+    --a-size: 12px;
+  }
   .reset {
     position: absolute;
     bottom: 0;
@@ -309,19 +286,6 @@
     color: var(--ink-2);
     cursor: pointer;
   }
-  .reset svg {
-    box-sizing: content-box;
-    width: 12px;
-    height: 12px;
-    padding: 6px;
-    border: 1.5px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-  }
-  .reset:hover svg {
-    border-color: var(--accent);
-    color: var(--accent-text);
-  }
   .loader {
     color: var(--line);
     position: fixed;
@@ -329,21 +293,13 @@
     z-index: 30;
     pointer-events: none;
   }
-  .snackbar {
+  .snackbar.a-note {
     position: fixed;
     left: 50%;
     bottom: 1rem;
     z-index: 20;
-    display: flex;
-    align-items: center;
     gap: 0.6rem;
     width: min(26rem, calc(100% - 2rem));
-    min-height: 3.75rem;
-    padding: 0.4rem 0.4rem 0.4rem 0.9rem;
-    border-radius: 12px;
-    background: var(--night);
-    color: var(--on-accent);
-    border: 1px solid light-dark(transparent, var(--border));
     box-shadow: 0 12px 32px color-mix(in srgb, var(--night) 35%, transparent);
     transform: translate(-50%, 0);
     transition:
@@ -357,20 +313,14 @@
   }
   .snackbar .mark {
     display: grid;
-    place-items: center;
-    flex: none;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 8px;
-    background: var(--accent);
+    color: var(--accent-text);
   }
-  .snackbar svg {
-    width: 1rem;
-    height: 1rem;
+  .snackbar.error {
+    --a-rim: var(--a-bad);
+    --a-fill: var(--a-bad-tint);
   }
   .snackbar.error .mark {
-    background: var(--danger-tint);
-    color: var(--danger);
+    color: var(--a-bad);
   }
   .snackbar:not([data-icon="ok"]) .ok,
   .snackbar:not([data-icon="bad"]) .bad,
@@ -392,13 +342,10 @@
     border: 0;
     border-radius: 10px;
     background: transparent;
-    color: var(--night-accent);
+    color: var(--accent-text);
     font-size: 0.9375rem;
     font-weight: 700;
     text-decoration: none;
-  }
-  .snackbar .action:hover {
-    color: var(--on-accent);
   }
 }
 @keyframes pad-hold {

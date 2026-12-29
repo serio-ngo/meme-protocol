@@ -1,4 +1,4 @@
-import { ASCII_MEMES, DEFAULT_LANGUAGE, LANGUAGES, ROUTES } from "./config.ts";
+import { ASCII_MEMES, BRAND_PAGE, DEFAULT_LANGUAGE, LANGUAGES, ROUTES } from "./config.ts";
 import { pl, plTerms } from "./translations.pl.ts";
 
 export type Language = (typeof LANGUAGES)[number];
@@ -183,11 +183,10 @@ const en = {
 
 const enTerms = {
     title: "Terms of use",
-    description: "Meme Protocol terms of use, image sources and data.",
+    description: `${BRAND_PAGE.name} terms of use, image sources and data.`,
     effective: "Effective 8 December 2026.",
     publisherTitle: "Publisher and contact",
-    publisher:
-        "Meme Protocol is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at",
+    publisher: `${BRAND_PAGE.name} is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at`,
     serviceTitle: "What the service does",
     service:
         "Enter what you want to say. The service shows four memes in each of three sets. Copy your choice and send it in your messaging app. You can use the service without an account. By using the app, you accept these terms.",

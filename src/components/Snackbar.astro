@@ -2,12 +2,12 @@
 import ActionIcon from "./ActionIcon.astro";
 ---
 
-<div class="snackbar" id="snackbar">
+<div class="snackbar a-note" id="snackbar">
     <span class="mark" aria-hidden="true">
-        <ActionIcon name="tick" class="ok" />
-        <ActionIcon name="alert" class="bad" />
+        <ActionIcon name="check" class="ok" />
+        <ActionIcon name="partial" class="bad" />
         <ActionIcon name="clock" class="clock" />
-        <ActionIcon name="restart" class="restart" />
+        <ActionIcon name="retry" class="restart" />
     </span>
     <span class="text" id="snackbar-status" role="status"></span>
     <span class="text" id="snackbar-alert" role="alert"></span>

@@ -1,5 +1,6 @@
 @import "@fontsource-variable/libre-franklin";
 @import "@fontsource-variable/pixelify-sans";
+@import "../../.brand/ascii/znak/index.css";
 
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -11,11 +12,19 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+@media (scripting: none) {
+  :root {
+    color-scheme: light;
+  }
+  .header .theme {
+    display: none;
+  }
+}
 @media print {
   :root:root {
     color-scheme: light;
   }
-  [data-dark] :is(.logo > canvas, .hero > canvas, .band h2 > canvas) {
+  [data-dark] :is(.hero > canvas, .band h2 > canvas) {
     filter: invert(1) hue-rotate(180deg) brightness(0.7);
   }
 }
@@ -133,36 +142,64 @@ a {
 .brand {
   align-items: center;
   min-width: 44px;
-  padding-block: 0.7rem;
-  font-size: min(2.75rem, 7.5vw);
 }
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.16em;
-  font-family: var(--display);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  white-space: nowrap;
+[data-code]::before {
+  content: attr(data-code);
 }
-.logo img {
-  width: 1.15em;
-  height: 1.15em;
-  transform: translateY(0.135em);
+.a-i {
+  --a-size: 24px;
 }
-@media (max-width: 21rem) {
+.a-logo {
+  --a-cell: 2.4px;
+  --a-accent: var(--art);
+}
+.a-btn,
+.a-card,
+.a-note {
+  --a-cell: 6px;
+  --a-side: 1;
+  --a-bottom: 2;
+  --a-round: 0px;
+}
+.a-btn:where(:not(.a-btn--2, .a-btn--3)) {
+  --a-rim: var(--accent-text);
+}
+@media (forced-colors: active) {
+  .a-btn[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+.a-btn--s {
+  --a-high: 48px;
+}
+@media (width < 32rem) {
   .header {
     column-gap: 0;
   }
+  .header .header-end {
+    margin-right: -0.4rem;
+  }
+}
+@media (width < 30rem) {
+  .brand .a-logo {
+    --a-logo-wide: 20;
+    --a-logo-ink: "";
+    overflow: clip;
+  }
+}
+@media (width < 22.5rem) {
   .header .ascii-link {
     padding-inline: 0;
+    font-size: 0.875rem;
   }
-  .brand .wordmark {
-    display: none;
+  .header .theme {
+    --a-side: 0;
+    --a-pad: 0px;
+    --a-sheet: none;
+    --a-fill: transparent;
   }
-  .brand .logo img {
-    transform: none;
+  .theme .a-i {
+    --a-size: 18px;
   }
 }
 .foundation {
@@ -171,21 +208,8 @@ a {
   font-size: 1.25rem;
   font-weight: 600;
 }
-:root:not([data-dark]) .on-dark,
-[data-dark] .on-light {
-  display: none;
-}
 .meme {
   color: var(--art);
-}
-.score {
-  display: inline-block;
-  width: 0.42em;
-  height: 0.14em;
-  margin-inline: 0.05em;
-  overflow: hidden;
-  background: var(--ink);
-  color: transparent;
 }
 .skip {
   position: absolute;
@@ -232,7 +256,6 @@ h2 {
   outline: 3px solid var(--accent-text);
   outline-offset: 3px;
 }
-.button,
 button {
   display: inline-flex;
   align-items: center;
@@ -253,13 +276,6 @@ button {
 button:not(:disabled):active {
   transform: scale(0.98);
 }
-.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.primary:hover {
-  background: var(--accent-hover);
-}
 .icon {
   width: 44px;
   height: 44px;
@@ -269,15 +285,10 @@ button:not(:disabled):active {
   background: transparent;
   color: var(--ink);
 }
-button svg,
-.button svg {
+button svg {
   width: 1.15rem;
   height: 1.15rem;
   flex: none;
-}
-.icon svg {
-  width: 1.35rem;
-  height: 1.35rem;
 }
 .hint {
   color: var(--ink-2);
@@ -291,7 +302,6 @@ article {
   display: flex;
   margin-left: auto;
   align-items: center;
-  margin-right: -0.4rem;
 }
 .languages {
   display: flex;
@@ -304,20 +314,12 @@ article {
   font-size: 0.9375rem;
 }
 .theme {
-  gap: 2px;
+  --a-pad: 3px;
+  gap: 0;
 }
-.theme.icon svg {
-  width: 1rem;
-  height: 1rem;
+.theme[aria-checked="false"] .moon,
+.theme[aria-checked="true"] .sun {
   color: var(--border);
-}
-.theme.icon[aria-checked="false"] .sun,
-.theme.icon[aria-checked="true"] .moon {
-  color: var(--ink);
-}
-.stats-link svg {
-  width: 1.375rem;
-  height: 1.375rem;
 }
 .ascii-link,
 .stats-link,

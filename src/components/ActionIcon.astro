@@ -1,42 +1,11 @@
 ---
+import { icons } from "../../.brand/ascii/codes.mjs";
+
 interface Props {
-    name:
-        | "up"
-        | "down"
-        | "mic"
-        | "micOff"
-        | "chart"
-        | "copy"
-        | "full"
-        | "pencil"
-        | "share"
-        | "link"
-        | "sad"
-        | "happy"
-        | "tick"
-        | "close"
-        | "alert"
-        | "clock"
-        | "restart"
-        | "swap"
-        | "download"
-        | "sun"
-        | "moon";
+    name: keyof typeof icons;
     class?: string;
 }
 const { name, class: className } = Astro.props;
 ---
 
-<svg
-    class={className}
-    aria-hidden="true"
-    focusable="false"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
->
-    <use href={`/action-icons.svg#${name}`}></use>
-</svg>
+<i class:list={["a-i", className]} data-code={icons[name]} aria-hidden="true"></i>

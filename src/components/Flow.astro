@@ -38,13 +38,16 @@ const half = CONFIG.EMOTION_MAX / 2;
 >
     <form id="form" method="post" novalidate>
         <Backdrop spots={DECOR.spots} bleed="5.5rem" />
-        <h1 class="hero">
-            {hero.map((line, i) => (
-                <span class:list={["line", { accent: i === hero.length - 1 }]}>{line}</span>
-            ))}
-        </h1>
+        <div class="intro">
+            <h1 class="hero">
+                {hero.map((line, i) => (
+                    <span class:list={["line", { accent: i === hero.length - 1 }]}>{line}</span>
+                ))}
+            </h1>
+            {language === "pl" && <p class="lead">Aplikacja przyjazna osobom neuroatypowym.</p>}
+        </div>
         <div class="compose">
-            <div class="field-box">
+            <div class="field-box a-card">
                 <label for="text" class="visually-hidden">
                     {copy.message}
                 </label>
@@ -68,6 +71,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                         {MEDIA_FILTERS.map((value) => (
                             <button
                                 type="button"
+                                class="a-btn a-btn--3 a-btn--s"
                                 data-media={value}
                                 aria-pressed={value === DEFAULT_MEDIA}
                                 disabled
@@ -78,7 +82,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                     </div>
                     <button
                         type="button"
-                        class="icon"
+                        class="a-btn a-btn--3 a-btn--s a-btn--i"
                         id="dictate"
                         aria-label={copy.dictate}
                         aria-pressed="false"
@@ -88,7 +92,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                         <ActionIcon name="micOff" class="mic-off" />
                     </button>
                     <button
-                        class="icon send"
+                        class="a-btn a-btn--s a-btn--i"
                         type="submit"
                         id="submit"
                         aria-describedby="terms-note"

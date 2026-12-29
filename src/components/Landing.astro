@@ -2,6 +2,7 @@
 import { COPY, localPath, type Language } from "../lib/translations.ts";
 import { DECOR, ROUTES } from "../lib/config.ts";
 import Backdrop from "./Backdrop.astro";
+import ActionIcon from "./ActionIcon.astro";
 import Pixel from "./Pixel.astro";
 import type { IconName } from "./pixels.ts";
 
@@ -50,7 +51,7 @@ const research: [IconName, string][] = [
         <ul class="perks">
             {perks.map(([icon, label]) => (
                 <li>
-                    <span class="tile">
+                    <span class="tile a-card">
                         <Pixel name={icon} />
                     </span>
                     {label}
@@ -73,9 +74,9 @@ const research: [IconName, string][] = [
                 </li>
             ))}
         </ul>
-        <a class="button primary" href={localPath(language, ROUTES.stats)}>
+        <a class="a-btn" href={localPath(language, ROUTES.stats)}>
             {flow.stats}
-            <Pixel name="arrow" />
+            <ActionIcon name="arrow" />
         </a>
     </section>
 </div>
@@ -161,12 +162,9 @@ const research: [IconName, string][] = [
         gap: 1.1rem;
     }
     .tile {
+        --a-pad: 10px;
+        --a-pad-y: 8px;
         display: grid;
-        place-items: center;
-        padding: 1rem;
-        border: 2px solid var(--line);
-        border-radius: 14px;
-        background: var(--card);
     }
     .perks :global(.px) {
         width: 3.5rem;
@@ -203,14 +201,8 @@ const research: [IconName, string][] = [
     .vs {
         font-size: 4.5rem;
     }
-    .research .button {
-        gap: 0.75rem;
-        min-height: 52px;
+    .research .a-btn {
         margin-top: 5.5rem;
-        padding: 0 1.5rem;
-        border: 0;
-        border-radius: 12px;
-        font-size: 1.125rem;
     }
     @media (width < 46rem) {
         .steps {

@@ -13,7 +13,7 @@ const asciiChunks = (page: Page) => {
     const urls: string[] = [];
     page.on(
         "request",
-        (r) => /\/ascii(?!-loader)/.test(new URL(r.url()).pathname) && urls.push(r.url()),
+        (r) => /\/ascii(?!-loader).*\.js$/.test(new URL(r.url()).pathname) && urls.push(r.url()),
     );
     return urls;
 };

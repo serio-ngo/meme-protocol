@@ -1,4 +1,4 @@
-const site = "https://meme.serio.org.pl";
+const site = "https://znak.serio.org.pl";
 const { i18n, storage } = globalThis.chrome;
 const notice = document.getElementById("status");
 const meme = document.getElementById("meme");

@@ -43,16 +43,6 @@ function marks(el: HTMLElement) {
                 ]);
         }
     }
-    for (const part of el.querySelectorAll<HTMLElement>("img, .score"))
-        out.push([
-            part.getBoundingClientRect(),
-            (g, box) => {
-                if (part instanceof HTMLImageElement)
-                    return g.drawImage(part, box.x, box.y, box.width, box.height);
-                g.fillStyle = getComputedStyle(el).color;
-                g.fillRect(box.x, box.y, box.width, box.height);
-            },
-        ]);
     return out.filter(([box]) => box.width);
 }
 
@@ -113,7 +103,7 @@ const label = (nodes: ChildNode[]) =>
 function paint(source: ChildNode[], el: HTMLElement) {
     const first = !("painted" in el.dataset);
     el.dataset.painted = "";
-    const kind = ASCII_ART[el.matches(".logo") ? "logo" : "type"];
+    const kind = ASCII_ART.type;
     const veiled = el.querySelectorAll(".veil");
     el.replaceChildren(...source);
     const found = marks(el);
@@ -230,7 +220,6 @@ const open = () => {
 };
 const resize = new ResizeObserver(paintAll);
 targets.forEach((el) => resize.observe(el));
-document.querySelectorAll(".logo img").forEach((img) => img.addEventListener("load", paintAll));
 addEventListener("theme", paintAll);
 [...targets, compose].forEach((el) => el && skeleton(el));
 compose?.addEventListener("focusin", () => lift(compose, true));

@@ -110,7 +110,7 @@ test("the hero shows one hidden ASCII text skeleton per line while fonts load", 
     lines.forEach((line, i) =>
         line.forEach((v, j) => expect(Math.abs(boxes[i]![j]! - v)).toBeLessThanOrEqual(1)),
     );
-    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Wyraź to memem");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Wyraź to znakami");
     await proof(page, "the hero shows one hidden ASCII text skeleton per line while fonts load");
 });
 
@@ -165,7 +165,7 @@ test("every ASCII type target on a page carries a text skeleton while fonts load
 }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await slowFonts(page);
-    for (const path of ["/ascii", "/stats", "/terms"]) {
+    for (const path of ["/", "/en"]) {
         await page.goto(path, { waitUntil: "commit" });
         const targets = page.locator(ASCII_ART.selector);
         await expect(page.locator("[data-skeleton='text']").first()).toBeAttached();
@@ -184,7 +184,7 @@ test("skeletons leave once fonts and the ASCII type are ready, or after the font
         timeout: 1500 + ASCII_ART.reveal + 1000,
     });
     await expect(page.locator(".hero canvas")).toHaveCount(1);
-    await expect(page.locator(".hero canvas")).toHaveAttribute("aria-label", "Wyraź to memem");
+    await expect(page.locator(".hero canvas")).toHaveAttribute("aria-label", "Wyraź to znakami");
     const stuck = await page.context().newPage();
     await stuck.route("**/*.woff2", () => new Promise(() => {}));
     await stuck.goto("/", { waitUntil: "commit" });

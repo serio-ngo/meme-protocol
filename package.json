@@ -100,7 +100,7 @@
     {
       "name": "CSS",
       "path": "dist/client/_astro/*.css",
-      "limit": "8.2 kB",
+      "limit": "11 kB",
       "gzip": true
     }
   ],
@@ -137,6 +137,9 @@
       "extension/result.js",
       "eval/provider.mjs",
       "eval/grade.mjs"
+    ],
+    "ignore": [
+      ".brand/ascii/codes.d.mts"
     ],
     "ignoreDependencies": [
       "@fontsource-variable/libre-franklin",

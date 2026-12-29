@@ -41,15 +41,8 @@
   .glyph .on {
     background: var(--accent);
   }
-  .edit,
-  #set-retry {
+  .edit {
     flex: none;
-    padding: 0 16px;
-    border: 1.5px solid var(--line);
-    border-radius: 10px;
-    background: var(--card);
-    color: var(--ink);
-    font-size: 1rem;
   }
   .sets {
     display: grid;
@@ -80,17 +73,17 @@
     flex: none;
     align-items: center;
   }
-  .sets :is(svg, .wait) {
+  .sets :is(.a-i, .wait) {
     display: none;
   }
-  .sets [data-state="done"] svg,
+  .sets [data-state="done"] .a-i,
   .sets [data-state="loading"] .wait {
     display: inline-flex;
     margin-inline-end: 2px;
   }
-  .sets svg {
-    width: 12px;
-    height: 12px;
+  .sets .a-i,
+  .chip .a-i {
+    --a-size: 12px;
   }
   .wait {
     display: inline-flex;
@@ -619,12 +612,8 @@
     gap: 0.5rem;
   }
   .answers button {
-    padding-inline: 0.4rem;
-    border: 1.5px solid var(--line);
-    border-radius: 10px;
-    background: var(--card);
-    color: var(--ink);
-    font-size: 0.9375rem;
+    --a-pad: 0px;
+    white-space: nowrap;
   }
   .card .hint {
     margin-top: 0.6rem;
@@ -634,10 +623,6 @@
     max-width: 35rem;
     margin: 2rem auto 0;
     box-shadow: 0 0.6rem 1.5rem light-dark(var(--line), var(--night));
-  }
-  .answers button[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: var(--tint);
   }
   #atypical[aria-busy="true"] .answers {
     opacity: 0.65;
@@ -707,10 +692,6 @@
   align-items: center;
   min-height: 4rem;
 }
-#viewer-close {
-  background: color-mix(in srgb, var(--on-accent) 12%, transparent);
-  color: var(--on-accent);
-}
 #viewer .cell {
   width: min(100%, calc((100dvh - 5.75rem) * 4 / 3));
   margin: auto;
@@ -730,9 +711,6 @@
     justify-content: flex-start;
     min-height: 3.5rem;
     padding-inline: 0.5rem;
-  }
-  #viewer-close {
-    background: transparent;
   }
   #viewer .cell {
     flex: 1;
