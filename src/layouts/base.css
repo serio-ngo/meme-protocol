@@ -97,6 +97,7 @@ main {
 }
 .veil {
   z-index: 1;
+  object-fit: fill;
 }
 main:focus {
   outline: none;

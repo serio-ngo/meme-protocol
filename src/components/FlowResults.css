@@ -52,6 +52,7 @@
     flex: none;
     align-items: center;
   }
+  .sets :is([data-state="ready"], [data-state="failed"]) .mark,
   .sets [data-state]:not([data-state="done"]) .a-i,
   .sets [data-state]:not([data-state="loading"]) .a-wave {
     display: none;

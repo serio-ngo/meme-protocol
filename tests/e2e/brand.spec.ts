@@ -30,29 +30,30 @@ test("ops#224 every page and the installed app are named znak at znak.serio.org.
     expect((await (await page.request.get(MANIFEST.path)).json()).name).toBe("znak");
 });
 
-test("ops#224 at 320 px nothing scrolls sideways, targets are 44 px and icons come from the kit", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 820 });
-    for (const [i, path] of [...paths, ...paths].entries()) {
-        await page.emulateMedia({ colorScheme: i < paths.length ? "light" : "dark" });
-        await page.goto(path, { waitUntil: "networkidle" });
-        expect(
-            await page.evaluate(() => document.documentElement.scrollWidth),
-            path,
-        ).toBeLessThanOrEqual(320);
-        const targets = await page
-            .locator("header a, header button, .compose button, .a-btn")
-            .filter({ visible: true })
-            .evaluateAll((all) => all.map((el) => el.getBoundingClientRect()));
-        for (const { width, height } of targets)
-            expect(Math.min(width, height), path).toBeGreaterThanOrEqual(44);
-        const codes = await page
-            .locator(".a-i")
-            .evaluateAll((all) => all.map((el) => el.getAttribute("data-code")));
-        expect(codes.every((code) => Object.values(icons).includes(code!))).toBe(true);
-    }
-});
+for (const colorScheme of ["light", "dark"] as const)
+    test(`ops#224 at 320 px nothing scrolls sideways, targets are 44 px and icons come from the kit, ${colorScheme}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 820 });
+        await page.emulateMedia({ colorScheme });
+        for (const path of paths) {
+            await page.goto(path, { waitUntil: "networkidle" });
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth),
+                path,
+            ).toBeLessThanOrEqual(320);
+            const targets = await page
+                .locator("header a, header button, .compose button, .a-btn")
+                .filter({ visible: true })
+                .evaluateAll((all) => all.map((el) => el.getBoundingClientRect()));
+            for (const { width, height } of targets)
+                expect(Math.min(width, height), path).toBeGreaterThanOrEqual(44);
+            const codes = await page
+                .locator(".a-i")
+                .evaluateAll((all) => all.map((el) => el.getAttribute("data-code")));
+            expect(codes.every((code) => Object.values(icons).includes(code!))).toBe(true);
+        }
+    });
 
 test("ops#224 the header stays in one row at every width around its breakpoints", async ({
     page,
