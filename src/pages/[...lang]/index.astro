@@ -2,6 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import Flow from "../../components/Flow.astro";
 import Landing from "../../components/Landing.astro";
+import { BRAND_PAGE } from "../../lib/config.ts";
 import { COPY, languagePaths, type Language } from "../../lib/translations.ts";
 
 export const prerender = true;
@@ -9,7 +10,7 @@ export const getStaticPaths = languagePaths;
 const { language } = Astro.props as { language: Language };
 ---
 
-<Base title={`Meme Protocol · ${COPY[language].home}`} {language} path="/">
+<Base title={`${BRAND_PAGE.name} · ${COPY[language].home}`} {language} path="/">
     <Flow {language} />
     <Landing {language} />
 </Base>

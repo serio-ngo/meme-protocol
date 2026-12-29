@@ -5,7 +5,7 @@
   "version": "0.2.0",
   "default_locale": "en",
   "permissions": ["contextMenus", "storage"],
-  "host_permissions": ["https://meme.serio.org.pl/*"],
+  "host_permissions": ["https://znak.serio.org.pl/*"],
   "background": {
     "service_worker": "background.js"
   },

@@ -1,0 +1,38 @@
+/* Generated from ascii/skins.json by scripts/generate.mjs. */
+@import "../ascii.css";
+
+@font-face {
+  font-family: "Serio ASCII znak ascii";
+  src: url("ascii.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+:where(:root) {
+  --a-bg: light-dark(#fcfafb, #111111);
+  --a-ink: light-dark(#111111, #fcfafb);
+  --a-on-accent: #ffffff;
+  --a-accent-text: light-dark(#8f103f, #f08fb5);
+  --a-tint: light-dark(#f3eef0, #242021);
+  --a-focus: light-dark(#d81b60, #f08fb5);
+  --a-surface: light-dark(#ffffff, #161415);
+  --a-ink-2: light-dark(#424245, #d9cfd3);
+  --a-line: light-dark(#7a6b72, #8d8086);
+  --a-ok: light-dark(#3e6a4d, #9cc7a8);
+  --a-ok-tint: light-dark(#e5e9dd, #1b2a1f);
+  --a-warn: light-dark(#7a4a00, #f0c274);
+  --a-warn-tint: light-dark(#fdf0d9, #2e2412);
+  --a-bad: light-dark(#8e3b3b, #d99a8a);
+  --a-bad-tint: light-dark(#f9e6e2, #2e1a17);
+}
+
+:where(:root),
+[data-ascii="znak"] {
+  --a-accent: #d81b60;
+  --a-font: "Serio ASCII znak ascii";
+  --a-logo-ink: "[znak]";
+  --a-logo-accent: "\2004";
+  --a-logo-wide: 70;
+  --a-logo-high: 28;
+  --a-logo-size: 24;
+}

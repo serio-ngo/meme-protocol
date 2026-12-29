@@ -1,7 +1,7 @@
 ---
 import serioSvg from "../../public/serio-logo.svg?raw";
+import kitFont from "../../.brand/ascii/znak/ascii.woff2?url";
 import baseStyles from "./base.css?url";
-import Brand from "../components/Brand.astro";
 import ActionIcon from "../components/ActionIcon.astro";
 import {
     ASCII,
@@ -62,20 +62,17 @@ const structuredData = JSON.stringify({
     data-en-home={localPath("en", "/")}
     data-theme-key={PREF.theme}
     style={{
-        "--bg": pair("background"),
-        "--surface": pair("surface"),
-        "--ink": pair("text"),
-        "--accent": BRAND.accent,
-        "--accent-hover": THEME.accentHover,
-        "--accent-text": pair("accentText"),
+        "--bg": "var(--a-bg)",
+        "--surface": "var(--a-tint)",
+        "--ink": "var(--a-ink)",
+        "--accent": "var(--a-accent)",
+        "--accent-text": "var(--a-accent-text)",
         "--tint": pair("tint"),
-        "--on-accent": THEME.onAccent,
+        "--on-accent": "var(--a-on-accent)",
         "--line": pair("border"),
-        "--card": pair("card"),
+        "--card": "var(--a-surface)",
         "--ink-2": pair("inkSoft"),
         "--border": pair("control"),
-        "--danger": pair("danger"),
-        "--danger-tint": pair("dangerTint"),
         "--grid": pair("grid"),
         "--muted": pair("muted"),
         "--night": BRAND.night,
@@ -149,6 +146,7 @@ const structuredData = JSON.stringify({
                 });
             }
         </script>
+        <link rel="preload" href={kitFont} as="font" type="font/woff2" crossorigin />
         <link rel="stylesheet" href={baseStyles} />
         <style set:html={skeletonCss}></style>
         <noscript>
@@ -181,8 +179,8 @@ const structuredData = JSON.stringify({
             {copy.skip}
         </a>
         <header class="shell header">
-            <a href={localPath(language, "/")} class="brand" aria-label="Meme Protocol">
-                <Brand />
+            <a href={localPath(language, "/")} class="brand" aria-label={BRAND_PAGE.name}>
+                <span class="a-logo" aria-hidden="true"></span>
             </a>
             <div class="header-end">
                 <a class="ascii-link" href={localPath(language, ROUTES.ascii)}>
@@ -212,7 +210,7 @@ const structuredData = JSON.stringify({
                 </nav>
                 <button
                     type="button"
-                    class="theme icon"
+                    class="theme a-btn a-btn--3 a-btn--s"
                     role="switch"
                     aria-checked="false"
                     aria-label={copy.theme}

@@ -68,11 +68,10 @@ test("ops#224 the header switch turns dark on and off and keeps the choice after
     }
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("body")).toHaveCSS("color", darkBg);
-    for (const drawn of [".logo > [role=img]", ".hero > [role=img]"])
-        await expect(page.locator(drawn)).toHaveCSS(
-            "filter",
-            "invert(1) hue-rotate(180deg) brightness(0.7)",
-        );
+    await expect(page.locator(".hero > [role=img]")).toHaveCSS(
+        "filter",
+        "invert(1) hue-rotate(180deg) brightness(0.7)",
+    );
     await page.emulateMedia({ media: "screen" });
     await proof(
         page,
@@ -112,21 +111,27 @@ test("ops#224 the open landing redraws the hero and logo when the theme changes"
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator("[data-skeleton]")).toHaveCount(0);
     const logo = () =>
-        page.locator(".logo canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL());
+        page
+            .locator(".a-logo")
+            .evaluate((el) => ["::before", "::after"].map((at) => getComputedStyle(el, at).color));
+    const [light, dark] = [
+        [darkBg, "rgb(216, 27, 96)"],
+        [lightBg, "rgb(224, 48, 111)"],
+    ];
     await near(page, THEME.text);
-    const light = await logo();
+    expect(await logo()).toEqual(light);
     await page.emulateMedia({ colorScheme: "dark" });
     await near(page, BRAND.background);
-    await expect.poll(logo).not.toBe(light);
+    expect(await logo()).toEqual(dark);
     await page.emulateMedia({ colorScheme: "light" });
     await near(page, THEME.text);
-    const again = await logo();
+    expect(await logo()).toEqual(light);
     await page
         .getByRole("banner")
         .getByRole("switch", { name: "Ciemny motyw", exact: true })
         .click();
     await near(page, BRAND.background);
-    await expect.poll(logo).not.toBe(again);
+    expect(await logo()).toEqual(dark);
     await proof(page, "ops#224 the open landing redraws the hero and logo when the theme changes");
 });
 
@@ -225,9 +230,13 @@ const luminance = (hex: string) => {
 };
 
 test("ops#224 dark accents, icons and control edges have at least 3:1 on every dark ground", () => {
-    const { art, control, dotNo, dotUnknown, dotSkipped, background, card, surface } = THEME.dark;
+    const { art, control, dotNo, dotUnknown, dotSkipped } = THEME.dark;
+    const kit = readFileSync(new URL("../../.brand/ascii/znak/index.css", import.meta.url), "utf8");
+    const grounds = ["bg", "surface", "tint"].map(
+        (name) => kit.match(new RegExp(`--a-${name}: light-dark\\(.*, (#\\w+)\\)`))![1]!,
+    );
     for (const ink of [BRAND.accent, art, control, dotNo, dotUnknown, dotSkipped])
-        for (const ground of [background, card, surface]) {
+        for (const ground of grounds) {
             const ratio = (luminance(ink) + 0.05) / (luminance(ground) + 0.05);
             expect(ratio, `${ink} on ${ground}`).toBeGreaterThanOrEqual(3);
         }

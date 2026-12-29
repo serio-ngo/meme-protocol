@@ -1,14 +1,14 @@
-import { ASCII_MEMES } from "./config.ts";
+import { ASCII_MEMES, BRAND_PAGE } from "./config.ts";
 
 export const pl = {
-    home: "Wyraź to memem",
+    home: "Wyraź to znakami",
     asciiPage: {
         title: "Zamień na ASCII",
         description: `Zamień obraz, GIF lub pierwsze ${ASCII_MEMES.upload.seconds} sekund wideo (plik do ${ASCII_MEMES.upload.gigabytes} GB) w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.`,
         pick: "Wybierz, upuść lub wklej obraz, GIF albo wideo",
         steps: ["Wybierz plik", "Wybierz styl", "Pobierz lub udostępnij"],
     },
-    hero: ["Wyraź", "to", "memem"],
+    hero: ["Wyraź", "to", "znakami"],
     skip: "Przejdź do treści",
     theme: "Ciemny motyw",
     foundation: "Fundacja SERIO",
@@ -121,11 +121,10 @@ export const pl = {
 
 export const plTerms = {
     title: "Regulamin",
-    description: "Zasady korzystania z Meme Protocol, pochodzenie memów i dane.",
+    description: `Zasady korzystania z serwisu ${BRAND_PAGE.name}, pochodzenie memów i dane.`,
     effective: "Obowiązuje od 8 grudnia 2026 r.",
     publisherTitle: "Wydawca i kontakt",
-    publisher:
-        "Serwis Meme Protocol wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:",
+    publisher: `Serwis ${BRAND_PAGE.name} wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:`,
     serviceTitle: "Co robi serwis",
     service:
         "Wpisujesz, co chcesz przekazać. Serwis pokazuje po cztery memy w każdym z trzech zestawów. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta. Korzystając z aplikacji, akceptujesz regulamin.",

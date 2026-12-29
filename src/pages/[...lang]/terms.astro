@@ -1,6 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { ROUTES, TERMS_LINKS } from "../../lib/config.ts";
+import { BRAND_PAGE, ROUTES, TERMS_LINKS } from "../../lib/config.ts";
 import { TERMS, languagePaths, type Language } from "../../lib/translations.ts";
 
 export const prerender = true;
@@ -11,7 +11,7 @@ const contact = `mailto:${TERMS_LINKS.contact}`;
 ---
 
 <Base
-    title={`${terms.title} · Meme Protocol`}
+    title={`${terms.title} · ${BRAND_PAGE.name}`}
     description={terms.description}
     {language}
     path={ROUTES.terms}

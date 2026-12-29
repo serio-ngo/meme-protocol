@@ -17,7 +17,7 @@ test("robots.txt allows every crawler, AI included, and names the sitemap", asyn
     assert.doesNotMatch(body, /Disallow/);
     for (const bot of ["*", "Google-Extended", "Applebot-Extended"])
         assert.ok(body.includes(`User-agent: ${bot}\nAllow: /`), bot);
-    assert.match(body, /Sitemap: https:\/\/meme\.serio\.org\.pl\/sitemap\.xml/);
+    assert.match(body, /Sitemap: https:\/\/znak\.serio\.org\.pl\/sitemap\.xml/);
 });
 
 test("llms.txt and the sitemap list the same public pages", async () => {

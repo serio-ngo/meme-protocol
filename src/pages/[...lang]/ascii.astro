@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import AsciiUpload from "../../components/AsciiUpload.astro";
-import { ROUTES } from "../../lib/config.ts";
+import { BRAND_PAGE, ROUTES } from "../../lib/config.ts";
 import { COPY, languagePaths, type Language } from "../../lib/translations.ts";
 
 export const prerender = true;
@@ -11,7 +11,7 @@ const page = COPY[language].asciiPage;
 ---
 
 <Base
-    title={`${page.title} · Meme Protocol`}
+    title={`${page.title} · ${BRAND_PAGE.name}`}
     description={page.description}
     {language}
     path={ROUTES.ascii}

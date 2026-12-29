@@ -522,7 +522,8 @@ test("the ASCII page picks a file with an accent button and still accepts a file
         e.remove();
         return colours;
     });
-    await expect(button).toHaveCSS("background-color", accent!);
+    const fill = await button.evaluate((el) => getComputedStyle(el, "::after").backgroundColor);
+    expect(fill).toBe(accent);
     await expect(button).toHaveCSS("color", onAccent!);
     const chooser = page.waitForEvent("filechooser");
     await page.keyboard.press("Enter");

@@ -1,6 +1,6 @@
-# <img src="public/og-card.png" alt="meme_protocol" width="480">
+# <img src="public/og-card.png" alt="znak" width="480">
 
-[**Say it with a meme.**](https://meme.serio.org.pl) Type what you mean. Pick one of four memes and see which one AI picked. Built by [Fundacja Serio](https://serio.org.pl).
+[**Say it with a meme.**](https://znak.serio.org.pl) Type what you mean. Pick one of four memes and see which one AI picked. Built by [Fundacja Serio](https://serio.org.pl).
 
 ## Run locally
 
@@ -16,4 +16,4 @@ There is no local key file: the Anthropic key lives only in Cloudflare (the Work
 - **Activity analysis:** `npx wrangler d1 execute MEME_DB --command "$(tr '\n' ' ' < analysis/activity.sql)" --remote` prints the four result sets of [`analysis/activity.sql`](analysis/activity.sql).
 - **Haiku eval:** `npm run eval` scores [`eval/cases.json`](eval/cases.json) with promptfoo; picks, captions and the Sonnet grader go through `/api/model` of the current branch's Preview (push first; `PREVIEW_URL=<origin>` picks another), which answers only on `*.workers.dev`. Unlike the offline contract tests in CI, it checks meaning and caption style after prompt, model or catalogue changes. Unchanged cases come from the cache in `.wrangler/promptfoo`.
 
-The [catalogue](catalogue/) stays in Git. Code is [MIT](LICENSE); [terms and image rights](https://meme.serio.org.pl/terms).
+The [catalogue](catalogue/) stays in Git. Code is [MIT](LICENSE); [terms and image rights](https://znak.serio.org.pl/terms).

@@ -67,7 +67,7 @@ export const DECOR = {
 } as const;
 
 export const ASCII_ART = {
-    selector: ".hero, .landing h2, .vs, .logo",
+    selector: ".hero, .landing h2, .vs",
     ramp: " .:-=+*#%@",
     gamma: 0.6,
     charAspect: 0.6,
@@ -91,7 +91,6 @@ export const ASCII_ART = {
     weight: 800,
     font: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
     type: { divisor: 32, min: 1.6, max: 5, fontScale: 1.3, stroke: 0.12 },
-    logo: { divisor: 44, min: 1.1, max: 3, fontScale: 1.4, stroke: 0.2 },
 } as const;
 export const ASCII_ICON = { baseline: 0.82, rows: 3, font: 1.15, icon: 0.2, sprite: 0.03 } as const;
 
@@ -445,10 +444,9 @@ export const CAPTION_STYLE = {
 export const BRAND_PAGE = {
     foundation: "https://serio.org.pl",
     source: "https://github.com/serio-ngo/meme-protocol",
-    mark: "/meme-protocol-mark.svg",
     icon: "/favicon.svg",
     appleIcon: "/apple-touch-icon.png",
-    name: "Meme Protocol",
+    name: "znak",
     installIcons: [
         { src: "/icon-192.png", sizes: "192x192" },
         { src: "/icon-512.png", sizes: "512x512" },
@@ -464,17 +462,10 @@ export const BRAND = {
     night: CAPTION_STYLE.stroke,
 } as const;
 export const THEME = {
-    accentHover: "#b3154f",
-    accentText: "#8f103f",
     tint: "#fbe0ea",
     text: "#111111",
-    surface: "#f3eef0",
-    onAccent: CAPTION_STYLE.fill,
-    card: "#ffffff",
     inkSoft: "#4a423a",
     control: "#857a67",
-    danger: "#8e3b3b",
-    dangerTint: "#f2b8b5",
     grid: "#f7f2f4",
     muted: "#6b6258",
     nightText: "#fcfafb",
@@ -485,18 +476,11 @@ export const THEME = {
     dotUnknown: "#7653a6",
     dotSkipped: "#596c35",
     dark: {
-        background: "#111111",
         border: "#2c2a2b",
         art: "#e0306f",
-        accentText: "#f08fb5",
         tint: "#331722",
-        text: "#fcfafb",
-        surface: "#242021",
-        card: "#161415",
         inkSoft: "#d9cfd3",
         control: "#8d8086",
-        danger: "#d99a8a",
-        dangerTint: "#2e1a17",
         grid: "#1b1b1b",
         muted: "#d9cfd3",
         dotNo: "#93c1ea",
@@ -531,7 +515,7 @@ export const TERMS_LINKS = {
     dataRetention:
         "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 } as const;
-export const SITE = "https://meme.serio.org.pl";
+export const SITE = "https://znak.serio.org.pl";
 export const MANIFEST = { path: "/manifest.webmanifest", start: "/", display: "standalone" };
 export const SITEMAP = "/sitemap.xml";
 export const ALLOWED_CRAWLERS = ["*", "Google-Extended", "Applebot-Extended"];
