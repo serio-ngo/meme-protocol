@@ -20,7 +20,7 @@ type Look = {
     back: string;
     dim: string;
     logo: Logo;
-    size?: readonly [number, number];
+    own?: boolean;
     holdMs: number;
     revealMs: number;
     cellMs: number;
@@ -29,13 +29,12 @@ type Look = {
 };
 function drawMark(inks: readonly string[]): Logo {
     const canvas = document.createElement("canvas");
-    [canvas.width, canvas.height] = [mark.cols * stride, mark.rows * high];
     const font = `${mark.size * stride}px ${mark.font}`;
     const decode = async () => {
         await document.fonts.load(font, mark.text.join(""));
         const context = canvas.getContext("2d");
         if (!context) return;
-        context.clearRect(0, 0, canvas.width, canvas.height);
+        [canvas.width, canvas.height] = [mark.cols * stride, mark.rows * high];
         context.font = font;
         mark.text.forEach((text, i) => {
             context.fillStyle = inks[i] ?? "";
@@ -47,8 +46,7 @@ function drawMark(inks: readonly string[]): Logo {
 const lookOf = (w: number, back: string, dim: string, inks: readonly string[]): Look => {
     const [fewest, most] = ASCII.loader.cols;
     const cols = Math.min(most, Math.max(fewest, Math.round(w / letter)));
-    const size = [mark.cols, mark.rows] as const;
-    return { ...ASCII.loader, cols, back, dim, logo: drawMark(inks), size };
+    return { ...ASCII.loader, cols, back, dim, logo: drawMark(inks), own: true };
 };
 const { ms: barMs, upTo, done: barDone, todo: barTodo } = ASCII_ART.page.bar;
 
@@ -86,20 +84,21 @@ const type = (context: CanvasRenderingContext2D, ch: number) =>
         textBaseline: "middle",
     });
 
-function stamp(g: CanvasRenderingContext2D, look: Look, i: number, left: number, top: number) {
+function stamp(g: CanvasRenderingContext2D, look: Look, i: number, at: readonly number[]) {
+    const [left = 0, top = 0, fit = 1] = at;
     const { cols, logo } = look;
     const [x, y] = [i % cols, Math.floor(i / cols)];
-    const from = [(x - left) * stride, (y - top) * high] as const;
-    g.drawImage(logo, ...from, stride, high, x * stride, y * high, stride, high);
+    const [w, h] = [stride / fit, high / fit];
+    g.drawImage(logo, (x - left) * w, (y - top) * h, w, h, x * stride, y * high, stride, high);
 }
 
 function createBoard(canvas: HTMLCanvasElement, look: Look) {
-    const { cols, cell, size, back, dim, logo, fade, bar, cellMs } = look;
+    const { cols, cell, own, back, dim, logo, fade, bar, cellMs } = look;
     const [cw, ch] = cell;
     const context = canvas.getContext("2d") as CanvasRenderingContext2D;
     let toward: ReturnType<typeof blend>;
     let mask: Uint8ClampedArray;
-    let [line, filled, count, left, top] = [new Map<number, number>(), 0, 0, 0, 0];
+    let [line, filled, count, left, top, fit] = [new Map<number, number>(), 0, 0, 0, 0, 1];
     const put = (i: number, text: string, ink: string, paper = back) => {
         const [x, y] = [(i % cols) * cw, Math.floor(i / cols) * ch];
         context.clearRect(x, y, cw, ch);
@@ -115,7 +114,7 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
             return put(i, at < filled ? barDone : barTodo, at < filled ? BRAND.accent : dim);
         const ink = alpha(i);
         if (ink < least) return put(i, pickOf(noise), dim);
-        if (size) return (put(i, "", dim), stamp(context, look, i, left, top));
+        if (own) return (put(i, "", dim), stamp(context, look, i, [left, top, fit]));
         put(
             i,
             ink > full ? pickOf(solid) : (ramp[Math.round(ink * (ramp.length - 1))] ?? "#"),
@@ -129,11 +128,11 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         if (!context) return 0;
         type(context, ch).fillStyle = back;
         toward = blend(context.fillStyle as string);
-        const [w, h] = size ?? [cols, rows];
+        fit = Math.min(1, rows / mark.rows);
+        const [w, h] = own ? [mark.cols * fit, mark.rows * fit] : [cols, rows];
         [left, top] = [Math.round((cols - w) / 2), Math.round((rows - h) / 2)];
         mask = pixels(logo, cols, rows, left, top, w, h);
-        const y = top + h + 1;
-        line = barLine(bar && y < rows, y * cols + left, w);
+        line = barLine(bar, (Math.ceil(top + h) + 1) * cols + left, w);
         count = cols * rows;
         for (let i = 0; i < count; i++) rest(i);
         return count;
@@ -203,7 +202,7 @@ export function createLoader(
     const reveal = async () => {
         if (!canvas.parentNode || goal) return;
         const { src } = img;
-        await Promise.all([img.decode(), logo.decode()]).catch(() => {});
+        await Promise.allSettled([img.decode(), logo.decode()]);
         if (!canvas.parentNode || goal || img.src !== src) return;
         if (!img.naturalWidth) return stop();
         const cells = board.lay(img.naturalHeight / img.naturalWidth);

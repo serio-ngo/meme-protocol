@@ -93,6 +93,10 @@ test("the microphone sits above the arrow on a small phone and beside it when th
             expect(mic.y + mic.height, `${width}`).toBeLessThanOrEqual(send.y);
         } else expect(mic.y, `${width}`).toBe(send.y);
     }
+    await page.setViewportSize({ width: 360, height: 520 });
+    await page.locator("#dictate").evaluate((mic) => mic.toggleAttribute("hidden", true));
+    const [media, send] = [await box(".media"), await box("#submit")];
+    expect(send.y, "without a microphone the arrow stays beside the media types").toBe(media.y);
 });
 
 test("ops#224 pressing a media type presses only that button", async ({ page }) => {

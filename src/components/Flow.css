@@ -120,10 +120,12 @@
     }
     .media {
       grid-area: 2 / 1;
-      font-family: var(--body);
     }
     #dictate {
       grid-area: 1 / 2;
+    }
+    #submit {
+      grid-area: 2 / 2;
     }
   }
   #dictate[aria-pressed="false"] .mic-off,
