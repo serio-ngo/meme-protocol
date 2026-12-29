@@ -89,7 +89,7 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     await expect(lead.locator(".versions button:not([hidden])")).toHaveText([
         "AfterGlow",
         "AfterGlow + invert",
-        "ASCII Christmas",
+        "ASCII New Year",
     ]);
     await expect(lead.locator("[data-version=afterGlow]")).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
@@ -170,7 +170,7 @@ test("editing an ASCII double changes the caption of each square in its place, s
     expect(errors).toEqual([]);
 });
 
-test("every ASCII tile covers itself with the serio logo until the meme is uncovered", async ({
+test("every ASCII tile covers itself with the znak loader until the meme is uncovered", async ({
     page,
 }) => {
     await app(page, { clipboard: true, set: () => ({ options: modules }) });
@@ -327,7 +327,7 @@ for (const plays of [true, false])
         await page.locator("#file").setInputFiles("tests/e2e/long.webm");
         const tile = page.locator("#options .cell");
         await tile.locator("[data-tool=versions]").click();
-        await tile.locator("[data-version=asciiChristmas]").click();
+        await tile.locator("[data-version=asciiNewYear]").click();
         await expect(page.locator("#snackbar-alert")).toHaveText("");
         const { bytes } = await download(page, tile);
         const gif = parseGif(new Uint8Array(bytes).buffer);
@@ -591,7 +591,7 @@ test("an upload on the ASCII page offers natural colours next to AfterGlow and c
         flow.asciiColour,
         flow.afterGlow,
         flow.asciiGlowInvert,
-        flow.asciiChristmas,
+        flow.asciiNewYear,
     ]);
     await expect(upload.locator("[data-version=afterGlow]")).toHaveAttribute(
         "aria-pressed",

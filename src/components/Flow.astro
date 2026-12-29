@@ -26,7 +26,6 @@ const axes: [Feeling, Feeling, string][] = [
     ["sadness", "joy", "pad-x"],
     ["surprise", "calm", "pad-y"],
 ];
-const [before, accent, after] = copy.mood;
 const half = CONFIG.EMOTION_MAX / 2;
 ---
 
@@ -41,7 +40,10 @@ const half = CONFIG.EMOTION_MAX / 2;
         <div class="intro">
             <h1 class="hero">
                 {hero.map((line, i) => (
-                    <span class:list={["line", { accent: i === hero.length - 1 }]}>{line}</span>
+                    <span class:list={["line", { accent: i === hero.length - 1 }]}>
+                        {line}
+                        {i === hero.length - 1 && <span class="dot" />}
+                    </span>
                 ))}
             </h1>
             {language === "pl" && <p class="lead">Aplikacja przyjazna osobom neuroatypowym.</p>}
@@ -103,11 +105,7 @@ const half = CONFIG.EMOTION_MAX / 2;
                     </button>
                 </div>
             </div>
-            <h2 class="feel-title">
-                {before}
-                <span class="accent">{accent}</span>
-                {after}
-            </h2>
+            <h2 class="feel-title">{copy.mood}</h2>
             <div class="feel">
                 <div
                     class="pad"

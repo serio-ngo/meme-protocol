@@ -45,61 +45,31 @@
     flex: none;
   }
   .sets {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 3px;
     margin-top: 0.75rem;
-    padding: 3px;
-    border: 1.5px solid var(--line);
-    border-radius: 14px;
-    background: var(--card);
-  }
-  .sets button {
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 11px;
-    background: transparent;
-    color: var(--ink-2);
-    font: 600 clamp(0.6875rem, 3.2vw, 0.8125rem) / 1.2 var(--body);
-    white-space: nowrap;
-  }
-  .sets button[aria-current="true"] {
-    background: var(--ink);
-    color: var(--card);
   }
   .mark {
     display: inline-flex;
     flex: none;
     align-items: center;
   }
-  .sets :is(.a-i, .wait) {
+  .sets :is([data-state="ready"], [data-state="failed"]) .mark,
+  .sets [data-state]:not([data-state="done"]) .a-i,
+  .sets [data-state]:not([data-state="loading"]) .a-wave {
     display: none;
   }
-  .sets [data-state="done"] .a-i,
-  .sets [data-state="loading"] .wait {
-    display: inline-flex;
-    margin-inline-end: 2px;
+  .sets .a-wave {
+    --a-cell: 2px;
+  }
+  @media (width < 22.5rem) {
+    .sets,
+    .sets .a-tab {
+      --a-pad: 0px;
+      gap: 2px;
+    }
   }
   .sets .a-i,
   .chip .a-i {
     --a-size: 12px;
-  }
-  .wait {
-    display: inline-flex;
-    gap: 3px;
-  }
-  .wait i {
-    width: 4px;
-    height: 4px;
-    background: currentColor;
-    animation: busy 1.2s infinite;
-  }
-  .wait i:nth-child(2) {
-    animation-delay: 0.2s;
-  }
-  .wait i:nth-child(3) {
-    animation-delay: 0.4s;
   }
   .pending {
     display: flex;
@@ -111,13 +81,9 @@
     margin-top: 1.25rem;
     color: var(--ink-2);
   }
-  .pending .wait {
-    gap: 6px;
+  .pending .a-wave {
+    --a-cell: 6px;
     color: var(--accent);
-  }
-  .pending .wait i {
-    width: 10px;
-    height: 10px;
   }
   .pending p {
     margin: 0;
@@ -189,14 +155,6 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
-  }
-  .ascii-loader {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    pointer-events: none;
   }
   .own .frame {
     aspect-ratio: auto;

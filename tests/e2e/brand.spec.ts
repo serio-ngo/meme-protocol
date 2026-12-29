@@ -30,29 +30,30 @@ test("ops#224 every page and the installed app are named znak at znak.serio.org.
     expect((await (await page.request.get(MANIFEST.path)).json()).name).toBe("znak");
 });
 
-test("ops#224 at 320 px nothing scrolls sideways, targets are 44 px and icons come from the kit", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 820 });
-    for (const [i, path] of [...paths, ...paths].entries()) {
-        await page.emulateMedia({ colorScheme: i < paths.length ? "light" : "dark" });
-        await page.goto(path, { waitUntil: "networkidle" });
-        expect(
-            await page.evaluate(() => document.documentElement.scrollWidth),
-            path,
-        ).toBeLessThanOrEqual(320);
-        const targets = await page
-            .locator("header a, header button, .compose button, .a-btn")
-            .filter({ visible: true })
-            .evaluateAll((all) => all.map((el) => el.getBoundingClientRect()));
-        for (const { width, height } of targets)
-            expect(Math.min(width, height), path).toBeGreaterThanOrEqual(44);
-        const codes = await page
-            .locator(".a-i")
-            .evaluateAll((all) => all.map((el) => el.getAttribute("data-code")));
-        expect(codes.every((code) => Object.values(icons).includes(code!))).toBe(true);
-    }
-});
+for (const colorScheme of ["light", "dark"] as const)
+    test(`ops#224 at 320 px nothing scrolls sideways, targets are 44 px and icons come from the kit, ${colorScheme}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 820 });
+        await page.emulateMedia({ colorScheme });
+        for (const path of paths) {
+            await page.goto(path, { waitUntil: "networkidle" });
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth),
+                path,
+            ).toBeLessThanOrEqual(320);
+            const targets = await page
+                .locator("header a, header button, .compose button, .a-btn")
+                .filter({ visible: true })
+                .evaluateAll((all) => all.map((el) => el.getBoundingClientRect()));
+            for (const { width, height } of targets)
+                expect(Math.min(width, height), path).toBeGreaterThanOrEqual(44);
+            const codes = await page
+                .locator(".a-i")
+                .evaluateAll((all) => all.map((el) => el.getAttribute("data-code")));
+            expect(codes.every((code) => Object.values(icons).includes(code!))).toBe(true);
+        }
+    });
 
 test("ops#224 the header stays in one row at every width around its breakpoints", async ({
     page,
@@ -71,9 +72,37 @@ test("ops#224 the header stays in one row at every width around its breakpoints"
     }
 });
 
+test("the microphone sits above the arrow on a small phone and beside it when there is room", async ({
+    page,
+}) => {
+    await page.addInitScript(() =>
+        Object.assign(window, { SpeechRecognition: class {}, webkitSpeechRecognition: class {} }),
+    );
+    await page.goto("/", { waitUntil: "networkidle" });
+    const box = async (at: string) => (await page.locator(at).boundingBox())!;
+    for (const width of [320, 368, 383, 384, 390]) {
+        await page.setViewportSize({ width, height: 520 });
+        const [mic, send, field] = [
+            await box("#dictate"),
+            await box("#submit"),
+            await box(".field-box"),
+        ];
+        expect(field.width, `${width}`).toBe(width - 32);
+        if (width < 384) {
+            expect(mic.x, `${width}`).toBe(send.x);
+            expect(mic.y + mic.height, `${width}`).toBeLessThanOrEqual(send.y);
+        } else expect(mic.y, `${width}`).toBe(send.y);
+    }
+    await page.setViewportSize({ width: 360, height: 520 });
+    await page.locator("#dictate").evaluate((mic) => mic.toggleAttribute("hidden", true));
+    const [media, send] = [await box(".media"), await box("#submit")];
+    expect(send.y, "without a microphone the arrow stays beside the media types").toBe(media.y);
+});
+
 test("ops#224 pressing a media type presses only that button", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const pressed = page.locator('.media [aria-pressed="true"]');
+    await expect(pressed).toHaveText(["ASCII"]);
     await page.getByRole("button", { name: "GIF", exact: true }).click();
     await expect(pressed).toHaveText(["GIF"]);
 });

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
-import { ASCII, ASCII_TOOLS, BRAND } from "../src/lib/config.ts";
+import { ASCII, ASCII_TOOLS } from "../src/lib/config.ts";
 
 const { source: SOURCE, sha256, font: FONT, licence: LICENCE } = ASCII_TOOLS.atlas;
 const FIRST = 0x20;
@@ -92,7 +92,7 @@ const letterBits = [...LETTERS].flatMap((ch) => {
     return [...rows];
 });
 
-const svg = await readFile(new URL(`../public${BRAND.logoOnDark}`, import.meta.url), "utf8");
+const svg = await readFile(new URL(`../public${ASCII_TOOLS.atlas.logo}`, import.meta.url), "utf8");
 const browser = await chromium.launch({ channel: "chromium" });
 const logo = await (
     await browser.newPage()
