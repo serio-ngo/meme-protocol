@@ -498,26 +498,23 @@
     background: var(--tint);
     color: var(--accent-text);
   }
-  .picked .pair.editing {
+  .pair {
     grid-column: 1 / -1;
   }
   @media (width < 32rem) {
-    .picked .grid {
+    .picked .grid:not(:has(.pair)) {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, max(138px, 8.5rem)), 1fr));
-    }
-    .picked .pair {
-      grid-column: 1 / -1;
     }
   }
   @media (width >= 32rem) {
-    .picked .grid {
+    .picked .grid:not(:has(.pair)) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  .picked .cell:first-child {
+  .picked .cell:first-child:not(:has(~ .pair)) {
     grid-column: 1 / -1;
   }
-  .picked .cell:not(:first-child) {
+  .picked .cell:not(:first-child, .own) {
     .chip {
       min-height: 1.4rem;
       padding: 0 0.4rem;

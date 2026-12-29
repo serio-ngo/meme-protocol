@@ -362,38 +362,32 @@ export const ASCII_MEMES = {
             [0.04, 0.67, 0.92, 0.2, 1],
         ],
     },
-    presetCaptions: {
-        pl: {
-            balanced: [
-                "NIEŹLE.",
-                "ALE O CO CHODZI?",
-                "NO I PŁACZĘ",
-                "NO DOBRA.",
-                "CZYSTE KINO",
-                "ŻE CO?",
-            ],
-            literal: ["UMIERAM ZE ŚMIECHU", "OKEJ.", "MAM DOŚĆ", "HMM...", "TAK!", "PADAM"],
-            abstract: ["JEST DOBRZE", "SMUTNO MI", "DAM RADĘ", "HALO? ŻYJESZ?", "GENIALNE", "HAHA"],
-        },
-        en: {
-            balanced: [
-                "NOT BAD.",
-                "WAIT, WHAT?",
-                "AND NOW I CRY",
-                "OKAY, FINE.",
-                "PURE CINEMA",
-                "HUH?",
-            ],
-            literal: ["I'M DYING", "OKAY.", "I'M DONE", "HMM...", "YES!", "SO TIRED"],
-            abstract: [
-                "FEELS GOOD",
-                "FEELING DOWN",
-                "I GOT THIS",
-                "HELLO? ALIVE?",
-                "GENIUS",
-                "HAHA",
-            ],
-        },
+} as const;
+
+export const PRESET_CAPTIONS = {
+    pl: {
+        balanced: [
+            "NIEŹLE.",
+            "ALE O CO CHODZI?",
+            "NO I PŁACZĘ",
+            "NO DOBRA.",
+            "CZYSTE KINO",
+            "ŻE CO?",
+        ],
+        literal: ["UMIERAM ZE ŚMIECHU", "OKEJ.", "MAM DOŚĆ", "HMM...", "TAK!", "PADAM"],
+        abstract: ["JEST DOBRZE", "SMUTNO MI", "DAM RADĘ", "HALO? ŻYJESZ?", "GENIALNE", "HAHA"],
+    },
+    en: {
+        balanced: [
+            "NOT BAD.",
+            "WAIT, WHAT?",
+            "AND NOW I CRY",
+            "OKAY, FINE.",
+            "PURE CINEMA",
+            "HUH?",
+        ],
+        literal: ["I'M DYING", "OKAY.", "I'M DONE", "HMM...", "YES!", "SO TIRED"],
+        abstract: ["FEELS GOOD", "FEELING DOWN", "I GOT THIS", "HELLO? ALIVE?", "GENIUS", "HAHA"],
     },
 } as const;
 

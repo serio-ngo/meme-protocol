@@ -1,9 +1,9 @@
 ---
 name: meme-protocol-design
-description: Design and review Meme Protocol UI, interface copy, and prototypes in Claude Code or Claude Design, including mobile layout, accessibility, and the meme selection and copy flow. Use only for Meme Protocol design work.
+description: Design and review znak (repository meme-protocol) UI, interface copy, and prototypes in Claude Code or Claude Design, including mobile layout, accessibility, and the meme selection and copy flow. Use only for znak design work.
 ---
 
-# Meme Protocol design
+# znak design
 
 Make it easy to express an intent with a meme. Keep the interface quiet so the images carry the personality.
 

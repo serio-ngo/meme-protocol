@@ -1,5 +1,5 @@
 {
-  "description": "Meme Protocol picks and captions",
+  "description": "znak picks and captions",
   "env": {
     "PROMPTFOO_PASS_RATE_THRESHOLD": "90"
   },

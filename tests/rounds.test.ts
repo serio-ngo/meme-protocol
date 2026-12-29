@@ -508,6 +508,11 @@ test("#208 statistics stay one overall chart", async (t) => {
         mono,
     );
     const { value: round } = await ascii.next();
+    assert.deepEqual(
+        round!.options.map((o) => !!o.join),
+        [false, false, true, true],
+        "the doubles stay in the bottom rows",
+    );
     const picked = await choose(db, { token: round!.token, asset_id: ids[1] }, SECRET);
     const { receipt } = picked.body as { receipt: string };
     await save(db, { receipt, atypical: "no" }, SECRET);

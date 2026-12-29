@@ -27,6 +27,7 @@ type Round = {
     token: string;
     options: Option[];
     cells: HTMLElement[];
+    lead?: HTMLElement;
     picked: Option | null;
     ai: string;
     random: boolean;
@@ -164,6 +165,7 @@ function buildCells(round: Round) {
         source.hidden = o.caption !== undefined;
         if (o.caption !== undefined) {
             cell.classList.add("own");
+            if (o.join) cell.classList.add("pair");
             query(cell, ".caption").textContent = o.caption;
             void media().then((m) => m.bindVersions(cell, o, labels));
         }
@@ -217,7 +219,7 @@ function render() {
           : labels.random;
     $("summary-description").textContent = different ? ai.alt : "";
     showAnswer(preference());
-    if (round.cells[0]) away.observe(round.cells[0]);
+    if (round.lead) away.observe(round.lead);
     if (latest) showStats(latest);
 }
 
@@ -337,7 +339,9 @@ function finish(round: Round) {
         },
         () => notify(labels.retry, true),
     );
-    round.cells = [lead, ...cells.filter((cell) => cell !== lead)];
+    round.lead = lead;
+    if (round.picked?.caption === undefined)
+        round.cells = [lead, ...cells.filter((cell) => cell !== lead)];
 }
 
 async function setAnswer(answer: string | null) {

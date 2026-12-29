@@ -50,7 +50,7 @@ const lookOf = (w: number, back: string, dim: string, inks: readonly string[]): 
 };
 const { ms: barMs, upTo, done: barDone, todo: barTodo } = ASCII_ART.page.bar;
 
-function pixels(image: CanvasImageSource, w: number, h: number, ...box: number[]) {
+function pixels(image: CanvasImageSource, w: number, h: number, box: number[], back?: string) {
     const context = Object.assign(document.createElement("canvas"), {
         width: w,
         height: h,
@@ -58,6 +58,10 @@ function pixels(image: CanvasImageSource, w: number, h: number, ...box: number[]
     if (!context) return new Uint8ClampedArray();
     context.imageSmoothingQuality = "high";
     const [x = 0, y = 0, dw = w, dh = h] = box;
+    if (back) {
+        context.fillStyle = back;
+        context.fillRect(0, 0, w, h);
+    }
     context.drawImage(image, x, y, dw, dh);
     return context.getImageData(0, 0, w, h).data;
 }
@@ -131,7 +135,7 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         fit = Math.min(1, rows / mark.rows);
         const [w, h] = own ? [mark.cols * fit, mark.rows * fit] : [cols, rows];
         [left, top] = [Math.round((cols - w) / 2), Math.round((rows - h) / 2)];
-        mask = pixels(logo, cols, rows, left, top, w, h);
+        mask = pixels(logo, cols, rows, [left, top, w, h]);
         line = barLine(bar, (Math.ceil(top + h) + 1) * cols + left, w);
         count = cols * rows;
         for (let i = 0; i < count; i++) rest(i);
@@ -153,6 +157,30 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
     return { lay, morph, alpha, idle };
 }
 
+function ticker(canvas: HTMLCanvasElement, step: (now: number) => void) {
+    let [last, raf] = [0, 0];
+    const frame = (now: number) => {
+        raf = requestAnimationFrame(frame);
+        if (now - last >= frameMs) step((last = now));
+    };
+    const seen = new IntersectionObserver((entries) => {
+        cancelAnimationFrame(raf);
+        if (entries.at(-1)?.isIntersecting) raf = requestAnimationFrame(frame);
+    });
+    const stop = () => {
+        cancelAnimationFrame(raf);
+        seen.disconnect();
+    };
+    return { start: () => seen.observe(canvas), stop };
+}
+
+function contain(img: HTMLImageElement, cols: number, rows: number, back: string) {
+    const shape = ((img.naturalHeight / img.naturalWidth) * stride) / high;
+    const w = Math.min(cols, rows / shape);
+    const h = w * shape;
+    return pixels(img, cols, rows, [(cols - w) / 2, (rows - h) / 2, w, h], back);
+}
+
 export function createLoader(
     tile: HTMLElement,
     img: HTMLImageElement,
@@ -165,49 +193,50 @@ export function createLoader(
     canvas.ariaHidden = "true";
     const board = createBoard(canvas, look);
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let goal: Uint8ClampedArray | undefined;
+    let ready = false;
+    let goal = new Uint8ClampedArray();
     let starts: number[] = [];
-    let [shownAt, revealAt, last, raf] = [0, 0, 0, 0];
+    let [shownAt, revealAt] = [0, 0];
     const stop = () => {
-        cancelAnimationFrame(raf);
-        seen.disconnect();
+        ticks.stop();
+        sized.disconnect();
         canvas.remove();
         done();
     };
     const step = (now: number) => {
-        if (goal && now - shownAt >= holdMs) {
+        shownAt ||= now;
+        if (ready && now - shownAt >= holdMs) {
             revealAt ||= now;
             board.morph(starts, now - revealAt, goal);
             if (calm || now - revealAt >= revealMs) stop();
-        } else if (!calm) board.idle(goal ? 1 : upTo * (1 - Math.exp(-(now - shownAt) / barMs)));
+        } else if (!calm) board.idle(ready ? 1 : upTo * (1 - Math.exp(-(now - shownAt) / barMs)));
     };
-    const frame = (now: number) => {
-        raf = requestAnimationFrame(frame);
-        if (now - last < frameMs) return;
-        shownAt ||= now;
-        step((last = now));
+    const ticks = ticker(canvas, step);
+    const lay = () => {
+        const rows = board.lay(canvas.clientHeight / canvas.clientWidth || 1) / cols;
+        if (!ready) return;
+        goal = contain(img, cols, rows, look.back);
+        starts = later(cols * rows, revealMs - cellMs, spread, (i) => board.alpha(i) > least);
+        if (revealAt) board.morph(starts, performance.now() - revealAt, goal);
     };
-    const seen = new IntersectionObserver((entries) => {
-        cancelAnimationFrame(raf);
-        if (entries.at(-1)?.isIntersecting) raf = requestAnimationFrame(frame);
-    });
-    const start = async (ratio: number) => {
-        [shownAt, revealAt, goal] = [0, 0, undefined];
-        board.lay(ratio);
+    const sized = new ResizeObserver(lay);
+    const start = async () => {
+        [shownAt, revealAt, ready] = [0, 0, false];
         tile.appendChild(canvas);
-        seen.observe(canvas);
+        sized.disconnect();
+        sized.observe(canvas);
+        ticks.start();
         await logo.decode().catch(() => {});
-        if (!goal) board.lay(ratio);
+        if (!ready) lay();
     };
     const reveal = async () => {
-        if (!canvas.parentNode || goal) return;
+        if (!canvas.parentNode || ready) return;
         const { src } = img;
         await Promise.allSettled([img.decode(), logo.decode()]);
-        if (!canvas.parentNode || goal || img.src !== src) return;
+        if (!canvas.parentNode || ready || img.src !== src) return;
         if (!img.naturalWidth) return stop();
-        const cells = board.lay(img.naturalHeight / img.naturalWidth);
-        goal = pixels(img, cols, cells / cols);
-        starts = later(cells, revealMs - cellMs, spread, (i) => board.alpha(i) > least);
+        ready = true;
+        lay();
     };
     return { start, reveal, stop, canvas };
 }
@@ -225,7 +254,7 @@ export function cover(box: HTMLElement, done = () => {}) {
     );
     const look = lookOf(w, paper(box), dim, inks);
     const loader = createLoader(box, svg(w, h, dim), done, { ...look, bar: true });
-    void loader.start(h / w);
+    void loader.start();
     return loader.reveal;
 }
 
@@ -254,6 +283,6 @@ export function veil(host: HTMLElement, part: DOMRect, bars: DOMRect[]) {
     });
     loader.canvas.classList.add("veil");
     loader.canvas.style.cssText = `left:${part.x - own.x}px;top:${part.y - own.y}px;width:${w}px;height:${h}px`;
-    void loader.start(h / w);
+    void loader.start();
     return loader;
 }

@@ -86,18 +86,13 @@ main {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
   pointer-events: none;
-}
-.loader > .ascii-loader {
-  object-fit: fill;
 }
 :has(> .veil) {
   position: relative;
 }
 .veil {
   z-index: 1;
-  object-fit: fill;
 }
 main:focus {
   outline: none;
