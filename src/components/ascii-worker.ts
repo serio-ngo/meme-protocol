@@ -229,15 +229,16 @@ async function decode(job: Job, send: Send): Promise<Clip> {
 function shades(
     seen: Uint8ClampedArray,
     frames: Clip["frames"],
-    { background, ink }: Preset,
+    { background, ink, fireworks }: Preset,
     colours: number,
 ) {
     const tints = frames.flatMap(({ frame }) => (frame.colors ? [frame.colors] : []));
-    const cells = tints.reduce((n, t) => n + t.length / 3, 0);
-    const sample = new Uint8Array(seen.length + (cells + 2) * 4);
+    const inks = [background, ink, ...(fireworks?.inks ?? [])];
+    const cells = tints.reduce((n, t) => n + t.length / 3, inks.length);
+    const sample = new Uint8Array(seen.length + cells * 4);
     sample.set(seen);
     let at = seen.length;
-    for (const rgb of [background, ink, ...tints])
+    for (const rgb of [...inks, ...tints])
         for (let i = 0; i < rgb.length; i += 3, at += 4)
             sample.set([...rgb.slice(i, i + 3), 255], at);
     return quantize(sample, colours, { format: "rgb565" });
