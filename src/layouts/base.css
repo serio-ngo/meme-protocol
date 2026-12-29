@@ -153,22 +153,30 @@ a {
   --a-bottom: 2;
   --a-round: 0px;
 }
-.a-btn:not(.a-btn--2, .a-btn--3) {
+.a-btn:where(:not(.a-btn--2, .a-btn--3)) {
   --a-rim: var(--accent-text);
+}
+@media (forced-colors: active) {
+  .a-btn[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
 }
 .a-btn--s {
   --a-high: 48px;
 }
-@media (width < 30rem) {
-  .brand .a-logo {
-    --a-logo-wide: 20;
-    --a-logo-ink: "";
-  }
+@media (width < 32rem) {
   .header {
     column-gap: 0;
   }
   .header .header-end {
     margin-right: -0.4rem;
+  }
+}
+@media (width < 30rem) {
+  .brand .a-logo {
+    --a-logo-wide: 20;
+    --a-logo-ink: "";
+    overflow: clip;
   }
 }
 @media (width < 22.5rem) {

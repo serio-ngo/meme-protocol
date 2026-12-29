@@ -18,7 +18,7 @@ test("ops#224 every page and the installed app are named znak at znak.serio.org.
         expect(head, path).not.toMatch(/meme[ _]protocol|meme\.serio/i);
         await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
             "href",
-            new RegExp(`^${SITE}/`),
+            new URL(path, SITE).href,
         );
         await expect(page.getByRole("banner").getByRole("link", { name: "znak" })).toBeVisible();
     }
@@ -45,6 +45,23 @@ test("ops#224 at 320 px nothing scrolls sideways, targets are 44 px and icons co
             .locator(".a-i")
             .evaluateAll((all) => all.map((el) => el.getAttribute("data-code")));
         expect(codes.every((code) => Object.values(icons).includes(code!))).toBe(true);
+    }
+});
+
+test("ops#224 the header stays in one row at every width around its breakpoints", async ({
+    page,
+}) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const middle = (el: Element) => {
+        const box = el.getBoundingClientRect();
+        return box.y + box.height / 2;
+    };
+    for (const width of [320, 359, 360, 479, 480, 511, 512]) {
+        await page.setViewportSize({ width, height: 700 });
+        const [brand, end] = await Promise.all(
+            [".brand", ".header-end"].map((at) => page.locator(at).evaluate(middle)),
+        );
+        expect(Math.abs(brand! - end!), `${width}`).toBeLessThan(2);
     }
 });
 
