@@ -72,6 +72,29 @@ test("ops#224 the header stays in one row at every width around its breakpoints"
     }
 });
 
+test("the microphone sits above the arrow on a small phone and beside it when there is room", async ({
+    page,
+}) => {
+    await page.addInitScript(() =>
+        Object.assign(window, { SpeechRecognition: class {}, webkitSpeechRecognition: class {} }),
+    );
+    await page.goto("/", { waitUntil: "networkidle" });
+    const box = async (at: string) => (await page.locator(at).boundingBox())!;
+    for (const width of [320, 368, 383, 384, 390]) {
+        await page.setViewportSize({ width, height: 520 });
+        const [mic, send, field] = [
+            await box("#dictate"),
+            await box("#submit"),
+            await box(".field-box"),
+        ];
+        expect(field.width, `${width}`).toBe(width - 32);
+        if (width < 384) {
+            expect(mic.x, `${width}`).toBe(send.x);
+            expect(mic.y + mic.height, `${width}`).toBeLessThanOrEqual(send.y);
+        } else expect(mic.y, `${width}`).toBe(send.y);
+    }
+});
+
 test("ops#224 pressing a media type presses only that button", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const pressed = page.locator('.media [aria-pressed="true"]');
