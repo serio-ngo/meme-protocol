@@ -1,6 +1,5 @@
 import * as v from "valibot";
 import {
-    ASCII_MEMES,
     CONFIG,
     DEFAULT_LANGUAGE,
     EMOTIONS,
@@ -9,6 +8,7 @@ import {
     MEDIA_FILTERS,
     PICK_CAPTIONS,
     PICKS,
+    PRESET_CAPTIONS,
     PRESETS,
     SERVER,
     SETS,
@@ -256,14 +256,12 @@ export function createRounds(
                 const fallback = error && "preset";
                 if (error) ids = [...PRESETS[input.media][set]];
                 if (error && captioned)
-                    captions = [
-                        ...ASCII_MEMES.presetCaptions[input.language ?? DEFAULT_LANGUAGE][set],
-                    ];
+                    captions = [...PRESET_CAPTIONS[input.language ?? DEFAULT_LANGUAGE][set]];
                 const own = (id: string) =>
                     option(id, captioned ? (captions[ids.indexOf(id)] ?? "") : undefined);
                 ids.forEach((id) => taken.add(id));
                 const order = shuffle(ids.slice(0, CONFIG.OPTIONS));
-                const hosts = shuffle(order).slice(0, count - CONFIG.OPTIONS);
+                const hosts = order.slice(2 * CONFIG.OPTIONS - count);
                 const tile = (id: string) => {
                     const at = hosts.indexOf(id);
                     const join = at < 0 ? undefined : ids[CONFIG.OPTIONS + at];

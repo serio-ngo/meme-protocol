@@ -47,7 +47,7 @@ async function open(page: Page, path: string, pick = true) {
         await pair.locator(".tile").press("Enter");
         await expect(page.locator("#atypical")).toBeVisible();
     }
-    return { ...opened, pair, lead: page.locator("#options .cell").first() };
+    return { ...opened, pair, lead: page.locator("#options .cell").nth(2) };
 }
 
 const ratio = async (page: Page, pair: Locator) => {
@@ -81,7 +81,7 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     });
     await pair.locator(".tile").press("Enter");
     await expect(page.locator("#atypical")).toBeVisible();
-    const lead = page.locator("#options .cell").first();
+    const lead = page.locator("#options .cell").nth(2);
     await expect(lead.locator(".tile img")).toHaveAttribute("alt", "t1-2 | t1-4");
     await expect(lead.locator("[data-tool=join]")).toHaveCount(0);
     await expect(lead.locator("[data-tool=caption]")).toBeHidden();
@@ -114,6 +114,95 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     await lead.locator("[data-tool=send]").click();
     await expect.poll(() => page.evaluate(() => "__shared" in window)).toBe(true);
     expect(Buffer.from(await kept(page, "__shared"), "base64").equals(two.bytes)).toBe(true);
+    expect(errors).toEqual([]);
+});
+
+test("ops#217 the doubles fill the bottom rows, centred, before and after the pick", async ({
+    page,
+}) => {
+    test.setTimeout(60_000);
+    const { errors, pair } = await open(page, "/en", false);
+    const check = async () => {
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 820 });
+            const alts = page.locator("#options .tile img");
+            expect(await alts.evaluateAll((all) => all.map((i) => i.getAttribute("alt")))).toEqual([
+                "t1-0",
+                "t1-1",
+                "t1-2 | t1-4",
+                "t1-3 | t1-5",
+            ]);
+            const grid = (await page.locator("#options").boundingBox())!;
+            const cells = await page
+                .locator("#options .cell")
+                .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+            const [a, b, c, d] = cells as DOMRect[];
+            expect(a!.y).toBe(b!.y);
+            expect(a!.width).toBeCloseTo(b!.width, 0);
+            expect(a!.bottom).toBeLessThan(c!.y);
+            expect(c!.bottom).toBeLessThan(d!.y);
+            for (const double of [c!, d!]) {
+                expect(double.width).toBeCloseTo(grid.width, 0);
+                expect(double.x).toBeCloseTo(grid.x, 0);
+            }
+        }
+    };
+    await check();
+    await pair.locator(".tile").press("Enter");
+    await expect(page.locator("#atypical")).toBeVisible();
+    await expect(pair).toHaveAttribute("data-mark", "human");
+    await check();
+    expect(errors).toEqual([]);
+});
+
+const gaps = (target: Locator) =>
+    target.locator(".frame").evaluate(
+        (frame) =>
+            new Promise<{ missing: number; stretch: number }>((done) => {
+                const worst = { missing: 0, stretch: 0 };
+                let last: typeof worst | undefined;
+                const look = () => {
+                    const canvas = frame.querySelector("canvas");
+                    if (!canvas && last) return done(worst);
+                    requestAnimationFrame(look);
+                    if (!canvas) return;
+                    const [box, own] = [frame, canvas].map((el) => el.getBoundingClientRect());
+                    const now = {
+                        missing: Math.max(box!.width - own!.width, box!.height - own!.height),
+                        stretch: Math.abs(
+                            Math.log((own!.height * canvas.width) / (own!.width * canvas.height)),
+                        ),
+                    };
+                    for (const key of ["missing", "stretch"] as const)
+                        worst[key] = Math.max(worst[key], Math.min(now[key], (last ?? now)[key]));
+                    last = now;
+                };
+                look();
+            }),
+    );
+
+test("the loader fills the whole tile with even letters, also over a turned double and a plain image", async ({
+    page,
+}) => {
+    test.setTimeout(60_000);
+    const { errors, lead } = await open(page, "/en");
+    const turned = gaps(lead);
+    await lead.locator("[data-tool=turn]").click();
+    const turn = await turned;
+    expect(turn.missing).toBeLessThan(1);
+    expect(turn.stretch).toBeLessThan(0.1);
+    await page.goto("/en");
+    await page.locator("[data-media=image]").click();
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    const image = page.locator("#options .cell").first();
+    await image.locator(".tile").press("Enter");
+    await expect(page.locator("#atypical")).toBeVisible();
+    const plain = gaps(image);
+    await image.locator("[data-tool=ascii]").click();
+    const still = await plain;
+    expect(still.missing).toBeLessThan(1);
+    expect(still.stretch).toBeLessThan(0.1);
     expect(errors).toEqual([]);
 });
 

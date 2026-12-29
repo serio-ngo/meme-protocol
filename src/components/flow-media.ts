@@ -412,11 +412,6 @@ const inOrder = (caption: HTMLElement, pair: Pair | null) => {
     return pair && pair.place > 1 ? both.reverse() : both;
 };
 
-function shape(o: Option, pair: Pair | null, img: HTMLImageElement) {
-    if (pair) return pair.place % 2 ? 2 : 0.5;
-    return own(o) ? 1 : img.naturalHeight / img.naturalWidth || 1;
-}
-
 function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     const img = query<HTMLImageElement>(cell, ".tile img");
     const caption = query(cell, ".caption");
@@ -426,7 +421,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     const key = (version: Version) =>
         own(o) ? `${version}\n${caption.textContent}\n${pairKey(pair)}` : version;
     let [shown, settled]: [Version, Promise<unknown>] = ["original", Promise.resolve()];
-    if (own(o)) cell.style.setProperty("--ratio", String(shape(o, pair, img)));
+    if (own(o)) cell.style.setProperty("--ratio", pair ? "0.5" : "1");
     const { display, preview, load } = picture(query(cell, ".tile"), img);
     const show = (version: Version) => {
         shown = version;
@@ -436,7 +431,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     const convert = (version: AsciiVersion) => {
         const at = key(version);
         const early = (first: Blob) => key(shown) === at && preview(first);
-        void load(shape(o, pair, img));
+        void load();
         return jobs.add(at, asciiJob(o, labels, version, early, caption.textContent, pair));
     };
     const fail = (version: Version, error: Error, at: string) => {
@@ -501,7 +496,6 @@ export function bindJoin(cell: HTMLElement, o: Option) {
             versions.place(place);
         };
     }
-    cell.classList.add("pair");
 }
 
 export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
