@@ -12,6 +12,14 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+@media (scripting: none) {
+  :root {
+    color-scheme: light;
+  }
+  .header .theme {
+    display: none;
+  }
+}
 @media print {
   :root:root {
     color-scheme: light;

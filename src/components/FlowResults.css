@@ -612,7 +612,8 @@
     gap: 0.5rem;
   }
   .answers button {
-    --a-pad: 3px;
+    --a-pad: 0px;
+    white-space: nowrap;
   }
   .card .hint {
     margin-top: 0.6rem;
