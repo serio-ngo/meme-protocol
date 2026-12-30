@@ -1,7 +1,8 @@
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import promptfoo from "promptfoo";
 import { CAPTION_WORDS, CONFIG, PICKS, PREVIEW, ROUTES, SETS } from "../src/lib/config.ts";
-import { byMedia, catalogue } from "../src/lib/rounds.ts";
+import { byMedia, catalogue, evalRequest } from "../src/lib/rounds.ts";
 import { costUsd, hosts, setPicks, validCaption, validPick } from "../src/lib/selection.ts";
 import cases from "./cases.json" with { type: "json" };
 
@@ -9,11 +10,12 @@ const branch = execSync("git branch --show-current").toString().trim().toLowerCa
 const origin =
     process.env.PREVIEW_URL ??
     PREVIEW.origin.replace(":branch", branch.replace(/[^a-z0-9-]+/g, "-").slice(0, PREVIEW.slug));
+const digest = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 export const model = (body, lang = "pl") =>
     promptfoo.cache.fetchWithCache(`${origin}${ROUTES.model}`, {
         method: "POST",
         headers: { "content-type": "application/json", "accept-language": lang },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, cacheKey: digest(evalRequest(body, lang)) }),
     });
 export const answered = (data) => {
     try {
@@ -72,7 +74,7 @@ export function score(c, output) {
     return { choice, caption };
 }
 
-const tiles = (c, answer, set) => {
+export const tiles = (c, answer, set) => {
     const { ids, captions } = picks(c, answer, set);
     const panel = (i) => ({ shows: byId.get(ids[i])?.alt, caption: captions[i] });
     const doubles = hosts(c, set);
