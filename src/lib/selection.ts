@@ -186,7 +186,8 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
     ]
         .filter(Boolean)
         .join("\n");
-    const meme = (from: string) => object({ meme: { $ref: `#/$defs/${from}` }, caption: string });
+    const meme = (from: string) =>
+        object({ meme: { $ref: `#/$defs/${from}` }, thought: string, caption: string });
     const codes = (sets: readonly SetType[]) => ({
         type: "string",
         pattern: codePattern(sets, assets),
@@ -194,6 +195,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
     return {
         model: SERVER.MODEL,
         max_tokens: SERVER.MAX_TOKENS,
+        thinking: { type: "disabled" },
         system: [
             { type: "text", text: SYSTEM },
             { type: "text", text: catalogue, cache_control: { type: "ephemeral", ttl: "1h" } },
@@ -206,6 +208,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
                 schema: {
                     ...object({
                         status: { type: "string", enum: ["OK", "BLOCKED"] },
+                        intent: string,
                         ...Object.fromEntries(
                             input.sets.map((set) => [
                                 set,
