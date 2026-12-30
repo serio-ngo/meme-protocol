@@ -138,12 +138,14 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);
     try {
+        const left = new AbortController();
         const rounds = createRounds(
             picker(client),
             input,
             secret,
             Date.now(),
             byMedia(assets, input.media),
+            left.signal,
         );
         if ((body as { single?: unknown }).single === true) {
             const { top, random } = (await rounds.next()).value!;
@@ -168,7 +170,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                             encoder.encode(`${JSON.stringify({ ...value, top: undefined })}\n`),
                         );
                 },
-                cancel: () => void rounds.return(),
+                cancel: () => left.abort(),
             }),
             {
                 headers: {

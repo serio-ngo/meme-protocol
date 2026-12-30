@@ -211,19 +211,21 @@ test("#199 AC2 a set is written as soon as its own answer is there, while the ot
 });
 
 test("ops#217 leaving a round stops the requests that are still running", async () => {
-    const signals: AbortSignal[] = [];
-    const pick: Picker = async (input, set, assets, meter, stop) => {
-        signals.push(stop);
-        return set === "balanced" ? captioned(four) : new Promise(() => {});
-    };
-    const it = createRounds(pick, { ...input, sets: [...SETS] }, SECRET, Date.now(), images);
-    await it.next();
-    assert.deepEqual(
-        signals.map((s) => s.aborted),
-        [false, false, false],
-    );
-    await it.return();
-    assert.ok(signals.length === 3 && signals.every((s) => s.aborted));
+    const left = new AbortController();
+    let stopped = 0;
+    const pick = picker({
+        messages: {
+            create: (_, { signal }) =>
+                new Promise((_, fail) =>
+                    signal.addEventListener("abort", () => (stopped++, fail(signal.reason))),
+                ),
+        },
+    });
+    const all = { ...input, sets: [...SETS] };
+    const waiting = createRounds(pick, all, SECRET, Date.now(), images, left.signal).next();
+    left.abort();
+    assert.equal((await waiting).value!.random, true);
+    assert.equal(stopped, 3);
 });
 
 test("#199 AC3 an unknown code or a repeated meme gives that set its preset with the error stored; nothing is random", async (t) => {
