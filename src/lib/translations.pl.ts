@@ -51,8 +51,6 @@ export const pl = {
         move: "Przesuń",
         turn: "Obróć",
         share: "Udostępnij",
-        captionAi: "Podpis AI",
-        writing: "Piszę…",
         editCaption: "Edytuj podpis",
         caption: "Podpis",
         done: "Gotowe",

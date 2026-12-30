@@ -100,7 +100,7 @@ export const CLIENT_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 2_000;
 
 export const SERVER = {
     MODEL: "claude-haiku-5-5",
-    PROMPT_VERSION: "2026-12-18-no-mode",
+    PROMPT_VERSION: "2026-12-30-one-prompt",
     DEFAULT_MEDIA: "image",
     PICK_EFFORT: "low",
     MAX_TOKENS: 6144,
@@ -122,22 +122,19 @@ export const SERVER = {
     MEDIA_TYPES: ["image/png", "image/jpeg", "image/gif"],
     UNMETERED_COST_USD: 0.006,
     STATS_MIN_ROUNDS: 20,
-    CAPTION: {
-        model: "claude-haiku-5-5",
-        promptVersion: "2026-12-10-captions-ironic",
-        effort: "medium",
-        words: { message: 5, alone: 3 },
-        maxTokens: 2048,
-    },
 } as const;
 
-export const PICK_CAPTIONS: Record<MediaFilter, boolean> = {
-    ascii: true,
-    image: false,
-    gif: false,
-};
+export const CAPTION_WORDS = { message: 5, alone: 3 } as const;
 
 export const PICKS: Record<MediaFilter, number> = { ascii: 6, image: 4, gif: 4 };
+export const DOUBLES = [
+    [0, 1],
+    [0, 2],
+    [0, 3],
+    [1, 2],
+    [1, 3],
+    [2, 3],
+] as const;
 
 export const PRESETS: Record<MediaFilter, Record<SetType, readonly string[]>> = {
     ascii: {
@@ -364,32 +361,68 @@ export const ASCII_MEMES = {
     },
 } as const;
 
-export const PRESET_CAPTIONS = {
-    pl: {
-        balanced: [
-            "NIEŹLE.",
-            "ALE O CO CHODZI?",
-            "NO I PŁACZĘ",
-            "NO DOBRA.",
-            "CZYSTE KINO",
-            "ŻE CO?",
-        ],
-        literal: ["UMIERAM ZE ŚMIECHU", "OKEJ.", "MAM DOŚĆ", "HMM...", "TAK!", "PADAM"],
-        abstract: ["JEST DOBRZE", "SMUTNO MI", "DAM RADĘ", "HALO? ŻYJESZ?", "GENIALNE", "HAHA"],
+export const PRESET_CAPTIONS: Record<
+    MediaFilter,
+    Record<"pl" | "en", Record<SetType, readonly string[]>>
+> = {
+    ascii: {
+        pl: {
+            balanced: [
+                "NIEŹLE.",
+                "ALE O CO CHODZI?",
+                "NO I PŁACZĘ",
+                "NO DOBRA.",
+                "CZYSTE KINO",
+                "ŻE CO?",
+            ],
+            literal: ["UMIERAM ZE ŚMIECHU", "OKEJ.", "MAM DOŚĆ", "HMM...", "TAK!", "PADAM"],
+            abstract: ["JEST DOBRZE", "SMUTNO MI", "DAM RADĘ", "HALO? ŻYJESZ?", "GENIALNE", "HAHA"],
+        },
+        en: {
+            balanced: [
+                "NOT BAD.",
+                "WAIT, WHAT?",
+                "AND NOW I CRY",
+                "OKAY, FINE.",
+                "PURE CINEMA",
+                "HUH?",
+            ],
+            literal: ["I'M DYING", "OKAY.", "I'M DONE", "HMM...", "YES!", "SO TIRED"],
+            abstract: [
+                "FEELS GOOD",
+                "FEELING DOWN",
+                "I GOT THIS",
+                "HELLO? ALIVE?",
+                "GENIUS",
+                "HAHA",
+            ],
+        },
     },
-    en: {
-        balanced: [
-            "NOT BAD.",
-            "WAIT, WHAT?",
-            "AND NOW I CRY",
-            "OKAY, FINE.",
-            "PURE CINEMA",
-            "HUH?",
-        ],
-        literal: ["I'M DYING", "OKAY.", "I'M DONE", "HMM...", "YES!", "SO TIRED"],
-        abstract: ["FEELS GOOD", "FEELING DOWN", "I GOT THIS", "HELLO? ALIVE?", "GENIUS", "HAHA"],
+    image: {
+        pl: {
+            balanced: ["BŁOGO.", "I O TO CHODZI", "ŻE CO?", "PRZYTUL"],
+            literal: ["UMOWA STOI", "JEST DOBRZE", "NIEMOŻLIWE", "MAM DOŚĆ"],
+            abstract: ["SZACUN", "PEŁEN LUZ", "WIDZIELIŚCIE TO?", "NIE PŁACZĘ"],
+        },
+        en: {
+            balanced: ["PURE BLISS.", "THAT'S THE SPIRIT", "SAY WHAT?", "HUG ME"],
+            literal: ["DEAL", "ALL GOOD", "NO WAY", "I'M DONE"],
+            abstract: ["RESPECT", "ZERO STRESS", "DID YOU SEE THAT?", "I'M NOT CRYING"],
+        },
     },
-} as const;
+    gif: {
+        pl: {
+            balanced: ["LUZ", "BRAWO!", "O KURCZĘ", "TRZYMAM SIĘ"],
+            literal: ["JESTEM ZA", "SPOKO", "CHWILA...", "COŚ MI WPADŁO"],
+            abstract: ["MOŻE BYĆ", "JUPI!", "NIE WIERZĘ", "TRUDNO..."],
+        },
+        en: {
+            balanced: ["NO WORRIES", "BRAVO!", "IMPRESSIVE", "HOLDING IT TOGETHER"],
+            literal: ["I'M IN", "FINE BY ME", "HOLD ON...", "JUST ALLERGIES"],
+            abstract: ["WHY NOT", "YAY!", "UNBELIEVABLE", "OH WELL..."],
+        },
+    },
+};
 
 export const DEFAULT_MEDIA = "ascii";
 
@@ -548,7 +581,6 @@ export const ROUND_URL = "/api/rounds";
 export const DOUBLE_CLICK_MS = 500;
 export const SWIPE_CLOSE_PX = 80;
 export const CHOICE_URL = "/api/choices";
-export const CAPTION_URL = "/api/captions";
 export const ANSWER_URL = "/api/answers";
 export const ACTIVITY_URL = "/api/activity";
 export const MODEL_URL = "/api/model";
@@ -581,7 +613,6 @@ export const ROUTES = {
     rounds: ROUND_URL,
     choices: CHOICE_URL,
     answers: ANSWER_URL,
-    captions: CAPTION_URL,
     activity: ACTIVITY_URL,
     model: MODEL_URL,
 } as const;

@@ -184,7 +184,7 @@ async function requestRound() {
     try {
         const failed = await fillSets(0, body, call.signal, (receive) => {
             batch = { body, signal: call.signal };
-            results.start({ text: t, emotion });
+            results.start();
             receive();
             drawAsked(t, emotion, point);
             show(true, document.activeElement === roundStatus);

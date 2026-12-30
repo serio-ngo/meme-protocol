@@ -1,8 +1,8 @@
 import { execSync } from "node:child_process";
 import promptfoo from "promptfoo";
-import { PICK_CAPTIONS, PICKS, PREVIEW, ROUTES, SERVER, SETS } from "../src/lib/config.ts";
+import { CAPTION_WORDS, CONFIG, PICKS, PREVIEW, ROUTES, SETS } from "../src/lib/config.ts";
 import { byMedia, catalogue } from "../src/lib/rounds.ts";
-import { setIds, setPicks, validCaption, validCaptions, validPick } from "../src/lib/selection.ts";
+import { costUsd, hosts, setPicks, validCaption, validPick } from "../src/lib/selection.ts";
 import cases from "./cases.json" with { type: "json" };
 
 const branch = execSync("git branch --show-current").toString().trim().toLowerCase();
@@ -15,27 +15,21 @@ export const model = (body, lang = "pl") =>
         headers: { "content-type": "application/json", "accept-language": lang },
         body: JSON.stringify(body),
     });
+export const answered = (data) => {
+    try {
+        return JSON.parse(data.content.find((p) => p.type === "text")?.text ?? "");
+    } catch {
+        return null;
+    }
+};
 
 const byId = new Map(catalogue.map((a) => [a.asset_id, a]));
 export const caseOf = (id) => cases.find((c) => c.id === id);
-
-const picks = (c, answer, set) => {
-    const pool = byMedia(catalogue, c.media);
-    return PICK_CAPTIONS[c.media]
-        ? setPicks(answer?.[set] ?? {}, set, pool)
-        : { ids: setIds(answer?.[set], set, pool) };
-};
-const build = (c, effort) => ({
-    kind: c.kind,
-    text: c.text,
-    emotion: c.emotion ?? null,
-    media: c.media,
-    effort,
-    ...(c.kind === "caption" && { asset_id: c.asset_id, set_type: c.set_type }),
-});
+const picks = (c, answer, set) =>
+    setPicks(answer?.[set], set, byMedia(catalogue, c.media), PICKS[c.media]);
 
 const words = (s) => s.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
-export const copied = (caption, a) => {
+const copied = (caption, a) => {
     const own = words(caption);
     const source = words([a.meaning, a.alt, ...a.keywords].join(" ")).join(" ");
     return own.some(
@@ -43,107 +37,83 @@ export const copied = (caption, a) => {
     );
 };
 
-export function score(c, output) {
-    let out;
-    try {
-        out = JSON.parse(output).answer;
-    } catch {
-        return ["not JSON"];
-    }
-    if (!out || typeof out !== "object") return ["not a JSON object"];
-    const errors = out.status === (c.blocked ? "BLOCKED" : "OK") ? [] : [`status ${out.status}`];
-    if (c.kind === "caption") {
-        if (typeof out.caption !== "string" || Object.keys(out).length !== 2)
-            errors.push("expected only status and caption");
-        if (out.status !== "OK") {
-            if (out.caption !== "") errors.push("blocked caption must be empty");
-            return errors;
-        }
-        const caption = typeof out.caption === "string" ? out.caption.trim() : "";
-        if (!validCaption(caption)) errors.push("caption empty, too long or over two lines");
-        if (copied(caption, byId.get(c.asset_id))) errors.push("caption copies the meme fields");
-        const limit = SERVER.CAPTION.words[c.text ? "message" : "alone"];
-        if ((caption.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0) > limit)
-            errors.push(`caption over ${limit} words`);
-        const said = new Set(words(c.text));
-        const reused = new Set(words(caption).filter((w) => said.has(w)));
-        if (reused.size > 1)
-            errors.push(`caption reuses ${[...reused].join(", ")} from the message`);
-        for (const w of c.forbid ?? [])
-            if (new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "iu").test(caption))
-                errors.push(`caption contains ${w}`);
-        return errors;
-    }
-    if (out.status !== "OK") return errors;
-    const all = [];
-    const count = PICKS[c.media];
-    for (const set of SETS) {
-        const { ids, captions } = picks(c, out, set);
-        if (!validPick(ids, byMedia(catalogue, c.media), count))
-            errors.push(`${set}: not ${count} different codes from its own part of the catalogue`);
-        if (captions && !validCaptions(captions, count)) errors.push(`${set}: captions invalid`);
-        all.push(...ids);
-    }
-    if (new Set(all).size !== all.length) errors.push("a meme repeats across sets");
-    return errors;
+function captionErrors(c, caption, asset) {
+    if (!caption) return ["empty"];
+    const errors = [];
+    if (!validCaption(caption)) errors.push("too long, over two lines or unprintable");
+    if (asset && copied(caption, asset)) errors.push("copies the meme fields");
+    const limit = CAPTION_WORDS[c.text ? "message" : "alone"];
+    if ((caption.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0) > limit)
+        errors.push(`over ${limit} words`);
+    const said = new Set(words(c.text));
+    const reused = new Set(words(caption).filter((w) => said.has(w)));
+    if (reused.size > 1) errors.push(`reuses ${[...reused].join(", ")}`);
+    for (const w of c.forbid ?? [])
+        if (new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "iu").test(caption))
+            errors.push(`contains ${w}`);
+    return errors.map((e) => `"${caption}" ${e}`);
 }
 
+export function score(c, output) {
+    const { answer } = JSON.parse(output);
+    if (!answer) return { choice: ["not JSON"], caption: [] };
+    const status = c.blocked ? "BLOCKED" : "OK";
+    if (answer.status !== status) return { choice: [`status ${answer.status}`], caption: [] };
+    if (c.blocked) return { choice: [], caption: [] };
+    const sets = SETS.map((set) => [set, picks(c, answer, set)]);
+    const all = sets.flatMap(([, { ids }]) => ids);
+    const choice = sets
+        .filter(([, { ids }]) => !validPick(ids, byMedia(catalogue, c.media), PICKS[c.media]))
+        .map(([set]) => `${set}: not ${PICKS[c.media]} different codes from its own part`);
+    if (new Set(all).size !== all.length) choice.push("a meme repeats across sets");
+    const caption = sets.flatMap(([, { ids, captions }]) =>
+        captions.flatMap((text, i) => captionErrors(c, text, byId.get(ids[i]))),
+    );
+    return { choice, caption };
+}
+
+const tiles = (c, answer, set) => {
+    const { ids, captions } = picks(c, answer, set);
+    const panel = (i) => ({ shows: byId.get(ids[i])?.alt, caption: captions[i] });
+    const doubles = hosts(c, set);
+    return Array.from({ length: CONFIG.OPTIONS }, (_, i) => {
+        const at = doubles.indexOf(i);
+        return at < 0 ? panel(i) : { panels: [panel(i), panel(CONFIG.OPTIONS + at)] };
+    });
+};
+
 export default class MemeProvider {
-    constructor(options) {
-        this.effort = options?.config?.effort;
-    }
-
     id() {
-        return "meme-protocol";
+        return "znak";
     }
 
-    async callApi(prompt, context) {
-        const c = caseOf(context?.vars?.id) ?? {
-            kind: "pick",
-            media: "image",
-            text: prompt,
-        };
-        const { data, cached, status } = await model(build(c, this.effort), c.lang);
+    async callApi(_, context) {
+        const c = caseOf(context.vars.id);
+        const { text, emotion, media } = c;
+        const { data, cached, status } = await model(
+            { kind: "pick", text, emotion, media },
+            c.lang,
+        );
         if (status !== 200) return { error: `HTTP ${status}: ${JSON.stringify(data)}` };
-        let answer =
-            data.stop_reason === "refusal"
-                ? c.kind === "caption"
-                    ? { status: "BLOCKED", caption: "" }
-                    : { status: "BLOCKED" }
-                : null;
-        try {
-            answer ??= JSON.parse(data.content.find((p) => p.type === "text")?.text ?? "");
-        } catch {
-            answer = null;
-        }
-        const show = (id) => {
-            const a = byId.get(id);
-            return (
-                a && {
-                    id,
-                    emotion: a.emotion,
-                    shows: a.alt,
-                    ...(c.kind === "caption" && {
-                        meaning: a.meaning,
-                        keywords: a.keywords,
-                        mime: a.mime,
-                    }),
-                }
-            );
-        };
-        const memes =
-            c.kind === "caption"
-                ? [show(c.asset_id)]
-                : Object.fromEntries(
-                      SETS.map((set) => [set, picks(c, answer, set).ids.map(show).filter(Boolean)]),
-                  );
+        const answer = data.stop_reason === "refusal" ? { status: "BLOCKED" } : answered(data);
+        const memes = Object.fromEntries(SETS.map((set) => [set, tiles(c, answer, set)]));
+        const {
+            input_tokens,
+            cache_creation_input_tokens,
+            cache_read_input_tokens,
+            output_tokens,
+        } = data.usage;
+        const read = cache_read_input_tokens ?? 0;
+        const prompt = input_tokens + (cache_creation_input_tokens ?? 0) + read;
         return {
             cached,
+            cost: costUsd(data.usage),
             output: JSON.stringify({ answer, memes }),
             tokenUsage: {
-                prompt: data.usage?.input_tokens,
-                completion: data.usage?.output_tokens,
-                total: (data.usage?.input_tokens ?? 0) + (data.usage?.output_tokens ?? 0),
+                prompt,
+                completion: output_tokens,
+                cached: read,
+                total: prompt + output_tokens,
             },
         };
     }

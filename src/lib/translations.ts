@@ -114,8 +114,6 @@ const en = {
         move: "Move",
         turn: "Turn",
         share: "Share",
-        captionAi: "AI caption",
-        writing: "Writing…",
         editCaption: "Edit caption",
         caption: "Caption",
         done: "Done",

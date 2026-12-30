@@ -51,9 +51,9 @@ const { copy } = Astro.props;
                 {copy.source}
             </a>
             <div class="tools" inert>
-                <button type="button" class="pill" data-tool="caption">
-                    <Pixel name="sparkle" />
-                    <span class="label">{copy.captionAi}</span>
+                <button type="button" class="pill" data-tool="caption" aria-pressed="true">
+                    <ActionIcon name="message" />
+                    <span class="label">{copy.caption}</span>
                 </button>
                 <button type="button" class="round" data-tool="edit" aria-label={copy.editCaption}>
                     <ActionIcon name="pen" />

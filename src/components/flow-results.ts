@@ -11,7 +11,6 @@ import {
     PREF,
     RETRIES,
     SETS,
-    type Emotion,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
@@ -20,7 +19,6 @@ import { $, hide, isStats, notify, post, query, setSource, str } from "./flow-br
 import { createClipboard } from "./flow-clipboard.ts";
 
 export type Mark = "human" | "ai" | "same" | "dim";
-export type Asked = { text: string; emotion: Emotion | null };
 
 type Round = {
     status: "loading" | "ready" | "failed";
@@ -78,7 +76,6 @@ const keep = (stats: Stats) => {
 };
 let current = 0;
 let generation = 0;
-let asked: Asked;
 let zoom: HTMLElement | null = null;
 const sending = new Set<Round>();
 let pending = false;
@@ -107,15 +104,7 @@ const scheduleFlush = () => {
     clearTimeout(settle);
     settle = setTimeout(flush, ACTIVITY_SETTLE_MS);
 };
-const syncEdit = () =>
-    void media()
-        .then(
-            (m) => m.writes(),
-            () => false,
-        )
-        .then((writing) => {
-            $<HTMLButtonElement>("edit").disabled = sending.size > 0 || writing;
-        });
+const syncEdit = () => ($<HTMLButtonElement>("edit").disabled = sending.size > 0);
 const view = () =>
     void media().then((m) => {
         if (zoom) m.openViewer(zoom);
@@ -146,8 +135,7 @@ function buildCells(round: Round) {
     round.cells = round.options.map((o) => {
         const cell = tile.cloneNode(true) as HTMLElement;
         cell.style.viewTransitionName = "m-" + o.asset_id.replace(/[^\w-]/g, "_");
-        if (o.caption === undefined)
-            for (const img of cell.querySelectorAll("img")) img.src = o.url;
+        if (!o.ascii) for (const img of cell.querySelectorAll("img")) img.src = o.url;
         const pick = query<HTMLButtonElement>(cell, ".tile");
         const img = query<HTMLImageElement>(pick, "img");
         img.alt = o.join ? `${o.alt} | ${o.join.alt}` : o.alt;
@@ -162,13 +150,11 @@ function buildCells(round: Round) {
         };
         const source = query<HTMLAnchorElement>(cell, "a");
         setSource(source, o.url, labels.source);
-        source.hidden = o.caption !== undefined;
-        if (o.caption !== undefined) {
-            cell.classList.add("own");
-            if (o.join) cell.classList.add("pair");
-            query(cell, ".caption").textContent = o.caption;
-            void media().then((m) => m.bindVersions(cell, o, labels));
-        }
+        source.hidden = !!o.ascii;
+        query(cell, ".caption").textContent = o.caption;
+        cell.classList.toggle("own", !!o.ascii);
+        cell.classList.toggle("pair", !!o.join);
+        if (o.ascii) void media().then((m) => m.bindVersions(cell, o, labels));
         return cell;
     });
 }
@@ -249,7 +235,7 @@ async function choose(round: Round, o: Option, mouse = false) {
     void media();
     const copied = track(round.activity, round.options.indexOf(o));
     void clipboard
-        .copy(o, "", () => !round.picked || round.picked === o)
+        .copy(o, undefined, () => !round.picked || round.picked === o)
         .then((done) => done && copied("autoCopy"));
     const priorAnswer = preference();
     const hold = mouse && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
@@ -322,13 +308,7 @@ function finish(round: Round) {
     if (!lead) throw new Error("cell");
     void media().then(
         (m) => {
-            const tools = {
-                labels,
-                clipboard,
-                receipt: () => round.activity.receipt,
-                asked: () => asked,
-                syncEdit,
-            };
+            const tools = { labels, clipboard, ai: !round.random };
             cells.forEach((cell, i) => {
                 const o = round.options[i];
                 if (!o) return;
@@ -340,8 +320,6 @@ function finish(round: Round) {
         () => notify(labels.retry, true),
     );
     round.lead = lead;
-    if (round.picked?.caption === undefined)
-        round.cells = [lead, ...cells.filter((cell) => cell !== lead)];
 }
 
 async function setAnswer(answer: string | null) {
@@ -400,13 +378,12 @@ const api = {
             .slice(0, before)
             .flatMap((r) => r.options.flatMap((o) => [o, ...(o.join ? [o.join] : [])]))
             .map((o) => o.asset_id),
-    start(roundAsked: Asked) {
+    start() {
         for (const r of sets) if (!r.activity.receipt) dirty.delete(r.activity);
         generation++;
         sets = SETS.map(newRound);
         latest = null;
         current = 0;
-        asked = roundAsked;
     },
     receive(index: number, token: string, options: Option[], random: boolean) {
         const round = sets[index];

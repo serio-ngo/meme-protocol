@@ -396,23 +396,26 @@
     background: var(--accent);
     color: var(--on-accent);
   }
-  [data-tool="caption"] svg {
-    color: var(--accent);
+  .tools [data-tool="caption"][aria-pressed="true"] {
+    background: var(--tint);
+    color: var(--accent-text);
   }
-  [data-tool="caption"][aria-busy="true"] svg {
-    animation: busy 1s steps(2) infinite;
+  .tools > button[hidden] {
+    display: none;
   }
-  .picked .cell:not(:first-child) [data-tool="caption"] {
-    width: 44px;
-    padding: 0;
-  }
-  .picked .cell:not(:first-child) [data-tool="caption"] .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  @container (width < 30rem) {
+    .tools [data-tool="caption"] {
+      width: 44px;
+      padding: 0;
+    }
+    [data-tool="caption"] .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
   @container (width < 22.5rem) {
     .tools {
@@ -500,32 +503,6 @@
   }
   .pair {
     grid-column: 1 / -1;
-  }
-  @media (width < 32rem) {
-    .picked .grid:not(:has(.pair)) {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, max(138px, 8.5rem)), 1fr));
-    }
-  }
-  @media (width >= 32rem) {
-    .picked .grid:not(:has(.pair)) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  .picked .cell:first-child:not(:has(~ .pair)) {
-    grid-column: 1 / -1;
-  }
-  .picked .cell:not(:first-child, .own) {
-    .chip {
-      min-height: 1.4rem;
-      padding: 0 0.4rem;
-      font-size: 0.75rem;
-    }
-    .watermark {
-      font-size: 0.5rem;
-    }
-    .watermark::after {
-      inset: -18px -12px;
-    }
   }
   .row {
     display: flex;
@@ -691,9 +668,4 @@
 ::view-transition-new(*) {
   animation-duration: var(--switch);
   animation-timing-function: var(--ease);
-}
-@keyframes busy {
-  50% {
-    opacity: 0.3;
-  }
 }
