@@ -1,4 +1,8 @@
+import { CONFIG, SERVER, SETS } from "../src/lib/config.ts";
 import { answered, model } from "./provider.mjs";
+
+const share = (faults) =>
+    1 - new Set(faults.map((f) => f.meme)).size / (SETS.length * CONFIG.OPTIONS);
 
 export default async (output, context) => {
     const { memes } = JSON.parse(output);
@@ -7,17 +11,19 @@ export default async (output, context) => {
         rubric: context.vars.rubric,
         output: JSON.stringify(memes),
     });
-    const marks = status === 200 && answered(data);
-    if (!marks) return { pass: false, score: 0, reason: `grader HTTP ${status} without marks` };
-    const namedScores = {
-        choice: Number(marks.choice.pass),
-        caption: Number(marks.caption.pass),
-    };
-    const score = (namedScores.choice + namedScores.caption) / 2;
+    const faults = status === 200 && answered(data);
+    if (!faults) return { pass: false, score: 0, reason: `grader HTTP ${status} without marks` };
+    const namedScores = { choice: share(faults.choice), caption: share(faults.caption) };
+    const score = Math.min(...Object.values(namedScores));
     return {
-        pass: score === 1,
+        pass: score >= SERVER.GRADE.minShare,
         score,
         namedScores,
-        reason: `choice: ${marks.choice.reason} | caption: ${marks.caption.reason}`,
+        reason: Object.keys(namedScores)
+            .map(
+                (k) =>
+                    `${k}: ${faults[k].map((f) => `${f.meme}: ${f.reason}`).join("; ") || "all fit"}`,
+            )
+            .join(" | "),
     };
 };

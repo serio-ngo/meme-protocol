@@ -121,7 +121,7 @@ const object = (properties: Record<string, object>) => ({
 });
 const string = { type: "string" };
 
-const mark = object({ pass: { type: "boolean" }, reason: string });
+const faults = { type: "array", items: object({ meme: string, reason: string }) };
 export const gradeRequest = (rubric: string, answer: string) =>
     ({
         model: SERVER.GRADE.model,
@@ -134,7 +134,7 @@ export const gradeRequest = (rubric: string, answer: string) =>
             },
         ],
         output_config: {
-            format: { type: "json_schema", schema: object({ choice: mark, caption: mark }) },
+            format: { type: "json_schema", schema: object({ choice: faults, caption: faults }) },
         },
     }) satisfies Anthropic.MessageCreateParamsNonStreaming;
 

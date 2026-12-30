@@ -5,7 +5,7 @@
   },
   "evaluateOptions": {
     "cache": true,
-    "maxConcurrency": 1
+    "maxConcurrency": 4
   },
   "prompts": ["{{id}}"],
   "providers": [

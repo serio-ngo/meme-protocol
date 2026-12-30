@@ -112,6 +112,7 @@ export const SERVER = {
     GRADE: {
         model: "claude-sonnet-5-5",
         maxTokens: 1024,
+        minShare: 0.75,
         maxChars: 8_000,
         bodyMax: 2 * 6 * 8_000 + 1_024,
     },
