@@ -49,9 +49,6 @@ function captionErrors(c, caption, asset) {
     const said = new Set(words(c.text));
     const reused = new Set(words(caption).filter((w) => said.has(w)));
     if (reused.size > 1) errors.push(`reuses ${[...reused].join(", ")}`);
-    for (const w of c.forbid ?? [])
-        if (new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "iu").test(caption))
-            errors.push(`contains ${w}`);
     return errors.map((e) => `"${caption}" ${e}`);
 }
 
@@ -68,6 +65,10 @@ export function score(c, output) {
             ([set]) =>
                 `${set}: not ${PICKS[c.media]} different memes, the first ${CONFIG.OPTIONS} from its own part`,
         );
+    const every = sets.flatMap(([, { captions }]) => captions).join("\n");
+    for (const w of c.forbid ?? [])
+        if (new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "iu").test(every))
+            choice.push(`a caption contains ${w}`);
     const caption = sets.flatMap(([, { ids, captions }]) => {
         const seen = new Set();
         return captions.flatMap((text, i) => {

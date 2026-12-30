@@ -34,6 +34,7 @@ function show(file?: File) {
     query<HTMLImageElement>(cell, ".tile img").alt = file.name;
     query<HTMLButtonElement>(cell, ".tile").tabIndex = -1;
     query(cell, ".watermark").hidden = true;
+    query(cell, ".chips").remove();
     $("options").replaceChildren(cell);
     bindTools(cell, o, { labels, clipboard, ai: false, track: () => {} });
 }

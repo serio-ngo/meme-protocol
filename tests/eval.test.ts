@@ -7,7 +7,14 @@ import tests from "../eval/tests.mjs";
 import { MEDIA_FILTERS, PICKS, SETS, type MediaFilter } from "../src/lib/config.ts";
 import { SLOTS } from "../src/lib/selection.ts";
 
-type Case = { id: string; media: string; lang: string; text: string; blocked?: boolean };
+type Case = {
+    id: string;
+    media: string;
+    lang: string;
+    text: string;
+    blocked?: boolean;
+    forbid?: string[];
+};
 const cases = JSON.parse(readFileSync("eval/cases.json", "utf8"));
 const config = JSON.parse(readFileSync("eval/promptfooconfig.json", "utf8"));
 const run = (id: string, answer: object | null) =>
@@ -44,6 +51,14 @@ test("ops#217 every case is checked for the choice and each caption, whatever th
         const slip = { meme: "b1", caption: "A B C D E F" };
         assert.equal(run(c.id, answer), true, c.id);
         assert.equal(run(c.id, { ...answer, balanced: set("balanced", { pick: slip }) }), true);
+        const forbidden = cases.find((c: Case) => c.media === "ascii" && c.forbid)!;
+        const slur = { meme: "b1", caption: forbidden.forbid[0].toUpperCase() };
+        if (media === "ascii")
+            assert.equal(
+                run(forbidden.id, { ...answer, balanced: set("balanced", { pick: slur }) }),
+                false,
+                "one forbidden word is enough",
+            );
         for (const broken of [
             { ...answer, literal: set("literal", { pick: { meme: "nope", caption: "NO TAK" } }) },
             { ...answer, abstract: set("balanced") },

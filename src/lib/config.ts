@@ -121,7 +121,7 @@ export const SERVER = {
     MEDIA_ORIGINS: ["https://i.imgflip.com", CONFIG.GIPHY.origin],
     GIF_MIME,
     MEDIA_TYPES: ["image/png", "image/jpeg", "image/gif"],
-    UNMETERED_COST_USD: 0.006,
+    UNMETERED_COST_USD: 0.002,
     STATS_MIN_ROUNDS: 20,
 } as const;
 

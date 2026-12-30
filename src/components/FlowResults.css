@@ -173,7 +173,7 @@
     display: none;
     padding: 6px 8px;
   }
-  .cell:is([data-mark="ai"], [data-mark="same"]) .chips {
+  .cell:is([data-mark="human"], [data-mark="ai"], [data-mark="same"]) .chips {
     display: flex;
   }
   .chip {
@@ -201,6 +201,7 @@
     background: var(--surface);
     color: var(--ink);
   }
+  .cell[data-mark="human"] .chip[data-mark="human"],
   .cell[data-mark="ai"] .chip[data-mark="ai"],
   .cell[data-mark="same"] .chip[data-mark="same"] {
     display: inline-flex;
@@ -313,14 +314,7 @@
   }
   @media (hover: hover) {
     .picked
-      .cell:not(
-        [data-mark="human"],
-        [data-mark="same"],
-        :hover,
-        :focus-within,
-        .editing,
-        :has([aria-busy="true"])
-      )
+      .cell:not([data-mark="human"], [data-mark="same"], :hover, :focus-within, .editing)
       .tools {
       opacity: 0;
     }

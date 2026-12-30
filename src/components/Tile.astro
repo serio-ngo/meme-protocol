@@ -97,6 +97,10 @@ const { copy } = Astro.props;
             </div>
         </div>
         <span class="chips">
+            <span class="chip human" data-mark="human">
+                <ActionIcon name="check" />
+                {copy.humanPick}
+            </span>
             <span class="chip ai" data-mark="ai">
                 <Pixel name="robot" />
                 {copy.aiPick}

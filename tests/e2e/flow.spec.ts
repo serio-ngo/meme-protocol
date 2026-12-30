@@ -237,7 +237,9 @@ test("ops#217 image and GIF memes open with their captions and keep their places
     expect(await alts.evaluateAll((all) => all.map((i) => i.getAttribute("alt")))).toEqual(
         [0, 1, 2, 3].map((i) => `t1-${i}`),
     );
-    await expect(cell(page, "t1-2")).toHaveAttribute("data-mark", "human");
+    await expect(cell(page, "t1-2").locator(".chips")).toHaveText(/Your pick/);
+    await expect(cell(page, "t1-2").locator(".chip[data-mark=human]")).toBeVisible();
+    await expect(cell(page, "t1-0").locator(".chip[data-mark=ai]")).toBeVisible();
     await expect(cell(page, "t1-0").locator("[data-tool=caption]")).toBeHidden();
     const save = async (alt: string) => {
         const file = page.waitForEvent("download");

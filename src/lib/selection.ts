@@ -45,6 +45,7 @@ export type Picker = (
     set: SetType,
     assets: Asset[],
     meter: (usage: Anthropic.Usage | null) => void,
+    stop: AbortSignal,
 ) => Promise<Captioned | "BLOCKED">;
 
 export function costUsd(usage: Anthropic.Usage) {
@@ -230,9 +231,9 @@ const answerJson = v.pipe(v.string(), v.parseJson(), Answer);
 
 export const picker =
     (client: Client | null, timeoutMs: number = SERVER.TIMEOUT_MS): Picker =>
-    async (input, set, assets, meter) => {
+    async (input, set, assets, meter, stop) => {
         if (!client) throw new Fallback("no_key");
-        const signal = AbortSignal.timeout(timeoutMs);
+        const signal = AbortSignal.any([stop, AbortSignal.timeout(timeoutMs)]);
         const res = (await client.messages
             .create(request(input, set, assets), { signal })
             .catch((e: { status?: number }) => {

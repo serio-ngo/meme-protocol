@@ -193,16 +193,18 @@ export function createRounds(
     const count = PICKS[input.media];
     if (input.sets.some((set) => pool(set, available).length < count))
         throw new Error("catalogue_exhausted");
+    const left = new AbortController();
     const ask = async (set: SetType) => {
         const started = performance.now();
         const seen = { usage: null as Anthropic.Usage | null, cost_usd: 0 };
         let got: Captioned | null = null;
         let error: string | null = null;
         try {
-            const out = await pick(input, set, assets, (usage) => {
+            const meter = (usage: Anthropic.Usage | null) => {
                 seen.usage = usage;
                 seen.cost_usd = usage ? costUsd(usage) : SERVER.UNMETERED_COST_USD;
-            });
+            };
+            const out = await pick(input, set, assets, meter, left.signal);
             if (out === "BLOCKED") error = "blocked";
             else if (validPick(out.ids, assets, count)) got = out;
             else error = "invalid";
@@ -216,74 +218,80 @@ export function createRounds(
         const byId = new Map(assets.map((a) => [a.asset_id, a]));
         const ascii = input.media === "ascii";
         let blocked = false;
-        for (const { set, answer } of answers) {
-            const { got, latency_ms, cost_usd, usage, ...own } = await answer;
-            blocked ||= own.error === "blocked";
-            const error = blocked ? "blocked" : own.error;
-            const fallback = error && "preset";
-            const { ids, captions } =
-                got && !error
-                    ? got
-                    : {
-                          ids: [...PRESETS[input.media][set]],
-                          captions:
-                              PRESET_CAPTIONS[input.media][input.language ?? DEFAULT_LANGUAGE][set],
-                      };
-            const meme = (i: number): Option => {
-                const { asset_id, alt, url, mime } = byId.get(ids[i]!) as Asset;
-                const caption = captions[i]!.toLocaleUpperCase(input.language);
-                return { asset_id, alt, url, mime, caption, ascii };
-            };
-            const doubles = hosts(input, set);
-            const slots = Array.from({ length: CONFIG.OPTIONS }, (_, i) => i);
-            const order = [
-                ...shuffle(slots.filter((i) => !doubles.includes(i))),
-                ...shuffle([...doubles]),
-            ];
-            const tile = (i: number) => {
-                const at = doubles.indexOf(i);
-                return at < 0 ? meme(i) : { ...meme(i), join: meme(CONFIG.OPTIONS + at) };
-            };
-            console.log(
-                JSON.stringify({
-                    event: "round",
-                    set,
-                    fallback,
-                    error,
-                    latency_ms,
-                    cost_usd,
-                    usage,
-                }),
-            );
-            const expires_at = now + SERVER.ROUND_TTL_MS;
-            yield {
-                set: SETS.indexOf(set),
-                token: await seal(
-                    {
-                        id: crypto.randomUUID(),
-                        example_id: input.example_id,
-                        asset_ids: ids,
-                        display_order: order.map((i) => ids[i]!),
-                        ai_pick: ids[0]!,
+        try {
+            for (const { set, answer } of answers) {
+                const { got, latency_ms, cost_usd, usage, ...own } = await answer;
+                blocked ||= own.error === "blocked";
+                const error = blocked ? "blocked" : own.error;
+                const fallback = error && "preset";
+                const { ids, captions } =
+                    got && !error
+                        ? got
+                        : {
+                              ids: [...PRESETS[input.media][set]],
+                              captions:
+                                  PRESET_CAPTIONS[input.media][input.language ?? DEFAULT_LANGUAGE][
+                                      set
+                                  ],
+                          };
+                const meme = (i: number): Option => {
+                    const { asset_id, alt, url, mime } = byId.get(ids[i]!) as Asset;
+                    const caption = captions[i]!.toLocaleUpperCase(input.language);
+                    return { asset_id, alt, url, mime, caption, ascii };
+                };
+                const doubles = hosts(input, set);
+                const slots = Array.from({ length: CONFIG.OPTIONS }, (_, i) => i);
+                const order = [
+                    ...shuffle(slots.filter((i) => !doubles.includes(i))),
+                    ...shuffle([...doubles]),
+                ];
+                const tile = (i: number) => {
+                    const at = doubles.indexOf(i);
+                    return at < 0 ? meme(i) : { ...meme(i), join: meme(CONFIG.OPTIONS + at) };
+                };
+                console.log(
+                    JSON.stringify({
+                        event: "round",
+                        set,
                         fallback,
                         error,
-                        model: SERVER.MODEL,
-                        prompt_version: SERVER.PROMPT_VERSION,
-                        created_at: now,
-                        expires_at,
-                        cost_usd,
                         latency_ms,
-                        emotion: input.emotion,
-                        media_kind: input.media,
-                        set_type: set,
-                    },
-                    secret,
-                ),
-                options: order.map(tile),
-                expires_at,
-                top: meme(0),
-                random: fallback !== null,
-            };
+                        cost_usd,
+                        usage,
+                    }),
+                );
+                const expires_at = now + SERVER.ROUND_TTL_MS;
+                yield {
+                    set: SETS.indexOf(set),
+                    token: await seal(
+                        {
+                            id: crypto.randomUUID(),
+                            example_id: input.example_id,
+                            asset_ids: ids,
+                            display_order: order.map((i) => ids[i]!),
+                            ai_pick: ids[0]!,
+                            fallback,
+                            error,
+                            model: SERVER.MODEL,
+                            prompt_version: SERVER.PROMPT_VERSION,
+                            created_at: now,
+                            expires_at,
+                            cost_usd,
+                            latency_ms,
+                            emotion: input.emotion,
+                            media_kind: input.media,
+                            set_type: set,
+                        },
+                        secret,
+                    ),
+                    options: order.map(tile),
+                    expires_at,
+                    top: meme(0),
+                    random: fallback !== null,
+                };
+            }
+        } finally {
+            left.abort();
         }
     })();
 }
