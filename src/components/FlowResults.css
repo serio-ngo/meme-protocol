@@ -95,6 +95,7 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 0.5rem;
     margin-top: 1.25rem;
   }
@@ -165,22 +166,15 @@
   .own .tile img:not([src]) {
     visibility: hidden;
   }
-  .own .chips {
-    top: 8px;
-    bottom: auto;
-    left: 50%;
-    translate: -50%;
-  }
   #choices.picked:has(.own) {
     max-width: clamp(calc(405px + 1.5rem), calc(100dvh - 17rem), 60rem);
   }
   .chips {
-    position: absolute;
-    left: 8px;
-    bottom: 8px;
+    display: none;
+    padding: 6px 8px;
+  }
+  .cell:is([data-mark="ai"], [data-mark="same"]) .chips {
     display: flex;
-    gap: 0.25rem;
-    pointer-events: none;
   }
   .chip {
     display: none;
@@ -241,7 +235,7 @@
     position: absolute;
     left: 4%;
     right: 4%;
-    bottom: calc(max(0px, (100cqh - 100cqw * var(--ratio, 0.75)) / 2) + 1cqi);
+    bottom: max(18px, (100cqh - 100cqw * var(--ratio, 0.75)) / 2 + 1cqi);
     margin: 0;
     color: var(--on-accent);
     font: 900 8cqi/1.2 var(--caption);
@@ -631,6 +625,7 @@
 #viewer .cell.own {
   width: min(100%, calc((100dvh - 5.75rem) / var(--ratio, 1)));
 }
+#viewer .cell[data-mark] .chips,
 #viewer [data-tool="full"] {
   display: none;
 }

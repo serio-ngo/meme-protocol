@@ -85,7 +85,7 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     const lead = page.locator("#options .cell").nth(2);
     await expect(lead.locator(".tile img")).toHaveAttribute("alt", "t1-2 | t1-4");
     await expect(lead.locator("[data-tool=join]")).toHaveCount(0);
-    await expect(lead.locator("[data-tool=caption]")).toBeHidden();
+    await expect(lead.locator("[data-tool=caption]")).toBeVisible();
     await lead.locator("[data-tool=versions]").click();
     await expect(lead.locator(".versions button:not([hidden])")).toHaveText([
         "AfterGlow",

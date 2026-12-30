@@ -194,6 +194,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
     return {
         model: SERVER.MODEL,
         max_tokens: SERVER.MAX_TOKENS,
+        thinking: { type: "disabled" },
         system: [
             { type: "text", text: SYSTEM },
             { type: "text", text: catalogue, cache_control: { type: "ephemeral", ttl: "1h" } },
@@ -206,6 +207,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
                 schema: {
                     ...object({
                         status: { type: "string", enum: ["OK", "BLOCKED"] },
+                        intent: string,
                         ...Object.fromEntries(
                             input.sets.map((set) => [
                                 set,
