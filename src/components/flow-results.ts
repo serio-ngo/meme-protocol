@@ -376,7 +376,7 @@ const api = {
     ids: (before: number) =>
         sets
             .slice(0, before)
-            .flatMap((r) => r.options.flatMap((o) => [o, ...(o.join ? [o.join] : [])]))
+            .flatMap((r) => r.options)
             .map((o) => o.asset_id),
     start() {
         for (const r of sets) if (!r.activity.receipt) dirty.delete(r.activity);

@@ -54,7 +54,7 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     if (
         new Set(exclude).size !== exclude.length ||
         exclude.some((id) => !emotionOf.has(id)) ||
-        exclude.length !== PICKS[media] * from
+        exclude.length !== CONFIG.OPTIONS * from
     )
         return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
@@ -196,7 +196,6 @@ export function createRounds(
     return (async function* () {
         const byId = new Map(assets.map((a) => [a.asset_id, a]));
         const ascii = input.media === "ascii";
-        const taken = new Set<string>();
         let usage = null as Anthropic.Usage | null;
         let cost = 0;
         const answers = pick(input, assets, (u) => {
@@ -207,7 +206,6 @@ export function createRounds(
         const started = performance.now();
         try {
             for (const set of input.sets) {
-                const left = available.filter((a) => !taken.has(a.asset_id));
                 let ids: string[] = [];
                 let captions: string[] = [];
                 let error: string | null = failure;
@@ -216,7 +214,7 @@ export function createRounds(
                         const got = (await answers.next()).value;
                         if (typeof got !== "object") error = got ? "blocked" : "invalid";
                         else if (
-                            validPick(got.ids, left, count) &&
+                            validPick(got.ids, assets, count) &&
                             got.captions.every(validCaption)
                         )
                             ({ ids, captions } = got);
@@ -235,7 +233,6 @@ export function createRounds(
                     const { asset_id, alt, url, mime } = byId.get(ids[i]!) as Asset;
                     return { asset_id, alt, url, mime, caption: captions[i]!, ascii };
                 };
-                ids.forEach((id) => taken.add(id));
                 const doubles = hosts(input, set);
                 const slots = Array.from({ length: CONFIG.OPTIONS }, (_, i) => i);
                 const order = [

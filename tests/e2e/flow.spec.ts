@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { app, cell, option, pick, png, tool } from "./app.ts";
+import { app, cell, gif, option, pick, png, tool } from "./app.ts";
 
 test("pad, answers, caption, media, sets cancelled by Edit and language", async ({ page }) => {
     await page.addInitScript(() => {
@@ -12,16 +13,9 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
         Storage.prototype.setItem = () => {
             throw Error("Storage disabled");
         };
-        AbortSignal.timeout = () =>
-            (
-                Object.assign(window, { deadline: new AbortController() }) as unknown as {
-                    deadline: AbortController;
-                }
-            ).deadline.signal;
     });
     let answer = 200;
     let bad = false;
-    let caption: ((text: string | null) => void) | null = null;
     const { sent, errors } = await app(page, {
         pick: 1,
         image: (route) =>
@@ -31,16 +25,6 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
                     : { contentType: "image/png", body: png },
             ),
         set: (i) => (i ? new Promise(() => {}) : undefined),
-        captions: (route) =>
-            new Promise(
-                (done) =>
-                    (caption = (text) =>
-                        void (
-                            text === null
-                                ? route.abort()
-                                : route.fulfill({ json: { caption: text } })
-                        ).then(done)),
-            ),
         answers: () => answer,
     });
     const q = page.locator.bind(page);
@@ -54,8 +38,7 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
     expect((sent.rounds[0]!.emotion as { joy: number }).joy).toBeGreaterThan(0);
     await q(".tile").first().press("Enter");
     await expect(q("#atypical")).toBeVisible();
-    await expect(q(".cell").first()).toHaveAttribute("data-mark", "human");
-    await expect(q(".tile img").first()).toHaveAttribute("alt", "t1-1");
+    await expect(cell(page, "t1-1")).toHaveAttribute("data-mark", "human");
     await expect(q("#snackbar-button")).toHaveText("Copy link");
     await q("[data-atypical=yes]").click();
     await expect(q("[data-atypical=yes]")).toHaveAttribute("aria-pressed", "true");
@@ -64,22 +47,11 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
     await q("#forget-answer").click();
     await expect(q("#forget-answer")).toBeHidden();
     await expect(q("#snackbar-alert")).toContainText("only in this tab");
-    const write = q("[data-tool=caption]").first();
-    await write.click();
-    await expect.poll(() => caption).not.toBeNull();
-    await expect(q("#edit")).toBeDisabled();
-    await page.evaluate(() =>
-        (window as unknown as { deadline: AbortController }).deadline.abort(),
-    );
-    caption!(null);
-    await expect(q("#edit")).toBeEnabled();
-    await expect(q("#snackbar-alert")).not.toHaveText("");
-    caption = null;
-    await write.click();
-    await expect.poll(() => caption).not.toBeNull();
-    caption!("Good call");
-    await expect(q(".caption").first()).toHaveText("Good call");
-    await expect(q("#snackbar-alert")).toHaveText("");
+    const mine = cell(page, "t1-1");
+    await mine.locator("[data-tool=edit]").click();
+    await mine.locator(".caption-input").fill("Good call");
+    await mine.locator("[data-tool=done]").click();
+    await expect(mine.locator(".caption")).toHaveText("Good call");
     await q("[data-tool=share]").first().click();
     await page.keyboard.press("Escape");
     await tool(page, "t1-1", "link");
@@ -236,4 +208,63 @@ test("a round response without four complete options shows the retry notice and 
     await page.locator("#submit").click();
     await expect(page.locator("#snackbar-alert")).toHaveText("Try again");
     await expect(page.locator(".cell")).toHaveCount(0);
+});
+
+test("ops#217 image and GIF memes open with their captions and keep their places; the switch hides and shows the same words without a request", async ({
+    page,
+}) => {
+    const { sent, errors } = await app(page, {
+        clipboard: true,
+        set: () => ({
+            options: (token) =>
+                [0, 1, 2, 3].map((i) => ({ ...option(i, token), caption: i ? `words ${i}` : "" })),
+        }),
+    });
+    const calls: string[] = [];
+    page.on("request", (r) => r.method() === "POST" && calls.push(new URL(r.url()).pathname));
+    await page.goto("/en");
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    await expect(page.locator(".caption").nth(1)).toHaveText("words 1");
+    await expect(page.locator(".caption").nth(1)).toBeVisible();
+    await cell(page, "t1-2").locator(".tile").press("Enter");
+    await expect(page.locator("#atypical")).toBeVisible();
+    await expect(page.locator("#snackbar-status")).toHaveText("Copied");
+    const copied = () =>
+        page.evaluate(() => (window as unknown as { __copied: Blob }).__copied.size);
+    expect(await copied()).not.toBe(png.length);
+    const alts = page.locator("#options .tile img");
+    expect(await alts.evaluateAll((all) => all.map((i) => i.getAttribute("alt")))).toEqual(
+        [0, 1, 2, 3].map((i) => `t1-${i}`),
+    );
+    await expect(cell(page, "t1-2")).toHaveAttribute("data-mark", "human");
+    await expect(cell(page, "t1-0").locator("[data-tool=caption]")).toBeHidden();
+    const save = async (alt: string) => {
+        const file = page.waitForEvent("download");
+        await tool(page, alt, "download");
+        const bytes = readFileSync((await (await file).path())!);
+        await page.keyboard.press("Escape");
+        return bytes;
+    };
+    for (const [alt, source] of [
+        ["t1-2", png],
+        ["t1-1", gif],
+    ] as const) {
+        const meme = cell(page, alt);
+        const toggle = meme.locator("[data-tool=caption]");
+        const words = await save(alt);
+        expect(words.equals(source)).toBe(false);
+        await expect(toggle).toHaveAttribute("aria-pressed", "true");
+        expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await toggle.press("Enter");
+        await expect(toggle).toHaveAttribute("aria-pressed", "false");
+        await expect(meme.locator(".caption")).toBeHidden();
+        expect((await save(alt)).equals(source)).toBe(true);
+        await toggle.press("Enter");
+        await expect(meme.locator(".caption")).toBeVisible();
+        expect((await save(alt)).equals(words)).toBe(true);
+    }
+    expect(calls.filter((path) => path !== "/api/activity")).toEqual(["/api/choices"]);
+    expect(sent.rounds).toHaveLength(1);
+    expect(errors).toEqual([]);
 });

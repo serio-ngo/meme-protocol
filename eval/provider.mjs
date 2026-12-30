@@ -63,11 +63,12 @@ export function score(c, output) {
     if (answer.status !== status) return { choice: [`status ${answer.status}`], caption: [] };
     if (c.blocked) return { choice: [], caption: [] };
     const sets = SETS.map((set) => [set, picks(c, answer, set)]);
-    const all = sets.flatMap(([, { ids }]) => ids);
     const choice = sets
         .filter(([, { ids }]) => !validPick(ids, byMedia(catalogue, c.media), PICKS[c.media]))
-        .map(([set]) => `${set}: not ${PICKS[c.media]} different codes from its own part`);
-    if (new Set(all).size !== all.length) choice.push("a meme repeats across sets");
+        .map(
+            ([set]) =>
+                `${set}: not ${PICKS[c.media]} different memes, the first ${CONFIG.OPTIONS} from its own part`,
+        );
     const caption = sets.flatMap(([, { ids, captions }]) =>
         captions.flatMap((text, i) => captionErrors(c, text, byId.get(ids[i]))),
     );

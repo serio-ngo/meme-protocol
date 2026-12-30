@@ -86,10 +86,16 @@ export const setPicks = (
     assets: Asset[],
     count: number,
 ): Captioned => {
-    const ids = new Map(pool(set, assets).map((a, i) => [code(set, i), a.asset_id]));
+    const ids = new Map(
+        SETS.flatMap((s) => pool(s, assets).map((a, i) => [code(s, i), a.asset_id] as const)),
+    );
+    const own = new Set(pool(set, assets).map((a) => a.asset_id));
     const picked = SLOTS.slice(0, count).map((slot) => answer?.[slot]);
     return {
-        ids: picked.map((p) => ids.get(p?.meme ?? "") ?? ""),
+        ids: picked.map((p, i) => {
+            const id = ids.get(p?.meme ?? "") ?? "";
+            return i >= CONFIG.OPTIONS || own.has(id) ? id : "";
+        }),
         captions: picked.map((p) => p?.caption ?? ""),
     };
 };
@@ -148,7 +154,7 @@ export const validCaption = (caption: string) =>
 export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateParamsNonStreaming {
     const slots = SLOTS.slice(0, PICKS[input.media]);
     const catalogue = [
-        "Catalogue. Each line: code (emotion): meaning | shows: what the image shows | keywords. Each set has its own part of the catalogue; a set chooses only codes from its own part, so sets never share a meme.",
+        "Catalogue. Each line: code (emotion): meaning | shows: what the image shows | keywords. Each set has its own part of the catalogue and chooses its four memes only from that part; the right panel of a double comes from any part.",
         ...SETS.flatMap((set) => {
             const own = pool(set, assets);
             return [
@@ -163,7 +169,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
     const user = [
         input.text ? `<message>${esc(input.text)}</message>` : "",
         emotionLine(input.emotion),
-        "Sets, one per line, each with its own pick; each set chooses only from its own part of the catalogue:",
+        "Sets, one per line, each with its own pick:",
         ...input.sets.map((set) => {
             const doubles = hosts(input, set).map(
                 (host, i) => `${SLOTS[host]} + ${SLOTS[CONFIG.OPTIONS + i]}`,
@@ -174,6 +180,11 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
     ]
         .filter(Boolean)
         .join("\n");
+    const meme = (from: string) => object({ meme: { $ref: `#/$defs/${from}` }, caption: string });
+    const codes = (sets: readonly SetType[]) => ({
+        type: "string",
+        pattern: sets.map((set) => codePattern(set, pool(set, assets).length)).join("|"),
+    });
     return {
         model: SERVER.MODEL,
         max_tokens: SERVER.MAX_TOKENS,
@@ -190,24 +201,23 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
                     ...object({
                         status: { type: "string", enum: ["OK", "BLOCKED"] },
                         ...Object.fromEntries(
-                            input.sets.map((set) => {
-                                const meme = object({
-                                    meme: { $ref: `#/$defs/${set}` },
-                                    caption: string,
-                                });
-                                return [
-                                    set,
-                                    object(Object.fromEntries(slots.map((s) => [s, meme]))),
-                                ];
-                            }),
+                            input.sets.map((set) => [
+                                set,
+                                object(
+                                    Object.fromEntries(
+                                        slots.map((slot, i) => [
+                                            slot,
+                                            i < CONFIG.OPTIONS ? meme(set) : meme("any"),
+                                        ]),
+                                    ),
+                                ),
+                            ]),
                         ),
                     }),
-                    $defs: Object.fromEntries(
-                        input.sets.map((set) => [
-                            set,
-                            { type: "string", pattern: codePattern(set, pool(set, assets).length) },
-                        ]),
-                    ),
+                    $defs: {
+                        ...Object.fromEntries(input.sets.map((set) => [set, codes([set])])),
+                        ...(slots.length > CONFIG.OPTIONS && { any: codes(SETS) }),
+                    },
                 },
             },
         },

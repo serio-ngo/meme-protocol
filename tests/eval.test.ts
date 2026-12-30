@@ -75,7 +75,7 @@ test("ops#217 ASCII, image and GIF share one short eval in both languages, with 
     assert.ok(cases.filter((c: Case) => c.blocked).length >= 2);
     for (const t of tests()) {
         const c = cases.find((c: Case) => c.id === t.vars.id);
-        for (const word of [...SETS, c.want, "Choice:", "Caption:"])
+        for (const word of [...SETS, c.want, "Choice fails", "Caption fails"])
             assert.ok(t.vars.rubric.includes(word), word);
         assert.equal(t.vars.rubric.includes("double"), c.media === "ascii");
         assert.equal(

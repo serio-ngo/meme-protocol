@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { app, bits, cell, pick, png, tool } from "./app.ts";
+import { app, bits, cell, option, pick, png, tool } from "./app.ts";
 
 test("one batch carries the auto copy, a copied image and a copied link of their own slots", async ({
     page,
@@ -40,10 +40,18 @@ test("aborted shares, failed copies, cancelled and unchanged edits send nothing"
 test("captions and downloads mark AI, edited, manual and exported-with-caption bits", async ({
     page,
 }) => {
-    const { sent } = await app(page, { clipboard: false });
+    const { sent } = await app(page, {
+        clipboard: false,
+        set: () => ({
+            options: (token) =>
+                [0, 1, 2, 3].map((i) => ({
+                    ...option(i, token),
+                    caption: i === 2 ? "AI words" : "",
+                })),
+        }),
+    });
     await pick(page, "t1-0");
     const ai = cell(page, "t1-2");
-    await ai.locator("[data-tool=caption]").click();
     await expect(ai.locator(".caption")).toHaveText("AI words");
     await ai.locator("[data-tool=edit]").click();
     await ai.locator(".caption-input").fill("");

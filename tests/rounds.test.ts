@@ -670,16 +670,15 @@ test("ops#217 every mode sends one system text; only ASCII names the joined meme
                 .slice(0, PICKS.ascii)
                 .map((a) => a.asset_id),
         );
-        const got = [];
-        for await (const r of createRounds(fixed(...sets), own, SECRET, Date.now(), assets))
-            got.push(r);
+        const rounds = createRounds(fixed(...sets), own, SECRET, Date.now(), assets);
+        const got = [await rounds.next(), await rounds.next(), await rounds.next()];
         SETS.forEach((set, i) => {
             const doubles = hosts(own, set);
             places.add(doubles.indexOf(0));
             const line = user.split("\n").find((l) => l.startsWith(`${set}: `))!;
             const pairs = doubles.map((host, k) => `${SLOTS[host]} + ${SLOTS[CONFIG.OPTIONS + k]}`);
             assert.ok(line.endsWith(` Doubles: ${pairs.join(", ")}.`), line);
-            const { options } = got[i]!;
+            const { options } = got[i]!.value!;
             assert.deepEqual(
                 options.map((o) => !!o.join),
                 [false, false, true, true],
@@ -693,6 +692,27 @@ test("ops#217 every mode sends one system text; only ASCII names the joined meme
         });
     }
     assert.ok(places.has(-1) && places.size > 1, "the AI pick is not always in the same row");
+});
+
+test("ops#217 the right panel of a double comes from any part of the catalogue, the four memes only from the set's own", async () => {
+    const mono = byMedia(catalogue, "ascii");
+    const answer = (codes: string[]) =>
+        model(
+            JSON.stringify({
+                status: "OK",
+                balanced: Object.fromEntries(
+                    codes.map((meme, i) => [SLOTS[i], { meme, caption: "OK" }]),
+                ),
+            }),
+        ).pick;
+    const ask = async (codes: string[]) => {
+        const ascii = { ...input, media: "ascii" } as const;
+        const it = createRounds(answer(codes), ascii, SECRET, Date.now(), mono);
+        return (await it.next()).value!.random;
+    };
+    assert.equal(await ask(["b1", "b2", "b3", "b4", "l1", "a1"]), false);
+    assert.equal(await ask(["b1", "b2", "b3", "l2", "l1", "a1"]), true);
+    assert.equal(await ask(["b1", "b2", "b3", "b4", "b1", "a1"]), true);
 });
 
 test("ops#217 image and GIF sets carry the model's captions, and the fallback its own in both languages", async () => {

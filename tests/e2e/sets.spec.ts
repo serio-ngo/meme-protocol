@@ -210,7 +210,7 @@ test("#199 AC5 an unpicked set opens the selection and a picked set opens its re
     await button(page, 1).click();
     await expect(page.locator("#choices")).toHaveClass(/picked/);
     await expect(page.locator("#atypical")).toBeVisible();
-    await expect(page.locator(".cell").first()).toHaveAttribute("data-mark", "human");
+    await expect(cell(page, "t1-1")).toHaveAttribute("data-mark", "human");
     await button(page, 3).click();
     await expect(page.locator("#choices")).not.toHaveClass(/picked/);
 });

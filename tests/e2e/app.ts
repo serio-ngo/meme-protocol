@@ -27,7 +27,6 @@ type Options = {
     image?: (route: Route, i: number) => Promise<void> | void;
     pick?: number;
     set?: (i: number, body: Record<string, unknown>) => Promise<Line | void> | Line | void;
-    captions?: (route: Route) => Promise<void> | void;
     choices?: (body: Record<string, unknown>) => Promise<void>;
     answers?: (body: Record<string, unknown>) => number | Promise<number>;
 };
@@ -37,6 +36,7 @@ export const option = (i: number, token: string, mime = i === 1 ? "image/gif" : 
     url: `/fixture-${i}.png`,
     alt: `${token}-${i}`,
     mime,
+    caption: "",
 });
 
 export async function app(page: Page, o: Options = {}) {
@@ -146,10 +146,6 @@ export async function app(page: Page, o: Options = {}) {
             sent.answers.push(body());
             return route.fulfill({ status: (await o.answers?.(body())) ?? 200, json: { stats } });
         }
-        if (pathname === "/api/captions")
-            return o.captions
-                ? o.captions(route)
-                : route.fulfill({ json: { caption: "AI words" } });
         if (pathname === "/api/activity")
             return (sent.activity.push(body()), route.fulfill({ json: {} }));
         const fixture = pathname.match(/^\/fixture-(\d)\.png$/);
