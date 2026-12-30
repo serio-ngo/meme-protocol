@@ -628,7 +628,14 @@
 #viewer .cell.own {
   width: min(100%, calc((100dvh - 5.75rem) / var(--ratio, 1)));
 }
-#viewer .cell[data-mark] .chips,
+#viewer .cell {
+  position: relative;
+}
+#viewer .chips {
+  position: absolute;
+  top: 56px;
+  left: 0;
+}
 #viewer [data-tool="full"] {
   display: none;
 }

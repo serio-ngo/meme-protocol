@@ -35,6 +35,7 @@ import {
     codePattern,
     hosts,
     pool,
+    setPicks,
     SLOTS,
     validCaption,
     type Captioned,
@@ -694,6 +695,14 @@ test("ops#217 image and GIF sets carry the model's captions, and the fallback it
             o.caption,
             PRESET_CAPTIONS.image.en.balanced[PRESETS.image.balanced.indexOf(o.asset_id)],
         );
+});
+
+test("ops#217 typographic marks in a caption become plain ones, and a caption that cannot be printed costs only itself", () => {
+    const said = ["IT’S – FINE…", "OK 😀", "x".repeat(CONFIG.CAPTION_MAX + 1), " TAK "];
+    const memes = said.map((caption, i) => [SLOTS[i]!, { meme: `b${i + 1}`, caption }] as const);
+    const { ids, captions } = setPicks(Object.fromEntries(memes), "balanced", images, 4);
+    assert.deepEqual(captions, ["IT'S - FINE...", "", "", "TAK"]);
+    assert.deepEqual(ids, four);
 });
 
 test("the person's text reaches the model as escaped data", () => {

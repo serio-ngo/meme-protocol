@@ -29,7 +29,6 @@ import {
     hosts,
     pool,
     request,
-    validCaption,
     validPick,
     type Asset,
     type Captioned,
@@ -205,8 +204,7 @@ export function createRounds(
                 seen.cost_usd = usage ? costUsd(usage) : SERVER.UNMETERED_COST_USD;
             });
             if (out === "BLOCKED") error = "blocked";
-            else if (validPick(out.ids, assets, count) && out.captions.every(validCaption))
-                got = out;
+            else if (validPick(out.ids, assets, count)) got = out;
             else error = "invalid";
         } catch (e) {
             error = e instanceof Fallback ? e.message : "error";

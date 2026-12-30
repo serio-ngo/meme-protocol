@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import promptfoo from "promptfoo";
 import { CAPTION_WORDS, CONFIG, PICKS, PREVIEW, ROUTES, SETS } from "../src/lib/config.ts";
 import { byMedia, catalogue, evalRequest } from "../src/lib/rounds.ts";
-import { costUsd, hosts, setPicks, validCaption, validPick } from "../src/lib/selection.ts";
+import { costUsd, hosts, setPicks, validPick } from "../src/lib/selection.ts";
 import cases from "./cases.json" with { type: "json" };
 
 const branch = execSync("git branch --show-current").toString().trim().toLowerCase();
@@ -40,9 +40,8 @@ const copied = (caption, a) => {
 };
 
 function captionErrors(c, caption, asset) {
-    if (!caption) return ["empty"];
+    if (!caption) return ["empty, too long or unprintable"];
     const errors = [];
-    if (!validCaption(caption)) errors.push("too long, over two lines or unprintable");
     if (asset && copied(caption, asset)) errors.push("copies the meme fields");
     const limit = CAPTION_WORDS[c.text ? "message" : "alone"];
     if ((caption.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0) > limit)

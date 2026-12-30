@@ -87,6 +87,11 @@ export const codePattern = (sets: readonly SetType[], assets: Asset[]) =>
         })
         .join("|")})$`;
 
+const plain = (caption: string) => {
+    const text = caption.trim().replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replaceAll("…", "...");
+    return validCaption(text) ? text : "";
+};
+
 export const setPicks = (
     answer: v.InferOutput<typeof Answer>["memes"],
     set: SetType,
@@ -103,7 +108,7 @@ export const setPicks = (
             const id = ids.get(p?.meme ?? "") ?? "";
             return i >= CONFIG.OPTIONS || own.has(id) ? id : "";
         }),
-        captions: picked.map((p) => p?.caption ?? ""),
+        captions: picked.map((p) => plain(p?.caption ?? "")),
     };
 };
 
