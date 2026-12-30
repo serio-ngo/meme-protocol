@@ -412,6 +412,9 @@
     }
   }
   @container (width < 22.5rem) {
+    .picked .cell:not(.own) .frame {
+      aspect-ratio: 1;
+    }
     .tools {
       flex-wrap: wrap;
     }

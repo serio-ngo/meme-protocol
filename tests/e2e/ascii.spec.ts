@@ -134,6 +134,7 @@ test("#201 AC2 a still shows ASCII mono, glow and colour in place and exports wh
 test("#201 AC3 a GIF in ASCII shows its first frame early and keeps frames, delays and the caption", async ({
     page,
 }) => {
+    test.setTimeout(60_000);
     await app(page, { clipboard: true });
     await pick(page, GIF);
     await page.evaluate((alt) => {

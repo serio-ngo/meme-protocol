@@ -111,7 +111,7 @@ export const SERVER = {
     ROUNDS_BODY_MAX: 8_192,
     GRADE: {
         model: "claude-sonnet-5-5",
-        maxTokens: 2048,
+        maxTokens: 4096,
         minShare: 0.75,
         maxChars: 8_000,
         bodyMax: 2 * 6 * 8_000 + 1_024,
