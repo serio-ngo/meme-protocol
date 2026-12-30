@@ -271,7 +271,7 @@ test("#199 every preset lies in its own set's part of the catalogue, and a catal
 test("#199 each set's code pattern accepts exactly the codes of its own part of the catalogue", () => {
     for (const set of SETS) {
         const n = pool(set, images).length;
-        const re = new RegExp(codePattern(set, n));
+        const re = new RegExp(codePattern([set], images));
         const valid = Array.from({ length: n }, (_, i) => `${set[0]}${i + 1}`);
         assert.ok(
             valid.every((c) => re.test(c)),
@@ -285,7 +285,9 @@ test("#199 each set's code pattern accepts exactly the codes of its own part of 
             `${set[0]}1000`,
         ])
             assert.equal(re.test(c), false, c);
+        assert.ok(valid.every((c) => new RegExp(codePattern(SETS, images)).test(c)));
     }
+    assert.match(codePattern(SETS, images), /^\^\([^^$]+\)\$$/, "one pair of anchors");
 });
 
 test("#199 AC4 a blocked answer or a stream that breaks falls back for the sets it did not deliver", async (t) => {

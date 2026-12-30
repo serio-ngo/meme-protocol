@@ -74,11 +74,17 @@ const fnv = (text: string) => {
 export const pool = (set: SetType, assets: Asset[]) =>
     assets.filter((a) => SETS[fnv(a.asset_id) % SETS.length] === set);
 const code = (set: SetType, i: number) => `${SET_CODE[set]}${i + 1}`;
-export const codePattern = (set: SetType, n: number) =>
-    `^${SET_CODE[set]}([1-${Math.min(9, n)}]${Array.from(
-        { length: Math.floor(n / 10) },
-        (_, t) => `|${t + 1}[0-${Math.min(9, n - (t + 1) * 10)}]`,
-    ).join("")})$`;
+export const codePattern = (sets: readonly SetType[], assets: Asset[]) =>
+    `^(${sets
+        .map((set) => {
+            const n = pool(set, assets).length;
+            const tens = Array.from(
+                { length: Math.floor(n / 10) },
+                (_, t) => `|${t + 1}[0-${Math.min(9, n - (t + 1) * 10)}]`,
+            );
+            return `${SET_CODE[set]}([1-${Math.min(9, n)}]${tens.join("")})`;
+        })
+        .join("|")})$`;
 
 export const setPicks = (
     answer: v.InferOutput<typeof PickedSet> | undefined,
@@ -183,7 +189,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
     const meme = (from: string) => object({ meme: { $ref: `#/$defs/${from}` }, caption: string });
     const codes = (sets: readonly SetType[]) => ({
         type: "string",
-        pattern: sets.map((set) => codePattern(set, pool(set, assets).length)).join("|"),
+        pattern: codePattern(sets, assets),
     });
     return {
         model: SERVER.MODEL,
