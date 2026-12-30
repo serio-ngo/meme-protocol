@@ -25,16 +25,18 @@ test("ops#217 every case is checked for the choice and each caption, whatever th
     for (const media of MEDIA_FILTERS) {
         const c = cases.find((c: Case) => c.media === media && c.text && !c.blocked);
         const set = (name: string, own = {}) => ({
-            ...Object.fromEntries(
-                SLOTS.slice(0, PICKS[media as MediaFilter]).map((slot, i) => [
-                    slot,
-                    { meme: `${name[0]}${i + 1}`, caption: `NO ${name[0]} ${i}` },
-                ]),
-            ),
-            ...own,
+            status: "OK",
+            memes: {
+                ...Object.fromEntries(
+                    SLOTS.slice(0, PICKS[media as MediaFilter]).map((slot, i) => [
+                        slot,
+                        { meme: `${name[0]}${i + 1}`, caption: `NO ${name[0]} ${i}` },
+                    ]),
+                ),
+                ...own,
+            },
         });
         const answer = {
-            status: "OK",
             balanced: set("balanced"),
             literal: set("literal"),
             abstract: set("abstract"),
@@ -47,7 +49,7 @@ test("ops#217 every case is checked for the choice and each caption, whatever th
             { ...answer, abstract: set("balanced") },
             { ...answer, balanced: set("balanced", { second: { meme: "b1", caption: "NO TAK" } }) },
             { ...answer, abstract: undefined },
-            { ...answer, status: "BLOCKED" },
+            { ...answer, literal: { ...set("literal"), status: "BLOCKED" } },
             null,
             ...["", "A B C D E F", "x".repeat(41), "A\nB\nC", c.text.slice(0, 40)].map(
                 (caption) => ({

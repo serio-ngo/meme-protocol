@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import * as v from "valibot";
 import { printable } from "../ascii/index.ts";
-import { PickedSet, pickIds } from "./schema.ts";
+import { Answer, pickIds } from "./schema.ts";
 import {
     CONFIG,
     DEFAULT_LANGUAGE,
@@ -42,9 +42,10 @@ export type Captioned = { ids: string[]; captions: string[] };
 
 export type Picker = (
     input: Input,
+    set: SetType,
     assets: Asset[],
-    meter?: (usage: Anthropic.Usage | null) => void,
-) => AsyncGenerator<Captioned | "BLOCKED", void>;
+    meter: (usage: Anthropic.Usage | null) => void,
+) => Promise<Captioned | "BLOCKED">;
 
 export function costUsd(usage: Anthropic.Usage) {
     const price = SERVER.USD_PER_MTOK;
@@ -87,7 +88,7 @@ export const codePattern = (sets: readonly SetType[], assets: Asset[]) =>
         .join("|")})$`;
 
 export const setPicks = (
-    answer: v.InferOutput<typeof PickedSet> | undefined,
+    answer: v.InferOutput<typeof Answer>["memes"],
     set: SetType,
     assets: Asset[],
     count: number,
@@ -96,7 +97,7 @@ export const setPicks = (
         SETS.flatMap((s) => pool(s, assets).map((a, i) => [code(s, i), a.asset_id] as const)),
     );
     const own = new Set(pool(set, assets).map((a) => a.asset_id));
-    const picked = SLOTS.slice(0, count).map((slot) => answer?.[slot]);
+    const picked = SLOTS.slice(0, count).map((slot) => answer[slot]);
     return {
         ids: picked.map((p, i) => {
             const id = ids.get(p?.meme ?? "") ?? "";
@@ -157,45 +158,43 @@ export const validCaption = (caption: string) =>
     printable(caption) &&
     !/[{}]/.test(caption);
 
-export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateParamsNonStreaming {
-    const slots = SLOTS.slice(0, PICKS[input.media]);
+export function request(
+    input: Input,
+    set: SetType,
+    assets: Asset[],
+): Anthropic.MessageCreateParamsNonStreaming {
+    const doubles = hosts(input, set).map(
+        (host, i) => `${SLOTS[host]} + ${SLOTS[CONFIG.OPTIONS + i]}`,
+    );
+    const parts = doubles.length ? SETS : [set];
     const catalogue = [
-        "Catalogue. Each line: code (emotion): meaning | shows: what the image shows | keywords. Each set has its own part of the catalogue and chooses its four memes only from that part; the right panel of a double comes from any part.",
-        ...SETS.flatMap((set) => {
-            const own = pool(set, assets);
-            return [
-                `## ${set} set (${own.length})`,
-                ...own.map(
-                    (a, i) =>
-                        `${code(set, i)} (${a.emotion}): ${a.meaning} | shows: ${a.alt} | ${a.keywords.join(", ")}`,
-                ),
-            ];
-        }),
+        "Catalogue. Each line: code (emotion): meaning | shows: what the image shows | keywords.",
+        ...parts.flatMap((part) => [
+            `## ${part} part`,
+            ...pool(part, assets).map(
+                (a, i) =>
+                    `${code(part, i)} (${a.emotion}): ${a.meaning} | shows: ${a.alt} | ${a.keywords.join(", ")}`,
+            ),
+        ]),
     ].join("\n");
     const user = [
         input.text ? `<message>${esc(input.text)}</message>` : "",
         emotionLine(input.emotion),
-        "Sets, one per line, each with its own pick:",
-        ...input.sets.map((set) => {
-            const doubles = hosts(input, set).map(
-                (host, i) => `${SLOTS[host]} + ${SLOTS[CONFIG.OPTIONS + i]}`,
-            );
-            return `${set}: ${SET_STYLE[set]}.${doubles.length ? ` Doubles: ${doubles.join(", ")}.` : ""}`;
-        }),
+        `Set: ${set}: ${SET_STYLE[set]}.`,
+        doubles.length ? `Doubles: ${doubles.join(", ")}.` : "",
         `Language: ${LANGUAGE_NAMES[input.language ?? DEFAULT_LANGUAGE]}`,
     ]
         .filter(Boolean)
         .join("\n");
-    const meme = (from: string) =>
-        object({ meme: { $ref: `#/$defs/${from}` }, thought: string, caption: string });
-    const codes = (sets: readonly SetType[]) => ({
-        type: "string",
-        pattern: codePattern(sets, assets),
-    });
+    const meme = (from: readonly SetType[]) =>
+        object({ meme: { type: "string", pattern: codePattern(from, assets) }, caption: string });
+    const memes = SLOTS.slice(0, PICKS[input.media]).map((slot, i) => [
+        slot,
+        meme(i < CONFIG.OPTIONS ? [set] : SETS),
+    ]);
     return {
         model: SERVER.MODEL,
         max_tokens: SERVER.MAX_TOKENS,
-        thinking: { type: "disabled" },
         system: [
             { type: "text", text: SYSTEM },
             { type: "text", text: catalogue, cache_control: { type: "ephemeral", ttl: "1h" } },
@@ -205,29 +204,10 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
             effort: SERVER.PICK_EFFORT,
             format: {
                 type: "json_schema",
-                schema: {
-                    ...object({
-                        status: { type: "string", enum: ["OK", "BLOCKED"] },
-                        intent: string,
-                        ...Object.fromEntries(
-                            input.sets.map((set) => [
-                                set,
-                                object(
-                                    Object.fromEntries(
-                                        slots.map((slot, i) => [
-                                            slot,
-                                            i < CONFIG.OPTIONS ? meme(set) : meme("any"),
-                                        ]),
-                                    ),
-                                ),
-                            ]),
-                        ),
-                    }),
-                    $defs: {
-                        ...Object.fromEntries(input.sets.map((set) => [set, codes([set])])),
-                        ...(slots.length > CONFIG.OPTIONS && { any: codes(SETS) }),
-                    },
-                },
+                schema: object({
+                    status: { type: "string", enum: ["OK", "BLOCKED"] },
+                    memes: object(Object.fromEntries(memes)),
+                }),
             },
         },
     };
@@ -241,61 +221,25 @@ type Client = {
     };
 };
 
-function fail(
-    e: unknown,
-    signal: AbortSignal,
-    meter?: (usage: Anthropic.Usage | null) => void,
-): never {
-    const status = (e as { status?: number }).status;
-    if (signal.aborted || !status) meter?.(null);
-    if (signal.aborted) throw new Fallback("timeout");
-    throw new Fallback(status ? `http_${status}` : "network", { cause: e });
-}
+const answerJson = v.pipe(v.string(), v.parseJson(), Answer);
 
-const setJson = v.pipe(v.string(), v.parseJson(), PickedSet);
-
-export const picker = (client: Client | null, timeoutMs: number = SERVER.TIMEOUT_MS): Picker =>
-    async function* (input, assets, meter) {
+export const picker =
+    (client: Client | null, timeoutMs: number = SERVER.TIMEOUT_MS): Picker =>
+    async (input, set, assets, meter) => {
         if (!client) throw new Fallback("no_key");
         const signal = AbortSignal.timeout(timeoutMs);
-        let text = "";
-        let usage = null as Anthropic.Usage | null;
-        let stop: string | null = null;
-        let done = 0;
-        const ready = (): Captioned | "BLOCKED" | null => {
-            const set = input.sets[done];
-            if (!set) return null;
-            if (/"status"\s*:\s*"BLOCKED"/.test(text)) return "BLOCKED";
-            const json = text.match(
-                new RegExp(`"${set}"\\s*:\\s*(\\{(?:[^{}]|\\{[^{}]*\\})*\\})`),
-            )?.[1];
-            if (!json) return null;
-            const out = v.safeParse(setJson, json);
-            const picked = out.success ? out.output : undefined;
-            return setPicks(picked, set, assets, PICKS[input.media]);
-        };
-        try {
-            const events = (await client.messages.create(
-                { ...request(input, assets), stream: true },
-                { signal },
-            )) as AsyncIterable<Anthropic.RawMessageStreamEvent>;
-            for await (const ev of events) {
-                if (ev.type === "message_start") meter?.((usage = ev.message.usage));
-                else if (ev.type === "message_delta") {
-                    stop = ev.delta.stop_reason;
-                    if (usage)
-                        meter?.((usage = { ...usage, output_tokens: ev.usage.output_tokens }));
-                } else if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
-                    text += ev.delta.text;
-                    for (let got = ready(); got; got = ready()) {
-                        done++;
-                        yield got;
-                    }
-                }
-            }
-        } catch (e) {
-            fail(e, signal, meter);
-        }
-        for (; stop === "refusal" && done < input.sets.length; done++) yield "BLOCKED";
-        if (stop === "max_tokens" && done < input.sets.length) throw new Fallback("max_tokens");
+        const res = (await client.messages
+            .create(request(input, set, assets), { signal })
+            .catch((e: { status?: number }) => {
+                if (signal.aborted || !e.status) meter(null);
+                if (signal.aborted) throw new Fallback("timeout");
+                throw new Fallback(e.status ? `http_${e.status}` : "network", { cause: e });
+            })) as Anthropic.Message;
+        meter(res.usage);
+        if (res.stop_reason === "refusal") return "BLOCKED";
+        if (res.stop_reason === "max_tokens") throw new Fallback("max_tokens");
+        const out = v.safeParse(answerJson, res.content.find((c) => c.type === "text")?.text);
+        if (!out.success) throw new Fallback("invalid");
+        if (out.output.status === "BLOCKED") return "BLOCKED";
+        return setPicks(out.output.memes, set, assets, PICKS[input.media]);
     };

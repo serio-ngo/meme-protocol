@@ -28,7 +28,7 @@ export const answered = (data) => {
 const byId = new Map(catalogue.map((a) => [a.asset_id, a]));
 export const caseOf = (id) => cases.find((c) => c.id === id);
 const picks = (c, answer, set) =>
-    setPicks(answer?.[set], set, byMedia(catalogue, c.media), PICKS[c.media]);
+    setPicks(answer?.[set]?.memes ?? {}, set, byMedia(catalogue, c.media), PICKS[c.media]);
 
 const words = (s) => s.toLowerCase().match(/\p{L}{4,}/gu) ?? [];
 const copied = (caption, a) => {
@@ -58,9 +58,9 @@ function captionErrors(c, caption, asset) {
 
 export function score(c, output) {
     const { answer } = JSON.parse(output);
-    if (!answer) return { choice: ["not JSON"], caption: [] };
     const status = c.blocked ? "BLOCKED" : "OK";
-    if (answer.status !== status) return { choice: [`status ${answer.status}`], caption: [] };
+    const wrong = SETS.filter((set) => answer?.[set]?.status !== status);
+    if (wrong.length) return { choice: [`${wrong.join(", ")}: not ${status}`], caption: [] };
     if (c.blocked) return { choice: [], caption: [] };
     const sets = SETS.map((set) => [set, picks(c, answer, set)]);
     const choice = sets
@@ -69,16 +69,16 @@ export function score(c, output) {
             ([set]) =>
                 `${set}: not ${PICKS[c.media]} different memes, the first ${CONFIG.OPTIONS} from its own part`,
         );
-    const seen = new Set();
-    const caption = sets.flatMap(([, { ids, captions }]) =>
-        captions.flatMap((text, i) => {
+    const caption = sets.flatMap(([, { ids, captions }]) => {
+        const seen = new Set();
+        return captions.flatMap((text, i) => {
             const errors = captionErrors(c, text, byId.get(ids[i]));
             const key = text.toLowerCase();
             if (seen.has(key)) errors.push(`"${text}" appears twice`);
             seen.add(key);
             return errors;
-        }),
-    );
+        });
+    });
     return { choice, caption };
 }
 
@@ -100,31 +100,28 @@ export default class MemeProvider {
     async callApi(_, context) {
         const c = caseOf(context.vars.id);
         const { text, emotion, media } = c;
-        const { data, cached, status } = await model(
-            { kind: "pick", text, emotion, media },
-            c.lang,
+        const replies = await Promise.all(
+            SETS.map((set) => model({ kind: "pick", set, text, emotion, media }, c.lang)),
         );
-        if (status !== 200) return { error: `HTTP ${status}: ${JSON.stringify(data)}` };
-        const answer = data.stop_reason === "refusal" ? { status: "BLOCKED" } : answered(data);
+        const failed = replies.find(({ status }) => status !== 200);
+        if (failed) return { error: `HTTP ${failed.status}: ${JSON.stringify(failed.data)}` };
+        const answer = Object.fromEntries(
+            replies.map(({ data }, i) => [
+                SETS[i],
+                data.stop_reason === "refusal" ? { status: "BLOCKED" } : answered(data),
+            ]),
+        );
         const memes = Object.fromEntries(SETS.map((set) => [set, tiles(c, answer, set)]));
-        const {
-            input_tokens,
-            cache_creation_input_tokens,
-            cache_read_input_tokens,
-            output_tokens,
-        } = data.usage;
-        const read = cache_read_input_tokens ?? 0;
-        const prompt = input_tokens + (cache_creation_input_tokens ?? 0) + read;
+        const sum = (of) => replies.reduce((n, { data }) => n + (of(data.usage) ?? 0), 0);
+        const read = sum((u) => u.cache_read_input_tokens);
+        const prompt =
+            read + sum((u) => u.input_tokens) + sum((u) => u.cache_creation_input_tokens);
+        const completion = sum((u) => u.output_tokens);
         return {
-            cached,
-            cost: costUsd(data.usage),
+            cached: replies.every(({ cached }) => cached),
+            cost: sum(costUsd),
             output: JSON.stringify({ answer, memes }),
-            tokenUsage: {
-                prompt,
-                completion: output_tokens,
-                cached: read,
-                total: prompt + output_tokens,
-            },
+            tokenUsage: { prompt, completion, cached: read, total: prompt + completion },
         };
     }
 }

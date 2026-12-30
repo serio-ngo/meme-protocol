@@ -41,7 +41,7 @@ export const Emotion = v.strictObject({
 const Graded = v.pipe(v.string(), v.minLength(1), v.maxLength(SERVER.GRADE.maxChars));
 export const EvalBody = v.variant("kind", [
     v.object({ kind: v.literal("grade"), rubric: Graded, output: Graded }),
-    v.object({ kind: v.literal("pick") }),
+    v.object({ kind: v.literal("pick"), set: v.picklist(SETS) }),
 ]);
 
 export const RoundBody = v.object({
@@ -70,7 +70,10 @@ export const ChoiceBody = v.object({ asset_id: v.string(), atypical: Atypical })
 export const AnswerBody = v.object({ atypical: Atypical });
 export const ActivityBody = v.object({ masks: Masks });
 
-export const PickedSet = v.record(v.string(), v.object({ meme: v.string(), caption: v.string() }));
+export const Answer = v.object({
+    status: v.string(),
+    memes: v.record(v.string(), v.object({ meme: v.string(), caption: v.string() })),
+});
 
 export const pickIds = (known: Set<string>, count: number) =>
     v.pipe(
