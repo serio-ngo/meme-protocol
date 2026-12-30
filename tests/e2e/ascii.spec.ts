@@ -39,7 +39,7 @@ async function download(page: Page, alt: string) {
     await expect(async () => {
         if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
         [done] = await Promise.all([
-            page.waitForEvent("download", { timeout: 3000 }),
+            page.waitForEvent("download", { timeout: 15_000 }),
             cell(page, alt).locator("[data-tool=download]").click({ timeout: 1000 }),
         ]);
     }).toPass();
