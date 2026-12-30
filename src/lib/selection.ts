@@ -208,6 +208,7 @@ export function request(input: Input, assets: Asset[]): Anthropic.MessageCreateP
                     ...object({
                         status: { type: "string", enum: ["OK", "BLOCKED"] },
                         intent: string,
+                        unsaid: string,
                         ...Object.fromEntries(
                             input.sets.map((set) => [
                                 set,

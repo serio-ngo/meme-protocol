@@ -231,7 +231,14 @@ export function createRounds(
                 }
                 const own = (i: number): Option => {
                     const { asset_id, alt, url, mime } = byId.get(ids[i]!) as Asset;
-                    return { asset_id, alt, url, mime, caption: captions[i]!, ascii };
+                    return {
+                        asset_id,
+                        alt,
+                        url,
+                        mime,
+                        caption: captions[i]!.toLocaleUpperCase(input.language),
+                        ascii,
+                    };
                 };
                 const doubles = hosts(input, set);
                 const slots = Array.from({ length: CONFIG.OPTIONS }, (_, i) => i);

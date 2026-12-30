@@ -69,8 +69,15 @@ export function score(c, output) {
             ([set]) =>
                 `${set}: not ${PICKS[c.media]} different memes, the first ${CONFIG.OPTIONS} from its own part`,
         );
+    const seen = new Set();
     const caption = sets.flatMap(([, { ids, captions }]) =>
-        captions.flatMap((text, i) => captionErrors(c, text, byId.get(ids[i]))),
+        captions.flatMap((text, i) => {
+            const errors = captionErrors(c, text, byId.get(ids[i]));
+            const key = text.toLowerCase();
+            if (seen.has(key)) errors.push(`"${text}" appears twice`);
+            seen.add(key);
+            return errors;
+        }),
     );
     return { choice, caption };
 }

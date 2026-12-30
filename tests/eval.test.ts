@@ -28,7 +28,7 @@ test("ops#217 every case is checked for the choice and each caption, whatever th
             ...Object.fromEntries(
                 SLOTS.slice(0, PICKS[media as MediaFilter]).map((slot, i) => [
                     slot,
-                    { meme: `${name[0]}${i + 1}`, caption: "NO TAK" },
+                    { meme: `${name[0]}${i + 1}`, caption: `NO ${name[0]} ${i}` },
                 ]),
             ),
             ...own,
