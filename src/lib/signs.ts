@@ -172,6 +172,11 @@ export async function make(
     return {
         status: 200,
         body: {
+            trial: [
+                costUsd(res.usage, SERVER.SIGN.usdPerMtok),
+                res.usage.input_tokens,
+                res.usage.output_tokens,
+            ],
             ai: {
                 pick: order[guess.name]![0],
                 from: Math.min(guess.from, SIGN.years[1] - width + 1),
