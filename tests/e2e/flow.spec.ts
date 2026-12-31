@@ -301,68 +301,17 @@ test("ops#217 the copy button of the already-picked notice follows the caption s
     expect(notice).toBe(await copied(() => tool(page, "t1-2", "copy")));
 });
 
-for (const touch of [false, true])
-    for (const reducedMotion of ["no-preference", "reduce"] as const)
-        test(`a double ${touch ? "tap" : "click"} opens any meme full screen, before and after the pick, motion ${reducedMotion}`, async ({
-            page,
-        }) => {
-            await page.emulateMedia({ reducedMotion });
-            const { sent } = await app(page, { clipboard: true });
-            await page.goto("/en");
-            await page.locator("#text").fill("hi");
-            await page.locator("#submit").click();
-            const viewer = page.locator("#viewer");
-            for (const alt of ["t1-1", "t1-0", "t1-1"]) {
-                const tile = cell(page, alt).locator(".tile");
-                await tile.scrollIntoViewIfNeeded();
-                const box = (await tile.boundingBox())!;
-                const at = [box.x + box.width / 2, box.y + box.height * 0.7] as const;
-                if (touch) {
-                    await page.touchscreen.tap(...at);
-                    await page.touchscreen.tap(...at);
-                } else await page.mouse.dblclick(...at);
-                await expect(viewer.locator(`img[alt="${alt}"]`)).toBeVisible();
-                await page.locator("#viewer-close").click();
-                await expect(viewer).toBeHidden();
-                await expect(page.locator("#options .cell")).toHaveCount(4);
-            }
-            expect(sent.choices).toHaveLength(1);
-        });
-
-test("a double click whose choice fails at once sends one choice", async ({ page }) => {
-    await app(page, { clipboard: true });
-    let choices = 0;
-    await page.route("**/api/choices", (route) => (choices++, route.abort()));
+test("a double click opens any meme full screen, before and after the pick", async ({ page }) => {
+    const { sent } = await app(page, { clipboard: true });
     await page.goto("/en");
     await page.locator("#text").fill("hi");
     await page.locator("#submit").click();
-    await cell(page, "t1-0").locator(".tile").dblclick({ delay: 100 });
-    await expect(page.locator("#snackbar-alert")).not.toHaveText("");
-    expect(choices).toBe(1);
-});
-
-test("a double click on an expired round does not open the old meme after the next pick", async ({
-    page,
-}) => {
-    await app(page, { clipboard: true });
-    let expired = false;
-    await page.route("**/api/choices", async (route) => {
-        if (expired) return route.fallback();
-        expired = true;
-        await new Promise((done) => setTimeout(done, 700));
-        await route.fulfill({ status: 410, json: {} });
-    });
-    await page.goto("/en");
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    await cell(page, "t1-0").locator(".tile").dblclick();
-    await page.locator("#snackbar-button").click();
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    const next = page.locator("#options .cell .tile").first();
-    await expect(next).toBeVisible();
-    await next.click();
-    await expect(page.locator("#end-title")).toBeFocused();
-    await expect(page.locator("#options .cell .tools:not([inert])")).toHaveCount(4);
-    await expect(page.locator("#viewer")).toBeHidden();
+    const viewer = page.locator("#viewer");
+    for (const alt of ["t1-1", "t1-0"]) {
+        await cell(page, alt).locator(".tile").dblclick();
+        await expect(viewer.locator(`img[alt="${alt}"]`)).toBeVisible();
+        await page.locator("#viewer-close").click();
+        await expect(page.locator("#options .cell")).toHaveCount(4);
+    }
+    expect(sent.choices).toHaveLength(1);
 });

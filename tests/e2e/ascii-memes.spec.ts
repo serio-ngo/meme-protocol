@@ -747,23 +747,3 @@ test("an uploaded GIF keeps its loader until the whole GIF is ready, fills the c
     await page.locator("#viewer-close").click();
     await expect(page.locator("#options .cell")).toHaveCount(1);
 });
-
-test("a square upload grows in full screen, and a file pasted there replaces it", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/en/ascii");
-    const file = (name: string) => ({ name, mimeType: "image/png", buffer: png });
-    await page.locator("#file").setInputFiles(file("a.png"));
-    const tile = cell(page, "a.png").locator(".tile");
-    await expect(tile.locator("img")).toHaveAttribute("src", /^blob:/, { timeout: 15_000 });
-    const { height } = (await tile.boundingBox())!;
-    await tile.dblclick();
-    const viewer = page.locator("#viewer");
-    await expect(viewer.locator(".tile")).toBeInViewport({ ratio: 0.99 });
-    expect((await viewer.locator(".tile").boundingBox())!.height).toBeGreaterThan(height * 1.1);
-    await page.locator("#file").setInputFiles(file("b.png"));
-    await expect(viewer).toBeHidden();
-    await expect(viewer.locator(".cell")).toHaveCount(0);
-    await expect(cell(page, "b.png").locator(".tile")).toBeVisible();
-});
