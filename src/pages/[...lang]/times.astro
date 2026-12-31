@@ -25,8 +25,8 @@ const { flow, times } = COPY[language];
 Astro.response.headers.set("cache-control", "no-store");
 const data = await today(env.MEME_DB).catch(() => undefined);
 if (!data) Astro.response.status = 503;
-const { retry, expired, again, loading } = flow;
-const copy = { retry, expired, again, loading, next: times.next };
+const { retry, expired, again, loading, done } = flow;
+const copy = { retry, expired, again, loading, done, next: times.next };
 ---
 
 <Base

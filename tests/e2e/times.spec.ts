@@ -47,8 +47,8 @@ async function finish(page: Page) {
 
 const memory = (page: Page, key: string) => page.evaluate((at) => localStorage.getItem(at), key);
 
-async function open(page: Page, stored?: object, answer = "") {
-    const game = { day: 6, sign, board: [] };
+async function open(page: Page, stored?: object, answer = "", board: object[] = []) {
+    const game = { day: 6, sign, board };
     const sent: { path: string; body: Record<string, unknown> }[] = [];
     page.on("request", (request) => {
         const { pathname } = new URL(request.url());
@@ -251,6 +251,7 @@ test("without a username nothing is sent until the form is, and Stop saving ends
     await page.locator("#save select[name=atypical]").selectOption("yes");
     await save.click();
     await expect(page.locator("#save")).toBeHidden();
+    await expect(page.getByRole("status")).toHaveText(flow.done);
     await expect(page.getByRole("heading", { name: times.best })).toBeFocused();
     expect(await memory(page, PREF.timesAnswer)).toBe("yes");
     expect(sent.map((s) => s.body)).toEqual([
@@ -319,6 +320,8 @@ test("a save that fails keeps the form and its values", async ({ page }) => {
     await proof(page, test.info().title);
     await save.click();
     await expect(page.locator("#save")).toBeHidden();
+    await expect(page.locator("#snackbar-alert")).toBeEmpty();
+    await expect(page.getByRole("status")).toHaveText(flow.done);
     expect(sent).toHaveLength(2);
     expect(sent[1]!.body).toEqual(sent[0]!.body);
 });
@@ -356,8 +359,9 @@ test("the next sign is asked for with the small picture, its names, the window, 
             json: { ai: { pick: 2, from: 1987 }, next: { ...made, id: 9001 } },
         });
     });
-    const { sent } = await open(page);
+    const { sent } = await open(page, undefined, "", [{ user: "Ola", score: 100 }]);
     await finish(page);
+    await expect(page.locator("#top")).toBeVisible();
     await page.getByRole("button", { name: times.next, exact: true }).click();
     await expect(name(page, 3)).toContainText("Domofon");
     await expect(picture(page)).toHaveAttribute("width", String(24 * 8));
@@ -386,6 +390,8 @@ test("the next sign is asked for with the small picture, its names, the window, 
     release();
     await expect(row(page, "ai").getByRole("img")).toHaveAccessibleName("1987");
     await expect(name(page, 2).locator(".ai")).toBeVisible();
+    await expect(page.locator("#score")).toBeVisible();
+    await expect(page.locator("#top")).toBeHidden();
     expect(sent).toHaveLength(2);
     await page.route(ROUTES.likes, (route) => route.fulfill({ json: { likes: 1 } }));
     await page.locator("#like").click();

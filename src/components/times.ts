@@ -12,7 +12,7 @@ import {
 import { recall, remember, restore } from "../lib/preferences.ts";
 import { born, names, nextYear, score, type Game } from "../lib/score.ts";
 import type { Sign } from "../lib/signs.ts";
-import { $, notify, post, query } from "./flow-browser.ts";
+import { $, hide, notify, post, query } from "./flow-browser.ts";
 
 type Play = { pick?: number; from?: number; at?: number; saved?: boolean; liked?: boolean };
 type Made = Sign & { play: Play };
@@ -29,7 +29,7 @@ const data = JSON.parse($("game").textContent ?? "") as {
     day: number;
     sign: Sign;
     board: Best[];
-    copy: Record<"retry" | "expired" | "again" | "loading" | "next", string>;
+    copy: Record<"retry" | "expired" | "again" | "loading" | "done" | "next", string>;
 };
 const { copy, day } = data;
 const empty = { user: "", games: [], day, play: {}, next: [] };
@@ -159,7 +159,7 @@ function renderEnd() {
     $("like").ariaPressed = String(!!p.liked);
     query($("like"), "span").textContent = String(s.likes);
     form.hidden = !!made || !!p.saved || (busy.has("save") && !!state.user);
-    $("top").hidden = !data.board.length;
+    $("top").hidden = !!made || !data.board.length;
     $("board").replaceChildren(
         ...data.board.map((best) => {
             const row = document.createElement("li");
@@ -189,6 +189,7 @@ function render() {
 async function once(key: "next" | "save" | "like", run: () => Promise<void>) {
     if (busy.has(key)) return;
     busy.add(key);
+    hide();
     try {
         await run();
     } catch {
@@ -269,6 +270,7 @@ async function save(name: string, answer: string) {
     state.play.saved = true;
     data.board = reply.board as Best[];
     store();
+    notify(copy.done);
 }
 
 async function saveForm() {
