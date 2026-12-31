@@ -25,7 +25,7 @@ export function createClipboard(labels: FlowCopy) {
         run(() => navigator.clipboard.writeText(option.url), option.url, relevant);
     const copy = (
         option: Option,
-        caption = "",
+        caption = option.ascii ? "" : option.caption,
         relevant?: () => boolean,
         source?: Promise<Blob>,
     ) =>

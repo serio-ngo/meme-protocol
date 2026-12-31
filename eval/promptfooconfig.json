@@ -1,27 +1,17 @@
 {
-  "description": "znak picks and captions",
+  "description": "znak: choice and caption",
   "env": {
     "PROMPTFOO_PASS_RATE_THRESHOLD": "90"
   },
   "evaluateOptions": {
     "cache": true,
-    "maxConcurrency": 1
+    "maxConcurrency": 4
   },
   "prompts": ["{{id}}"],
   "providers": [
     {
       "id": "file://provider.mjs",
-      "label": "haiku-low",
-      "config": {
-        "effort": "low"
-      }
-    },
-    {
-      "id": "file://provider.mjs",
-      "label": "haiku-medium",
-      "config": {
-        "effort": "medium"
-      }
+      "label": "znak"
     }
   ],
   "tests": "file://tests.mjs"

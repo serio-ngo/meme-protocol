@@ -14,6 +14,6 @@ There is no local key file: the Anthropic key lives only in Cloudflare (the Work
 - **Chrome extension:** paused (11 December 2026); [`extension/`](extension/) stays as it is, without tests.
 - **Checks:** `npm run check`; browser tests: `npx playwright install chromium` once, then `npm run e2e`.
 - **Activity analysis:** `npx wrangler d1 execute MEME_DB --command "$(tr '\n' ' ' < analysis/activity.sql)" --remote` prints the four result sets of [`analysis/activity.sql`](analysis/activity.sql).
-- **Haiku eval:** `npm run eval` scores [`eval/cases.json`](eval/cases.json) with promptfoo; picks, captions and the Sonnet grader go through `/api/model` of the current branch's Preview (push first; `PREVIEW_URL=<origin>` picks another), which answers only on `*.workers.dev`. Unlike the offline contract tests in CI, it checks meaning and caption style after prompt, model or catalogue changes. Unchanged cases come from the cache in `.wrangler/promptfoo`.
+- **Eval:** `npm run eval` sends every case of [`eval/cases.json`](eval/cases.json), in ASCII, image and GIF mode, through `/api/model` of the current branch's Preview (push first; `PREVIEW_URL=<origin>` picks another), which answers only on `*.workers.dev`. A Sonnet grader marks the choice and the captions; every text a model reads is in [`src/lib/prompt.ts`](src/lib/prompt.ts). Unchanged cases come from the cache in `.wrangler/promptfoo`.
 
 The [catalogue](catalogue/) stays in Git. Code is [MIT](LICENSE); [terms and image rights](https://znak.serio.org.pl/terms).

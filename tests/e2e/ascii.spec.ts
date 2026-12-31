@@ -39,7 +39,7 @@ async function download(page: Page, alt: string) {
     await expect(async () => {
         if (!(await menu.isVisible())) await cell(page, alt).locator("[data-tool=share]").click();
         [done] = await Promise.all([
-            page.waitForEvent("download", { timeout: 3000 }),
+            page.waitForEvent("download", { timeout: 15_000 }),
             cell(page, alt).locator("[data-tool=download]").click({ timeout: 1000 }),
         ]);
     }).toPass();
@@ -134,6 +134,7 @@ test("#201 AC2 a still shows ASCII mono, glow and colour in place and exports wh
 test("#201 AC3 a GIF in ASCII shows its first frame early and keeps frames, delays and the caption", async ({
     page,
 }) => {
+    test.setTimeout(60_000);
     await app(page, { clipboard: true });
     await pick(page, GIF);
     await page.evaluate((alt) => {

@@ -35,8 +35,6 @@ function icon(bitmap: string) {
 }
 
 const rows = {
-    sparkle:
-        "....X..../....X..../...XXX.../..XXXXX../XXXXXXXXX/..XXXXX../...XXX.../....X..../....X....",
     write: "XXXXXXXXXXXX/X..........X/X.XXXXXXXX.X/X..........X/X.XXXXX....X/X..........X/XXXXXXXXXXXX/.XX........./.X..........",
     pad: "XXXXXXXXXXX/X....X....X/X....X.XX.X/X....X.XX.X/X....X....X/XXXXXXXXXXX/X....X....X/X....X....X/X....X....X/X....X....X/XXXXXXXXXXX",
     pick: "X......./XX....../XXX...../XXXX..../XXXXX.../XXXXXX../XXXXXXX./XXXX..../XX.XX.../X..XX.../....XX../....XX..",

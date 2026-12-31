@@ -3,8 +3,6 @@ import { PREVIEW, RETRIES, ROUTES, SERVER } from "./config.ts";
 import {
     activity,
     byMedia,
-    caption,
-    captioner,
     catalogue,
     choose,
     createRounds,
@@ -56,13 +54,11 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
               ? "choices"
               : pathname === ROUTES.answers
                 ? "answers"
-                : pathname === ROUTES.captions
-                  ? "captions"
-                  : pathname === ROUTES.activity
-                    ? "activity"
-                    : pathname === ROUTES.model && hostname.endsWith(PREVIEW.host)
-                      ? "model"
-                      : null;
+                : pathname === ROUTES.activity
+                  ? "activity"
+                  : pathname === ROUTES.model && hostname.endsWith(PREVIEW.host)
+                    ? "model"
+                    : null;
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
     const bodyMax =
@@ -73,12 +69,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
               : SERVER.BODY_MAX;
     if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });
-    const limiter =
-        route === "captions"
-            ? env.RL_CAPTIONS
-            : route === "rounds" || route === "model"
-              ? env.RL_ROUNDS
-              : env.RL_RECORDS;
+    const limiter = route === "rounds" || route === "model" ? env.RL_ROUNDS : env.RL_RECORDS;
     const { success } = await limiter.limit({
         key: network(req.headers.get("cf-connecting-ip") ?? "local"),
     });
@@ -123,10 +114,6 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
             });
         }
     }
-    if (route === "captions") {
-        const out = await caption(captioner(client), body, secret, Date.now(), language, assets);
-        return json(out.status, out.body);
-    }
     if (route !== "rounds") {
         try {
             const out = await { choices: choose, answers: save, activity }[route](
@@ -151,12 +138,14 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     const input = parseInput(body, language);
     if ("error" in input) return json(400, input);
     try {
+        const left = new AbortController();
         const rounds = createRounds(
             picker(client),
             input,
             secret,
             Date.now(),
             byMedia(assets, input.media),
+            left.signal,
         );
         if ((body as { single?: unknown }).single === true) {
             const { top, random } = (await rounds.next()).value!;
@@ -181,7 +170,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                             encoder.encode(`${JSON.stringify({ ...value, top: undefined })}\n`),
                         );
                 },
-                cancel: () => void rounds.return(),
+                cancel: () => left.abort(),
             }),
             {
                 headers: {

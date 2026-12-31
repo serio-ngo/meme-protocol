@@ -20,22 +20,23 @@ function show(file?: File) {
     const cell = query($<HTMLTemplateElement>("tile").content, ".cell").cloneNode(
         true,
     ) as HTMLElement;
-    const o: Option = { asset_id: "upload", url, alt: file.name, mime: file.type, caption: "" };
+    const o: Option = {
+        asset_id: "upload",
+        url,
+        alt: file.name,
+        mime: file.type,
+        caption: "",
+        ascii: true,
+    };
     cell.classList.add("own");
     cell.dataset.mark = "human";
     for (const img of cell.querySelectorAll("img")) img.alt = "";
     query<HTMLImageElement>(cell, ".tile img").alt = file.name;
     query<HTMLButtonElement>(cell, ".tile").tabIndex = -1;
     query(cell, ".watermark").hidden = true;
+    query(cell, ".chips").remove();
     $("options").replaceChildren(cell);
-    bindTools(cell, o, {
-        labels,
-        clipboard,
-        receipt: () => "",
-        asked: () => ({ text: "", emotion: null }),
-        track: () => {},
-        syncEdit: () => {},
-    });
+    bindTools(cell, o, { labels, clipboard, ai: false, track: () => {} });
 }
 
 const file = $<HTMLInputElement>("file");

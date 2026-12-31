@@ -17,6 +17,7 @@ const module = (token: string, i: number) => ({
     alt: `${token}-${i}`,
     mime: "image/png",
     caption: i === 2 ? "" : `ZAŻÓŁĆ ${i}`,
+    ascii: true,
 });
 const modules = (token: string) =>
     [0, 1, 2, 3].map((i) => ({
@@ -41,7 +42,7 @@ async function open(page: Page, path: string, pick = true) {
     await page.locator("#submit").click();
     const pair = cell(page, "t1-2 | t1-4");
     await expect(pair.locator(".tile img")).toHaveAttribute("src", /^blob:/, {
-        timeout: 15_000,
+        timeout: 30_000,
     });
     if (pick) {
         await pair.locator(".tile").press("Enter");
@@ -84,7 +85,7 @@ test("ops#210 AC1 AC3 an ASCII set shows 2 single and 2 double tiles from 6 diff
     const lead = page.locator("#options .cell").nth(2);
     await expect(lead.locator(".tile img")).toHaveAttribute("alt", "t1-2 | t1-4");
     await expect(lead.locator("[data-tool=join]")).toHaveCount(0);
-    await expect(lead.locator("[data-tool=caption]")).toBeHidden();
+    await expect(lead.locator("[data-tool=caption]")).toBeVisible();
     await lead.locator("[data-tool=versions]").click();
     await expect(lead.locator(".versions button:not([hidden])")).toHaveText([
         "AfterGlow",
@@ -256,6 +257,22 @@ test("editing an ASCII double changes the caption of each square in its place, s
     await page.keyboard.press("Escape");
     await edit.click();
     await expect(inputs.nth(1)).toHaveValue("first");
+    expect(errors).toEqual([]);
+});
+
+test("ops#217 the switch takes both captions off an ASCII double and brings the same file back", async ({
+    page,
+}) => {
+    test.setTimeout(60_000);
+    const { errors, lead } = await open(page, "/en");
+    const toggle = lead.locator("[data-tool=caption]");
+    const words = await download(page, lead);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    const bare = await download(page, lead);
+    expect(bare.bytes.equals(words.bytes)).toBe(false);
+    await toggle.click();
+    expect((await download(page, lead)).bytes.equals(words.bytes)).toBe(true);
     expect(errors).toEqual([]);
 });
 

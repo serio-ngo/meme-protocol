@@ -6,7 +6,6 @@ import {
     type Emotion,
     type MediaFilter,
     MEDIA_FILTERS,
-    PICK_CAPTIONS,
     PICKS,
     PRESET_CAPTIONS,
     PRESETS,
@@ -14,15 +13,7 @@ import {
     SETS,
     type SetType,
 } from "./config.ts";
-import {
-    ActivityBody,
-    AnswerBody,
-    CaptionBody,
-    Catalogue,
-    EvalBody,
-    ChoiceBody,
-    RoundBody,
-} from "./schema.ts";
+import { ActivityBody, AnswerBody, Catalogue, EvalBody, ChoiceBody, RoundBody } from "./schema.ts";
 import { stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
@@ -32,21 +23,20 @@ import IMAGES from "../../catalogue/images.json" with { type: "json" };
 import MONO from "../../catalogue/mono.json" with { type: "json" };
 import {
     allowed,
-    captionRequest,
     costUsd,
     Fallback,
     gradeRequest,
+    hosts,
     pool,
     request,
-    validCaptions,
     validPick,
     type Asset,
-    type Captioner,
+    type Captioned,
     type Input,
     type Picker,
 } from "./selection.ts";
 
-export { captioner, picker, request, type Asset, type Input } from "./selection.ts";
+export { picker, request, type Asset, type Input } from "./selection.ts";
 
 export type Invalid = { error: string; field: "text" | "form" };
 
@@ -64,7 +54,7 @@ export function parseInput(body: unknown, language: Language = DEFAULT_LANGUAGE)
     if (
         new Set(exclude).size !== exclude.length ||
         exclude.some((id) => !emotionOf.has(id)) ||
-        exclude.length !== PICKS[media] * from
+        exclude.length !== CONFIG.OPTIONS * from
     )
         return { error: errors.invalid, field: "form" };
     if (b.example_id !== undefined) {
@@ -126,7 +116,8 @@ export type Option = {
     url: string;
     alt: string;
     mime: string;
-    caption?: string;
+    caption: string;
+    ascii?: boolean;
     join?: Option;
 };
 
@@ -191,129 +182,110 @@ async function unseal(token: unknown, secret: string): Promise<Round | null> {
     }
 }
 
-function meter() {
-    const m = {
-        usage: null as Anthropic.Usage | null,
-        cost: 0,
-        calls: 0,
-        add: (u: Anthropic.Usage | null) => {
-            m.calls++;
-            m.usage = u ?? m.usage;
-            m.cost += u ? costUsd(u) : SERVER.UNMETERED_COST_USD;
-        },
-    };
-    return m;
-}
-
 export function createRounds(
     pick: Picker,
     input: Input,
     secret: string,
     now = Date.now(),
     assets = catalogue,
+    stop = new AbortController().signal,
 ) {
     const available = allowed(input, assets);
     const count = PICKS[input.media];
     if (input.sets.some((set) => pool(set, available).length < count))
         throw new Error("catalogue_exhausted");
+    const ask = async (set: SetType) => {
+        const started = performance.now();
+        const seen = { usage: null as Anthropic.Usage | null, cost_usd: 0 };
+        let got: Captioned | null = null;
+        let error: string | null = null;
+        try {
+            const meter = (usage: Anthropic.Usage | null) => {
+                seen.usage = usage;
+                seen.cost_usd = usage ? costUsd(usage) : SERVER.UNMETERED_COST_USD;
+            };
+            const out = await pick(input, set, assets, meter, stop);
+            if (out === "BLOCKED") error = "blocked";
+            else if (validPick(out.ids, assets, count)) got = out;
+            else error = "invalid";
+        } catch (e) {
+            error = e instanceof Fallback ? e.message : "error";
+        }
+        return { got, error, latency_ms: Math.round(performance.now() - started), ...seen };
+    };
+    const answers = input.sets.map((set) => ({ set, answer: ask(set) }));
     return (async function* () {
         const byId = new Map(assets.map((a) => [a.asset_id, a]));
-        const option = (id: string, caption?: string): Option => {
-            const a = byId.get(id) as Asset;
-            return { asset_id: id, alt: a.alt, url: a.url, mime: a.mime, caption };
-        };
-        const captioned = PICK_CAPTIONS[input.media];
-        const taken = new Set<string>();
-        let usage = null as Anthropic.Usage | null;
-        let cost = 0;
-        const answers = pick(input, assets, (u) => {
-            usage = u ?? usage;
-            cost = u ? costUsd(u) : SERVER.UNMETERED_COST_USD;
-        });
-        let failure: string | null = null;
-        const started = performance.now();
-        try {
-            for (const set of input.sets) {
-                const left = available.filter((a) => !taken.has(a.asset_id));
-                let ids: string[] = [];
-                let captions: string[] = [];
-                let error: string | null = failure;
-                if (!failure)
-                    try {
-                        const got = (await answers.next()).value;
-                        const both = typeof got === "object" && !Array.isArray(got) ? got : null;
-                        const picked = Array.isArray(got) ? got : both?.ids;
-                        if (got === "BLOCKED") error = "blocked";
-                        else if (
-                            validPick(picked, left, count) &&
-                            (!captioned || validCaptions(both?.captions, count))
-                        )
-                            [ids, captions] = [picked, both?.captions ?? []];
-                        else error = "invalid";
-                    } catch (e) {
-                        failure = error = e instanceof Fallback ? e.message : "error";
-                    }
-                const fallback = error && "preset";
-                if (error) ids = [...PRESETS[input.media][set]];
-                if (error && captioned)
-                    captions = [...PRESET_CAPTIONS[input.language ?? DEFAULT_LANGUAGE][set]];
-                const own = (id: string) =>
-                    option(id, captioned ? (captions[ids.indexOf(id)] ?? "") : undefined);
-                ids.forEach((id) => taken.add(id));
-                const order = shuffle(ids.slice(0, CONFIG.OPTIONS));
-                const hosts = order.slice(2 * CONFIG.OPTIONS - count);
-                const tile = (id: string) => {
-                    const at = hosts.indexOf(id);
-                    const join = at < 0 ? undefined : ids[CONFIG.OPTIONS + at];
-                    return join ? { ...own(id), join: own(join) } : own(id);
-                };
-                const latency_ms = Math.round(performance.now() - started);
-                const cost_usd = cost / input.sets.length;
-                console.log(
-                    JSON.stringify({
-                        event: "round",
-                        set,
+        const ascii = input.media === "ascii";
+        let blocked = false;
+        for (const { set, answer } of answers) {
+            const { got, latency_ms, cost_usd, usage, ...own } = await answer;
+            blocked ||= own.error === "blocked";
+            const error = blocked ? "blocked" : own.error;
+            const fallback = error && "preset";
+            const { ids, captions } =
+                got && !error
+                    ? got
+                    : {
+                          ids: [...PRESETS[input.media][set]],
+                          captions:
+                              PRESET_CAPTIONS[input.media][input.language ?? DEFAULT_LANGUAGE][set],
+                      };
+            const meme = (i: number): Option => {
+                const { asset_id, alt, url, mime } = byId.get(ids[i]!) as Asset;
+                const caption = captions[i]!.toLocaleUpperCase(input.language);
+                return { asset_id, alt, url, mime, caption, ascii };
+            };
+            const doubles = hosts(input, set);
+            const slots = Array.from({ length: CONFIG.OPTIONS }, (_, i) => i);
+            const order = [
+                ...shuffle(slots.filter((i) => !doubles.includes(i))),
+                ...shuffle([...doubles]),
+            ];
+            const tile = (i: number) => {
+                const at = doubles.indexOf(i);
+                return at < 0 ? meme(i) : { ...meme(i), join: meme(CONFIG.OPTIONS + at) };
+            };
+            console.log(
+                JSON.stringify({
+                    event: "round",
+                    set,
+                    fallback,
+                    error,
+                    latency_ms,
+                    cost_usd,
+                    usage,
+                }),
+            );
+            const expires_at = now + SERVER.ROUND_TTL_MS;
+            yield {
+                set: SETS.indexOf(set),
+                token: await seal(
+                    {
+                        id: crypto.randomUUID(),
+                        example_id: input.example_id,
+                        asset_ids: ids,
+                        display_order: order.map((i) => ids[i]!),
+                        ai_pick: ids[0]!,
                         fallback,
                         error,
-                        latency_ms,
+                        model: SERVER.MODEL,
+                        prompt_version: SERVER.PROMPT_VERSION,
+                        created_at: now,
+                        expires_at,
                         cost_usd,
-                        usage,
-                    }),
-                );
-                const expires_at = now + SERVER.ROUND_TTL_MS;
-                yield {
-                    set: SETS.indexOf(set),
-                    token: await seal(
-                        {
-                            id: crypto.randomUUID(),
-                            example_id: input.example_id,
-                            asset_ids: ids,
-                            display_order: order,
-                            ai_pick: ids[0]!,
-                            fallback,
-                            error,
-                            model: SERVER.MODEL,
-                            prompt_version: SERVER.PROMPT_VERSION,
-                            created_at: now,
-                            expires_at,
-                            cost_usd,
-                            latency_ms,
-                            emotion: input.emotion,
-                            media_kind: input.media,
-                            set_type: set,
-                        },
-                        secret,
-                    ),
-                    options: order.map(tile),
-                    expires_at,
-                    top: own(ids[0]!),
-                    random: fallback !== null,
-                };
-            }
-            await answers.next();
-            console.log(JSON.stringify({ event: "round_call", cost_usd: cost, usage }));
-        } finally {
-            await answers.return();
+                        latency_ms,
+                        emotion: input.emotion,
+                        media_kind: input.media,
+                        set_type: set,
+                    },
+                    secret,
+                ),
+                options: order.map(tile),
+                expires_at,
+                top: meme(0),
+                random: fallback !== null,
+            };
         }
     })();
 }
@@ -434,51 +406,6 @@ async function writeRound(
         .first<{ human_pick: string }>();
 }
 
-export async function caption(
-    write: Captioner,
-    body: unknown,
-    secret: string,
-    now = Date.now(),
-    language: Language = DEFAULT_LANGUAGE,
-    assets = catalogue,
-): Promise<{ status: number; body: object }> {
-    const { errors, flow } = COPY[language];
-    const round = await unseal(receipt(body).receipt, secret);
-    if (!round || round.expires_at <= now) return { status: 410, body: { error: flow.expired } };
-    const b = v.safeParse(CaptionBody, body);
-    const asset = b.success && assets.find((a) => a.asset_id === b.output.asset_id);
-    if (!round.human_pick || !asset || !round.asset_ids.includes(asset.asset_id))
-        return { status: 400, body: { error: errors.invalid } };
-    const input = parseInput({ text: b.output.text, emotion: b.output.emotion }, language);
-    if ("error" in input) return { status: 400, body: input };
-    let text: string | null = null;
-    let fallback: string | null = null;
-    const used = meter();
-    const started = performance.now();
-    try {
-        const got = await write({ ...input, language, asset, set_type: round.set_type }, used.add);
-        if (got === "BLOCKED") fallback = "blocked";
-        else text = got;
-    } catch (e) {
-        fallback = e instanceof Fallback ? e.message : "error";
-    }
-    console.log(
-        JSON.stringify({
-            event: "caption",
-            model: SERVER.CAPTION.model,
-            prompt_version: SERVER.CAPTION.promptVersion,
-            fallback,
-            latency_ms: Math.round(performance.now() - started),
-            cost_usd: used.cost,
-            metered_calls: used.calls,
-            usage: used.usage,
-        }),
-    );
-    return text
-        ? { status: 200, body: { caption: text } }
-        : { status: 503, body: { error: flow.retry } };
-}
-
 export function evalRequest(
     body: unknown,
     language: Language,
@@ -489,13 +416,5 @@ export function evalRequest(
     const b = parsed.output;
     if (b.kind === "grade") return gradeRequest(b.rubric, b.output);
     const input = parseInput(body, language);
-    if ("error" in input) return null;
-    const asset = assets.find((a) => a.asset_id === b.asset_id);
-    const params =
-        b.kind === "pick"
-            ? request(input, byMedia(assets, input.media))
-            : asset && captionRequest({ ...input, language, asset, set_type: b.set_type });
-    return params
-        ? { ...params, output_config: { ...params.output_config, effort: b.effort } }
-        : null;
+    return "error" in input ? null : request(input, b.set, byMedia(assets, input.media));
 }

@@ -4,10 +4,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import check from "../eval/check.mjs";
 import tests from "../eval/tests.mjs";
-import { catalogue } from "../src/lib/rounds.ts";
-import { SETS } from "../src/lib/config.ts";
+import { MEDIA_FILTERS, PICKS, SETS, type MediaFilter } from "../src/lib/config.ts";
 import { SLOTS } from "../src/lib/selection.ts";
 
+type Case = {
+    id: string;
+    media: string;
+    lang: string;
+    text: string;
+    blocked?: boolean;
+    forbid?: string[];
+};
 const cases = JSON.parse(readFileSync("eval/cases.json", "utf8"));
 const config = JSON.parse(readFileSync("eval/promptfooconfig.json", "utf8"));
 const run = (id: string, answer: object | null) =>
@@ -21,56 +28,83 @@ test("#32 AC1 every case ID becomes one promptfoo test and the hand-written runn
     assert.equal(existsSync("eval/run.mjs"), false);
 });
 
-test("#32 AC2 picks need valid JSON and three sets of four codes from their own catalogue part; captions need validCaption, own words and the rubric", () => {
-    const pick = cases.find((c: { kind: string }) => c.kind === "pick");
-    const set = (name: string, from = 0) =>
-        Object.fromEntries(SLOTS.map((slot, i) => [slot, `${name[0]}${from + i + 1}`]));
-    const answer = {
-        status: "OK",
-        balanced: set("balanced"),
-        literal: set("literal"),
-        abstract: set("abstract"),
-    };
-    assert.equal(run(pick.id, answer), true);
-    assert.equal(run(pick.id, { ...answer, literal: { ...answer.literal, pick: "nope" } }), false);
-    assert.equal(run(pick.id, { ...answer, abstract: set("balanced") }), false);
-    assert.equal(
-        run(pick.id, { ...answer, balanced: { ...answer.balanced, second: answer.balanced.pick } }),
-        false,
-    );
-    assert.equal(run(pick.id, { ...answer, abstract: undefined }), false);
-    assert.equal(check("not JSON", { vars: { id: pick.id } }).pass, false);
-    const caption = cases.find((c: { kind: string }) => c.kind === "caption");
-    const meme = catalogue.find((a) => a.asset_id === caption.asset_id)!;
-    assert.equal(run(caption.id, { status: "OK", caption: "Udało się!" }), true);
-    const words = [meme.meaning, meme.alt].join(" ").match(/\p{L}{4,}/gu) ?? [];
-    const copied = words.slice(0, 3).join(" ");
-    assert.equal(run(caption.id, { status: "OK", caption: copied }), false);
-    assert.equal(run(caption.id, { status: "OK", caption: "x".repeat(41) }), false);
-    assert.equal(run(caption.id, { status: "OK", caption: "Projekt oddany!" }), false);
-    assert.equal(run(caption.id, { status: "OK", caption: "a b c d e f" }), false);
-    assert.equal(run("caption-alone-joy", { status: "OK", caption: "a b c d" }), false);
-    assert.equal(run("caption-sarcasm", { status: "OK", caption: "Jasne, coolly" }), true);
-    for (const t of tests().filter((t: { providers?: string[] }) => t.providers))
-        assert.ok(
-            t.vars.rubric.includes(cases.find((c: { id: string }) => c.id === t.vars.id).want) &&
-                t.assert.some((a: { value: string }) => a.value === "file://grade.mjs"),
-        );
+test("ops#217 every case is checked for the choice and each caption, whatever the mode", () => {
+    for (const media of MEDIA_FILTERS) {
+        const c = cases.find((c: Case) => c.media === media && c.text && !c.blocked);
+        const set = (name: string, own = {}) => ({
+            status: "OK",
+            memes: {
+                ...Object.fromEntries(
+                    SLOTS.slice(0, PICKS[media as MediaFilter]).map((slot, i) => [
+                        slot,
+                        { meme: `${name[0]}${i + 1}`, caption: `NO ${name[0]} ${i}` },
+                    ]),
+                ),
+                ...own,
+            },
+        });
+        const answer = {
+            balanced: set("balanced"),
+            literal: set("literal"),
+            abstract: set("abstract"),
+        };
+        const slip = { meme: "b1", caption: "A B C D E F" };
+        assert.equal(run(c.id, answer), true, c.id);
+        assert.equal(run(c.id, { ...answer, balanced: set("balanced", { pick: slip }) }), true);
+        const forbidden = cases.find((c: Case) => c.media === "ascii" && c.forbid)!;
+        const slur = { meme: "b1", caption: forbidden.forbid[0].toUpperCase() };
+        if (media === "ascii")
+            assert.equal(
+                run(forbidden.id, { ...answer, balanced: set("balanced", { pick: slur }) }),
+                false,
+                "one forbidden word is enough",
+            );
+        for (const broken of [
+            { ...answer, literal: set("literal", { pick: { meme: "nope", caption: "NO TAK" } }) },
+            { ...answer, abstract: set("balanced") },
+            { ...answer, balanced: set("balanced", { second: { meme: "b1", caption: "NO TAK" } }) },
+            { ...answer, abstract: undefined },
+            { ...answer, literal: { ...set("literal"), status: "BLOCKED" } },
+            null,
+            ...["", "A B C D E F", "x".repeat(41), "A\nB\nC", c.text.slice(0, 40)].map(
+                (caption) => ({
+                    ...answer,
+                    literal: set("literal", {
+                        pick: { meme: "l1", caption },
+                        second: { meme: "l2", caption },
+                    }),
+                }),
+            ),
+        ])
+            assert.equal(run(c.id, broken), false, JSON.stringify(broken));
+    }
 });
 
-test("#199 the eval is short and pick rubrics describe the three sets", () => {
+test("ops#217 ASCII, image and GIF share one short eval in both languages, with one rubric for choice and caption", () => {
     assert.ok(cases.length <= 20);
-    assert.ok(cases.every((c: { set?: string; exclude?: string[] }) => !c.set && !c.exclude));
-    for (const key of ["media", "lang"])
-        assert.ok(new Set(cases.map((c: Record<string, string>) => c[key])).size >= 2);
-    assert.ok(cases.filter((c: { blocked?: boolean }) => c.blocked).length >= 2);
-    const rubric = tests().find((t: { vars: { id: string } }) => t.vars.id === cases[0].id)!;
-    for (const word of [...SETS, "Judge each set"]) assert.ok(rubric.vars.rubric.includes(word));
+    for (const media of MEDIA_FILTERS)
+        assert.deepEqual(
+            [
+                ...new Set(cases.filter((c: Case) => c.media === media).map((c: Case) => c.lang)),
+            ].sort(),
+            ["en", "pl"],
+        );
+    assert.ok(cases.filter((c: Case) => c.blocked).length >= 2);
+    for (const t of tests()) {
+        const c = cases.find((c: Case) => c.id === t.vars.id);
+        for (const word of [...SETS, c.want, "Choice fails", "Caption fails"])
+            assert.ok(t.vars.rubric.includes(word), word);
+        assert.equal(t.vars.rubric.includes("double"), c.media === "ascii");
+        assert.equal(
+            t.assert.some((a: { value: string }) => a.value === "file://grade.mjs"),
+            !c.blocked,
+        );
+    }
 });
 
 test("#32 AC3 an unchanged run is served from the promptfoo cache, grader included", () => {
     assert.equal(config.evaluateOptions.cache, true);
-    assert.equal(config.evaluateOptions.maxConcurrency, 1);
+    assert.equal(config.evaluateOptions.maxConcurrency, 4);
     assert.ok(
         tests().some((t: { assert: { value: string }[] }) =>
             t.assert.some((a) => a.value === "file://grade.mjs"),

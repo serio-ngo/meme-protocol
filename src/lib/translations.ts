@@ -114,8 +114,6 @@ const en = {
         move: "Move",
         turn: "Turn",
         share: "Share",
-        captionAi: "AI caption",
-        writing: "Writing…",
         editCaption: "Edit caption",
         caption: "Caption",
         done: "Done",
@@ -196,7 +194,7 @@ const enTerms = {
     gifUse: "You may download and share captioned GIFs only for non-commercial use and only as permitted by the rights to the original.",
     textTitle: "Your text",
     textBeforeLink:
-        "Our server sends your text to Anthropic, which picks four images from our catalogue and, when you ask, writes a caption. Anthropic handles storage according to its",
+        "Our server sends your text to Anthropic, which picks four images from our catalogue and writes their captions. Anthropic handles storage according to its",
     retention: "data retention policy",
     textAfterLink:
         "We do not store your text. Please leave out personal or confidential information.",

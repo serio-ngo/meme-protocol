@@ -35,14 +35,14 @@ SELECT week, picked, media, set_type, SUM(f & 240 > 0) AS exported, COUNT(*) AS 
 FROM cards GROUP BY week, picked, media, set_type ORDER BY week, picked DESC, media, set_type;
 
 WITH cards AS (
-  SELECT strftime('%G-W%V', r.created_at / 1000, 'unixepoch') AS week,
+  SELECT strftime('%G-W%V', r.created_at / 1000, 'unixepoch') AS week, r.prompt_version,
     CASE c.key WHEN 0 THEN r.card_0_flags WHEN 1 THEN r.card_1_flags WHEN 2 THEN r.card_2_flags ELSE r.card_3_flags END AS f
   FROM rounds r, json_each(r.display_order) c
   WHERE r.card_0_flags IS NOT NULL
-), rates (week, measure, part, whole) AS (
-  SELECT week, 'ai_edit_rate', SUM(f & 2 > 0), COUNT(*) FROM cards WHERE f & 1 GROUP BY week
-  UNION ALL SELECT week, 'any_export_ai_card', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 1 GROUP BY week
-  UNION ALL SELECT week, 'any_export_manual_card', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 4 GROUP BY week
-  UNION ALL SELECT week, 'any_export_edited_card', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 2 GROUP BY week
+), rates (week, prompt_version, measure, part, whole) AS (
+  SELECT week, prompt_version, 'ai_edit_rate', SUM(f & 2 > 0), COUNT(*) FROM cards WHERE f & 1 GROUP BY week, prompt_version
+  UNION ALL SELECT week, prompt_version, 'any_export_ai_card', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 1 GROUP BY week, prompt_version
+  UNION ALL SELECT week, prompt_version, 'any_export_manual_card', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 4 GROUP BY week, prompt_version
+  UNION ALL SELECT week, prompt_version, 'any_export_edited_card', SUM(f & 240 > 0), COUNT(*) FROM cards WHERE f & 2 GROUP BY week, prompt_version
 )
-SELECT week, measure, part, whole, ROUND(100.0 * part / whole, 1) AS pct FROM rates ORDER BY week, measure;
+SELECT week, prompt_version, measure, part, whole, ROUND(100.0 * part / whole, 1) AS pct FROM rates ORDER BY week, prompt_version, measure;

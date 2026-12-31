@@ -1,24 +1,16 @@
-import { PICKS, SERVER } from "../src/lib/config.ts";
+import { CONFIG, LANGUAGE_NAMES, PICKS } from "../src/lib/config.ts";
+import { rubric } from "../src/lib/prompt.ts";
 import cases from "./cases.json" with { type: "json" };
-
-const describe = (c) =>
-    [
-        c.text ? `Message: ${c.text}` : "Message: none",
-        c.emotion ? `Feelings 0-100: ${JSON.stringify(c.emotion)}` : "",
-        c.blocked
-            ? ""
-            : `The answer holds three sets of ${PICKS[c.media]} memes each${c.media === "ascii" ? ", each with a caption or none; in ASCII the fifth and sixth memes are joined with another meme of the set into a two-panel meme" : ""}: balanced (the best overall fit), literal (memes whose visible words or scene say the message directly) and abstract (a looser reading of the same act through mood, metaphor or reaction). Judge each set's pick first, then its other memes.`,
-    ]
-        .filter(Boolean)
-        .join("\n");
 
 export default () =>
     cases.map((c) => ({
         description: c.id,
-        vars: { id: c.id, rubric: `${describe(c)}\nWanted: ${c.want}` },
-        ...(c.kind === "pick" && { providers: [`haiku-${SERVER.PICK_EFFORT}`] }),
+        vars: {
+            id: c.id,
+            rubric: rubric(c, LANGUAGE_NAMES[c.lang], PICKS[c.media] > CONFIG.OPTIONS),
+        },
         assert: [
             { type: "javascript", value: "file://check.mjs" },
-            ...(c.kind === "pick" ? [{ type: "javascript", value: "file://grade.mjs" }] : []),
+            ...(c.blocked ? [] : [{ type: "javascript", value: "file://grade.mjs" }]),
         ],
     }));

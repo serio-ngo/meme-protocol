@@ -4,27 +4,23 @@ import {
     ASCII_MEMES,
     ASCII_MENUS,
     ASCII_VERSIONS,
-    CAPTION_URL,
     CONFIG,
     GIF_MIME,
     SWIPE_CLOSE_PX,
 } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, hide, notify, post, query } from "./flow-browser.ts";
+import { $, hide, notify, query } from "./flow-browser.ts";
 import { createLoader } from "./ascii-loader.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
-import type { Asked } from "./flow-results.ts";
 
 export type Track = (bit: keyof typeof ACTIVITY) => void;
 
 type Tools = {
     labels: FlowCopy;
     clipboard: ReturnType<typeof createClipboard>;
-    receipt: () => string;
-    asked: () => Asked;
+    ai: boolean;
     track: Track;
-    syncEdit: () => void;
 };
 
 const tidyCaption = (text: string) => {
@@ -32,7 +28,6 @@ const tidyCaption = (text: string) => {
     return [first, rest.join(" ")].filter(Boolean).join("\n").slice(0, CONFIG.CAPTION_MAX).trim();
 };
 
-let writing = 0;
 let active: AbortController | undefined;
 const converting = new Set<AbortController>();
 const converted = new Set<string>();
@@ -62,7 +57,8 @@ export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Resp
     return read(response);
 }
 
-export const own = (o: Option) => o.caption !== undefined;
+const own = (o: Option) => !!o.ascii;
+const said = (caption: HTMLElement) => (caption.hidden ? "" : caption.textContent);
 const menuOf = (o: Option) =>
     ASCII_MENUS[o.url.startsWith("blob:") ? "upload" : own(o) ? "own" : "picked"];
 type Pair = { o: Option; caption: HTMLElement; place: number };
@@ -158,16 +154,6 @@ function placeMenu(menu: HTMLElement, anchor: HTMLElement) {
     menu.onbeforetoggle = () => (onscroll = null);
 }
 
-export const writes = () => writing > 0;
-
-function lock(cell: HTMLElement, on: boolean, syncEdit: () => void) {
-    const write = tool(cell, "caption");
-    writing += on ? 1 : -1;
-    write.disabled = tool(cell, "edit").disabled = on;
-    write.ariaBusy = on ? "true" : null;
-    syncEdit();
-}
-
 function fields(input: HTMLTextAreaElement, o: Option, labels: FlowCopy) {
     if (!o.join) return [input];
     const second = input.cloneNode() as HTMLTextAreaElement;
@@ -191,37 +177,22 @@ function bindKeys(inputs: HTMLTextAreaElement[], finish: (save: boolean) => void
 function bindCaption(
     cell: HTMLElement,
     o: Option,
-    { labels, receipt, asked, track, syncEdit }: Tools,
+    { labels, ai, track }: Tools,
     captions: () => HTMLElement[],
 ) {
-    const caption = query(cell, ".caption");
     const input = query<HTMLTextAreaElement>(cell, ".caption-input");
     const inputs = fields(input, o, labels);
-    const write = tool(cell, "caption");
-    const label = query(write, ".label");
-    let fromAi = false;
-    write.onclick = async () => {
-        hide();
-        lock(cell, true, syncEdit);
-        label.textContent = labels.writing;
-        try {
-            const { status, data } = await post(CAPTION_URL, {
-                receipt: receipt(),
-                asset_id: o.asset_id,
-                ...asked(),
-            });
-            if (status !== 200 || typeof data.caption !== "string") throw data.error;
-            caption.textContent = tidyCaption(data.caption);
-            fromAi = !!caption.textContent;
-            track("aiGenerated");
-        } catch (error) {
-            notify(typeof error === "string" ? error : labels.retry, true);
-        } finally {
-            lock(cell, false, syncEdit);
-            label.textContent = labels.captionAi;
-            write.focus();
-        }
+    const toggle = tool(cell, "caption");
+    const written = () => captions().some((text) => text.textContent);
+    const show = (on: boolean) => {
+        for (const text of captions()) text.hidden = !on;
+        toggle.ariaPressed = String(on);
+        toggle.hidden = !written();
     };
+    let fromAi = ai && written();
+    if (fromAi) track("aiGenerated");
+    show(true);
+    toggle.onclick = () => show(toggle.ariaPressed !== "true");
     const finish = (save: boolean) => {
         const changed = captions().filter((text, i) => {
             const next = tidyCaption(inputs[i]?.value ?? "");
@@ -229,8 +200,11 @@ function bindCaption(
             text.textContent = next;
             return true;
         });
-        if (changed.length) track(fromAi ? "aiEdited" : "manual");
-        if (!caption.textContent) fromAi = false;
+        if (changed.length) {
+            track(fromAi ? "aiEdited" : "manual");
+            show(true);
+        }
+        if (!written()) fromAi = false;
         cell.classList.remove("editing");
         tool(cell, "edit").focus();
     };
@@ -290,7 +264,7 @@ function asciiJob(
     converting.add(stop);
     const blob = import("./gif-export.ts").then((m) => {
         const upload = o.url.startsWith("blob:");
-        const join = pair && { o: pair.o, caption: pair.caption.textContent, place: pair.place };
+        const join = pair && { o: pair.o, caption: said(pair.caption), place: pair.place };
         const mark = !own(o)
             ? undefined
             : upload
@@ -337,9 +311,8 @@ export function bindVersions(cell: HTMLElement, o: Option, labels: FlowCopy, cha
     return versions;
 }
 
-const WATCH = { childList: true, characterData: true, subtree: true };
-const pairKey = (p: Pair | null) =>
-    p ? `${p.o.asset_id}\n${p.caption.textContent}\n${p.place}` : "";
+const WATCH = { childList: true, attributeFilter: ["hidden"] };
+const pairKey = (p: Pair | null) => (p ? `${p.o.asset_id}\n${said(p.caption)}\n${p.place}` : "");
 
 export const ownBlob = (o: Option) =>
     made.get(o)?.blob() ?? (own(o) ? Promise.reject(new Error("media")) : mediaBlob(o));
@@ -403,7 +376,7 @@ function cache() {
 function pairOf({ join }: Option): Pair | null {
     if (!join) return null;
     const caption = document.createElement("p");
-    caption.textContent = join.caption ?? "";
+    caption.textContent = join.caption;
     return { o: join, caption, place: 0 };
 }
 
@@ -419,7 +392,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     const jobs = cache();
     let pair = pairOf(o);
     const key = (version: Version) =>
-        own(o) ? `${version}\n${caption.textContent}\n${pairKey(pair)}` : version;
+        own(o) ? `${version}\n${said(caption)}\n${pairKey(pair)}` : version;
     let [shown, settled]: [Version, Promise<unknown>] = ["original", Promise.resolve()];
     if (own(o)) cell.style.setProperty("--ratio", pair ? "0.5" : "1");
     const { display, preview, load } = picture(query(cell, ".tile"), img);
@@ -432,7 +405,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
         const at = key(version);
         const early = (first: Blob) => key(shown) === at && preview(first);
         void load();
-        return jobs.add(at, asciiJob(o, labels, version, early, caption.textContent, pair));
+        return jobs.add(at, asciiJob(o, labels, version, early, said(caption), pair));
     };
     const fail = (version: Version, error: Error, at: string) => {
         if (jobs.get(at) || (own(o) && key(shown) !== at)) return;
@@ -502,10 +475,10 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     query(cell, ".tools").inert = false;
     const [{ labels, clipboard, track }, caption] = [tools, query(cell, ".caption")];
     const menu = query(cell, ".tools > .menu");
-    const text = () => (own(o) ? "" : caption.textContent);
+    const text = () => (own(o) ? "" : said(caption));
     let prepared: { key: string; blob: Promise<Blob> } | undefined;
     const exported = (bit: "copyImage" | "downloadStarted" | "nativeShareCompleted") => {
-        const rendered = version.captions().some((c) => c.textContent);
+        const rendered = version.captions().some(said);
         return (done: boolean) => {
             if (!done) return;
             track(bit);
@@ -518,7 +491,6 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     trigger.popoverTargetElement = menu;
     tool(cell, "copy").hidden = gif;
     send.hidden = !canShare(gif ? GIF_MIME : "image/png");
-    tool(cell, "caption").hidden = !tools.receipt() || own(o);
     const prepare = () => {
         placeMenu(menu, trigger);
         if (send.hidden || (gif && text())) return;
@@ -526,7 +498,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
         prepared.blob.catch(() => {});
     };
     const version = bindVersions(cell, o, labels, () => menu.matches(":popover-open") && prepare());
-    const key = () => `${version.shown()}\n${caption.textContent}`;
+    const key = () => `${version.shown()}\n${said(caption)}`;
     const render = () => captioned(o, text(), version.blob());
     const animate = (sending: boolean, bit: "downloadStarted" | "nativeShareCompleted") =>
         toGif(o, labels, text(), sending, track, version).then(exported(bit));

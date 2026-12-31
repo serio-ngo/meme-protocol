@@ -33,27 +33,13 @@ const { copy } = Astro.props;
                 maxlength={CONFIG.CAPTION_MAX}
                 aria-label={copy.caption}
             ></textarea>
-            <span class="chips">
-                <span class="chip human" data-mark="human">
-                    <ActionIcon name="check" />
-                    {copy.humanPick}
-                </span>
-                <span class="chip ai" data-mark="ai">
-                    <Pixel name="robot" />
-                    {copy.aiPick}
-                </span>
-                <span class="chip human" data-mark="same">
-                    <Pixel name="robot" />
-                    {copy.match}
-                </span>
-            </span>
             <a class="watermark" target="_blank" rel="noopener">
                 {copy.source}
             </a>
             <div class="tools" inert>
-                <button type="button" class="pill" data-tool="caption">
-                    <Pixel name="sparkle" />
-                    <span class="label">{copy.captionAi}</span>
+                <button type="button" class="pill" data-tool="caption" aria-pressed="true">
+                    <ActionIcon name="message" />
+                    <span class="label">{copy.caption}</span>
                 </button>
                 <button type="button" class="round" data-tool="edit" aria-label={copy.editCaption}>
                     <ActionIcon name="pen" />
@@ -110,5 +96,19 @@ const { copy } = Astro.props;
                 </div>
             </div>
         </div>
+        <span class="chips">
+            <span class="chip human" data-mark="human">
+                <ActionIcon name="check" />
+                {copy.humanPick}
+            </span>
+            <span class="chip ai" data-mark="ai">
+                <Pixel name="robot" />
+                {copy.aiPick}
+            </span>
+            <span class="chip human" data-mark="same">
+                <Pixel name="robot" />
+                {copy.match}
+            </span>
+        </span>
     </div>
 </template>

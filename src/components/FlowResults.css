@@ -95,6 +95,7 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 0.5rem;
     margin-top: 1.25rem;
   }
@@ -165,22 +166,15 @@
   .own .tile img:not([src]) {
     visibility: hidden;
   }
-  .own .chips {
-    top: 8px;
-    bottom: auto;
-    left: 50%;
-    translate: -50%;
-  }
   #choices.picked:has(.own) {
     max-width: clamp(calc(405px + 1.5rem), calc(100dvh - 17rem), 60rem);
   }
   .chips {
-    position: absolute;
-    left: 8px;
-    bottom: 8px;
+    display: none;
+    padding: 6px 8px;
+  }
+  .cell:is([data-mark="human"], [data-mark="ai"], [data-mark="same"]) .chips {
     display: flex;
-    gap: 0.25rem;
-    pointer-events: none;
   }
   .chip {
     display: none;
@@ -207,6 +201,7 @@
     background: var(--surface);
     color: var(--ink);
   }
+  .cell[data-mark="human"] .chip[data-mark="human"],
   .cell[data-mark="ai"] .chip[data-mark="ai"],
   .cell[data-mark="same"] .chip[data-mark="same"] {
     display: inline-flex;
@@ -241,7 +236,7 @@
     position: absolute;
     left: 4%;
     right: 4%;
-    bottom: calc(max(0px, (100cqh - 100cqw * var(--ratio, 0.75)) / 2) + 1cqi);
+    bottom: max(18px, (100cqh - 100cqw * var(--ratio, 0.75)) / 2 + 1cqi);
     margin: 0;
     color: var(--on-accent);
     font: 900 8cqi/1.2 var(--caption);
@@ -319,14 +314,7 @@
   }
   @media (hover: hover) {
     .picked
-      .cell:not(
-        [data-mark="human"],
-        [data-mark="same"],
-        :hover,
-        :focus-within,
-        .editing,
-        :has([aria-busy="true"])
-      )
+      .cell:not([data-mark="human"], [data-mark="same"], :hover, :focus-within, .editing)
       .tools {
       opacity: 0;
     }
@@ -396,25 +384,31 @@
     background: var(--accent);
     color: var(--on-accent);
   }
-  [data-tool="caption"] svg {
-    color: var(--accent);
+  .tools [data-tool="caption"][aria-pressed="true"] {
+    background: var(--tint);
+    color: var(--accent-text);
   }
-  [data-tool="caption"][aria-busy="true"] svg {
-    animation: busy 1s steps(2) infinite;
+  .tools > button[hidden] {
+    display: none;
   }
-  .picked .cell:not(:first-child) [data-tool="caption"] {
-    width: 44px;
-    padding: 0;
-  }
-  .picked .cell:not(:first-child) [data-tool="caption"] .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  @container (width < 30rem) {
+    .tools [data-tool="caption"] {
+      width: 44px;
+      padding: 0;
+    }
+    [data-tool="caption"] .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
   @container (width < 22.5rem) {
+    .picked .cell:not(.own) .frame {
+      aspect-ratio: 1;
+    }
     .tools {
       flex-wrap: wrap;
     }
@@ -500,32 +494,6 @@
   }
   .pair {
     grid-column: 1 / -1;
-  }
-  @media (width < 32rem) {
-    .picked .grid:not(:has(.pair)) {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, max(138px, 8.5rem)), 1fr));
-    }
-  }
-  @media (width >= 32rem) {
-    .picked .grid:not(:has(.pair)) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  .picked .cell:first-child:not(:has(~ .pair)) {
-    grid-column: 1 / -1;
-  }
-  .picked .cell:not(:first-child, .own) {
-    .chip {
-      min-height: 1.4rem;
-      padding: 0 0.4rem;
-      font-size: 0.75rem;
-    }
-    .watermark {
-      font-size: 0.5rem;
-    }
-    .watermark::after {
-      inset: -18px -12px;
-    }
   }
   .row {
     display: flex;
@@ -654,6 +622,14 @@
 #viewer .cell.own {
   width: min(100%, calc((100dvh - 5.75rem) / var(--ratio, 1)));
 }
+#viewer .cell {
+  position: relative;
+}
+#viewer .chips {
+  position: absolute;
+  top: 56px;
+  left: 0;
+}
 #viewer [data-tool="full"] {
   display: none;
 }
@@ -691,9 +667,4 @@
 ::view-transition-new(*) {
   animation-duration: var(--switch);
   animation-timing-function: var(--ease);
-}
-@keyframes busy {
-  50% {
-    opacity: 0.3;
-  }
 }

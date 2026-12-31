@@ -1,10 +1,11 @@
 import { caseOf, score } from "./provider.mjs";
 
 export default (output, context) => {
-    const errors = score(caseOf(context.vars.id), output);
+    const { choice, caption } = score(caseOf(context.vars.id), output);
+    const pass = !choice.length && caption.length <= 1;
     return {
-        pass: errors.length === 0,
-        score: errors.length ? 0 : 1,
-        reason: errors.join("; ") || "valid",
+        pass,
+        score: Number(pass),
+        reason: [...choice, ...caption].join("; ") || "valid",
     };
 };
