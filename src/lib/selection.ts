@@ -16,7 +16,15 @@ import {
     SETS,
     type SetType,
 } from "./config.ts";
-import { GRADER, SET_STYLE, SYSTEM } from "./prompt.ts";
+import {
+    CATALOGUE_HEAD,
+    catalogueLine,
+    gradeMessage,
+    GRADER,
+    partHead,
+    SYSTEM,
+    userMessage,
+} from "./prompt.ts";
 
 export type Asset = {
     asset_id: string;
@@ -59,11 +67,8 @@ export function costUsd(usage: Anthropic.Usage) {
     );
 }
 
-export const validPick = (
-    ids: unknown,
-    assets: Asset[],
-    count: number = CONFIG.OPTIONS,
-): ids is string[] => v.is(pickIds(new Set(assets.map((a) => a.asset_id)), count), ids);
+export const validPick = (ids: unknown, assets: Asset[], count: number): ids is string[] =>
+    v.is(pickIds(new Set(assets.map((a) => a.asset_id)), count), ids);
 
 export const SLOTS = ["pick", "second", "third", "fourth", "fifth", "sixth"] as const;
 const SET_CODE: Record<SetType, string> = { balanced: "b", literal: "l", abstract: "a" };
@@ -125,13 +130,6 @@ export const hosts = (
 export const allowed = (input: Input, assets: Asset[]) =>
     assets.filter((a) => !input.exclude.includes(a.asset_id));
 
-const esc = (s: string) => s.replaceAll("<", "‹").replaceAll(">", "›");
-
-const emotionLine = (emotion: Emotion | null) =>
-    emotion
-        ? `Emotion, 0 to ${CONFIG.EMOTION_MAX}: ${EMOTIONS.map((e) => `${e} ${emotion[e]}`).join(", ")}`
-        : "";
-
 const object = (properties: Record<string, object>) => ({
     type: "object",
     properties,
@@ -149,7 +147,7 @@ export const gradeRequest = (rubric: string, answer: string) =>
         messages: [
             {
                 role: "user",
-                content: `<rubric>${esc(rubric)}</rubric>\n<answer>${esc(answer)}</answer>`,
+                content: gradeMessage(rubric, answer),
             },
         ],
         output_config: {
@@ -174,24 +172,18 @@ export function request(
     );
     const parts = doubles.length ? SETS : [set];
     const catalogue = [
-        "Catalogue. Each line: code (emotion): meaning | shows: what the image shows | keywords.",
+        CATALOGUE_HEAD,
         ...parts.flatMap((part) => [
-            `## ${part} part`,
-            ...pool(part, assets).map(
-                (a, i) =>
-                    `${code(part, i)} (${a.emotion}): ${a.meaning} | shows: ${a.alt} | ${a.keywords.join(", ")}`,
-            ),
+            partHead(part),
+            ...pool(part, assets).map((a, i) => catalogueLine(code(part, i), a)),
         ]),
     ].join("\n");
-    const user = [
-        input.text ? `<message>${esc(input.text)}</message>` : "",
-        emotionLine(input.emotion),
-        `Set: ${set}: ${SET_STYLE[set]}.`,
-        doubles.length ? `Doubles: ${doubles.join(", ")}.` : "",
-        `Language: ${LANGUAGE_NAMES[input.language ?? DEFAULT_LANGUAGE]}`,
-    ]
-        .filter(Boolean)
-        .join("\n");
+    const user = userMessage(
+        input,
+        set,
+        doubles,
+        LANGUAGE_NAMES[input.language ?? DEFAULT_LANGUAGE],
+    );
     const meme = (from: readonly SetType[]) =>
         object({ meme: { type: "string", pattern: codePattern(from, assets) }, caption: string });
     const memes = SLOTS.slice(0, PICKS[input.media]).map((slot, i) => [

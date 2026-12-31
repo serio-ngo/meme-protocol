@@ -212,18 +212,15 @@ function render() {
 function notifySaved(round: Round) {
     const saved = round.picked;
     const gif = saved?.mime === GIF_MIME;
-    const copied = saved && track(round.activity, round.options.indexOf(saved));
+    const cell = saved && round.cells[round.options.indexOf(saved)];
     hide();
     notify(
         labels.alreadyPicked,
         false,
-        saved && copied
+        cell
             ? {
                   label: gif ? labels.copyLink : labels.copyImage,
-                  run: () =>
-                      void clipboard
-                          .copy(saved)
-                          .then((done) => done && copied(gif ? "copyLink" : "copyImage")),
+                  run: () => query(cell, `[data-tool=${gif ? "link" : "copy"}]`).click(),
               }
             : undefined,
     );
