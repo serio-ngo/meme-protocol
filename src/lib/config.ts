@@ -131,7 +131,7 @@ export const SERVER = {
         model: "claude-sonnet-5-6",
         effort: "low",
         usdPerMtok: { input: 2, cacheWrite: 4, cacheRead: 0.1, output: 10 },
-        name: { max: 60, pattern: "^[^\\s]+( [^\\s]+){0,2}$" },
+        name: { max: 60, pattern: "^[^\\s]+( [^\\s]+)?( [^\\s]+)?$" },
         noteMax: 200,
         pictureMax: 100,
         svgMax: 4_000,
