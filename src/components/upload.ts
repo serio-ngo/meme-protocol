@@ -15,6 +15,9 @@ function show(file?: File) {
     if (file.size > ASCII_MEMES.upload.gigabytes * 1024 ** 3)
         return notify(query($("flow"), "p").textContent, true);
     stopExport();
+    const viewer = $<HTMLDialogElement>("viewer");
+    viewer.querySelector(".cell")?.remove();
+    viewer.close();
     URL.revokeObjectURL(url);
     url = URL.createObjectURL(file);
     const cell = query($<HTMLTemplateElement>("tile").content, ".cell").cloneNode(

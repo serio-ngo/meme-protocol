@@ -340,3 +340,29 @@ test("a double click whose choice fails at once sends one choice", async ({ page
     await expect(page.locator("#snackbar-alert")).not.toHaveText("");
     expect(choices).toBe(1);
 });
+
+test("a double click on an expired round does not open the old meme after the next pick", async ({
+    page,
+}) => {
+    await app(page, { clipboard: true });
+    let expired = false;
+    await page.route("**/api/choices", async (route) => {
+        if (expired) return route.fallback();
+        expired = true;
+        await new Promise((done) => setTimeout(done, 700));
+        await route.fulfill({ status: 410, json: {} });
+    });
+    await page.goto("/en");
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    await cell(page, "t1-0").locator(".tile").dblclick();
+    await page.locator("#snackbar-button").click();
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    const next = page.locator("#options .cell .tile").first();
+    await expect(next).toBeVisible();
+    await next.click();
+    await expect(page.locator("#end-title")).toBeFocused();
+    await expect(page.locator("#options .cell .tools:not([inert])")).toHaveCount(4);
+    await expect(page.locator("#viewer")).toBeHidden();
+});

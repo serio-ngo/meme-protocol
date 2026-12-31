@@ -58,7 +58,6 @@ export async function mediaBlob(o: Option, signal?: AbortSignal, read = (r: Resp
 }
 
 const own = (o: Option) => !!o.ascii;
-const whole = (o: Option) => own(o) && /^video|gif$/.test(o.mime);
 const said = (caption: HTMLElement) => (caption.hidden ? "" : caption.textContent);
 const menuOf = (o: Option) =>
     ASCII_MENUS[o.url.startsWith("blob:") ? "upload" : own(o) ? "own" : "picked"];
@@ -404,7 +403,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     };
     const convert = (version: AsciiVersion) => {
         const at = key(version);
-        const early = (first: Blob) => !whole(o) && key(shown) === at && preview(first);
+        const early = (first: Blob) => key(shown) === at && preview(first);
         void load();
         return jobs.add(at, asciiJob(o, labels, version, early, said(caption), pair));
     };

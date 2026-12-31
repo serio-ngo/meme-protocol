@@ -220,7 +220,8 @@ async function decode(job: Job, send: Send): Promise<Clip> {
         const data = source.getImageData(0, 0, w, h).data;
         const frame = raster(data, w, h, job.preset, frames.at(-1)?.frame);
         frames.push({ frame, delay });
-        if (frames.length === 1) send({ first: await png(frame, job, fit(frame)) });
+        if (frames.length === 1 && (!job.slots || total === 1))
+            send({ first: await png(frame, job, fit(frame)) });
         await send({ done: frames.length, total: (total ?? 1) * 2 });
     }
     return { frames, repeat: repeat ?? 0 };

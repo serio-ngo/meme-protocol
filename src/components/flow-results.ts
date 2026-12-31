@@ -142,10 +142,10 @@ function buildCells(round: Round) {
         img.onload = () =>
             cell.style.setProperty("--ratio", String(img.naturalHeight / img.naturalWidth));
         pick.ariaLabel = `${labels.humanPick}: ${img.alt}`;
-        pick.onclick = (e) => e.detail < 2 && void choose(round, o, !!e.pointerType);
+        pick.onclick = (e) => e.detail < 2 && void choose(round, o, e.detail > 0);
         pick.ondblclick = () => {
             if (sending.has(round) || round.picked) zoom = cell;
-            if (round.picked) view();
+            if ($("choices").classList.contains("picked")) view();
         };
         const source = query<HTMLAnchorElement>(cell, "a");
         setSource(source, o.url, labels.source);
@@ -226,6 +226,7 @@ function notifySaved(round: Round) {
 
 async function choose(round: Round, o: Option, pointer = false) {
     if (sending.has(round) || round.picked || $("choices").hidden) return;
+    zoom = null;
     hide();
     void media();
     const copied = track(round.activity, round.options.indexOf(o));
@@ -277,7 +278,6 @@ async function choose(round: Round, o: Option, pointer = false) {
             });
         else mark();
     } catch {
-        if (sets[current] === round) zoom = null;
         notify(labels.retry, true);
     } finally {
         sending.delete(round);
