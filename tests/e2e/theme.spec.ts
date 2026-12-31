@@ -24,7 +24,7 @@ test("ops#224 a dark system paints every page dark from the first frame unless l
 }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await firstFrame(page);
-    for (const path of ["/", localPath("en", "/"), ROUTES.ascii, ROUTES.terms]) {
+    for (const path of ["/", localPath("en", "/"), ROUTES.ascii, ROUTES.times, ROUTES.terms]) {
         await page.goto(path, { waitUntil: "networkidle" });
         expect(await first(page), path).toBe(darkBg);
         await expect(page.locator("body")).toHaveCSS("background-color", darkBg);
@@ -299,7 +299,7 @@ test("ops#224 dark pages pass WCAG 2.2 AA axe checks", async ({ page }) => {
     await audit();
     await pick(page, "t1-0");
     await audit();
-    for (const path of [ROUTES.ascii, ROUTES.stats, ROUTES.terms]) {
+    for (const path of [ROUTES.ascii, ROUTES.times, ROUTES.stats, ROUTES.terms]) {
         await page.goto(localPath("en", path));
         await audit();
     }

@@ -11,6 +11,7 @@ import {
     picker,
     save,
 } from "./rounds.ts";
+import { like, make, play } from "./signs.ts";
 import { COPY, preferredLanguage } from "./translations.ts";
 
 function network(ip: string) {
@@ -47,29 +48,28 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                 ...headers,
             },
         });
-    const route =
-        pathname === ROUTES.rounds
-            ? "rounds"
-            : pathname === ROUTES.choices
-              ? "choices"
-              : pathname === ROUTES.answers
-                ? "answers"
-                : pathname === ROUTES.activity
-                  ? "activity"
-                  : pathname === ROUTES.model && hostname.endsWith(PREVIEW.host)
-                    ? "model"
-                    : null;
+    const route = (
+        ["rounds", "choices", "answers", "activity", "plays", "likes", "signs", "model"] as const
+    ).find(
+        (name) =>
+            ROUTES[name] === pathname && (name !== "model" || hostname.endsWith(PREVIEW.host)),
+    );
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
     const bodyMax =
-        route === "rounds"
+        route === "rounds" || route === "likes" || route === "signs"
             ? SERVER.ROUNDS_BODY_MAX
             : route === "model"
               ? SERVER.GRADE.bodyMax
               : SERVER.BODY_MAX;
     if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });
-    const limiter = route === "rounds" || route === "model" ? env.RL_ROUNDS : env.RL_RECORDS;
+    const limiter =
+        route === "signs"
+            ? env.RL_SIGNS
+            : route === "rounds" || route === "model"
+              ? env.RL_ROUNDS
+              : env.RL_RECORDS;
     const { success } = await limiter.limit({
         key: network(req.headers.get("cf-connecting-ip") ?? "local"),
     });
@@ -116,13 +116,17 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     if (route !== "rounds") {
         try {
-            const out = await { choices: choose, answers: save, activity }[route](
-                env.MEME_DB,
-                body,
-                secret,
-                Date.now(),
-                language,
-            );
+            const records = {
+                choices: choose,
+                answers: save,
+                activity,
+                plays: play,
+                likes: like,
+            };
+            const out =
+                route === "signs"
+                    ? await make(client, env.MEME_DB, body, secret, Date.now(), language)
+                    : await records[route](env.MEME_DB, body, secret, Date.now(), language);
             return json(out.status, out.body);
         } catch (e) {
             console.log(

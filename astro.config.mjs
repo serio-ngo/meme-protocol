@@ -26,6 +26,14 @@ const passThroughPreload = {
     load: (id) => (id === PRELOAD_HELPER ? "export const __vitePreload = (load) => load();" : null),
 };
 
+const chunks = [
+    {
+        name: "shared",
+        test: /src[\\/](lib[\\/](config|preferences)|ascii[\\/]board|components[\\/]ascii-loader)\.ts$/,
+    },
+    { name: "flow-browser", test: /src[\\/]components[\\/]flow-(browser|clipboard)\.ts$/ },
+];
+
 export default defineConfig({
     site: SITE,
     output: "server",
@@ -34,6 +42,14 @@ export default defineConfig({
     session: false,
     trailingSlash: "never",
     build: { format: "directory" },
-    vite: { build: { modulePreload: false }, plugins: [passThroughPreload] },
+    vite: {
+        build: { modulePreload: false },
+        environments: {
+            client: {
+                build: { rolldownOptions: { output: { codeSplitting: { groups: chunks } } } },
+            },
+        },
+        plugins: [passThroughPreload],
+    },
     server: { port: 4321 },
 });

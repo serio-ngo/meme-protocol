@@ -8,7 +8,7 @@ export const localPath = (language: Language, path: string) =>
 
 export const siteUrls = (site: URL | string) =>
     LANGUAGES.flatMap((language) =>
-        ["/", ROUTES.ascii, ROUTES.terms, ROUTES.stats].map(
+        ["/", ROUTES.ascii, ROUTES.times, ROUTES.terms, ROUTES.stats].map(
             (path) => new URL(localPath(language, path), site).href,
         ),
     );
@@ -70,6 +70,25 @@ const en = {
         description: `Turn an image, GIF or the first ${ASCII_MEMES.upload.seconds} seconds of a video (up to ${ASCII_MEMES.upload.gigabytes} GB) into ASCII art in your browser. The file never leaves your device.`,
         pick: "Choose, drop or paste an image, GIF or video",
         steps: ["Choose a file", "Choose a style", "Download or share"],
+    },
+    times: {
+        title: "Sign of the times",
+        description:
+            "Name the thing or event in the picture and say when it was. A different Polish memory every day.",
+        what: "What is it?",
+        when: "When?",
+        choose: "This one",
+        was: "It was",
+        you: "You",
+        like: "Like",
+        user: "Username",
+        consent:
+            "By saving, you agree that we store your results and show your username on the board of the day and, if you answer the question, that we store the answer without your username. Later results are saved without asking, with the same answer.",
+        save: "Save result",
+        stop: "Stop saving",
+        best: "Best today",
+        born: "Born",
+        next: "Next sign",
     },
     hero: ["Say", "it with", "a meme"],
     skip: "Skip to content",
@@ -182,7 +201,7 @@ const en = {
 const enTerms = {
     title: "Terms of use",
     description: `${BRAND_PAGE.name} terms of use, image sources and data.`,
-    effective: "Effective 8 December 2026.",
+    effective: "Effective 1 January 2027.",
     publisherTitle: "Publisher and contact",
     publisher: `${BRAND_PAGE.name} is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at`,
     serviceTitle: "What the service does",
@@ -200,17 +219,20 @@ const enTerms = {
         "We do not store your text. Please leave out personal or confidential information.",
     researchTitle: "What we record",
     research:
-        "For each round, we record the example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the error when we showed a fallback set. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed ASCII memes, images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address or a personal identifier. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
+        "For each round, we record the example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the error when we showed a fallback set. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed ASCII memes, images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address. In meme rounds we do not record a personal identifier either. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
+    game: "In the game Sign of the times we store a result only when you enter a username and choose “Save result”. Later results are then saved automatically, with the same answer to the neurodivergence question, until you choose “Stop saving”, which removes your username and answer from this browser. “Delete answer” in the meme rounds removes the answer for the game too. The only lasting trace of a saved game is the counters of that sign: how often each name was chosen and how many years off the answers were, separately for each answer to the neurodivergence question and for no answer. Your username, your score and the time the game ended go to the board of the day, where the username and the score are public. We delete them the first time anyone opens the game on a later day. We never store a username together with an answer to the neurodivergence question. A like adds to a counter, and we store an AI-made sign once someone likes it. When you choose “Next sign”, we send Anthropic the coarse picture, its four names, the names of the signs you have played and a year chosen from your estimated birth years. Your browser works out that estimate and neither stores nor sends it.",
     recipientsTitle: "Data recipients",
-    cloudflare: "Cloudflare processes data on our behalf to host the service and store round data.",
-    anthropic: "Anthropic processes the text from each round to select memes and write captions.",
+    cloudflare:
+        "Cloudflare processes data on our behalf to host the service and store round and game data.",
+    anthropic:
+        "Anthropic processes the text from each round to select memes and write captions and, in Sign of the times, the coarse picture, the names and a year to guess the sign and draw the next one.",
     imgflip:
         "Imgflip and GIPHY deliver the meme images to your browser and receive your IP address when they do.",
     transfers:
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",
     cookies:
-        "The service uses no cookies, analytics or advertising. Your browser remembers the language and format you select. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
+        "The service uses no cookies, analytics or advertising. Your browser remembers the language and format you select and, in Sign of the times, your username, your answer to the neurodivergence question, the games you played and the next sign. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
         "The service comes without a guarantee. When meme selection is unavailable or a request is blocked, we show a fixed fallback set and tell you.",

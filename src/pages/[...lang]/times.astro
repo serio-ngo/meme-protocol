@@ -1,0 +1,393 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../../layouts/Base.astro";
+import ActionIcon from "../../components/ActionIcon.astro";
+import Pixel from "../../components/Pixel.astro";
+import Snackbar from "../../components/Snackbar.astro";
+import {
+    ASCII_ART,
+    BRAND_PAGE,
+    CONFIG,
+    DEFAULT_LANGUAGE,
+    ROUTES,
+    SERVER,
+    SIGN,
+} from "../../lib/config.ts";
+import { COPY, localPath } from "../../lib/translations.ts";
+import { names } from "../../lib/score.ts";
+import { today } from "../../lib/signs.ts";
+import "../../components/Flow.css";
+
+export const prerender = false;
+if (Astro.params.lang && Astro.params.lang !== "en") return new Response(null, { status: 404 });
+const language = Astro.params.lang ? "en" : "pl";
+const { flow, times } = COPY[language];
+Astro.response.headers.set("cache-control", "no-store");
+const data = await today(env.MEME_DB).catch(() => undefined);
+if (!data) Astro.response.status = 503;
+const { retry, expired, again, loading } = flow;
+const copy = { retry, expired, again, loading, next: times.next };
+---
+
+<Base
+    title={`${times.title} · ${BRAND_PAGE.name}`}
+    {language}
+    description={times.description}
+    path={ROUTES.times}
+>
+    <section id="flow" class="times" style={{ "--mono": ASCII_ART.font }}>
+        <h1 tabindex="-1">{times.title}</h1>
+        <p>{times.description}</p>
+        {data ? (
+            <div class="game">
+                <canvas id="picture" role="img" aria-label={times.what} />
+                <div>
+                    <h2 id="what">{times.what}</h2>
+                    <div id="names" role="group" aria-labelledby="what" aria-live="polite">
+                        {names(data.sign.text).map(([stored, name]) => (
+                            <button
+                                type="button"
+                                class="a-btn a-btn--2 a-btn--s"
+                                data-pick={stored}
+                            >
+                                <span class="name" lang={DEFAULT_LANGUAGE}>
+                                    {name}
+                                </span>
+                                <span class="marks">
+                                    <span class="mine" hidden>
+                                        {flow.humanPick}
+                                    </span>
+                                    <span class="ai" hidden>
+                                        <Pixel name="robot" />
+                                        {flow.aiPick}
+                                    </span>
+                                    <span class="right" hidden>
+                                        <ActionIcon name="check" />
+                                        {flow.yes}
+                                    </span>
+                                    <span class="wrong" hidden>
+                                        <ActionIcon name="close" />
+                                        {flow.no}
+                                    </span>
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                    <h2 id="when" tabindex="-1">
+                        {times.when}
+                    </h2>
+                    <div id="slider">
+                        <p id="window" aria-hidden="true" />
+                        <input
+                            type="range"
+                            id="from"
+                            min={SIGN.years[0]}
+                            max={SIGN.years[1]}
+                            aria-labelledby="when"
+                            autocomplete="off"
+                        />
+                        <button type="button" class="a-btn a-btn--s" id="choose">
+                            {times.choose}
+                        </button>
+                    </div>
+                    <div id="scale" role="group" aria-labelledby="when" tabindex="-1" hidden>
+                        {[
+                            ["was", times.was],
+                            ["you", times.you],
+                            ["ai", flow.aiPick],
+                        ].map(([row, label]) => (
+                            <p data-row={row}>
+                                <span>{label}</span>
+                                <span role="img" />
+                                {row === "ai" && (
+                                    <span class="a-wave a-wave--wait" aria-hidden="true" hidden>
+                                        <i />
+                                        <i />
+                                        <i />
+                                    </span>
+                                )}
+                            </p>
+                        ))}
+                    </div>
+                    <button type="button" class="a-btn a-btn--3 a-btn--s" id="stop" hidden>
+                        {times.stop}
+                    </button>
+                </div>
+                <div id="end" hidden>
+                    <h2 id="end-title" tabindex="-1">
+                        <span lang={DEFAULT_LANGUAGE} /> <span />
+                    </h2>
+                    <p id="note" lang={DEFAULT_LANGUAGE} />
+                    <p id="score" />
+                    <button
+                        type="button"
+                        class="a-btn a-btn--3 a-btn--s"
+                        id="like"
+                        aria-pressed="false"
+                    >
+                        <ActionIcon name="heart" />
+                        {times.like}
+                        <span />
+                    </button>
+                    <div class="keep">
+                        <form id="save" hidden>
+                            <label class="a-label" for="user">
+                                {times.user}
+                            </label>
+                            <div class="a-field">
+                                <input
+                                    id="user"
+                                    name="user"
+                                    autocomplete="nickname"
+                                    maxlength={SERVER.SIGN.user.max}
+                                    pattern={SERVER.SIGN.user.pattern}
+                                    required
+                                />
+                            </div>
+                            <label class="a-label" for="neuro">
+                                {flow.atypical}
+                            </label>
+                            <div class="a-field">
+                                <select id="neuro" name="atypical">
+                                    <option value="">{flow.skipped}</option>
+                                    {CONFIG.ATYPICAL.map((answer) => (
+                                        <option value={answer}>{flow[answer]}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <p class="hint">
+                                {times.consent}{" "}
+                                <a href={localPath(language, ROUTES.research)}>{flow.details}</a>
+                            </p>
+                            <button type="submit" class="a-btn a-btn--s">
+                                {times.save}
+                            </button>
+                        </form>
+                        <div id="top" hidden>
+                            <h2 id="best" tabindex="-1">
+                                {times.best}
+                            </h2>
+                            <ol id="board" />
+                        </div>
+                    </div>
+                    <p id="born" hidden>
+                        {times.born} <span />
+                    </p>
+                    <button type="button" class="a-btn a-btn--s" id="next">
+                        {times.next}
+                    </button>
+                </div>
+                <script
+                    is:inline
+                    type="application/json"
+                    id="game"
+                    set:html={JSON.stringify({ ...data, copy }).replaceAll("<", "\\u003c")}
+                />
+                <script>
+                    import "../../components/times.ts";
+                </script>
+            </div>
+        ) : (
+            <p>
+                <a class="a-btn a-btn--s" href={localPath(language, ROUTES.times)}>
+                    {flow.retry}
+                </a>
+            </p>
+        )}
+        <Snackbar />
+        <noscript>
+            <p>{flow.javascript}</p>
+        </noscript>
+    </section>
+</Base>
+
+<style>
+    .times {
+        width: 100%;
+        max-width: 62rem;
+        margin: 0 auto 3rem;
+    }
+    h1 {
+        margin: 0 0 0.25rem;
+    }
+    h1 + p {
+        margin: 0 0 1rem;
+        color: var(--ink-2);
+        font-size: 1rem;
+    }
+    .game {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: 1.5rem;
+    }
+    #end {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    @media (width >= 56rem) {
+        .game {
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        }
+        #end {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            grid-template-rows: repeat(6, auto) 1fr;
+            justify-items: start;
+            column-gap: 1.5rem;
+        }
+        #end > * {
+            grid-column: 1;
+        }
+        #end > .keep {
+            grid-column: 2;
+            grid-row: 1 / -1;
+        }
+    }
+    canvas {
+        width: 100%;
+        aspect-ratio: 24 / 17;
+        object-fit: contain;
+        background: var(--night);
+        image-rendering: pixelated;
+    }
+    canvas[data-full] {
+        image-rendering: auto;
+    }
+    h2 {
+        margin: 0 0 0.75rem;
+    }
+    #names {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+    #names button {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0;
+        min-width: 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+        line-height: round(up, 1.2em, var(--a-letter));
+        color: var(--ink);
+    }
+    #names button[data-mark="right"] {
+        --a-rim: var(--accent-text);
+    }
+    #names button[data-mark="wrong"] {
+        --a-rim: var(--ink);
+    }
+    .marks {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 0.25rem;
+    }
+    .marks > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 1.75rem;
+        margin-bottom: 0.25rem;
+        padding-inline: 0.6rem;
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 0.875rem;
+    }
+    .marks > .mine {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+    .marks > .ai {
+        background: var(--ink);
+        color: var(--card);
+    }
+    .marks :global(svg) {
+        width: 0.85rem;
+        height: 0.85rem;
+    }
+    .marks :global(.a-i) {
+        --a-size: 12px;
+    }
+    #slider {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+    }
+    #window {
+        min-height: 1lh;
+        margin: 0;
+        text-align: center;
+        font: 1.5rem var(--mono);
+    }
+    input[type="range"] {
+        width: 100%;
+        min-height: 44px;
+        margin: 0;
+        accent-color: var(--accent);
+    }
+    #scale {
+        container-type: inline-size;
+    }
+    #stop {
+        margin-top: 1.5rem;
+    }
+    #scale p {
+        display: grid;
+        grid-template-columns: 6ch auto;
+        justify-content: start;
+        align-items: center;
+        column-gap: 1ch;
+        margin: 0.5rem 0;
+        font: min(0.875rem, 3.9cqi) / 1.5 var(--mono);
+        white-space: pre;
+    }
+    #end :is(h2, p) {
+        margin: 0;
+    }
+    #score {
+        font: 2rem var(--display);
+    }
+    .keep {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-self: stretch;
+        gap: 1rem;
+        width: 100%;
+    }
+    #save {
+        width: 100%;
+        max-width: 28rem;
+    }
+    #save .a-field {
+        margin-bottom: 1rem;
+    }
+    #save .a-field > * {
+        align-self: stretch;
+    }
+    #save .hint {
+        margin: 0 0 1rem;
+    }
+    #top {
+        width: 100%;
+        max-width: 28rem;
+    }
+    #board {
+        margin: 0;
+        padding: 0;
+        list-style-position: inside;
+    }
+    #board :global(li span) {
+        float: right;
+        font-variant-numeric: tabular-nums;
+    }
+</style>

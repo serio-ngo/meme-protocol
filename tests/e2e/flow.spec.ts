@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { PREF } from "../../src/lib/config.ts";
 import { app, cell, gif, option, pick, png, tool } from "./app.ts";
 
 test("pad, answers, caption, media, sets cancelled by Edit and language", async ({ page }) => {
@@ -308,10 +309,23 @@ test("a double click opens any meme full screen, before and after the pick", asy
     await page.locator("#submit").click();
     const viewer = page.locator("#viewer");
     for (const alt of ["t1-1", "t1-0"]) {
-        await cell(page, alt).locator(".tile").dblclick();
+        await cell(page, alt)
+            .locator(".tile")
+            .dblclick({ position: { x: 20, y: 120 }, force: alt === "t1-0" });
         await expect(viewer.locator(`img[alt="${alt}"]`)).toBeVisible();
         await page.locator("#viewer-close").click();
         await expect(page.locator("#options .cell")).toHaveCount(4);
     }
     expect(sent.choices).toHaveLength(1);
+});
+
+test("Delete answer also deletes the answer that the game remembers", async ({ page }) => {
+    await app(page);
+    const keys = [PREF.answer, PREF.timesAnswer];
+    await page.addInitScript((all) => all.forEach((key) => localStorage.setItem(key, "yes")), keys);
+    await pick(page, "t1-0");
+    await page.locator("#forget-answer").click();
+    await expect(page.locator("#forget-answer")).toBeHidden();
+    const left = await page.evaluate((all) => all.map((key) => localStorage.getItem(key)), keys);
+    expect(left).toEqual([null, null]);
 });

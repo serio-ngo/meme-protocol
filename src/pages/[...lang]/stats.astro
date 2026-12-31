@@ -4,12 +4,13 @@ import Base from "../../layouts/Base.astro";
 import StatsChart from "../../components/StatsChart.astro";
 import { BRAND_PAGE, ROUTES } from "../../lib/config.ts";
 import { COPY } from "../../lib/translations.ts";
+import { signStats } from "../../lib/signs.ts";
 import { stats } from "../../lib/stats.ts";
 
 export const prerender = false;
 if (Astro.params.lang && Astro.params.lang !== "en") return new Response(null, { status: 404 });
 const language = Astro.params.lang ? "en" : "pl";
-const copy = COPY[language].flow;
+const { flow: copy, times } = COPY[language];
 const [foundation, research] =
     language === "pl"
         ? [
@@ -20,7 +21,22 @@ const [foundation, research] =
               "Fundacja SERIO builds digital tools with neurodivergent people in mind. One of our goals is accessible communication.",
               "We measure how often a person and AI make the same choice. We want to understand when an image helps someone express what they mean.",
           ];
-const data = await stats(env.MEME_DB);
+const [hits, total, off, people] =
+    language === "pl"
+        ? [
+              "Trafione nazwy w grze. Procent przy punkcie to udział grupy w pokazanych grach.",
+              "Trafione ogółem",
+              "Średnia pomyłka w latach",
+              "ludzie",
+          ]
+        : [
+              "Right names in the game. The percentage by each dot is the group’s share of the games shown.",
+              "Right overall",
+              "Average years off",
+              "people",
+          ];
+const [data, game] = await Promise.all([stats(env.MEME_DB), signStats(env.MEME_DB)]);
+const years = (value: number) => value.toLocaleString(language, { maximumFractionDigits: 1 });
 ---
 
 <Base
@@ -31,6 +47,23 @@ const data = await stats(env.MEME_DB);
 >
     <article>
         <StatsChart {language} {copy} {data} />
+        {game && (
+            <>
+                <StatsChart
+                    {language}
+                    {copy}
+                    data={game}
+                    prefix="game-"
+                    heading="h2"
+                    title={times.title}
+                    caption={hits}
+                    {total}
+                />
+                <p>
+                    {off}: {people} {years(game.off)}, {copy.aiPick} {years(game.aiOff)}.
+                </p>
+            </>
+        )}
         <p>{foundation}</p>
         <p>{research}</p>
     </article>

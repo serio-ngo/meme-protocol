@@ -2,7 +2,7 @@ import type { stats } from "./stats.ts";
 export type Stats = Awaited<ReturnType<typeof stats>>;
 
 export function chartData(
-    data: Stats,
+    data: Pick<Stats, "groups">,
     lang: string,
     set: (id: string, value: string, style?: boolean) => void,
 ) {

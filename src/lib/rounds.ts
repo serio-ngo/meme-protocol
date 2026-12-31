@@ -13,7 +13,15 @@ import {
     SETS,
     type SetType,
 } from "./config.ts";
-import { ActivityBody, AnswerBody, Catalogue, EvalBody, ChoiceBody, RoundBody } from "./schema.ts";
+import {
+    ActivityBody,
+    AnswerBody,
+    Catalogue,
+    EvalBody,
+    ChoiceBody,
+    type MadeSign,
+    RoundBody,
+} from "./schema.ts";
 import { stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
@@ -157,17 +165,17 @@ const key = async (secret: string) =>
         ["encrypt", "decrypt"],
     );
 
-async function seal(round: Round, secret: string) {
+export async function seal(value: Round | v.InferOutput<typeof MadeSign>, secret: string) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const data = await crypto.subtle.encrypt(
         { name: "AES-GCM", iv },
         await key(secret),
-        new TextEncoder().encode(JSON.stringify(round)),
+        new TextEncoder().encode(JSON.stringify(value)),
     );
     return `${b64(iv)}.${b64(new Uint8Array(data))}`;
 }
 
-async function unseal(token: unknown, secret: string): Promise<Round | null> {
+export async function unseal<T = Round>(token: unknown, secret: string): Promise<T | null> {
     if (typeof token !== "string") return null;
     const [iv = "", data = ""] = token.split(".");
     try {
