@@ -34,9 +34,11 @@ type Job = {
 type Label = readonly [string, readonly Slot[]];
 export type Clip = { frames: { frame: Frame; delay: number }[]; repeat: number };
 
-function keep(job: Job, send: Send, clip: Clip, frames: ImageBitmap[]) {
-    const images = job.source ? undefined : frames;
+function keep(job: Job, send: Send, decoded: ImageBitmap[], frames: Clip["frames"], repeat = 0) {
+    const images = job.source ? undefined : decoded;
+    const clip = { frames, repeat };
     send({ clip, images }, images);
+    return clip;
 }
 
 function fit({ cols, rows }: { cols: number; rows: number }) {
@@ -181,7 +183,7 @@ async function modules(job: Job, send: Send) {
             tile(out, image, across ? k * side : 0, across ? 0 : k * side, !!job.preset.fireworks);
         const cols = job.preset.cols * (across ? n : 1);
         frame = raster(out.getImageData(0, 0, w, h).data, w, h, { ...job.preset, cols });
-        keep(job, send, { frames: [{ frame, delay: 0 }], repeat: 0 }, images);
+        keep(job, send, images, [{ frame, delay: 0 }]);
     }
     if (place > 1) parts.reverse();
     const labels = parts.map(
@@ -211,7 +213,7 @@ async function still(job: Job, send: Send) {
         const source = context(width, height);
         source.drawImage(bitmap, 0, 0);
         frame = raster(source.getImageData(0, 0, width, height).data, width, height, job.preset);
-        keep(job, send, { frames: [{ frame, delay: 0 }], repeat: 0 }, [bitmap]);
+        keep(job, send, [bitmap], [{ frame, delay: 0 }]);
     }
     send({ blob: await png(frame, job, fit(frame)) });
 }
@@ -248,9 +250,7 @@ async function decode(job: Job, send: Send): Promise<Clip> {
             send({ first: await png(frame, job, fit(frame)) });
         await send({});
     }
-    const clip = { frames, repeat: repeat ?? 0 };
-    keep(job, send, clip, images);
-    return clip;
+    return keep(job, send, images, frames, repeat);
 }
 
 function shades(

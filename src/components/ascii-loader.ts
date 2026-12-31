@@ -32,8 +32,7 @@ function drawMark(inks: readonly string[], wide: number): Logo {
     const font = `${mark.size * stride}px ${mark.font}`;
     const decode = async () => {
         await document.fonts.load(font, mark.text.join(""));
-        const context = canvas.getContext("2d");
-        if (!context) return;
+        const context = canvas.getContext("2d") as CanvasRenderingContext2D;
         [canvas.width, canvas.height] = [wide * stride, mark.rows * high];
         context.font = font;
         mark.text.forEach((text, i) => {
@@ -251,7 +250,6 @@ const partsOf = (logo: Element) =>
     ["::before", "::after"].map((part) => getComputedStyle(logo, part));
 
 export function znak(logo: HTMLElement) {
-    if (!document.createElement("canvas").getContext("2d")) return;
     let loader: ReturnType<typeof createLoader> | undefined;
     const draw = () => {
         loader?.stop();
@@ -260,15 +258,20 @@ export function znak(logo: HTMLElement) {
             content === '""' ? "transparent" : color,
         );
         const [fewest] = ASCII.loader.cols;
+        const drawing = drawMark(inks, wide);
         loader = createLoader(logo, new Image(), undefined, {
             ...ASCII.loader,
             cols: Math.round((wide * fewest) / mark.cols),
             back: "transparent",
             dim: "currentcolor",
-            logo: drawMark(inks, wide),
+            logo: drawing,
             own: wide,
         });
-        void loader.start().then(() => (logo.dataset.drawn = ""));
+        void loader.start();
+        drawing.decode().then(
+            () => (logo.dataset.drawn = ""),
+            () => {},
+        );
     };
     new ResizeObserver(draw).observe(logo);
     addEventListener("theme", draw);

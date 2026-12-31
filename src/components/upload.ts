@@ -1,7 +1,7 @@
 import { ASCII_MEMES } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
-import { $, notify, query } from "./flow-browser.ts";
+import { $, hide, notify, query } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
 import { bindTools, openViewer, stopExport } from "./flow-media.ts";
 
@@ -15,6 +15,7 @@ function show(file?: File) {
     if (file.size > ASCII_MEMES.upload.megabytes * 1024 ** 2)
         return notify(query($("flow"), "p").textContent, true);
     stopExport();
+    hide();
     const viewer = $<HTMLDialogElement>("viewer");
     viewer.querySelector(".cell")?.remove();
     viewer.close();

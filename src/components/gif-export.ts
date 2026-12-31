@@ -383,6 +383,7 @@ export async function exportGif(
     preset?: Preset,
 ) {
     try {
+        hide();
         const used = preset && store;
         const blob = await input(o, stop.signal, used, capped);
         const meme = file(await encodeGif(blob, caption, stop.signal, preset, undefined, {}, used));
@@ -402,7 +403,6 @@ export async function exportGif(
                     },
                 );
             };
-            hide();
             notify(labels.done, false, { label: labels.share, run }, undefined, true);
         });
     } catch {

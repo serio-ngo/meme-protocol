@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { icons } from "../../.brand/ascii/codes.mjs";
 import { BRAND_PAGE, MANIFEST, ROUTES, SITE } from "../../src/lib/config.ts";
 import { localPath } from "../../src/lib/translations.ts";
+import { painted, proof } from "./app.ts";
 
 const paths = ["/", ROUTES.ascii, ROUTES.times, ROUTES.stats, ROUTES.terms].flatMap((path) => [
     path,
@@ -135,8 +136,15 @@ test("the header znak is a moving ASCII mark on wide and narrow screens", async 
         await page.setViewportSize({ width, height: 820 });
         await page.goto("/");
         await expect(headerMark(page), `${width}`).toBeVisible();
+        await expect.poll(() => painted(page, "::after"), `${width}`).toBeGreaterThan(0);
+        const letters = await painted(page, "::before");
+        expect(letters > 0, `${width}`).toBe(width === 1280);
         const first = await drawn(page);
         await expect.poll(() => drawn(page), `${width}`).not.toBe(first);
+        await proof(
+            page,
+            `the header znak is a moving ASCII mark on wide and narrow screens ${width}`,
+        );
     }
 });
 
@@ -144,17 +152,9 @@ test("the header ASCII mark stands still under reduced motion", async ({ page })
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(headerMark(page)).toBeVisible();
-    await expect
-        .poll(() =>
-            headerMark(page).evaluate((c: HTMLCanvasElement) =>
-                c
-                    .getContext("2d")!
-                    .getImageData(0, 0, c.width, c.height)
-                    .data.some((v, i, all) => v !== all[i % 4]),
-            ),
-        )
-        .toBe(true);
+    await expect.poll(() => painted(page, "::after")).toBeGreaterThan(0);
     const first = await drawn(page);
     await page.waitForTimeout(1_000);
     expect(await drawn(page)).toBe(first);
+    await proof(page, "the header ASCII mark stands still under reduced motion");
 });

@@ -6,7 +6,7 @@ import { GLYPH } from "../../src/ascii/index.ts";
 import { drawGif, parseGif } from "../../src/ascii/gif.ts";
 import { ASCII, ASCII_MEMES, BRAND, GIF_EXPORT } from "../../src/lib/config.ts";
 import { COPY } from "../../src/lib/translations.ts";
-import { app, cell, gif, gifDelays, logo, png } from "./app.ts";
+import { app, cell, gif, gifDelays, logo, png, proof } from "./app.ts";
 
 const { GIFEncoder } = gifenc as unknown as typeof import("gifenc");
 const width = ASCII.versions.afterGlow.cols * GLYPH.width * ASCII.scale;
@@ -318,6 +318,10 @@ test("every ASCII tile covers itself with the znak loader until the meme is unco
     await expect(loaders).toHaveCount(0, { timeout: 15_000 });
     for (const img of await page.locator("#options .tile img").all())
         await expect(img).toHaveAttribute("src", /^blob:/);
+    await proof(
+        page,
+        "every ASCII tile covers itself with the znak loader until the meme is uncovered",
+    );
 });
 
 test("a new upload replaces a video that is still converting, with no false error and no endless loader", async ({
@@ -911,6 +915,7 @@ test("another style of an uploaded GIF or video reuses the decoded source", asyn
         const { decode, src } = await tally();
         expect({ decode, src }, proof).toEqual({ decode: first.decode, src: first.src });
     }
+    await proof(page, "another style of an uploaded GIF or video reuses the decoded source");
 });
 
 test("another style or a turn of a double tile reuses the decoded pictures", async ({ page }) => {
@@ -924,6 +929,7 @@ test("another style or a turn of a double tile reuses the decoded pictures", asy
     await redrawn(lead, () => lead.locator("[data-tool=turn]").click());
     expect((await tally()).decode).toBe(decode);
     expect(requests).toHaveLength(fetched);
+    await proof(page, "another style or a turn of a double tile reuses the decoded pictures");
 });
 
 test("a new caption on an uploaded GIF redraws only the words", async ({ page }) => {
@@ -942,6 +948,7 @@ test("a new caption on an uploaded GIF redraws only the words", async ({ page })
     page.on("worker", (w) => workers.push(w.url()));
     await redrawn(tile, () => reword(tile, ""));
     expect(workers).toEqual([]);
+    await proof(page, "a new caption on an uploaded GIF redraws only the words");
 });
 
 test("a new caption on one square of a double tile redraws only the words", async ({ page }) => {
@@ -961,4 +968,5 @@ test("a new caption on one square of a double tile redraws only the words", asyn
     page.on("worker", (w) => workers.push(w.url()));
     await redrawn(lead, () => reword(lead, ""));
     expect(workers).toEqual([]);
+    await proof(page, "a new caption on one square of a double tile redraws only the words");
 });
