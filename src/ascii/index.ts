@@ -28,6 +28,7 @@ export type Preset = {
         reach: number;
         rest: number;
         stepMs: number;
+        under: number;
     };
 };
 
@@ -270,10 +271,14 @@ function tint(grid: Float64Array, sx: number, cx: number, cy: number, glyph: num
     return rgb.map((v) => Math.min(255, Math.round(v * gain)));
 }
 
-function shade(ramp: NonNullable<Preset["ramp"]>, key: number) {
+function brightness(key: number) {
     let t = 0;
     for (let i = 0; i < REGIONS; i++, key = Math.floor(key / 16)) t += key % 16;
-    t /= REGIONS * 15;
+    return t / (REGIONS * 15);
+}
+
+function shade(ramp: NonNullable<Preset["ramp"]>, key: number) {
+    const t = brightness(key);
     let i = 1;
     while (i < ramp.length - 1 && t > ramp[i]![0]) i++;
     const [a, from] = ramp[i - 1]!;
@@ -282,8 +287,8 @@ function shade(ramp: NonNullable<Preset["ramp"]>, key: number) {
     return from.map((v, c) => Math.round(v + (to[c]! - v) * k));
 }
 
-function spark({ fireworks }: Preset, col: number, row: number, ms: number) {
-    if (!fireworks) return;
+function spark({ fireworks }: Preset, col: number, row: number, ms: number, key: number) {
+    if (!fireworks || brightness(key) > fireworks.under) return;
     const { inks, glyphs, gap, rays, reach, rest, stepMs } = fireworks;
     const aspect = GLYPH.height / GLYPH.width;
     const [bx, by] = [Math.floor(col / gap), Math.floor((row * aspect) / gap)];
@@ -310,7 +315,7 @@ export function paint(frame: Frame, preset: Preset, scale: number, ms = 0): Pict
     for (let n = 4; n < data.length; n *= 2) data.copyWithin(n, 0, Math.min(n, data.length - n));
     for (let c = 0; c < frame.cols * frame.rows; c++) {
         const [col, row] = [c % frame.cols, Math.floor(c / frame.cols)];
-        const { glyph, ink } = spark(preset, col, row, ms) ?? {
+        const { glyph, ink } = spark(preset, col, row, ms, frame.keys[c]!) ?? {
             glyph: frame.cells.charCodeAt(c) - FIRST,
             ink: frame.colors?.subarray(c * 3, c * 3 + 3) ?? preset.ink,
         };

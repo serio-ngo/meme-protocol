@@ -142,9 +142,8 @@ function buildCells(round: Round) {
         img.onload = () =>
             cell.style.setProperty("--ratio", String(img.naturalHeight / img.naturalWidth));
         pick.ariaLabel = `${labels.humanPick}: ${img.alt}`;
-        pick.onclick = (e) => {
-            const mouse = e.pointerType === "mouse";
-            if (!mouse || e.detail < 2) return void choose(round, o, mouse);
+        pick.onclick = (e) => void choose(round, o, !!e.pointerType);
+        pick.ondblclick = () => {
             if (sending.has(round) || round.picked) zoom = cell;
             if (round.picked) view();
         };
@@ -187,7 +186,6 @@ function render() {
     $("set-status").textContent = round.status === "loading" ? labels.loading : "";
     $("set-wait").hidden = round.status !== "loading";
     $("set-retry").hidden = round.status !== "failed";
-    zoom = null;
     $("choices").classList.toggle("picked", end);
     $("atypical").hidden = !end;
     $("stats").hidden = true;
@@ -226,7 +224,7 @@ function notifySaved(round: Round) {
     );
 }
 
-async function choose(round: Round, o: Option, mouse = false) {
+async function choose(round: Round, o: Option, pointer = false) {
     if (sending.has(round) || round.picked || $("choices").hidden) return;
     hide();
     void media();
@@ -235,7 +233,7 @@ async function choose(round: Round, o: Option, mouse = false) {
         .copy(o, undefined, () => !round.picked || round.picked === o)
         .then((done) => done && copied("autoCopy"));
     const priorAnswer = preference();
-    const hold = mouse && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
+    const hold = pointer && new Promise<void>((r) => setTimeout(r, DOUBLE_CLICK_MS));
     sending.add(round);
     syncEdit();
     try {
@@ -275,6 +273,7 @@ async function choose(round: Round, o: Option, mouse = false) {
             move(() => {
                 render();
                 $("end-title").focus();
+                view();
             });
         else mark();
     } catch {
@@ -311,7 +310,6 @@ function finish(round: Round, already: boolean) {
                 m.bindTools(cell, o, { ...tools, track: track(round.activity, i) });
                 m.bindJoin(cell, o);
             });
-            if (sets[current] === round) view();
             if (already) notifySaved(round);
         },
         () => notify(labels.retry, true),
@@ -431,6 +429,7 @@ export function bindResults(
         button.onclick = () => {
             if (i === current) return;
             hide();
+            zoom = null;
             current = i;
             move(render);
         };

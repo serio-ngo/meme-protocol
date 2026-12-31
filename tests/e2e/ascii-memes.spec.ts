@@ -720,3 +720,30 @@ test("an upload on the ASCII page offers natural colours next to AfterGlow and c
     expect(got.equals(glow.bytes)).toBe(false);
     expect(await hues(page, got)).toBeGreaterThan(100);
 });
+
+test("an uploaded GIF keeps its loader until the whole GIF is ready, fills the column and opens full screen on a double click", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/en/ascii");
+    await page
+        .locator("#file")
+        .setInputFiles({ name: "clip.gif", mimeType: "image/gif", buffer: gif });
+    const tile = cell(page, "clip.gif").locator(".tile");
+    await expect(tile.locator(".ascii-loader")).toHaveCount(1);
+    await expect(tile.locator(".ascii-loader")).toHaveCount(0, { timeout: 15_000 });
+    const type = () =>
+        tile
+            .locator("img")
+            .evaluate(async (img: HTMLImageElement) => (await (await fetch(img.src)).blob()).type);
+    expect(await type()).toBe("image/gif");
+    const { width, height } = (await tile.boundingBox())!;
+    expect(width).toBeGreaterThan(600);
+    expect(height / width).toBeCloseTo(80 / 120, 1);
+    await tile.dblclick();
+    const full = page.locator('#viewer img[alt="clip.gif"]');
+    await expect(full).toBeInViewport({ ratio: 1 });
+    expect((await full.boundingBox())!.width).toBeGreaterThan(width);
+    await page.locator("#viewer-close").click();
+    await expect(page.locator("#options .cell")).toHaveCount(1);
+});

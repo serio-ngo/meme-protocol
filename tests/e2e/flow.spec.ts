@@ -300,3 +300,31 @@ test("ops#217 the copy button of the already-picked notice follows the caption s
     const notice = await copied(() => page.locator("#snackbar-button").click());
     expect(notice).toBe(await copied(() => tool(page, "t1-2", "copy")));
 });
+
+for (const touch of [false, true])
+    for (const reducedMotion of ["no-preference", "reduce"] as const)
+        test(`a double ${touch ? "tap" : "click"} opens any meme full screen, before and after the pick, motion ${reducedMotion}`, async ({
+            page,
+        }) => {
+            await page.emulateMedia({ reducedMotion });
+            const { sent } = await app(page, { clipboard: true });
+            await page.goto("/en");
+            await page.locator("#text").fill("hi");
+            await page.locator("#submit").click();
+            const viewer = page.locator("#viewer");
+            for (const alt of ["t1-1", "t1-0", "t1-1"]) {
+                const tile = cell(page, alt).locator(".tile");
+                await tile.scrollIntoViewIfNeeded();
+                const box = (await tile.boundingBox())!;
+                const at = [box.x + box.width / 2, box.y + box.height * 0.7] as const;
+                if (touch) {
+                    await page.touchscreen.tap(...at);
+                    await page.touchscreen.tap(...at);
+                } else await page.mouse.dblclick(...at);
+                await expect(viewer.locator(`img[alt="${alt}"]`)).toBeVisible();
+                await page.locator("#viewer-close").click();
+                await expect(viewer).toBeHidden();
+                await expect(page.locator("#options .cell")).toHaveCount(4);
+            }
+            expect(sent.choices).toHaveLength(1);
+        });
