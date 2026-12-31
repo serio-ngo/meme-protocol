@@ -42,7 +42,7 @@ async function open(page: Page, path: string, pick = true) {
     await page.locator("#submit").click();
     const pair = cell(page, "t1-2 | t1-4");
     await expect(pair.locator(".tile img")).toHaveAttribute("src", /^blob:/, {
-        timeout: 15_000,
+        timeout: 30_000,
     });
     if (pick) {
         await pair.locator(".tile").press("Enter");

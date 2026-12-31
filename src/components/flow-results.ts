@@ -268,7 +268,7 @@ async function choose(round: Round, o: Option, mouse = false) {
         round.picked = human;
         round.ai = aiPick;
         keep(stats);
-        finish(round);
+        finish(round, human !== o);
         const now = preference();
         if (!round.answered && now !== undefined) void setAnswer(now);
         if (sets[current] === round)
@@ -277,7 +277,6 @@ async function choose(round: Round, o: Option, mouse = false) {
                 $("end-title").focus();
             });
         else mark();
-        if (human !== o) notifySaved(round);
     } catch {
         if (sets[current] === round) zoom = null;
         notify(labels.retry, true);
@@ -287,7 +286,7 @@ async function choose(round: Round, o: Option, mouse = false) {
     }
 }
 
-function finish(round: Round) {
+function finish(round: Round, already: boolean) {
     const tileMarks = marks(
         round.options.map((o) => o.asset_id),
         round.picked?.asset_id ?? null,
@@ -313,6 +312,7 @@ function finish(round: Round) {
                 m.bindJoin(cell, o);
             });
             if (sets[current] === round) view();
+            if (already) notifySaved(round);
         },
         () => notify(labels.retry, true),
     );

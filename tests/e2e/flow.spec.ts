@@ -284,14 +284,16 @@ test("ops#217 the copy button of the already-picked notice follows the caption s
     });
     await pick(page, "t1-0");
     await expect(page.locator("#snackbar-button")).toHaveText("Copy image");
+    await expect(page.locator("#end-title")).toBeFocused();
     const toggle = cell(page, "t1-2").locator("[data-tool=caption]");
     await toggle.press("Enter");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    const size = () =>
+        page.evaluate(() => (window as unknown as { __copied: Blob | null }).__copied?.size);
+    await expect.poll(size, "the automatic copy is over").toBeGreaterThan(0);
     const copied = async (copy: () => Promise<void>) => {
         await page.evaluate(() => Object.assign(window, { __copied: null }));
         await copy();
-        const size = () =>
-            page.evaluate(() => (window as unknown as { __copied: Blob | null }).__copied?.size);
         await expect.poll(size).toBeGreaterThan(0);
         return size();
     };
