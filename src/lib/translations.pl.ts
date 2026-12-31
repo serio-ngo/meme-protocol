@@ -4,7 +4,7 @@ export const pl = {
     home: "Wyraź to znakami",
     asciiPage: {
         title: "Zamień na ASCII",
-        description: `Zamień obraz, GIF lub pierwsze ${ASCII_MEMES.upload.seconds} sekund wideo (plik do ${ASCII_MEMES.upload.gigabytes} GB) w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.`,
+        description: `Zamień obraz, GIF lub pierwsze ${ASCII_MEMES.upload.seconds} sekund wideo (plik do ${ASCII_MEMES.upload.megabytes} MB) w ASCII w przeglądarce. Plik nie opuszcza Twojego urządzenia.`,
         pick: "Wybierz, upuść lub wklej obraz, GIF albo wideo",
         steps: ["Wybierz plik", "Wybierz styl", "Pobierz lub udostępnij"],
     },
@@ -47,7 +47,6 @@ export const pl = {
         loading: "Wczytywanie…",
         javascript: "Włącz JavaScript",
         retry: "Spróbuj ponownie",
-        cancel: "Anuluj",
         alreadyPicked: "Ta runda ma już zapisany wybór. Pokazujemy zapisany wynik.",
         humanPick: "Twój wybór",
         aiPick: "AI",

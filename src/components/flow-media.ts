@@ -13,6 +13,7 @@ import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, query } from "./flow-browser.ts";
 import { createLoader } from "./ascii-loader.ts";
 import type { createClipboard } from "./flow-clipboard.ts";
+import type { Store } from "./gif-export.ts";
 
 export type Track = (bit: keyof typeof ACTIVITY) => void;
 
@@ -31,6 +32,7 @@ const tidyCaption = (text: string) => {
 let active: AbortController | undefined;
 const converting = new Set<AbortController>();
 const converted = new Set<string>();
+const stores = new Set<Store>();
 export function stopExport(all = true) {
     const jobs = all ? [active, ...converting] : [active];
     if (jobs.some((job) => job && !job.signal.aborted)) hide();
@@ -38,6 +40,12 @@ export function stopExport(all = true) {
     active = undefined;
     if (!all) return;
     converting.clear();
+    for (const store of stores) {
+        store.source?.frames.forEach((f) => f.close());
+        store.source = undefined;
+        store.clips.clear();
+    }
+    stores.clear();
     for (const url of converted) URL.revokeObjectURL(url);
     converted.clear();
 }
@@ -228,7 +236,7 @@ const toGif = (
     caption: string,
     sending: boolean,
     track: Track,
-    { shown, blob, settled }: Versions,
+    { shown, blob, settled, store }: Versions,
 ) =>
     import("./gif-export.ts").then(async (m) => {
         let wait;
@@ -238,6 +246,7 @@ const toGif = (
         const ascii = blob();
         stopExport(false);
         const mine = (active = new AbortController());
+        stores.add(store);
         return m.exportGif(
             o,
             labels,
@@ -248,6 +257,7 @@ const toGif = (
                 void download(o, labels, "", ascii).then(
                     (done) => done && track("downloadStarted"),
                 ),
+            store,
             version === "original" ? undefined : presetOf(version),
         );
     });
@@ -259,9 +269,11 @@ function asciiJob(
     first: (b: Blob) => void,
     caption: string,
     pair: Pair | null,
+    store: Store,
 ) {
     const stop = new AbortController();
     converting.add(stop);
+    stores.add(store);
     const blob = import("./gif-export.ts").then((m) => {
         const upload = o.url.startsWith("blob:");
         const join = pair && { o: pair.o, caption: said(pair.caption), place: pair.place };
@@ -270,7 +282,7 @@ function asciiJob(
             : upload
               ? { caption, slots: ASCII_MEMES.templates.face, upload }
               : { caption, square: true, join: join ?? undefined };
-        return m.asciiVersion(o, labels, presetOf(version), stop, first, mark);
+        return m.asciiVersion(o, labels, presetOf(version), stop, store, first, mark);
     });
     const url = blob.then((b) => {
         const url = URL.createObjectURL(b);
@@ -317,7 +329,8 @@ const pairKey = (p: Pair | null) => (p ? `${p.o.asset_id}\n${said(p.caption)}\n$
 export const ownBlob = (o: Option) =>
     made.get(o)?.blob() ?? (own(o) ? Promise.reject(new Error("media")) : mediaBlob(o));
 
-function picture(tile: HTMLElement, img: HTMLImageElement) {
+function picture(tile: HTMLElement) {
+    const img = query<HTMLImageElement>(tile, "img");
     const loader = createLoader(tile, img);
     let early = "";
     const display = (src: string) => {
@@ -386,16 +399,15 @@ const inOrder = (caption: HTMLElement, pair: Pair | null) => {
 };
 
 function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
-    const img = query<HTMLImageElement>(cell, ".tile img");
     const caption = query(cell, ".caption");
     const hooks = { changed: () => {} };
-    const jobs = cache();
+    const [jobs, store] = [cache(), { clips: new Map() } as Store];
     let pair = pairOf(o);
     const key = (version: Version) =>
         own(o) ? `${version}\n${said(caption)}\n${pairKey(pair)}` : version;
     let [shown, settled]: [Version, Promise<unknown>] = ["original", Promise.resolve()];
     if (own(o)) cell.style.setProperty("--ratio", pair ? "0.5" : "1");
-    const { display, preview, load } = picture(query(cell, ".tile"), img);
+    const { display, preview, load } = picture(query(cell, ".tile"));
     const show = (version: Version) => {
         shown = version;
         mark(cell, version);
@@ -405,7 +417,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
         const at = key(version);
         const early = (first: Blob) => key(shown) === at && preview(first);
         void load();
-        return jobs.add(at, asciiJob(o, labels, version, early, said(caption), pair));
+        return jobs.add(at, asciiJob(o, labels, version, early, said(caption), pair, store));
     };
     const fail = (version: Version, error: Error, at: string) => {
         if (jobs.get(at) || (own(o) && key(shown) !== at)) return;
@@ -435,6 +447,7 @@ function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     }
     return {
         hooks,
+        store,
         shown: () => shown,
         captions: () => inOrder(caption, pair),
         blob: () => (shown === "original" ? undefined : jobs.blob(key(shown))),

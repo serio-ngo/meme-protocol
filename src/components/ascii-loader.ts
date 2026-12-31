@@ -20,21 +20,21 @@ type Look = {
     back: string;
     dim: string;
     logo: Logo;
-    own?: boolean;
+    own?: number;
     holdMs: number;
     revealMs: number;
     cellMs: number;
     fade: number;
     bar?: boolean;
 };
-function drawMark(inks: readonly string[]): Logo {
+function drawMark(inks: readonly string[], wide: number): Logo {
     const canvas = document.createElement("canvas");
     const font = `${mark.size * stride}px ${mark.font}`;
     const decode = async () => {
         await document.fonts.load(font, mark.text.join(""));
         const context = canvas.getContext("2d");
         if (!context) return;
-        [canvas.width, canvas.height] = [mark.cols * stride, mark.rows * high];
+        [canvas.width, canvas.height] = [wide * stride, mark.rows * high];
         context.font = font;
         mark.text.forEach((text, i) => {
             context.fillStyle = inks[i] ?? "";
@@ -46,7 +46,8 @@ function drawMark(inks: readonly string[]): Logo {
 const lookOf = (w: number, back: string, dim: string, inks: readonly string[]): Look => {
     const [fewest, most] = ASCII.loader.cols;
     const cols = Math.min(most, Math.max(fewest, Math.round(w / letter)));
-    return { ...ASCII.loader, cols, back, dim, logo: drawMark(inks), own: true };
+    const logo = drawMark(inks, mark.cols);
+    return { ...ASCII.loader, cols, back, dim, logo, own: mark.cols, bar: true };
 };
 const { ms: barMs, upTo, done: barDone, todo: barTodo } = ASCII_ART.page.bar;
 
@@ -133,7 +134,7 @@ function createBoard(canvas: HTMLCanvasElement, look: Look) {
         type(context, ch).fillStyle = back;
         toward = blend(context.fillStyle as string);
         fit = Math.min(1, rows / mark.rows);
-        const [w, h] = own ? [mark.cols * fit, mark.rows * fit] : [cols, rows];
+        const [w, h] = own ? [own * fit, mark.rows * fit] : [cols, rows];
         [left, top] = [Math.round((cols - w) / 2), Math.round((rows - h) / 2)];
         mask = pixels(logo, cols, rows, [left, top, w, h]);
         line = barLine(bar, (Math.ceil(top + h) + 1) * cols + left, w);
@@ -246,14 +247,39 @@ const svg = (w: number, h: number, fill: string, rects = `<rect width="${w}" hei
         src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" fill="${fill}">${rects}</svg>`)}`,
     });
 
+const partsOf = (logo: Element) =>
+    ["::before", "::after"].map((part) => getComputedStyle(logo, part));
+
+export function znak(logo: HTMLElement) {
+    if (!document.createElement("canvas").getContext("2d")) return;
+    let loader: ReturnType<typeof createLoader> | undefined;
+    const draw = () => {
+        loader?.stop();
+        const wide = parseFloat(getComputedStyle(logo).getPropertyValue("--a-logo-wide"));
+        const inks = partsOf(logo).map(({ content, color }) =>
+            content === '""' ? "transparent" : color,
+        );
+        const [fewest] = ASCII.loader.cols;
+        loader = createLoader(logo, new Image(), undefined, {
+            ...ASCII.loader,
+            cols: Math.round((wide * fewest) / mark.cols),
+            back: "transparent",
+            dim: "currentcolor",
+            logo: drawMark(inks, wide),
+            own: wide,
+        });
+        void loader.start().then(() => (logo.dataset.drawn = ""));
+    };
+    new ResizeObserver(draw).observe(logo);
+    addEventListener("theme", draw);
+}
+
 export function cover(box: HTMLElement, done = () => {}) {
     const [w, h] = [box.clientWidth || 1, box.clientHeight || 1];
     const dim = getComputedStyle(box).color;
-    const inks = ["::before", "::after"].map(
-        (part) => getComputedStyle(document.querySelector(".a-logo") ?? box, part).color,
-    );
+    const inks = partsOf(document.querySelector(".a-logo") ?? box).map(({ color }) => color);
     const look = lookOf(w, paper(box), dim, inks);
-    const loader = createLoader(box, svg(w, h, dim), done, { ...look, bar: true });
+    const loader = createLoader(box, svg(w, h, dim), done, look);
     void loader.start();
     return loader.reveal;
 }

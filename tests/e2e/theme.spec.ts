@@ -288,20 +288,25 @@ test("ops#224 dark accents, icons and control edges have at least 3:1 on every d
         }
 });
 
+const audit = async (page: Page) => {
+    await expect(page.locator("body")).toHaveCSS("background-color", darkBg);
+    await axe(page);
+};
+
 test("ops#224 dark pages pass WCAG 2.2 AA axe checks", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await app(page, { clipboard: true });
-    const audit = async () => {
-        await expect(page.locator("body")).toHaveCSS("background-color", darkBg);
-        await axe(page);
-    };
     await page.goto(localPath("en", "/"));
-    await audit();
+    await audit(page);
     await pick(page, "t1-0");
-    await audit();
-    for (const path of [ROUTES.ascii, ROUTES.times, ROUTES.stats, ROUTES.terms]) {
-        await page.goto(localPath("en", path));
-        await audit();
-    }
+    await audit(page);
     await proof(page, "ops#224 dark pages pass WCAG 2.2 AA axe checks");
 });
+
+for (const path of [ROUTES.ascii, ROUTES.times, ROUTES.stats, ROUTES.terms])
+    test(`ops#224 dark ${path} passes WCAG 2.2 AA axe checks`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: "dark" });
+        await app(page, { clipboard: true });
+        await page.goto(localPath("en", path));
+        await audit(page);
+    });

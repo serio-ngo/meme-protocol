@@ -12,7 +12,7 @@ let url = "";
 function show(file?: File) {
     if (!file) return;
     if (!/^(image|video)\//.test(file.type)) return notify(labels.retry, true);
-    if (file.size > ASCII_MEMES.upload.gigabytes * 1024 ** 3)
+    if (file.size > ASCII_MEMES.upload.megabytes * 1024 ** 2)
         return notify(query($("flow"), "p").textContent, true);
     stopExport();
     const viewer = $<HTMLDialogElement>("viewer");

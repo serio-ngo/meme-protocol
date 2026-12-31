@@ -15,19 +15,29 @@ import { ASCII, ASCII_MEMES, GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/con
 import { drawCaption } from "./caption-draw.ts";
 import { decoded, surface, type Send, type Source } from "./gif-frames.ts";
 
-type Part = { bytes: ArrayBuffer; type: string; caption: string };
-type Job = Part & {
+type Part = { bytes?: ArrayBuffer; type?: string; caption: string };
+export type Decoded = { frames: ImageBitmap[]; delays: number[]; repeat: number };
+type Job = {
+    bytes: ArrayBuffer;
+    type: string;
+    caption: string;
     lang: string;
     preset: Preset;
     slots?: readonly Slot[];
     animated?: boolean;
-    frames?: ImageBitmap[];
-    delays?: number[];
+    video?: boolean;
+    source?: Decoded;
+    clip?: Clip;
     square?: boolean;
     join?: Part & { place: number };
 };
 type Label = readonly [string, readonly Slot[]];
-type Clip = { frames: { frame: Frame; delay: number }[]; repeat: number };
+export type Clip = { frames: { frame: Frame; delay: number }[]; repeat: number };
+
+function keep(job: Job, send: Send, clip: Clip, frames: ImageBitmap[]) {
+    const images = job.source ? undefined : frames;
+    send({ clip, images }, images);
+}
 
 function fit({ cols, rows }: { cols: number; rows: number }) {
     let scale = Math.max(
@@ -119,15 +129,14 @@ function edge(data: Uint8ClampedArray, w: number, h: number) {
     return [0, 1, 2].map((c) => hits.reduce((t, i) => t + at(i, c), 0) / hits.length);
 }
 
-async function tile(
+function tile(
     out: OffscreenCanvasRenderingContext2D,
-    part: Part,
+    image: ImageBitmap,
     x: number,
     y: number,
     night: boolean,
 ) {
     const { square: side, zoom, light, luma } = ASCII_MEMES;
-    const image = await createImageBitmap(new Blob([part.bytes], { type: part.type }));
     const { width: w, height: h } = image;
     const probe = context(w, h);
     probe.fillStyle = "#fff";
@@ -139,7 +148,6 @@ async function tile(
     out.fillStyle = `rgb(${back.join(",")})`;
     out.fillRect(x, y, side, side);
     out.drawImage(probe.canvas, x + (side - w * k) / 2, y + (side - h * k) / 2, w * k, h * k);
-    image.close();
     if (!dark && !night) return;
     const flip = (value: number) => (dark ? value : 255 - value);
     const pixels = out.getImageData(x, y, side, side);
@@ -157,14 +165,25 @@ async function modules(job: Job, send: Send) {
     const parts: Part[] = [job, ...(job.join ? [job.join] : [])];
     const place = job.join?.place ?? 0;
     const across = place % 2 === 0;
-    if (place > 1) parts.reverse();
     const n = parts.length;
-    const [w, h] = across ? [side * n, side] : [side, side * n];
-    const out = context(w, h);
-    for (const [k, part] of parts.entries())
-        await tile(out, part, across ? k * side : 0, across ? 0 : k * side, !!job.preset.fireworks);
-    const cols = job.preset.cols * (across ? n : 1);
-    const frame = raster(out.getImageData(0, 0, w, h).data, w, h, { ...job.preset, cols });
+    let frame = job.clip?.frames[0]?.frame;
+    if (!frame) {
+        const images =
+            job.source?.frames ??
+            (await Promise.all(
+                parts.map(({ bytes, type }) =>
+                    createImageBitmap(new Blob([bytes as ArrayBuffer], { type })),
+                ),
+            ));
+        const [w, h] = across ? [side * n, side] : [side, side * n];
+        const out = context(w, h);
+        for (const [k, image] of (place > 1 ? [...images].reverse() : images).entries())
+            tile(out, image, across ? k * side : 0, across ? 0 : k * side, !!job.preset.fireworks);
+        const cols = job.preset.cols * (across ? n : 1);
+        frame = raster(out.getImageData(0, 0, w, h).data, w, h, { ...job.preset, cols });
+        keep(job, send, { frames: [{ frame, delay: 0 }], repeat: 0 }, images);
+    }
+    if (place > 1) parts.reverse();
     const labels = parts.map(
         (part, k) =>
             [
@@ -180,51 +199,58 @@ async function modules(job: Job, send: Send) {
 }
 
 async function still(job: Job, send: Send) {
-    const { bytes, type, preset } = job;
-    const bitmap = await createImageBitmap(new Blob([bytes], { type }), {
-        colorSpaceConversion: "none",
-    });
-    const { width, height } = bitmap;
-    room(width, height, preset);
-    const source = context(width, height);
-    source.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const frame = raster(source.getImageData(0, 0, width, height).data, width, height, preset);
+    let frame = job.clip?.frames[0]?.frame;
+    if (!frame) {
+        const bitmap =
+            job.source?.frames[0] ??
+            (await createImageBitmap(new Blob([job.bytes], { type: job.type }), {
+                colorSpaceConversion: "none",
+            }));
+        const { width, height } = bitmap;
+        room(width, height, job.preset);
+        const source = context(width, height);
+        source.drawImage(bitmap, 0, 0);
+        frame = raster(source.getImageData(0, 0, width, height).data, width, height, job.preset);
+        keep(job, send, { frames: [{ frame, delay: 0 }], repeat: 0 }, [bitmap]);
+    }
     send({ blob: await png(frame, job, fit(frame)) });
 }
 
-async function* bitmaps({ frames = [], delays = [] }: Job) {
-    yield [frames.length, 0];
+async function* bitmaps({ frames, delays, repeat }: Decoded) {
+    yield [frames.length, repeat];
     for (const [i, image] of frames.entries())
-        try {
-            yield { image, width: image.width, height: image.height, delay: delays[i] } as Source;
-        } finally {
-            image.close();
-        }
+        yield { image, width: image.width, height: image.height, delay: delays[i] } as Source;
 }
 
 async function decode(job: Job, send: Send): Promise<Clip> {
-    const sources = job.frames ? bitmaps(job) : decoded(job);
+    const shot = job.video && job.source?.frames[0];
+    const preset = shot ? { ...job.preset, cols: clipCols(shot, job.preset) } : job.preset;
+    const sources = job.source ? bitmaps(job.source) : decoded(job);
     const [total, repeat] = (await sources.next()).value as number[];
     const frames: Clip["frames"] = [];
+    const images: ImageBitmap[] = [];
     let source: OffscreenCanvasRenderingContext2D | undefined;
     let pixels = 0;
     for await (const item of sources) {
         const { image, width: w, height: h, delay } = item as Source;
-        const full = !job.frames && gifCeiling({ pixels: (pixels += w * h) });
+        const full = !job.video && gifCeiling({ pixels: (pixels += w * h) });
         if (full) throw new Error(full);
-        room(w, h, job.preset);
+        room(w, h, preset);
+        const copy = job.source ? (image as ImageBitmap) : await createImageBitmap(image);
+        images.push(copy);
         source ??= context(w, h);
         source.clearRect(0, 0, w, h);
-        source.drawImage(image, 0, 0, w, h);
+        source.drawImage(copy, 0, 0, w, h);
         const data = source.getImageData(0, 0, w, h).data;
-        const frame = raster(data, w, h, job.preset, frames.at(-1)?.frame);
+        const frame = raster(data, w, h, preset, frames.at(-1)?.frame);
         frames.push({ frame, delay });
         if (frames.length === 1 && (!job.slots || total === 1))
             send({ first: await png(frame, job, fit(frame)) });
-        await send({ done: frames.length, total: (total ?? 1) * 2 });
+        await send({});
     }
-    return { frames, repeat: repeat ?? 0 };
+    const clip = { frames, repeat: repeat ?? 0 };
+    keep(job, send, clip, images);
+    return clip;
 }
 
 function shades(
@@ -292,7 +318,7 @@ async function encode(
             dispose: 1,
         });
         sizes.push(gif.bytesView().length);
-        await send({ done: frames.length + i + 1, total: frames.length * 2 });
+        await send({});
     }
     gif.finish();
     return { bytes: gif.bytes(), sizes };
@@ -306,8 +332,7 @@ async function weigh(clip: Clip, job: Job, scale: number, colours: number, send:
         const at = Math.floor(((i + 0.5) * (length - 1)) / probes);
         return clip.frames.slice(at, at + 2);
     }).flat();
-    const wait = () => send({ done: length, total: length * 2 });
-    const { sizes } = await encode({ ...clip, frames }, job, scale, colours, wait);
+    const { sizes } = await encode({ ...clip, frames }, job, scale, colours, send);
     const steps = sizes.map((size, i) => (i % 2 ? size - (sizes[i - 1] ?? 0) : 0));
     return (sizes[0] ?? 0) + (steps.reduce((sum, step) => sum + step, 0) * (length - 1)) / probes;
 }
@@ -326,16 +351,14 @@ const clipCols = ({ width, height }: ImageBitmap, { cols }: Preset) => {
 };
 
 async function animated(job: Job, send: Send) {
-    const [shot] = job.frames ?? [];
-    if (shot) job = { ...job, preset: { ...job.preset, cols: clipCols(shot, job.preset) } };
-    const clip = await decode(job, send);
-    const [single] = clip.frames;
-    if (single && clip.frames.length === 1 && !job.frames && job.type !== GIF_MIME)
-        return send({ blob: await png(single.frame, job, fit(single.frame)) });
+    let clip = job.clip ?? (await decode(job, send));
+    const [only] = clip.frames;
+    if (only && clip.frames.length === 1 && !job.video && job.type !== GIF_MIME)
+        return send({ blob: await png(only.frame, job, fit(only.frame)) });
     const long = clip.frames.length > GIF_EXPORT.frames;
     let scale = long ? 1 : fit(clip.frames[0]?.frame ?? { cols: 1, rows: 1 });
     let tone = 0;
-    const limit = (job.frames ? ASCII_MEMES.upload : GIF_EXPORT).outputBytes;
+    const limit = (job.video ? ASCII_MEMES.upload : GIF_EXPORT).outputBytes;
     for (;;) {
         const colours = ASCII.colours[tone] ?? 0;
         let size = await weigh(clip, job, scale, colours, send);
@@ -347,18 +370,16 @@ async function animated(job: Job, send: Send) {
         }
         if (scale > 1) scale--;
         else if (tone < ASCII.colours.length - 1) tone++;
-        else clip.frames = thinned(clip.frames, (limit / size) * ASCII.margin);
+        else clip = { ...clip, frames: thinned(clip.frames, (limit / size) * ASCII.margin) };
     }
 }
 
 export const run = (job: Job, send: Send) =>
-    (job.square ? modules : job.frames || job.animated || job.type === GIF_MIME ? animated : still)(
-        job,
-        send,
-    );
+    (job.square ? modules : job.animated || job.type === GIF_MIME ? animated : still)(job, send);
 
 if (!("document" in self))
     addEventListener("message", (e: MessageEvent<Job>) => {
-        const send: Send = (message) => (self as unknown as Worker).postMessage(message);
+        const send: Send = (message, transfer = []) =>
+            (self as unknown as Worker).postMessage(message, transfer);
         run(e.data, send).catch((error: Error) => send({ error: error.message }));
     });

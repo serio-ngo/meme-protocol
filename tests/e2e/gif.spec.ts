@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { parseGif } from "../../src/ascii/gif.ts";
 import { ACTIVITY } from "../../src/lib/config.ts";
+import { COPY } from "../../src/lib/translations.ts";
 import { app, cell, gif, gifDelays, png } from "./app.ts";
 
 const bits = (...names: (keyof typeof ACTIVITY)[]) =>
@@ -129,14 +130,17 @@ test("cancelling a GIF export leaves no file and no activity", async ({ page }) 
     const failed: string[] = [];
     page.on("download", (d) => downloads.push(d));
     page.on("requestfailed", (q) => failed.push(q.url()));
+    const media = page.waitForRequest("**/fixture-1.png");
     await menu(page, "download");
-    await expect(page.locator("#snackbar-button")).toHaveText("Cancel");
-    await page.locator("#snackbar-button").click();
+    await media;
+    await expect(page.locator("#snackbar-button")).toBeHidden();
+    await expect(page.locator("#snackbar-status")).not.toContainText(COPY.en.flow.loading);
+    const activity = mask(page);
     await expect.poll(() => failed.some((u) => u.includes("fixture-1"))).toBe(true);
     release();
     await expect(page.locator("#snackbar-alert")).toHaveText("");
     expect(downloads).toHaveLength(0);
-    expect(await mask(page)).toBe(bits("autoCopy", "manual"));
+    expect(await activity).toBe(bits("autoCopy", "manual"));
 });
 
 for (const share of ["ok", "abort"] as const)

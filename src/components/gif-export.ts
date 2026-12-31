@@ -1,5 +1,6 @@
 import type { Preset, Slot } from "../ascii/index.ts";
-import { ASCII, ASCII_MEMES, GIF_EXPORT, GIF_MIME, gifCeiling } from "../lib/config.ts";
+import type { Clip, Decoded } from "./ascii-worker.ts";
+import { ASCII, ASCII_MEMES, GIF_MIME, gifCeiling } from "../lib/config.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { hide, notify } from "./flow-browser.ts";
@@ -36,11 +37,13 @@ export type Own = {
 type Extra = {
     slots?: readonly Slot[];
     animated?: boolean;
-    frames?: ImageBitmap[];
-    delays?: number[];
+    video?: boolean;
     square?: boolean;
-    join?: { bytes: ArrayBuffer; type: string; caption: string; place: number };
+    join?: { bytes?: ArrayBuffer; type?: string; caption: string; place: number };
 };
+export type Store = { source?: Decoded & { type: string }; clips: Map<string, Clip> };
+const input = async (o: Option, signal: AbortSignal, store?: Store, read?: typeof capped) =>
+    store?.source ? new Blob([], { type: store.source.type }) : await mediaBlob(o, signal, read);
 
 const seeked = (video: HTMLVideoElement, time: number, signal: AbortSignal) =>
     new Promise((ok, fail) => {
@@ -256,13 +259,14 @@ async function turn<T>(signal: AbortSignal, run: () => Promise<T>) {
 const encodeGif = (
     blob: Blob,
     caption: string,
-    progress: (done: number, total: number) => void,
     signal: AbortSignal,
     preset?: Preset,
     first?: (frame: Blob) => void,
     extra: Extra = {},
+    store?: Store,
 ) =>
     new Promise<Blob>((ok, fail) => {
+        const key = JSON.stringify([preset, extra.join?.place]);
         const worker = startWorker(!!preset);
         const end = (settle: () => void) => {
             worker.terminate();
@@ -276,10 +280,21 @@ const encodeGif = (
             else if (data.bytes) end(() => ok(new Blob([data.bytes], { type: GIF_MIME })));
             else if (data.blob) end(() => ok(data.blob));
             else if (data.first) first?.(data.first);
-            else progress(data.done, data.total);
+            else if (data.clip && store) {
+                store.clips.set(key, data.clip);
+                const images: ImageBitmap[] | undefined = data.images;
+                if (store.source) images?.forEach((f) => f.close());
+                else if (images) {
+                    const { frames, repeat } = data.clip as Clip;
+                    const delays = frames.map(({ delay }) => delay);
+                    store.source = { frames: images, delays, repeat, type: blob.type };
+                }
+            }
         };
         blob.arrayBuffer()
             .then((bytes) => {
+                const clip = store?.clips.get(key);
+                const source = clip ? undefined : store?.source;
                 if (!signal.aborted)
                     worker.postMessage(
                         {
@@ -289,84 +304,70 @@ const encodeGif = (
                             lang: document.documentElement.lang,
                             preset,
                             ...extra,
+                            source,
+                            clip,
                         },
-                        [bytes, ...(extra.frames ?? []), ...(extra.join ? [extra.join.bytes] : [])],
+                        [bytes, ...(extra.join?.bytes ? [extra.join.bytes] : [])],
                     );
             })
             .catch((e) => end(() => fail(e)));
     });
-
-let owner: object | undefined;
-
-function snackbar(labels: FlowCopy, stop: AbortController) {
-    const me = {};
-    const cancel = { label: labels.cancel, run: () => stop.abort() };
-    const show = (text: string, action: { label: string; run: () => unknown }) => {
-        owner = me;
-        hide();
-        notify(text, false, action, undefined, true);
-    };
-    const end = (clear: boolean) => {
-        if (owner !== me) return;
-        owner = undefined;
-        if (clear) hide();
-    };
-    let step = -1;
-    const progress = (done: number, total: number) => {
-        const next = Math.floor((done * 100) / total / GIF_EXPORT.progressPct);
-        if (next === step || (owner && owner !== me)) return;
-        show(`${labels.loading} ${(step = next) * GIF_EXPORT.progressPct}%`, cancel);
-    };
-    return { show, progress, cancel, end };
-}
 
 export async function asciiVersion(
     o: Option,
     labels: FlowCopy,
     preset: Preset,
     stop: AbortController,
+    store: Store,
     first: (frame: Blob) => void,
     own?: Own,
 ) {
     const gif = o.mime === GIF_MIME;
     const video = o.mime.startsWith("video/") && o.url.startsWith("blob:");
-    let clip: Awaited<ReturnType<typeof videoFrames>> | undefined;
-    const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
-        if (gif || video) show(labels.loading, cancel);
-        const blob = video ? new Blob() : await mediaBlob(o, stop.signal, gif ? capped : undefined);
-        const over = own?.upload && !video && gifCeiling({ pixels: await area(blob) });
+        const blob = video
+            ? new Blob([], { type: o.mime })
+            : await input(o, stop.signal, store, gif ? capped : undefined);
+        const over =
+            own?.upload && !video && !store.source && gifCeiling({ pixels: await area(blob) });
         if (over) throw new Error(over);
+        if (video && !store.source) {
+            const shot = await videoFrames(o.url, stop.signal);
+            if (stop.signal.aborted) shot.frames.forEach((f) => f.close());
+            stop.signal.throwIfAborted();
+            store.source = { ...shot, repeat: 0, type: o.mime };
+        }
         const join = own?.join;
-        const other = join && (await mediaBlob(join.o, stop.signal));
-        const extra: Extra = video
-            ? (clip = await videoFrames(o.url, stop.signal))
-            : {
-                  animated: own?.upload && "ImageDecoder" in self,
-                  square: own?.square,
-                  join: other && {
-                      bytes: await other.arrayBuffer(),
-                      type: other.type,
-                      caption: join.caption,
-                      place: join.place,
-                  },
-              };
+        const other = join && !store.source ? await mediaBlob(join.o, stop.signal) : undefined;
+        const extra: Extra = {
+            video,
+            animated: video || (own?.upload && "ImageDecoder" in self),
+            square: own?.square,
+            join: join && {
+                bytes: await other?.arrayBuffer(),
+                type: other?.type,
+                caption: join.caption,
+                place: join.place,
+            },
+        };
         const caption = own?.caption ?? "";
         const out = await turn(stop.signal, () =>
-            encodeGif(blob, caption, progress, stop.signal, preset, first, {
-                ...extra,
-                slots: own?.slots,
-            }),
+            encodeGif(
+                blob,
+                caption,
+                stop.signal,
+                preset,
+                first,
+                { ...extra, slots: own?.slots },
+                store,
+            ),
         );
-        end(true);
         return out;
     } catch (error) {
-        clip?.frames.forEach((f) => f.close());
         if (stop.signal.aborted) throw stop.signal.reason;
         notify(labels.retry, true);
         throw error;
     } finally {
-        end(false);
         stop.abort();
     }
 }
@@ -378,40 +379,36 @@ export async function exportGif(
     stop: AbortController,
     send: boolean,
     original: () => void,
+    store: Store,
     preset?: Preset,
 ) {
-    const { show, progress, cancel, end } = snackbar(labels, stop);
     try {
-        show(labels.loading, cancel);
-        const blob = await mediaBlob(o, stop.signal, capped);
-        const meme = file(await encodeGif(blob, caption, progress, stop.signal, preset));
+        const used = preset && store;
+        const blob = await input(o, stop.signal, used, capped);
+        const meme = file(await encodeGif(blob, caption, stop.signal, preset, undefined, {}, used));
         if (!send) {
-            end(true);
             save(meme);
             stop.abort();
             return true;
         }
-        return await new Promise<boolean>((ok) =>
-            show(labels.done, {
-                label: labels.share,
-                run: () => {
-                    stop.abort();
-                    return navigator.share({ files: [meme] }).then(
-                        () => ok(true),
-                        (e) => {
-                            if (e.name !== "AbortError") notify(labels.retry, true);
-                            ok(false);
-                        },
-                    );
-                },
-            }),
-        );
+        return await new Promise<boolean>((ok) => {
+            const run = () => {
+                stop.abort();
+                return navigator.share({ files: [meme] }).then(
+                    () => ok(true),
+                    (e) => {
+                        if (e.name !== "AbortError") notify(labels.retry, true);
+                        ok(false);
+                    },
+                );
+            };
+            hide();
+            notify(labels.done, false, { label: labels.share, run }, undefined, true);
+        });
     } catch {
         if (!stop.signal.aborted)
             notify(labels.previewOnly, true, { label: labels.download, run: original });
         stop.abort();
         return false;
-    } finally {
-        end(false);
     }
 }

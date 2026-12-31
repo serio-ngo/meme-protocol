@@ -1,7 +1,7 @@
 import { cellText, starts } from "../ascii/board.ts";
 import { ASCII, ASCII_ART } from "../lib/config.ts";
 import { shade } from "./ascii-art.ts";
-import { veil } from "./ascii-loader.ts";
+import { veil, znak } from "./ascii-loader.ts";
 
 type Mark = [DOMRect, (g: CanvasRenderingContext2D, box: DOMRect) => void];
 const [sx, sy] = ASCII_ART.sample;
@@ -236,5 +236,6 @@ targets.forEach((el) => resize.observe(el));
 addEventListener("theme", paintAll);
 [...targets, compose].forEach((el) => el && skeleton(el));
 compose?.addEventListener("focusin", () => lift(compose, true));
+document.querySelectorAll<HTMLElement>(".a-logo").forEach(znak);
 document.fonts.ready.then(open);
 setTimeout(() => !ready && open(), maxMs);
