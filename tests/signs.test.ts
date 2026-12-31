@@ -117,7 +117,8 @@ test("a saved game adds one to its counter and one row with the server's own sco
     const counter = { sign: 1, atypical: "yes", p0: 1, p1: 0, p2: 0, p3: 0, off: 0 };
     assert.deepEqual(db.rows(boardRows), [row]);
     assert.deepEqual(db.rows(playRows), [counter]);
-    assert.deepEqual(await save(first), saved);
+    for (const again of [first, { ...first, user: "Ala 2" }])
+        assert.deepEqual(await save(again), saved);
     assert.deepEqual(db.rows(boardRows), [row]);
     assert.deepEqual(db.rows(playRows), [counter]);
     await save({ user: "Ola", atypical: "yes", pick: 2, from: 1986, at: NOW + 1 });

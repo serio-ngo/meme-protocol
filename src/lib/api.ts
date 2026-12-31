@@ -136,8 +136,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                     reason: e instanceof Error ? e.message : "error",
                 }),
             );
-            const reason = hostname.endsWith(PREVIEW.host) && e instanceof Error && e.message;
-            return json(503, { error: flow.retry, ...(reason && { reason }) });
+            return json(503, { error: flow.retry });
         }
     }
     const input = parseInput(body, language);
