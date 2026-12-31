@@ -132,7 +132,7 @@ export const plTerms = {
     gifUse: "GIF-y z podpisem można pobierać i udostępniać wyłącznie do użytku niekomercyjnego, w granicach praw do oryginału.",
     textTitle: "Twój tekst",
     textBeforeLink:
-        "Żeby dobrać memy, serwer wysyła Twój tekst do firmy Anthropic, która dobiera cztery obrazy z naszego katalogu, a na Twoją prośbę pisze podpis. Anthropic przechowuje dane na zasadach ze swojej",
+        "Żeby dobrać memy, serwer wysyła Twój tekst do firmy Anthropic, która dobiera cztery obrazy z naszego katalogu i pisze do nich podpisy. Anthropic przechowuje dane na zasadach ze swojej",
     retention: "polityki przechowywania danych",
     textAfterLink:
         "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
