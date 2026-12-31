@@ -271,22 +271,34 @@ test("without a username nothing is sent until the form is, and Stop saving ends
     await proof(page, test.info().title);
 });
 
-test("Stop saving pressed while a game is being saved holds for the next one", async ({ page }) => {
-    let release = () => {};
-    const held = new Promise<void>((done) => (release = done));
-    await page.route(ROUTES.plays, async (route) => {
-        await held;
-        await boardReply(route);
+for (const [what, act, left] of [
+    [
+        "Stop saving",
+        (page: Page) => page.getByRole("button", { name: times.stop, exact: true }).click(),
+        "",
+    ],
+    [
+        "Delete answer in another tab",
+        (page: Page) => page.evaluate((key) => localStorage.removeItem(key), PREF.timesAnswer),
+        "Ala",
+    ],
+] as const)
+    test(`${what} while a game is being saved holds for the next one`, async ({ page }) => {
+        let release = () => {};
+        const held = new Promise<void>((done) => (release = done));
+        await page.route(ROUTES.plays, async (route) => {
+            await held;
+            await boardReply(route);
+        });
+        const { sent } = await open(page, { user: "Ala" }, "yes");
+        await finish(page);
+        await act(page);
+        release();
+        await expect(page.locator("#board").getByRole("listitem")).toHaveCount(4);
+        expect(sent).toHaveLength(1);
+        expect(JSON.parse((await memory(page, PREF.times))!)).toMatchObject({ user: left });
+        expect(await memory(page, PREF.timesAnswer)).toBeNull();
     });
-    const { sent } = await open(page, { user: "Ala" }, "yes");
-    await finish(page);
-    await page.getByRole("button", { name: times.stop, exact: true }).click();
-    release();
-    await expect(page.locator("#board").getByRole("listitem")).toHaveCount(4);
-    expect(sent).toHaveLength(1);
-    expect(JSON.parse((await memory(page, PREF.times))!)).toMatchObject({ user: "" });
-    expect(await memory(page, PREF.timesAnswer)).toBeNull();
-});
 
 test("a save that fails keeps the form and its values", async ({ page }) => {
     let tries = 0;
@@ -338,6 +350,7 @@ test("the next sign is asked for with the small picture, its names, the window, 
     let asked = 0;
     await page.route(ROUTES.signs, async (route) => {
         if (!asked++) return route.fulfill({ json: { ai: { pick: 0, from: 1991 }, next: made } });
+        if (asked > 2) return;
         await held;
         await route.fulfill({
             json: { ai: { pick: 2, from: 1987 }, next: { ...made, id: 9001 } },
@@ -374,7 +387,30 @@ test("the next sign is asked for with the small picture, its names, the window, 
     await expect(row(page, "ai").getByRole("img")).toHaveAccessibleName("1987");
     await expect(name(page, 2).locator(".ai")).toBeVisible();
     expect(sent).toHaveLength(2);
+    await page.route(ROUTES.likes, (route) => route.fulfill({ json: { likes: 1 } }));
+    await page.locator("#like").click();
+    await expect(page.locator("#like")).toHaveAttribute("aria-pressed", "true");
+    const { id, token } = made;
+    expect(sent[2]).toEqual({
+        path: ROUTES.likes,
+        body: { sign: id, token, ai: { pick: 2, from: 1987 } },
+    });
     await proof(page, test.info().title);
+    await page.reload();
+    await page.getByRole("button", { name: times.next, exact: true }).click();
+    await expect(name(page, 3)).toContainText("Domofon");
+});
+
+test("an answer given in one tab shows in the other, which allows no second try", async ({
+    page,
+    context,
+}) => {
+    const other = await context.newPage();
+    await open(page);
+    await open(other);
+    await name(page, 1).click();
+    await expect(name(other, 1)).toHaveAttribute("data-mark", "wrong");
+    await expect(name(other, 0)).toHaveAttribute("aria-disabled", "true");
 });
 
 test("a failed next sign shows the retry button and leaves the finished game as it was", async ({

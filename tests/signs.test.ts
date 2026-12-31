@@ -83,15 +83,17 @@ const made = async (t: TestContext, now = NOW, secret = SECRET, db = d1(t)) => {
 
 test("the sign of the day changes at midnight in Warsaw and starts again after the last one", async (t) => {
     const db = d1(t);
+    const last = dailyNames(db).length;
     const seen = async (now: number) => {
         const { day, sign } = await today(db, now);
         return [day, sign.id];
     };
-    assert.deepEqual(await Promise.all([-1, 0, 29, 30].map((n) => seen(NOW + n * DAY))), [
+    const days = [-1, 0, last - 1, last];
+    assert.deepEqual(await Promise.all(days.map((n) => seen(NOW + n * DAY))), [
         [-1, 1],
         [0, 1],
-        [29, 30],
-        [30, 1],
+        [last - 1, last],
+        [last, 1],
     ]);
     assert.deepEqual(await seen(midnight + DAY - 1000), [0, 1]);
     assert.deepEqual(await seen(midnight + DAY), [1, 2]);
@@ -166,8 +168,9 @@ test("a like adds one to a daily sign and an unknown sign is refused", async (t)
     const db = d1(t);
     assert.deepEqual(await like(db, { sign: 2 }, SECRET), { status: 200, body: { likes: 1 } });
     assert.deepEqual(await like(db, { sign: 2 }, SECRET), { status: 200, body: { likes: 2 } });
-    assert.deepEqual(await like(db, { sign: 31 }, SECRET), invalid);
-    assert.deepEqual(db.rows(likes), [{ n: 30, likes: 2 }]);
+    const n = dailyNames(db).length;
+    assert.deepEqual(await like(db, { sign: n + 1 }, SECRET), invalid);
+    assert.deepEqual(db.rows(likes), [{ n, likes: 2 }]);
 });
 
 test("a liked AI sign becomes one row of its own type, also when it is sent twice", async (t) => {
@@ -214,7 +217,7 @@ test("only a sign made by the app can be stored", async (t) => {
     ).next();
     for (const token of ["x.y", other.next.token, round.value!.token])
         assert.deepEqual(await like(db, { sign: NOW, token }, SECRET), invalid);
-    assert.deepEqual(db.rows(likes), [{ n: 30, likes: 0 }]);
+    assert.deepEqual(db.rows(likes), [{ n: dailyNames(db).length, likes: 0 }]);
 });
 
 test("the request for a sign numbers the names alphabetically, takes them all as taken and names every daily sign", async (t) => {
@@ -319,7 +322,11 @@ test("signs have a limiter of their own and answer 503 without a key", async (t)
             assert.equal(res.status === 429, limited, path);
         }
     }
-    assert.deepEqual(await call(ROUTES.signs, asked, { RL_RECORDS: allow, RL_SIGNS: allow }), {
+    const free = { RL_RECORDS: allow, RL_SIGNS: allow };
+    const long = { sign: 1, rest: "x".repeat(SERVER.BODY_MAX) };
+    assert.equal((await call(ROUTES.likes, long, free)).status, 200);
+    assert.equal((await call(ROUTES.plays, long, free)).status, 413);
+    assert.deepEqual(await call(ROUTES.signs, asked, free), {
         status: 503,
         body: { error: flow.retry },
     });

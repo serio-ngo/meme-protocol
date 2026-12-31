@@ -199,8 +199,8 @@ async function once(key: "next" | "save" | "like", run: () => Promise<void>) {
     }
 }
 
-async function send(path: string, body: object) {
-    const reply = await post(path, body, undefined, false, SIGN.timeoutMs + 2_000);
+async function send(path: string, body: object, timeoutMs?: number) {
+    const reply = await post(path, body, undefined, false, timeoutMs);
     if (reply.status === 410) {
         const reload = { label: copy.again, run: () => location.reload() };
         notify(copy.expired, true, reload, "restart");
@@ -211,13 +211,14 @@ async function send(path: string, body: object) {
 async function request(on: Sign) {
     const cells = await small(on.svg);
     const lines = cells.match(new RegExp(`.{${SIGN.cols[0]}}`, "g")) ?? [];
-    const reply = await send(SIGN_URL, {
+    const asked = {
         picture: lines.map((line) => line.trimEnd()).join("\n"),
         names: on.text.slice(0, CONFIG.OPTIONS),
         width: on.to - on.from + 1,
         year: nextYear(state.games),
         played: state.games.slice(-SIGN.played).map((game) => game.name),
-    });
+    };
+    const reply = await send(SIGN_URL, asked, SIGN.clientTimeoutMs);
     const { ai, next } = reply as { ai: Sign["ai"]; next: Sign };
     if (!(await small(next.svg)).trim()) throw new Error("blank");
     on.ai ??= ai;
@@ -261,17 +262,23 @@ async function advance() {
 
 async function save(name: string, answer: string) {
     const { pick, from, at, saved } = state.play;
-    const before = state.user;
     if (saved) return;
     const sent = { sign: data.sign.id, pick, from, at, user: name };
     const reply = await send(PLAY_URL, { ...sent, ...(answer && { atypical: answer }) });
     if (!reply) return;
-    if (state.user === before) {
-        state.user = name;
-        remember(PREF.timesAnswer, answer || null);
-    }
     state.play.saved = true;
     data.board = reply.board as Best[];
+    store();
+}
+
+async function saveForm() {
+    const before = state.user;
+    const name = user.value.trim();
+    const given = atypical.value;
+    await save(name, given);
+    if (!state.play.saved || state.user !== before) return;
+    state.user = name;
+    remember(PREF.timesAnswer, given || null);
     store();
 }
 
@@ -323,7 +330,7 @@ $("like").onclick = () => void once("like", like);
 $("next").onclick = () => void once("next", advance);
 form.onsubmit = (event) => {
     event.preventDefault();
-    void once("save", () => save(user.value.trim(), atypical.value)).then(() => {
+    void once("save", saveForm).then(() => {
         if (form.hidden) $("best").focus();
     });
 };
