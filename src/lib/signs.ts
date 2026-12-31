@@ -148,7 +148,7 @@ export async function make(
     const taken = [...new Set([...shown, ...played, ...daily.results.map((r) => r.name)])];
     const started = performance.now();
     const res = (await client.messages.create(signRequest(picture, shown, width, year, taken), {
-        signal: AbortSignal.timeout(SERVER.TIMEOUT_MS),
+        signal: AbortSignal.timeout(SIGN.timeoutMs),
     })) as Anthropic.Message;
     console.log(
         JSON.stringify({

@@ -169,6 +169,7 @@ export const SIGN = {
     },
     made: [1983, 2000],
     played: 60,
+    timeoutMs: 60_000,
 } as const;
 
 export const CAPTION_WORDS = { message: 5, alone: 3 } as const;

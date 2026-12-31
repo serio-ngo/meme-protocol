@@ -200,7 +200,7 @@ async function once(key: "next" | "save" | "like", run: () => Promise<void>) {
 }
 
 async function send(path: string, body: object) {
-    const reply = await post(path, body);
+    const reply = await post(path, body, undefined, false, SIGN.timeoutMs + 2_000);
     if (reply.status === 410) {
         const reload = { label: copy.again, run: () => location.reload() };
         notify(copy.expired, true, reload, "restart");
