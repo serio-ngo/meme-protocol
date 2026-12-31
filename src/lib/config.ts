@@ -276,6 +276,7 @@ const NEW_YEAR = {
         reach: 10,
         rest: 4,
         stepMs: 100,
+        top: 0.5,
     },
 } as const;
 

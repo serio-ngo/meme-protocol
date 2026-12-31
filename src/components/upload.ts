@@ -3,7 +3,7 @@ import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, notify, query } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
-import { bindTools, stopExport } from "./flow-media.ts";
+import { bindTools, openViewer, stopExport } from "./flow-media.ts";
 
 const labels = JSON.parse($("flow").dataset.copy ?? "{}") as FlowCopy;
 const clipboard = createClipboard(labels);
@@ -15,6 +15,9 @@ function show(file?: File) {
     if (file.size > ASCII_MEMES.upload.gigabytes * 1024 ** 3)
         return notify(query($("flow"), "p").textContent, true);
     stopExport();
+    const viewer = $<HTMLDialogElement>("viewer");
+    viewer.querySelector(".cell")?.remove();
+    viewer.close();
     URL.revokeObjectURL(url);
     url = URL.createObjectURL(file);
     const cell = query($<HTMLTemplateElement>("tile").content, ".cell").cloneNode(
@@ -31,8 +34,13 @@ function show(file?: File) {
     cell.classList.add("own");
     cell.dataset.mark = "human";
     for (const img of cell.querySelectorAll("img")) img.alt = "";
-    query<HTMLImageElement>(cell, ".tile img").alt = file.name;
-    query<HTMLButtonElement>(cell, ".tile").tabIndex = -1;
+    const img = query<HTMLImageElement>(cell, ".tile img");
+    img.alt = file.name;
+    img.onload = () =>
+        cell.style.setProperty("--ratio", String(img.naturalHeight / img.naturalWidth));
+    const tile = query<HTMLButtonElement>(cell, ".tile");
+    tile.tabIndex = -1;
+    tile.ondblclick = () => openViewer(cell);
     query(cell, ".watermark").hidden = true;
     query(cell, ".chips").remove();
     $("options").replaceChildren(cell);

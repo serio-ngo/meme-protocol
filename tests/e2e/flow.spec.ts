@@ -300,3 +300,18 @@ test("ops#217 the copy button of the already-picked notice follows the caption s
     const notice = await copied(() => page.locator("#snackbar-button").click());
     expect(notice).toBe(await copied(() => tool(page, "t1-2", "copy")));
 });
+
+test("a double click opens any meme full screen, before and after the pick", async ({ page }) => {
+    const { sent } = await app(page, { clipboard: true });
+    await page.goto("/en");
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    const viewer = page.locator("#viewer");
+    for (const alt of ["t1-1", "t1-0"]) {
+        await cell(page, alt).locator(".tile").dblclick();
+        await expect(viewer.locator(`img[alt="${alt}"]`)).toBeVisible();
+        await page.locator("#viewer-close").click();
+        await expect(page.locator("#options .cell")).toHaveCount(4);
+    }
+    expect(sent.choices).toHaveLength(1);
+});

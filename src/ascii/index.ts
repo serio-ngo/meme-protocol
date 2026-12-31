@@ -28,6 +28,7 @@ export type Preset = {
         reach: number;
         rest: number;
         stepMs: number;
+        top: number;
     };
 };
 
@@ -282,8 +283,8 @@ function shade(ramp: NonNullable<Preset["ramp"]>, key: number) {
     return from.map((v, c) => Math.round(v + (to[c]! - v) * k));
 }
 
-function spark({ fireworks }: Preset, col: number, row: number, ms: number) {
-    if (!fireworks) return;
+function spark({ fireworks }: Preset, rows: number, col: number, row: number, ms: number) {
+    if (!fireworks || row >= rows * fireworks.top) return;
     const { inks, glyphs, gap, rays, reach, rest, stepMs } = fireworks;
     const aspect = GLYPH.height / GLYPH.width;
     const [bx, by] = [Math.floor(col / gap), Math.floor((row * aspect) / gap)];
@@ -310,7 +311,7 @@ export function paint(frame: Frame, preset: Preset, scale: number, ms = 0): Pict
     for (let n = 4; n < data.length; n *= 2) data.copyWithin(n, 0, Math.min(n, data.length - n));
     for (let c = 0; c < frame.cols * frame.rows; c++) {
         const [col, row] = [c % frame.cols, Math.floor(c / frame.cols)];
-        const { glyph, ink } = spark(preset, col, row, ms) ?? {
+        const { glyph, ink } = spark(preset, frame.rows, col, row, ms) ?? {
             glyph: frame.cells.charCodeAt(c) - FIRST,
             ink: frame.colors?.subarray(c * 3, c * 3 + 3) ?? preset.ink,
         };
