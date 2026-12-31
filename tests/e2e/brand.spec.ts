@@ -141,10 +141,7 @@ test("the header znak is a moving ASCII mark on wide and narrow screens", async 
         expect(letters > 0, `${width}`).toBe(width === 1280);
         const first = await drawn(page);
         await expect.poll(() => drawn(page), `${width}`).not.toBe(first);
-        await proof(
-            page,
-            `the header znak is a moving ASCII mark on wide and narrow screens ${width}`,
-        );
+        await proof(page, "the header znak is a moving ASCII mark on wide and narrow screens");
     }
 });
 

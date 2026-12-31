@@ -403,6 +403,7 @@ export async function exportGif(
                     },
                 );
             };
+            hide();
             notify(labels.done, false, { label: labels.share, run }, undefined, true);
         });
     } catch {
