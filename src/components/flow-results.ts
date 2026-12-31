@@ -142,7 +142,7 @@ function buildCells(round: Round) {
         img.onload = () =>
             cell.style.setProperty("--ratio", String(img.naturalHeight / img.naturalWidth));
         pick.ariaLabel = `${labels.humanPick}: ${img.alt}`;
-        pick.onclick = (e) => void choose(round, o, !!e.pointerType);
+        pick.onclick = (e) => e.detail < 2 && void choose(round, o, !!e.pointerType);
         pick.ondblclick = () => {
             if (sending.has(round) || round.picked) zoom = cell;
             if (round.picked) view();

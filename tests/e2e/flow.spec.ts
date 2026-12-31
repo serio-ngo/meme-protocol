@@ -328,3 +328,15 @@ for (const touch of [false, true])
             }
             expect(sent.choices).toHaveLength(1);
         });
+
+test("a double click whose choice fails at once sends one choice", async ({ page }) => {
+    await app(page, { clipboard: true });
+    let choices = 0;
+    await page.route("**/api/choices", (route) => (choices++, route.abort()));
+    await page.goto("/en");
+    await page.locator("#text").fill("hi");
+    await page.locator("#submit").click();
+    await cell(page, "t1-0").locator(".tile").dblclick({ delay: 100 });
+    await expect(page.locator("#snackbar-alert")).not.toHaveText("");
+    expect(choices).toBe(1);
+});
