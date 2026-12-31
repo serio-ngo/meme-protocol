@@ -253,7 +253,8 @@ export function znak(logo: HTMLElement) {
     let loader: ReturnType<typeof createLoader> | undefined;
     const draw = () => {
         loader?.stop();
-        const wide = parseFloat(getComputedStyle(logo).getPropertyValue("--a-logo-wide"));
+        const style = getComputedStyle(logo);
+        const wide = parseFloat(style.getPropertyValue("--a-logo-wide"));
         const inks = partsOf(logo).map(({ content, color }) =>
             content === '""' ? "transparent" : color,
         );
@@ -263,7 +264,7 @@ export function znak(logo: HTMLElement) {
             ...ASCII.loader,
             cols: Math.round((wide * fewest) / mark.cols),
             back: "transparent",
-            dim: "currentcolor",
+            dim: style.color,
             logo: drawing,
             own: wide,
         });

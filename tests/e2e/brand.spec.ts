@@ -139,6 +139,15 @@ test("the header znak is a moving ASCII mark on wide and narrow screens", async 
         await expect.poll(() => painted(page, "::after"), `${width}`).toBeGreaterThan(0);
         const letters = await painted(page, "::before");
         expect(letters > 0, `${width}`).toBe(width === 1280);
+        const noise = await headerMark(page).evaluate((c: HTMLCanvasElement) =>
+            Math.max(
+                ...c
+                    .getContext("2d")!
+                    .getImageData(0, 0, c.width, 8)
+                    .data.filter((_, i) => i % 4 === 3),
+            ),
+        );
+        expect(noise, `${width}`).toBeLessThan(80);
         const first = await drawn(page);
         await expect.poll(() => drawn(page), `${width}`).not.toBe(first);
         await proof(page, "the header znak is a moving ASCII mark on wide and narrow screens");
