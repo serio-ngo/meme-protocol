@@ -1,0 +1,356 @@
+import { paint, raster } from "../ascii/index.ts";
+import {
+    ASCII,
+    CONFIG,
+    DEFAULT_LANGUAGE,
+    LIKE_URL,
+    PLAY_URL,
+    PREF,
+    SIGN,
+    SIGN_URL,
+} from "../lib/config.ts";
+import { recall, remember, restore } from "../lib/preferences.ts";
+import { born, names, nextYear, score, type Game } from "../lib/score.ts";
+import type { Sign } from "../lib/signs.ts";
+import { $, hide, notify, post, query } from "./flow-browser.ts";
+
+type Play = { pick?: number; from?: number; at?: number; saved?: boolean; liked?: boolean };
+type Made = Sign & { play: Play };
+type State = {
+    user: string;
+    games: Game[];
+    day: number;
+    play: Play;
+    next: Made[];
+};
+type Best = { user: string; score: number };
+
+const data = JSON.parse($("game").textContent ?? "") as {
+    day: number;
+    sign: Sign;
+    board: Best[];
+    copy: Record<"retry" | "expired" | "again" | "loading" | "done" | "next", string>;
+};
+const { copy, day } = data;
+const empty = { user: "", games: [], day, play: {}, next: [] };
+const state = restore<State>(PREF.times, empty);
+if (state.day !== day) Object.assign(state, { day, play: {} });
+state.next = state.next.filter((s) => !s.play.at);
+
+const decoded = new Map<string, Uint8ClampedArray>();
+const slider = $<HTMLInputElement>("from");
+const form = $<HTMLFormElement>("save");
+const user = $<HTMLInputElement>("user");
+const atypical = $<HTMLElement & { value: string }>("neuro");
+const busy = new Set<"next" | "save" | "like">();
+
+let made: Made | undefined;
+let asking: Promise<void> | undefined;
+let failed = false;
+let drawn = "";
+
+const sign = () => made ?? data.sign;
+const play = () => made?.play ?? state.play;
+const store = () => remember(PREF.times, JSON.stringify(state));
+const answered = (key: string) => recall(key, CONFIG.ATYPICAL) ?? "";
+const width = () => sign().to - sign().from + 1;
+const years = (from: number, wide: number) =>
+    wide === 1 ? `${from}` : `${from}–${from + wide - 1}`;
+const preset = (cols: number) => ({ ...ASCII.versions.asciiMono, cols });
+const frame = (rgba: Uint8ClampedArray, cols: number) =>
+    raster(rgba, SIGN.svg[0], SIGN.svg[1], preset(cols));
+const small = async (svg: string) => frame(await decode(svg), SIGN.cols[0]).cells;
+
+async function decode(svg: string) {
+    const known = decoded.get(svg);
+    if (known) return known;
+    const img = new Image();
+    img.src = "data:image/svg+xml," + encodeURIComponent(svg);
+    await img.decode();
+    const [w, h] = SIGN.svg;
+    const sheet = Object.assign(document.createElement("canvas"), { width: w, height: h });
+    const context = sheet.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("canvas");
+    context.drawImage(img, 0, 0, w, h);
+    const rgba = context.getImageData(0, 0, w, h).data;
+    decoded.set(svg, rgba);
+    return rgba;
+}
+
+function draw() {
+    const p = play();
+    const { svg, text } = sign();
+    const canvas = $<HTMLCanvasElement>("picture");
+    canvas.ariaLabel = p.at ? (text[0] ?? "") : $("what").textContent;
+    canvas.lang = p.at ? DEFAULT_LANGUAGE : document.documentElement.lang;
+    canvas.toggleAttribute("data-full", !!p.at);
+    const first = p.pick !== undefined || p.from !== undefined;
+    const cols = p.at ? SIGN.cols[3] : SIGN.cols[first ? 2 : 1];
+    const rgba = decoded.get(svg);
+    if (!rgba || drawn === cols + svg) return;
+    drawn = cols + svg;
+    const picture = paint(frame(rgba, cols), preset(cols), 1);
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    canvas
+        .getContext("2d")
+        ?.putImageData(new ImageData(picture.data, picture.width, picture.height), 0, 0);
+}
+
+function renderNames() {
+    const p = play();
+    const ai = sign().ai?.pick;
+    const buttons = $("names").querySelectorAll("button");
+    names(sign().text).forEach(([stored, name], i) => {
+        const button = buttons[i];
+        if (!button) return;
+        const mine = p.pick === stored;
+        const right = stored === 0 && (mine || !!p.at);
+        const wrong = stored !== 0 && mine;
+        const missed = p.pick !== undefined && p.pick !== 0;
+        button.dataset.pick = String(stored);
+        const label = query(button, ".name");
+        if (label.textContent !== name) label.textContent = name;
+        button.ariaDisabled = p.pick === undefined ? null : "true";
+        if (right || wrong) button.dataset.mark = right ? "right" : "wrong";
+        else delete button.dataset.mark;
+        query(button, ".mine").hidden = !mine;
+        query(button, ".ai").hidden = ai !== stored || !(p.at || missed);
+        query(button, ".right").hidden = !right;
+        query(button, ".wrong").hidden = !wrong;
+    });
+}
+
+function renderYears() {
+    const from = play().from;
+    const chosen = Number(slider.value);
+    $("window").textContent = years(chosen, width());
+    slider.setAttribute("aria-valuetext", years(chosen, width()));
+    $("slider").hidden = from !== undefined;
+    $("scale").hidden = from === undefined;
+    if (from === undefined) return;
+    const [first, last] = SIGN.years;
+    const wide = width();
+    const mark = wide === 1 ? "@" : `[${"=".repeat(wide - 2)}]`;
+    const rows = { was: sign().from, you: from, ai: sign().ai?.from };
+    for (const [who, start] of Object.entries(rows)) {
+        const row = query($("scale"), `[data-row="${who}"]`);
+        const scale = query(row, "[role=img]");
+        row.hidden = start === undefined && !(who === "ai" && asking);
+        scale.hidden = start === undefined;
+        if (who === "ai") query(row, ".a-wave").hidden = start !== undefined;
+        if (start === undefined) continue;
+        const after = "-".repeat(Math.max(0, last - start - wide + 1));
+        scale.ariaLabel = years(start, wide);
+        scale.textContent = `${first} ${"-".repeat(start - first)}${mark}${after} ${last}`;
+    }
+}
+
+function renderEnd() {
+    const p = play();
+    const s = sign();
+    $("end").hidden = !p.at;
+    if (!p.at || p.pick === undefined || p.from === undefined) return;
+    const [name, when] = $("end-title").querySelectorAll("span");
+    if (name) name.textContent = s.text[0] ?? "";
+    if (when) when.textContent = years(s.from, width());
+    $("note").textContent = s.text[4] ?? "";
+    $("score").textContent = `${score(p.pick, Math.abs(p.from - s.from))} / 100`;
+    $("like").ariaPressed = String(!!p.liked);
+    query($("like"), "span").textContent = String(s.likes);
+    form.hidden = !!made || !!p.saved || (busy.has("save") && !!state.user);
+    $("top").hidden = !!made || !data.board.length;
+    $("board").replaceChildren(
+        ...data.board.map((best) => {
+            const row = document.createElement("li");
+            row.value = data.board.findIndex((other) => other.score === best.score) + 1;
+            row.textContent = `${best.user} `;
+            row.appendChild(document.createElement("span")).textContent = String(best.score);
+            return row;
+        }),
+    );
+    $("born").hidden = state.games.length < SIGN.born.games;
+    query($("born"), "span").textContent = born(state.games).join("–");
+    const next = $("next");
+    const waiting = busy.has("next");
+    next.textContent = waiting ? copy.loading : failed ? copy.retry : copy.next;
+    next.ariaDisabled = waiting ? "true" : null;
+    next.classList.toggle("a-btn--2", !form.hidden);
+}
+
+function render() {
+    renderNames();
+    renderYears();
+    renderEnd();
+    $("stop").hidden = !!made || !state.user;
+    setTimeout(draw);
+}
+
+async function once(key: "next" | "save" | "like", run: () => Promise<void>) {
+    if (busy.has(key)) return;
+    busy.add(key);
+    hide();
+    try {
+        await run();
+    } catch {
+        notify(copy.retry, true);
+    } finally {
+        busy.delete(key);
+        render();
+    }
+}
+
+async function send(path: string, body: object, timeoutMs?: number) {
+    const reply = await post(path, body, undefined, false, timeoutMs);
+    if (reply.status === 410) {
+        const reload = { label: copy.again, run: () => location.reload() };
+        notify(copy.expired, true, reload, "restart");
+    } else if (reply.status !== 200) throw new Error(String(reply.status));
+    else return reply.data;
+}
+
+async function request(on: Sign) {
+    const cells = await small(on.svg);
+    const lines = cells.match(new RegExp(`.{${SIGN.cols[0]}}`, "g")) ?? [];
+    const asked = {
+        picture: lines.map((line) => line.trimEnd()).join("\n"),
+        names: on.text.slice(0, CONFIG.OPTIONS),
+        width: on.to - on.from + 1,
+        year: nextYear(state.games),
+        played: state.games.slice(-SIGN.played).map((game) => game.name),
+    };
+    const reply = await send(SIGN_URL, asked, SIGN.clientTimeoutMs);
+    const { ai, next } = reply as { ai: Sign["ai"]; next: Sign };
+    if (!(await small(next.svg)).trim()) throw new Error("blank");
+    on.ai ??= ai;
+    state.next.push({ ...next, play: {} });
+    store();
+}
+
+function ask() {
+    asking ??= request(sign())
+        .catch(() => {})
+        .finally(() => {
+            asking = undefined;
+            render();
+        });
+    return asking;
+}
+
+function reset() {
+    const last = SIGN.years[1] - width() + 1;
+    slider.max = String(last);
+    slider.value = String(Math.round((SIGN.years[0] + last) / 2));
+}
+
+async function advance() {
+    failed = false;
+    render();
+    const at = made ? 1 : 0;
+    if (!state.next[at]) await ask();
+    const coming = state.next[at];
+    const ready = coming && (await decode(coming.svg).catch(() => undefined));
+    failed = !ready;
+    if (!coming || !ready) return;
+    if (made) state.next.shift();
+    made = coming;
+    store();
+    reset();
+    if (!state.next[1]) void ask();
+    render();
+    query(document.body, "h1").focus();
+}
+
+async function save(name: string, answer: string) {
+    const { pick, from, at, saved } = state.play;
+    if (saved) return;
+    const sent = { sign: data.sign.id, pick, from, at, user: name };
+    const reply = await send(PLAY_URL, { ...sent, ...(answer && { atypical: answer }) });
+    if (!reply) return;
+    state.play.saved = true;
+    data.board = reply.board as Best[];
+    store();
+    notify(copy.done);
+}
+
+async function saveForm() {
+    const before = state.user;
+    const name = user.value.trim();
+    const given = atypical.value;
+    await save(name, given);
+    if (!state.play.saved || state.user !== before) return;
+    state.user = name;
+    remember(PREF.timesAnswer, given || null);
+    store();
+}
+
+function saveKnown() {
+    if (state.user) void once("save", () => save(state.user, answered(PREF.timesAnswer)));
+}
+
+async function like() {
+    const p = play();
+    const s = sign();
+    if (p.liked) return;
+    const reply = await send(LIKE_URL, { sign: s.id, ...(made && { token: s.token, ai: s.ai }) });
+    if (!reply) return;
+    p.liked = true;
+    s.likes = Number(reply.likes);
+    store();
+}
+
+function answer(given: Pick<Play, "pick" | "from">) {
+    const p = play();
+    const s = sign();
+    if ((given.pick === undefined ? p.from : p.pick) !== undefined) return;
+    Object.assign(p, given);
+    const done = p.pick !== undefined && p.from !== undefined;
+    if (done) {
+        p.at = Date.now();
+        state.games.push({
+            name: s.text[0] ?? "",
+            from: s.from,
+            to: s.to,
+            hit: p.pick === 0,
+            off: Math.abs((p.from ?? 0) - s.from),
+        });
+    }
+    store();
+    if (done && !made) saveKnown();
+    render();
+    if (done) $("end-title").focus();
+    else if (given.from !== undefined) $("scale").focus();
+}
+
+$("names").onclick = (event) => {
+    const button = (event.target as Element).closest("button");
+    if (button) answer({ pick: Number(button.dataset.pick) });
+};
+slider.oninput = renderYears;
+$("choose").onclick = () => answer({ from: Number(slider.value) });
+$("like").onclick = () => void once("like", like);
+$("next").onclick = () => void once("next", advance);
+form.onsubmit = (event) => {
+    event.preventDefault();
+    void once("save", saveForm).then(() => {
+        if (form.hidden) $("best").focus();
+    });
+};
+$("stop").onclick = () => {
+    state.user = "";
+    remember(PREF.timesAnswer, null);
+    form.reset();
+    store();
+    render();
+    $("when").focus();
+};
+addEventListener("storage", (event) => {
+    if (event.key === PREF.times) location.reload();
+});
+
+user.value = state.user;
+atypical.value = answered(state.user ? PREF.timesAnswer : PREF.answer);
+reset();
+if (state.play.at) saveKnown();
+render();
+decode(data.sign.svg).then(render, () => notify(copy.retry, true));

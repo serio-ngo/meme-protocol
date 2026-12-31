@@ -16,3 +16,12 @@ export function recall<T extends string>(key: string, allowed: readonly T[]): T 
         return undefined;
     }
 }
+
+export function restore<T extends object>(key: string, fallback: T): T {
+    try {
+        const stored = JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<T>;
+        return { ...fallback, ...stored };
+    } catch {
+        return fallback;
+    }
+}

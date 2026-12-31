@@ -15,6 +15,7 @@ import {
     SERVER,
     SETS,
     type SetType,
+    SIGN,
 } from "./config.ts";
 import {
     CATALOGUE_HEAD,
@@ -22,6 +23,8 @@ import {
     gradeMessage,
     GRADER,
     partHead,
+    SIGN_SYSTEM,
+    signMessage,
     SYSTEM,
     userMessage,
 } from "./prompt.ts";
@@ -56,8 +59,10 @@ export type Picker = (
     stop: AbortSignal,
 ) => Promise<Captioned | "BLOCKED">;
 
-export function costUsd(usage: Anthropic.Usage) {
-    const price = SERVER.USD_PER_MTOK;
+export function costUsd(
+    usage: Anthropic.Usage,
+    price: Record<keyof typeof SERVER.USD_PER_MTOK, number> = SERVER.USD_PER_MTOK,
+) {
     return (
         (usage.input_tokens * price.input +
             (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite +
@@ -155,6 +160,41 @@ export const gradeRequest = (rubric: string, answer: string) =>
         },
     }) satisfies Anthropic.MessageCreateParamsNonStreaming;
 
+const years = ([first, last]: readonly [number, number]) => ({
+    type: "integer",
+    enum: Array.from({ length: last - first + 1 }, (_, i) => first + i),
+});
+const signName = { type: "string", pattern: SERVER.SIGN.name.pattern };
+export const signRequest = (...said: Parameters<typeof signMessage>) =>
+    ({
+        model: SERVER.SIGN.model,
+        max_tokens: SERVER.MAX_TOKENS,
+        system: SIGN_SYSTEM,
+        messages: [{ role: "user", content: signMessage(...said) }],
+        output_config: {
+            effort: SERVER.SIGN.effort,
+            format: {
+                type: "json_schema",
+                schema: object({
+                    guess: object({
+                        name: { type: "integer", enum: [0, 1, 2, 3] },
+                        from: years(SIGN.years),
+                    }),
+                    next: object({
+                        name: signName,
+                        wrong1: signName,
+                        wrong2: signName,
+                        wrong3: signName,
+                        from: years(SIGN.made),
+                        to: years(SIGN.made),
+                        note: string,
+                        svg: string,
+                    }),
+                }),
+            },
+        },
+    }) satisfies Anthropic.MessageCreateParamsNonStreaming;
+
 export const validCaption = (caption: string) =>
     caption.trim() === caption &&
     caption.length <= CONFIG.CAPTION_MAX &&
@@ -213,7 +253,7 @@ export function request(
 
 export class Fallback extends Error {}
 
-type Client = {
+export type Client = {
     messages: {
         create: (p: Anthropic.MessageCreateParams, o: { signal: AbortSignal }) => Promise<unknown>;
     };

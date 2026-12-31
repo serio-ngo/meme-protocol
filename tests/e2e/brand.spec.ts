@@ -3,7 +3,7 @@ import { icons } from "../../.brand/ascii/codes.mjs";
 import { MANIFEST, ROUTES, SITE } from "../../src/lib/config.ts";
 import { localPath } from "../../src/lib/translations.ts";
 
-const paths = ["/", ROUTES.ascii, ROUTES.stats, ROUTES.terms].flatMap((path) => [
+const paths = ["/", ROUTES.ascii, ROUTES.times, ROUTES.stats, ROUTES.terms].flatMap((path) => [
     path,
     localPath("en", path),
 ]);
@@ -25,7 +25,9 @@ test("ops#224 every page and the installed app are named znak at znak.serio.org.
             "href",
             new URL(path, SITE).href,
         );
-        await expect(page.getByRole("banner").getByRole("link", { name: "znak" })).toBeVisible();
+        await expect(
+            page.getByRole("banner").getByRole("link", { name: "znak", exact: true }),
+        ).toBeVisible();
     }
     expect((await (await page.request.get(MANIFEST.path)).json()).name).toBe("znak");
 });
@@ -55,22 +57,23 @@ for (const colorScheme of ["light", "dark"] as const)
         }
     });
 
-test("ops#224 the header stays in one row at every width around its breakpoints", async ({
-    page,
-}) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    const middle = (el: Element) => {
-        const box = el.getBoundingClientRect();
-        return box.y + box.height / 2;
-    };
-    for (const width of [320, 359, 360, 479, 480, 511, 512]) {
-        await page.setViewportSize({ width, height: 700 });
-        const [brand, end] = await Promise.all(
-            [".brand", ".header-end"].map((at) => page.locator(at).evaluate(middle)),
-        );
-        expect(Math.abs(brand! - end!), `${width}`).toBeLessThan(2);
-    }
-});
+for (const path of ["/", localPath("en", "/")])
+    test(`ops#224 the header stays in one row at every width around its breakpoints, ${path}`, async ({
+        page,
+    }) => {
+        await page.goto(path, { waitUntil: "networkidle" });
+        const middle = (el: Element) => {
+            const box = el.getBoundingClientRect();
+            return box.y + box.height / 2;
+        };
+        for (const width of [320, 359, 360, 399, 400, 479, 480, 511, 512, 543, 544]) {
+            await page.setViewportSize({ width, height: 700 });
+            const [brand, end] = await Promise.all(
+                [".brand", ".header-end"].map((at) => page.locator(at).evaluate(middle)),
+            );
+            expect(Math.abs(brand! - end!), `${width}`).toBeLessThan(2);
+        }
+    });
 
 test("the microphone sits above the arrow on a small phone and beside it when there is room", async ({
     page,

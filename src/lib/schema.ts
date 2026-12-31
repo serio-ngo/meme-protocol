@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, SERVER, SETS } from "./config.ts";
+import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, SERVER, SETS, SIGN } from "./config.ts";
 
 const text = v.pipe(v.string(), v.nonEmpty());
 
@@ -30,7 +30,9 @@ export const Catalogue = v.pipe(
     }, "duplicate asset_id or url"),
 );
 
-const level = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(CONFIG.EMOTION_MAX));
+const whole = (min: number, max: number) =>
+    v.pipe(v.number(), v.integer(), v.minValue(min), v.maxValue(max));
+const level = whole(0, CONFIG.EMOTION_MAX);
 export const Emotion = v.strictObject({
     joy: level,
     sadness: level,
@@ -49,7 +51,7 @@ export const RoundBody = v.object({
     example_id: v.optional(v.unknown()),
     emotion: v.nullish(Emotion),
     media: v.nullish(v.picklist(MEDIA_FILTERS)),
-    from: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(SETS.length - 1))),
+    from: v.optional(whole(0, SETS.length - 1)),
     single: v.optional(v.unknown()),
     exclude: v.nullish(
         v.pipe(v.array(v.string()), v.maxLength(CONFIG.OPTIONS * (SETS.length - 1))),
@@ -58,12 +60,7 @@ export const RoundBody = v.object({
 
 export const Atypical = v.nullish(v.picklist(CONFIG.ATYPICAL));
 
-const mask = v.pipe(
-    v.number(),
-    v.integer(),
-    v.minValue(0),
-    v.maxValue(2 ** Object.keys(ACTIVITY).length - 1),
-);
+const mask = whole(0, 2 ** Object.keys(ACTIVITY).length - 1);
 export const Masks = v.strictTuple([mask, mask, mask, mask]);
 
 export const ChoiceBody = v.object({ asset_id: v.string(), atypical: Atypical });
@@ -81,3 +78,90 @@ export const pickIds = (known: Set<string>, count: number) =>
         v.length(count),
         v.check((ids) => ids.every((id) => known.has(id)) && new Set(ids).size === ids.length),
     );
+
+const id = v.pipe(v.number(), v.safeInteger());
+const choice = whole(0, CONFIG.OPTIONS - 1);
+const start = whole(...SIGN.years);
+const name = v.pipe(
+    v.string(),
+    v.maxLength(SERVER.SIGN.name.max),
+    v.regex(new RegExp(SERVER.SIGN.name.pattern)),
+);
+
+const drawable = (svg: string) =>
+    /\sxmlns=(["'])http:\/\/www\.w3\.org\/2000\/svg\1/.test(/<svg[^>]*/.exec(svg)?.[0] ?? "") &&
+    (svg.match(/<\/?[^\s/>]*/g) ?? []).every((tag) =>
+        (SERVER.SIGN.elements as readonly string[]).includes(tag.replace(/^<\/?/, "")),
+    );
+
+export const PlayBody = v.object({
+    sign: id,
+    pick: choice,
+    from: start,
+    at: id,
+    user: v.pipe(
+        v.string(),
+        v.trim(),
+        v.minLength(1),
+        v.maxLength(SERVER.SIGN.user.max),
+        v.regex(new RegExp(`^(?:${SERVER.SIGN.user.pattern})$`, "u")),
+    ),
+    atypical: Atypical,
+});
+
+export const LikeBody = v.object({
+    sign: id,
+    token: v.optional(v.string()),
+    ai: v.optional(v.object({ pick: choice, from: start })),
+});
+
+export const SignBody = v.object({
+    picture: v.pipe(
+        v.string(),
+        v.maxLength(SERVER.SIGN.pictureMax),
+        v.regex(/^[ -~\n]*$/),
+        v.regex(/\S/),
+    ),
+    names: v.strictTuple([name, name, name, name]),
+    width: whole(1, SIGN.years[1] - SIGN.years[0] + 1),
+    year: whole(...SIGN.made),
+    played: v.pipe(v.array(name), v.maxLength(SIGN.played)),
+});
+
+export const MadeSign = v.pipe(
+    v.object({
+        id,
+        from: whole(...SIGN.made),
+        to: whole(...SIGN.made),
+        text: v.pipe(
+            v.strictTuple([
+                name,
+                name,
+                name,
+                name,
+                v.pipe(v.string(), v.nonEmpty(), v.maxLength(SERVER.SIGN.noteMax)),
+            ]),
+            v.check((t) => new Set(t.slice(0, CONFIG.OPTIONS)).size === CONFIG.OPTIONS),
+        ),
+        svg: v.pipe(v.string(), v.maxLength(SERVER.SIGN.svgMax), v.check(drawable)),
+    }),
+    v.check((s) => s.from <= s.to),
+);
+
+export const SignAnswer = v.pipe(
+    v.string(),
+    v.parseJson(),
+    v.object({
+        guess: v.object({ name: choice, from: start }),
+        next: v.object({
+            name: v.string(),
+            wrong1: v.string(),
+            wrong2: v.string(),
+            wrong3: v.string(),
+            from: v.number(),
+            to: v.number(),
+            note: v.string(),
+            svg: v.string(),
+        }),
+    }),
+);

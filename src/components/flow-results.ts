@@ -448,6 +448,7 @@ export function bindResults(
     $("atypical-close").onclick = dock;
     atypical.onkeydown = (e) => e.key === "Escape" && dock();
     $("forget-answer").onclick = () => {
+        remember(PREF.timesAnswer, null);
         void setAnswer(null);
         dock();
         answerButtons()[0]?.focus();

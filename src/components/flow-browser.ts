@@ -121,8 +121,9 @@ export async function post(
     body: object,
     signal?: AbortSignal,
     keepalive?: boolean,
+    timeoutMs: number = CLIENT_TIMEOUT_MS,
 ): Promise<{ status: number; data: Data }> {
-    const timeout = AbortSignal.timeout(CLIENT_TIMEOUT_MS);
+    const timeout = AbortSignal.timeout(timeoutMs);
     const res = await send(
         path,
         body,

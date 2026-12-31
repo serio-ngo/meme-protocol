@@ -123,6 +123,54 @@ export const SERVER = {
     MEDIA_TYPES: ["image/png", "image/jpeg", "image/gif"],
     UNMETERED_COST_USD: 0.002,
     STATS_MIN_ROUNDS: 20,
+    SIGN: {
+        firstDay: "2027-01-01",
+        timeZone: "Europe/Warsaw",
+        top: 10,
+        user: { max: 20, pattern: "(?=.*\\S)[\\p{L}\\p{N} ._\\-]+" },
+        model: "claude-sonnet-5-6",
+        effort: "low",
+        usdPerMtok: { input: 2, cacheWrite: 4, cacheRead: 0.1, output: 10 },
+        name: { max: 60, pattern: "^[^\\s]+( [^\\s]+)?( [^\\s]+)?$" },
+        noteMax: 200,
+        pictureMax: 100,
+        svgMax: 4_000,
+        elements: [
+            "svg",
+            "g",
+            "rect",
+            "circle",
+            "ellipse",
+            "path",
+            "polygon",
+            "polyline",
+            "line",
+            "defs",
+            "linearGradient",
+            "radialGradient",
+            "stop",
+        ],
+    },
+} as const;
+
+export const SIGN = {
+    svg: [480, 340],
+    cols: [14, 24, 40, 128],
+    years: [1980, 2003],
+    points: { name: 50, years: 50, off: 10 },
+    born: {
+        years: [1940, 2010],
+        share: 0.8,
+        games: 5,
+        known: { least: 0.5, from: 3, grow: 5, full: 30, fade: 45 },
+        name: [0.25, 0.65],
+        exact: [0.2, 0.5],
+        ahead: 6,
+    },
+    made: [1983, 2000],
+    played: 60,
+    timeoutMs: 60_000,
+    clientTimeoutMs: 62_000,
 } as const;
 
 export const CAPTION_WORDS = { message: 5, alone: 3 } as const;
@@ -547,6 +595,8 @@ export const PREF = {
     media: "meme:media",
     answer: "meme:local-answer",
     theme: "meme:theme",
+    times: "meme:times",
+    timesAnswer: "meme:times-answer",
 } as const;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
@@ -586,6 +636,9 @@ export const CHOICE_URL = "/api/choices";
 export const ANSWER_URL = "/api/answers";
 export const ACTIVITY_URL = "/api/activity";
 export const MODEL_URL = "/api/model";
+export const PLAY_URL = "/api/plays";
+export const LIKE_URL = "/api/likes";
+export const SIGN_URL = "/api/signs";
 export const ACTIVITY = {
     aiGenerated: 0,
     aiEdited: 1,
@@ -608,6 +661,7 @@ export const STATS_ROWS = {
 export const ROUTES = {
     stats: "/stats",
     ascii: "/ascii",
+    times: "/times",
     terms: "/terms",
     imageRights: "/terms#images",
     research: "/terms#research",
@@ -617,4 +671,7 @@ export const ROUTES = {
     answers: ANSWER_URL,
     activity: ACTIVITY_URL,
     model: MODEL_URL,
+    plays: PLAY_URL,
+    likes: LIKE_URL,
+    signs: SIGN_URL,
 } as const;

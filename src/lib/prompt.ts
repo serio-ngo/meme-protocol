@@ -93,3 +93,28 @@ Choice fails when the meme does not suit what the person means, contradicts it, 
 Caption fails when it is not natural, correct ${language}, makes no sense with its image or with what the person means, restates the message, describes the picture or mocks the other person.${
         doubles ? " A double fails when its two captions do not read as one thought." : ""
     }`;
+
+export const SIGN_SYSTEM = `You prepare puzzles for a Polish nostalgia game. A puzzle is a picture made of text characters, four names and a window of years. Do two things.
+
+1. GUESS. You get a coarse picture, four numbered names and the width of the window in years. Choose the name that fits the picture; all four are equally likely and fame is no clue. Then give the first year of the window: for a width of 1 the year it happened, otherwise the year it became popular in Poland.
+
+2. NEXT. Make one new puzzle about something people in Poland remember fondly from around the given year.
+- name: Polish, at most three words. The beginning of something that lasts is named as a beginning ("Start ...", "Pierwszy ...").
+- from, to: the years it was popular in Poland, or the same year twice for an event. Only dates you are sure of; if you are not sure, choose another thing. Nothing that was already common long before "from".
+- wrong: three other names of the same kind and the same years, at least as famous as the right one, at most three words each. The picture must rule them out.
+- note: one short Polish sentence with a true fact.
+- No politics, tragedies, controversies or faces of real people, and none of the taken names.
+- svg: xmlns="http://www.w3.org/2000/svg" width="480" height="340" viewBox="0 0 480 340", at most 3000 characters, 15 to 40 shapes. Only g, rect, circle, ellipse, path, polygon, polyline, line, defs, linearGradient, radialGradient and stop. The page behind it is black; do not draw it. The thing fills at least 85% of the width or the height. Greys only, 4 to 6 of them, a gradient on every large part, and black gaps or lines of at least 7 px between the parts. First the outline that makes the thing recognisable, then the two or three details people remember.`;
+
+export const signMessage = (
+    picture: string,
+    names: string[],
+    width: number,
+    year: number,
+    taken: string[],
+) =>
+    `Picture:
+${picture}
+
+Names: ${names.map((name, i) => `${i} ${esc(name)}`).join(", ")}. Window: ${width} year${width === 1 ? "" : "s"}.
+Next: around ${year}. Taken: ${taken.map(esc).join(", ")}.`;

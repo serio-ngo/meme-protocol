@@ -178,7 +178,7 @@ a {
     margin-right: -0.4rem;
   }
 }
-@media (width < 30rem) {
+@media (width < 34rem) {
   .brand .a-logo {
     --a-logo-wide: 20;
     --a-logo-ink: "";
@@ -186,6 +186,11 @@ a {
   }
 }
 @media (width < 22.5rem) {
+  .header .times-link {
+    display: none;
+  }
+}
+@media (width < 25rem) {
   .header .ascii-link {
     padding-inline: 0;
     font-size: 0.875rem;
@@ -335,12 +340,12 @@ article {
   text-decoration: underline;
 }
 
-#stats {
+.stats {
   margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--line);
 }
-#stats :is(h1, h2) {
+.stats :is(h1, h2) {
   margin: 0;
   font-size: 2rem;
 }
@@ -394,16 +399,16 @@ article {
   border-radius: 50%;
   background: var(--dot);
 }
-#yes-point {
+.stats-rail.yes {
   --dot: var(--accent-text);
 }
-#no-point {
+.stats-rail.no {
   --dot: var(--dot-no);
 }
-#unknown-point {
+.stats-rail.unknown {
   --dot: var(--dot-unknown);
 }
-#skipped-point {
+.stats-rail.skipped {
   --dot: var(--dot-skipped);
 }
 .stats-axis {

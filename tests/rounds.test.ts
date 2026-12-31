@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { test, type TestContext } from "node:test";
+import { test } from "node:test";
 import { api } from "../src/lib/api.ts";
 import {
     ACTIVITY,
@@ -43,6 +41,7 @@ import {
 } from "../src/lib/selection.ts";
 import { stats } from "../src/lib/stats.ts";
 import { COPY } from "../src/lib/translations.ts";
+import { d1 } from "./d1.ts";
 
 const SECRET = "test-secret";
 const images = byMedia(catalogue, "image");
@@ -62,29 +61,6 @@ const input: Input = {
 const allow = { limit: async () => ({ success: true }) };
 const deny = { limit: async () => ({ success: false }) };
 const { errors, flow } = COPY.pl;
-
-function d1(t: TestContext) {
-    const raw = new DatabaseSync(":memory:");
-    t.after(() => raw.close());
-    for (const file of readdirSync("migrations").sort())
-        raw.exec(readFileSync(`migrations/${file}`, "utf8"));
-    const prepare = (sql: string, args: SQLInputValue[] = []): unknown => ({
-        bind: (...values: SQLInputValue[]) => prepare(sql, values),
-        first: async () => raw.prepare(sql).get(...args) ?? null,
-        all: async () => ({ results: raw.prepare(sql).all(...args) }),
-        run: async () => ({ meta: { changes: Number(raw.prepare(sql).run(...args).changes) } }),
-    });
-    const changes = () => Number(raw.prepare("SELECT total_changes() AS n").get()?.n);
-    const rows = (sql: string) =>
-        raw
-            .prepare(sql)
-            .all()
-            .map((r) => ({ ...r }));
-    return { prepare, changes, rows } as unknown as D1Database & {
-        changes: () => number;
-        rows: (sql: string) => Record<string, unknown>[];
-    };
-}
 
 const env = (db: unknown, limits: Record<string, typeof allow> = {}) =>
     ({

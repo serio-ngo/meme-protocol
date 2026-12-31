@@ -177,6 +177,14 @@ const structuredData = JSON.stringify({
                     {copy.asciiPage.title}
                 </a>
                 <a
+                    class="stats-link times-link"
+                    href={localPath(language, ROUTES.times)}
+                    aria-label={copy.times.title}
+                    title={copy.times.title}
+                >
+                    <ActionIcon name="clock" />
+                </a>
+                <a
                     class="stats-link"
                     href={localPath(language, ROUTES.stats)}
                     aria-label={copy.flow.stats}
@@ -220,6 +228,7 @@ const structuredData = JSON.stringify({
                     <span class="serio" aria-hidden="true" set:html={serio} />
                 </a>
                 <nav>
+                    <a href={localPath(language, ROUTES.times)}>{copy.times.title}</a>
                     <a href={localPath(language, ROUTES.terms)}>{TERMS[language].title}</a>
                     <a href={BRAND_PAGE.source}>{copy.source}</a>
                     {LANGUAGES.filter((l) => l !== language).map((l) => (
