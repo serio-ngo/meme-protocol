@@ -73,16 +73,18 @@ for (const width of [320, 390, 1280])
                 text.replace("{date}", date(Date.UTC(2027, 8, 30), language)),
             );
             const heights = await page.locator("#life").evaluate(
-                (row, [names, sentences]) =>
-                    names.flatMap((name) =>
+                (row, [names, sentences, cells]) => {
+                    row.querySelector("pre")!.textContent = cells;
+                    return names.flatMap((name) =>
                         sentences.map((text, i) => {
                             row.querySelector("strong")!.textContent = name;
                             row.querySelector("p")!.textContent = text;
                             row.querySelector("button")!.hidden = i === 1;
                             return Math.round(row.getBoundingClientRect().height);
                         }),
-                    ),
-                [signs.map((s) => s.name), texts] as const,
+                    );
+                },
+                [signs.map((s) => s.name), texts, sign.cells] as const,
             );
             expect(new Set(heights)).toEqual(new Set([empty[3]![3]]));
         }
