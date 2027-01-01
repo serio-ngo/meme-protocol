@@ -7,6 +7,7 @@ import { proof } from "./app.ts";
 
 const { times, flow } = COPY.pl;
 const [first, last] = SIGN.years;
+const [was, you, ai] = SIGN.marks;
 const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="340"><rect x="30" y="40" width="420" height="260" fill="#999"/><circle cx="150" cy="170" r="60" fill="#444"/><circle cx="330" cy="170" r="60" fill="#ccc"/></svg>';
 const sign = {
@@ -32,6 +33,10 @@ const picture = (page: Page) => page.locator("#picture");
 const name = (page: Page, stored: number) => page.locator(`#names [data-pick="${stored}"]`);
 const row = (page: Page, who: string) => page.locator(`#scale [data-row="${who}"]`);
 const press = (page: Page, at: string) => page.locator(at).click({ force: true });
+const span = (from: number, on: { from: number; to: number } = sign) =>
+    on.to === on.from ? `${from}` : `${from}–${from + on.to - on.from}`;
+const line = (points: Record<number, string>) =>
+    `${first} ${Array.from({ length: last - first + 1 }, (_, i) => points[first + i] ?? "-").join("")} ${last}`;
 
 async function years(page: Page, from: number) {
     await page.locator("#from").press("Home");
@@ -120,6 +125,11 @@ test("two browsers get the same sign of the day in 24 characters with four short
         const window = (await tab.locator("#from").getAttribute("aria-valuetext"))!;
         const [from, to = from] = window.split("–").map(Number);
         expect(to! - from!).toBe(game.sign.to - game.sign.from);
+        await tab.locator("#from").press("End");
+        await expect(tab.locator("#from")).toHaveAttribute(
+            "aria-valuetext",
+            span(2005 - (to! - from!), game.sign),
+        );
         expect(sent).toEqual([]);
         seen.push([game.day, game.sign.id]);
     }
@@ -161,18 +171,25 @@ test("years first show the person's, the AI's and the right years on one scale a
     await expect(page.locator("#scale")).toBeHidden();
     await years(page, 1988);
     await expect(page.locator("#from")).toBeHidden();
-    for (const [who, label, from] of [
-        ["was", times.was, sign.from],
-        ["you", times.you, 1988],
-        ["ai", flow.aiPick, sign.ai.from],
+    for (const [who, label, from, mark] of [
+        ["was", times.was, sign.from, was],
+        ["you", times.you, 1988, you],
+        ["ai", flow.aiPick, sign.ai.from, ai],
     ] as const) {
         await expect(row(page, who)).toContainText(label);
-        const scale = row(page, who).getByRole("img");
-        await expect(scale).toHaveAccessibleName(`${from}–${from + 4}`);
-        await expect(scale).toHaveText(
-            `${first} ${"-".repeat(from - first)}[===]${"-".repeat(last - from - 4)} ${last}`,
-        );
+        await expect(row(page, who).locator(".years")).toHaveText(span(from));
+        await expect(row(page, who).locator(".point")).toHaveText(mark!);
+        await expect(row(page, who).locator(".point")).toHaveAttribute("aria-hidden", "true");
     }
+    const axis = page.locator("#scale #axis");
+    await expect(axis).toHaveAttribute("aria-hidden", "true");
+    await expect(axis).toHaveText(
+        line({
+            [sign.from]: was!,
+            1988: you!,
+            [sign.ai.from]: ai!,
+        }),
+    );
     for (let i = 0; i < 4; i++) {
         await expect(name(page, i)).not.toHaveAttribute("aria-disabled", "true");
         await expect(name(page, i)).not.toHaveAttribute("data-mark", /.*/);
@@ -199,7 +216,13 @@ test("the second answer completes the picture and shows the name, the years, the
         await expect(name(page, 0)).toHaveAttribute("data-mark", "right");
         await expect(name(page, 0).locator(".right")).toBeVisible();
         await expect(name(page, 2).locator(".ai")).toBeVisible();
-        await expect(row(page, "you").getByRole("img")).toHaveAccessibleName("1992–1996");
+        for (const who of ["you", "ai"]) {
+            await expect(row(page, who).locator(".years")).toHaveText(span(sign.ai.from));
+            await expect(row(page, who).locator(".point")).toHaveText(you!);
+        }
+        await expect(page.locator("#scale #axis")).toHaveText(
+            line({ [sign.from]: was!, [sign.ai.from]: you! }),
+        );
     }
     expect(sent).toEqual([]);
     await proof(page, test.info().title);
@@ -385,10 +408,17 @@ test("the next sign is asked for with the small picture, its names, the window, 
     }
     await name(page, 1).click();
     await years(page, 1985);
+    await expect(row(page, "you").locator(".years")).toHaveText(span(made.from, made));
     await expect(row(page, "ai").locator(".a-wave--wait")).toBeVisible();
+    await expect(row(page, "ai").locator(".years")).toBeHidden();
+    for (const who of ["was", "you"])
+        await expect(row(page, who).locator(".point")).toHaveText(was!);
+    await expect(page.locator("#scale #axis")).toHaveText(line({ [made.from]: was! }));
     await expect(name(page, 2).locator(".ai")).toBeHidden();
     release();
-    await expect(row(page, "ai").getByRole("img")).toHaveAccessibleName("1987");
+    await expect(row(page, "ai").locator(".years")).toHaveText(span(1987, made));
+    await expect(row(page, "ai").locator(".point")).toHaveText(ai!);
+    await expect(page.locator("#scale #axis")).toHaveText(line({ [made.from]: was!, 1987: ai! }));
     await expect(name(page, 2).locator(".ai")).toBeVisible();
     await expect(page.locator("#score")).toBeVisible();
     await expect(page.locator("#top")).toBeHidden();

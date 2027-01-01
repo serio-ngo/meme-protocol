@@ -124,26 +124,33 @@ function renderNames() {
 function renderYears() {
     const from = play().from;
     const chosen = Number(slider.value);
-    $("window").textContent = years(chosen, width());
-    slider.setAttribute("aria-valuetext", years(chosen, width()));
+    const wide = width();
+    const [first, last] = SIGN.years;
+    const done = ((chosen - first) / (Number(slider.max) - first)) * 100;
+    slider.parentElement?.style.setProperty("--a-value", String(done));
+    $("window").textContent = years(chosen, wide);
+    slider.setAttribute("aria-valuetext", years(chosen, wide));
     $("slider").hidden = from !== undefined;
     $("scale").hidden = from === undefined;
     if (from === undefined) return;
-    const [first, last] = SIGN.years;
-    const wide = width();
-    const mark = wide === 1 ? "@" : `[${"=".repeat(wide - 2)}]`;
     const rows = { was: sign().from, you: from, ai: sign().ai?.from };
-    for (const [who, start] of Object.entries(rows)) {
+    const shown: string[] = [];
+    const axis = Array<string>(last - first + 1).fill("-");
+    Object.entries(rows).forEach(([who, start], i) => {
         const row = query($("scale"), `[data-row="${who}"]`);
-        const scale = query(row, "[role=img]");
+        const point = query(row, ".point");
+        const when = query(row, ".years");
         row.hidden = start === undefined && !(who === "ai" && asking);
-        scale.hidden = start === undefined;
+        when.hidden = start === undefined;
         if (who === "ai") query(row, ".a-wave").hidden = start !== undefined;
-        if (start === undefined) continue;
-        const after = "-".repeat(Math.max(0, last - start - wide + 1));
-        scale.ariaLabel = years(start, wide);
-        scale.textContent = `${first} ${"-".repeat(start - first)}${mark}${after} ${last}`;
-    }
+        point.textContent = "";
+        if (start === undefined) return;
+        const mark = (shown[start - first] ??= SIGN.marks[i] ?? "");
+        point.dataset.mark = point.textContent = mark;
+        axis[start - first] = `<b data-mark="${mark}">${mark}</b>`;
+        when.textContent = years(start, wide);
+    });
+    $("axis").innerHTML = `${first} ${axis.join("")} ${last}`;
 }
 
 function renderEnd() {
