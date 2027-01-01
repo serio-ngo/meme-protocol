@@ -210,7 +210,11 @@ test("without an answer the shared card asks under the row, one tap answers the 
     await button.click();
     await expect(page.locator("#life + #atypical")).toBeVisible();
     await expect(card).toContainText(flow.localAnswer);
-    await card.getByRole("button", { name: flow.yes, exact: true }).click();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(card.getByRole("button", { name: flow.no, exact: true })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Enter");
     await expect.poll(() => sent.answers).toEqual([{ receipt: "r-life", atypical: "yes" }]);
     await proof(page, test.info().title);
     await page.locator("#text").fill("hej");

@@ -93,7 +93,7 @@ export function bindCard(on: Card) {
     for (const button of answerButtons())
         button.onclick = () => void setAnswer(on, button.dataset.atypical ?? null);
     $("atypical-close").onclick = dock;
-    atypical.onkeydown = (e) => e.key === "Escape" && dock();
+    atypical.onkeydown = (e) => void (e.key === "Escape" && dock());
     $("forget-answer").onclick = () => {
         void setAnswer(on, null);
         dock();
