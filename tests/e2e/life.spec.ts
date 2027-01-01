@@ -141,7 +141,7 @@ test("one press sends the sign, draws more of the picture, keeps the sign in the
     await expect(button).toBeVisible();
 });
 
-test("a second tab opened before the press gives no second sign, and a reply does not take the focus from the message", async ({
+test("a second tab opened the day before the press gives no second sign, and a reply does not take the focus from the message", async ({
     page,
     context,
 }) => {
@@ -152,7 +152,7 @@ test("a second tab opened before the press gives no second sign, and a reply doe
         if (body.token) await held;
         return state(Date.now() + 2 * day);
     });
-    const second = await open(other, () => state(Date.now() + 2 * day));
+    const second = await open(other, () => state(Date.now() + 2 * day, { day: 5 }));
     for (const tab of [page, other]) {
         await tab.goto("/");
         await tab.locator("#life button").scrollIntoViewIfNeeded();

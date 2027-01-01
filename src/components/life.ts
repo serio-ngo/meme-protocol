@@ -18,7 +18,7 @@ let shown: State | undefined;
 let busy = false;
 
 const signed = (day: number) =>
-    profile().log.findLast((entry) => entry.what === "life")?.day === day;
+    (profile().log.findLast((entry) => entry.what === "life")?.day ?? -1) >= day;
 
 function draw(state: State, thanks = signed(state.day)) {
     const { name = "", cells = "", dies } = state;
