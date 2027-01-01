@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import * as v from "valibot";
 import {
     CONFIG,
@@ -13,15 +14,7 @@ import {
     SETS,
     type SetType,
 } from "./config.ts";
-import {
-    ActivityBody,
-    AnswerBody,
-    Catalogue,
-    EvalBody,
-    ChoiceBody,
-    type MadeSign,
-    RoundBody,
-} from "./schema.ts";
+import { ActivityBody, AnswerBody, Catalogue, EvalBody, ChoiceBody, RoundBody } from "./schema.ts";
 import { dateOf, stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
@@ -151,13 +144,8 @@ export type Round = {
     year_off?: number | null;
 };
 
-const b64 = (bytes: Uint8Array) =>
-    btoa(String.fromCharCode(...bytes))
-        .replaceAll("+", "-")
-        .replaceAll("/", "_")
-        .replace(/=+$/, "");
-const unb64 = (text: string) =>
-    Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64url");
+const unb64 = (text: string) => Buffer.from(text, "base64url");
 const key = async (secret: string) =>
     crypto.subtle.importKey(
         "raw",
@@ -167,7 +155,7 @@ const key = async (secret: string) =>
         ["encrypt", "decrypt"],
     );
 
-export async function seal(value: Round | v.InferOutput<typeof MadeSign>, secret: string) {
+export async function seal(value: object, secret: string) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const data = await crypto.subtle.encrypt(
         { name: "AES-GCM", iv },

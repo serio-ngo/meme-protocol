@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { account } from "./account.ts";
 import { PREVIEW, RETRIES, ROUTES, SERVER } from "./config.ts";
 import {
     activity,
@@ -32,6 +33,12 @@ function network(ip: string) {
         .join(":");
 }
 
+declare global {
+    interface Env {
+        PROFILE_KEY?: string;
+    }
+}
+
 let localSecret: string | undefined;
 
 export const secretOf = (env: Env) =>
@@ -62,6 +69,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
             "signs",
             "life",
             "model",
+            "account",
         ] as const
     ).find(
         (name) =>
@@ -69,12 +77,16 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     );
     if (!route) return json(404, { error: errors.missing });
     if (req.method !== "POST") return json(405, { error: errors.invalid }, { allow: "POST" });
+    if (route === "account" && !req.headers.get("content-type")?.startsWith("application/json"))
+        return json(400, { error: errors.invalid });
     const bodyMax =
         route === "rounds" || route === "likes" || route === "signs"
             ? SERVER.ROUNDS_BODY_MAX
             : route === "model"
               ? SERVER.GRADE.bodyMax
-              : SERVER.BODY_MAX;
+              : route === "account"
+                ? SERVER.ACCOUNT.bodyMax
+                : SERVER.BODY_MAX;
     if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });
     const limiter =
@@ -129,6 +141,22 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     if (route !== "rounds") {
         try {
+            if (route === "account") {
+                const key =
+                    env.PROFILE_KEY ||
+                    (["localhost", "127.0.0.1"].includes(hostname) &&
+                        (localSecret ??= crypto.randomUUID()));
+                if (!key) return json(503, { error: flow.retry });
+                const out = await account(
+                    env.MEME_DB,
+                    body,
+                    key,
+                    req.headers.get("cookie"),
+                    Date.now(),
+                    language,
+                );
+                return json(out.status, out.body, out.cookie ? { "set-cookie": out.cookie } : {});
+            }
             const records = {
                 choices: choose,
                 answers: save,

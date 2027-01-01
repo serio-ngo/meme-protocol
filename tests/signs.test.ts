@@ -572,6 +572,20 @@ test("statistics of the game read only games, through their index", async (t) =>
     assert.match(plan.map((r) => r.detail).join("\n"), /\brounds_times\b/);
 });
 
+test("statistics of the game are counted once a day for each database", async (t) => {
+    const db = d1(t);
+    let queries = 0;
+    const counting = {
+        ...db,
+        prepare: (sql: string) => (queries++, db.prepare(sql)),
+    } as unknown as D1Database;
+    await signStats(counting, NOW);
+    await signStats(counting, NOW + 60_000);
+    assert.equal(queries, 1);
+    await signStats(counting, NOW + DAY);
+    assert.equal(queries, 2);
+});
+
 test("the games counted before become one row each, dated with the day of their sign", (t) => {
     const db = new DatabaseSync(":memory:");
     t.after(() => db.close());

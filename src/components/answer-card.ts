@@ -1,10 +1,10 @@
 import type { Stats } from "../lib/chart-data.ts";
 import { ANSWER_URL, CONFIG } from "../lib/config.ts";
-import { change, profile } from "../lib/profile.ts";
+import { change, profile, type Profile } from "../lib/profile.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, isStats, notify, post } from "./flow-browser.ts";
 
-let override: string | null | undefined;
+let override: Profile["answer"] | undefined;
 let pending = false;
 
 export const preference = () => {
@@ -34,7 +34,7 @@ const showAnswer = (answer: string | undefined) => {
     $("forget-answer").hidden = answer === undefined;
 };
 
-async function setAnswer(on: Card, answer: string | null) {
+async function setAnswer(on: Card, answer: Profile["answer"]) {
     if (pending) return;
     const atypical = $("atypical");
     const batch = on.batch?.();
@@ -91,7 +91,7 @@ export function bindCard(on: Card) {
             ),
     );
     for (const button of answerButtons())
-        button.onclick = () => void setAnswer(on, button.dataset.atypical ?? null);
+        button.onclick = () => void setAnswer(on, button.dataset.atypical as Profile["answer"]);
     $("atypical-close").onclick = dock;
     atypical.onkeydown = (e) => void (e.key === "Escape" && dock());
     $("forget-answer").onclick = () => {
@@ -108,6 +108,6 @@ export function bindCard(on: Card) {
             showAnswer(preference());
             if (lead) away.observe(lead);
         },
-        answer: (value: string | null) => setAnswer(on, value),
+        answer: (value: Profile["answer"]) => setAnswer(on, value),
     };
 }

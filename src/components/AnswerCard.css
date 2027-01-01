@@ -48,7 +48,7 @@
   #atypical.floating.away {
     position: sticky;
     right: 1rem;
-    bottom: 5.5rem;
+    bottom: calc(5.5rem + var(--consent, 0px));
     left: 1rem;
     z-index: 15;
     max-width: 24rem;
@@ -66,7 +66,7 @@
   }
   @media (min-width: 64rem) {
     #atypical.floating.away {
-      bottom: 1rem;
+      bottom: calc(1rem + var(--consent, 0px));
     }
   }
 }

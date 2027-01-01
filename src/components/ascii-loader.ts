@@ -225,7 +225,7 @@ export function createLoader(
         tile.appendChild(canvas);
         sized.disconnect();
         sized.observe(canvas);
-        ticks.start();
+        if (!calm) ticks.start();
         await logo.decode().catch(() => {});
         if (!ready) lay();
     };
@@ -237,6 +237,7 @@ export function createLoader(
         if (!img.naturalWidth) return stop();
         ready = true;
         lay();
+        if (calm) ticks.start();
     };
     return { start, reveal, stop, canvas };
 }

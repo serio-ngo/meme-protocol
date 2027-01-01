@@ -1,6 +1,7 @@
 import { CONFIG, SIGN } from "./config.ts";
+import type { Entry } from "./profile.ts";
 
-export type Game = { name: string; from: number; to: number; hit: boolean; off: number };
+export type Game = Omit<Extract<Entry, { what: "game" }>, "what">;
 type Answered = Pick<Game, "from" | "to" | "hit" | "off">[];
 
 export const names = (text: readonly string[]) =>

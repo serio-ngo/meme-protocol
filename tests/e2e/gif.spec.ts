@@ -143,6 +143,39 @@ test("cancelling a GIF export leaves no file and no activity", async ({ page }) 
     expect(await activity).toBe(bits("autoCopy", "manual"));
 });
 
+test("a GIF export shows the loader until the file is ready and a second tap does not restart it", async ({
+    page,
+}) => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    let hold = false;
+    let fetched = 0;
+    await app(page, {
+        clipboard: true,
+        image: async (route, i) => {
+            if (hold && i === 1) {
+                fetched++;
+                await held;
+            }
+            await route.fulfill({ contentType: "image/gif", body: gif }).catch(() => {});
+        },
+    });
+    await pick(page);
+    await caption(page, "words");
+    hold = true;
+    const downloads: unknown[] = [];
+    page.on("download", (d) => downloads.push(d));
+    await menu(page, "download");
+    await expect(gifCell(page)).toHaveAttribute("aria-busy", "true");
+    await expect(gifCell(page).locator(".tile .ascii-loader")).toHaveCount(1);
+    await gifCell(page).locator("[data-tool=download]").click();
+    release();
+    await expect(gifCell(page)).not.toHaveAttribute("aria-busy", /.*/);
+    await expect(gifCell(page).locator(".tile .ascii-loader")).toHaveCount(0);
+    await expect.poll(() => downloads.length).toBe(1);
+    expect(fetched).toBe(1);
+});
+
 for (const share of ["ok", "abort"] as const)
     test(`a captioned GIF share that ${share === "ok" ? "completes reports the rendered caption" : "is aborted reports nothing"}`, async ({
         page,

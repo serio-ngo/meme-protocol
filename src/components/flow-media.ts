@@ -236,31 +236,47 @@ const toGif = (
     caption: string,
     sending: boolean,
     track: Track,
-    { shown, blob, settled, store }: Versions,
+    { shown, blob, settled, store, hooks }: Versions,
+    ended: () => void,
 ) =>
-    import("./gif-export.ts").then(async (m) => {
-        let wait;
-        do await (wait = settled());
-        while (wait !== settled());
-        const version = shown();
-        const ascii = blob();
-        stopExport(false);
-        const mine = (active = new AbortController());
-        stores.add(store);
-        return m.exportGif(
-            o,
-            labels,
-            caption,
-            mine,
-            sending,
-            () =>
-                void download(o, labels, "", ascii).then(
-                    (done) => done && track("downloadStarted"),
-                ),
-            store,
-            version === "original" ? undefined : presetOf(version),
-        );
-    });
+    import("./gif-export.ts")
+        .then(async (m) => {
+            let wait;
+            do await (wait = settled());
+            while (wait !== settled());
+            const version = shown();
+            const ascii = blob();
+            stopExport(false);
+            const mine = (active = new AbortController());
+            stores.add(store);
+            let busy = true;
+            const idle = () => {
+                if (!busy) return;
+                busy = false;
+                hooks.spin(false);
+                ended();
+            };
+            hooks.spin(true);
+            mine.signal.addEventListener("abort", idle, { once: true });
+            return m.exportGif(
+                o,
+                labels,
+                caption,
+                mine,
+                sending,
+                () =>
+                    void download(o, labels, "", ascii).then(
+                        (done) => done && track("downloadStarted"),
+                    ),
+                store,
+                version === "original" ? undefined : presetOf(version),
+                idle,
+            );
+        })
+        .catch((e: unknown) => {
+            ended();
+            throw e;
+        });
 
 function asciiJob(
     o: Option,
@@ -329,7 +345,8 @@ const pairKey = (p: Pair | null) => (p ? `${p.o.asset_id}\n${said(p.caption)}\n$
 export const ownBlob = (o: Option) =>
     made.get(o)?.blob() ?? (own(o) ? Promise.reject(new Error("media")) : mediaBlob(o));
 
-function picture(tile: HTMLElement) {
+function picture(cell: HTMLElement) {
+    const tile = query(cell, ".tile");
     const img = query<HTMLImageElement>(tile, "img");
     const loader = createLoader(tile, img);
     let early = "";
@@ -344,7 +361,12 @@ function picture(tile: HTMLElement) {
         display(URL.createObjectURL(first));
         converted.add((early = img.src));
     };
-    return { display, preview, load: loader.start };
+    const spin = (on: boolean) => {
+        cell.ariaBusy = on ? "true" : null;
+        if (on) void loader.start();
+        else loader.stop();
+    };
+    return { display, preview, load: loader.start, spin };
 }
 
 function mark(cell: HTMLElement, version: Version) {
@@ -400,14 +422,14 @@ const inOrder = (caption: HTMLElement, pair: Pair | null) => {
 
 function makeVersions(cell: HTMLElement, o: Option, labels: FlowCopy) {
     const caption = query(cell, ".caption");
-    const hooks = { changed: () => {} };
+    const { display, preview, load, spin } = picture(cell);
+    const hooks = { changed: () => {}, spin };
     const [jobs, store] = [cache(), { clips: new Map() } as Store];
     let pair = pairOf(o);
     const key = (version: Version) =>
         own(o) ? `${version}\n${said(caption)}\n${pairKey(pair)}` : version;
     let [shown, settled]: [Version, Promise<unknown>] = ["original", Promise.resolve()];
     if (own(o)) cell.style.setProperty("--ratio", pair ? "0.5" : "1");
-    const { display, preview, load } = picture(query(cell, ".tile"));
     const show = (version: Version) => {
         shown = version;
         mark(cell, version);
@@ -498,8 +520,7 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
             if (rendered) track("exportedWithCaption");
         };
     };
-    const trigger = tool(cell, "share");
-    const send = tool(cell, "send");
+    const [trigger, send] = [tool(cell, "share"), tool(cell, "send")];
     const gif = o.mime === GIF_MIME;
     trigger.popoverTargetElement = menu;
     tool(cell, "copy").hidden = gif;
@@ -513,8 +534,13 @@ export function bindTools(cell: HTMLElement, o: Option, tools: Tools) {
     const version = bindVersions(cell, o, labels, () => menu.matches(":popover-open") && prepare());
     const key = () => `${version.shown()}\n${said(caption)}`;
     const render = () => captioned(o, text(), version.blob());
-    const animate = (sending: boolean, bit: "downloadStarted" | "nativeShareCompleted") =>
-        toGif(o, labels, text(), sending, track, version).then(exported(bit));
+    let encoding: string | undefined;
+    const animate = (sending: boolean, bit: "downloadStarted" | "nativeShareCompleted") => {
+        if (encoding === bit) return;
+        encoding = bit;
+        const ended = () => void (encoding === bit && (encoding = undefined));
+        return toGif(o, labels, text(), sending, track, version, ended).then(exported(bit));
+    };
     menu.ontoggle = (e) => e.newState === "open" && prepare();
     const act = (run: () => unknown) => () => {
         menu.hidePopover();

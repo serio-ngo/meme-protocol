@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as v from "valibot";
-import { LIFE, PREF, ROUTES, SERVER, SIGN } from "../../src/lib/config.ts";
+import { LIFE, LIKE_URL, PREF, ROUTES, SERVER, SIGN } from "../../src/lib/config.ts";
 import { born } from "../../src/lib/score.ts";
 import { SignBody } from "../../src/lib/schema.ts";
 import { COPY, TERMS } from "../../src/lib/translations.ts";
@@ -637,6 +637,23 @@ test("an answer deleted in memes or in the game is sent by neither", async ({ pa
     await expect
         .poll(() => bodies(sent, ROUTES.choices).at(-1))
         .toEqual({ ...record, token: "round-8" });
+});
+
+test("a like in another tab shows here and keeps the username being typed", async ({
+    page,
+    context,
+}) => {
+    await context.route(LIKE_URL, (route) => route.fulfill({ json: { likes: sign.likes + 1 } }));
+    await open(page);
+    await finish(page);
+    await expect.poll(() => unsent(page)).toEqual([]);
+    const user = page.locator("#save input[name=user]");
+    await user.fill("Ala");
+    const other = await context.newPage();
+    await open(other);
+    await other.locator("#like").click();
+    await expect(page.locator("#like")).toHaveAttribute("aria-pressed", "true");
+    await expect(user).toHaveValue("Ala");
 });
 
 test("both former answer keys are removed and no reply is preselected", async ({ page }) => {

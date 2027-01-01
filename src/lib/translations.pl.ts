@@ -36,6 +36,7 @@ export const pl = {
     hero: ["Wyraź", "to", "znakami"],
     skip: "Przejdź do treści",
     theme: "Ciemny motyw",
+    profile: "Profil",
     foundation: "Fundacja SERIO",
     foundationWord: "fundacja",
     source: "Kod",
@@ -157,16 +158,18 @@ export const plTerms = {
         "Odpowiedź o neuroatypowości: te same badania, za zgodą (art. 6 ust. 1 lit. a i art. 9 ust. 2 lit. a RODO).",
         "Nick z wynikiem: publiczna tabela dnia, za zgodą (art. 6 ust. 1 lit. a RODO).",
         "Adres IP: ochrona przed nadmiarem zapytań (art. 6 ust. 1 lit. f RODO).",
+        "Pomiar ruchu i skuteczności reklam w Google Analytics i Google Ads: za zgodą (art. 6 ust. 1 lit. a RODO).",
+        "Profil w chmurze po zalogowaniu przez Google, także z odpowiedzią o neuroatypowości: za zgodą (art. 6 ust. 1 lit. a i art. 9 ust. 2 lit. a RODO).",
     ],
     recipients:
-        "Odbiorcy: Cloudflare (hosting), Anthropic (AI), a przy memach Imgflip i GIPHY (adres IP).",
+        "Odbiorcy: Cloudflare (hosting), Anthropic (AI), Google (logowanie i, za zgodą, pomiar), a przy memach Imgflip i GIPHY (adres IP).",
     transfers:
-        "Dane mogą trafić do USA: do Cloudflare i GIPHY na podstawie decyzji Komisji Europejskiej (Data Privacy Framework), do Anthropic na podstawie standardowych klauzul umownych, do Imgflip bez takiej decyzji, bo inaczej nie pokażemy memów (art. 49 ust. 1 lit. b RODO). Umowy:",
+        "Dane mogą trafić do USA: do Cloudflare, GIPHY i Google na podstawie decyzji Komisji Europejskiej (Data Privacy Framework), do Anthropic na podstawie standardowych klauzul umownych, do Imgflip bez takiej decyzji, bo inaczej nie pokażemy memów (art. 49 ust. 1 lit. b RODO). Umowy:",
     storage:
-        "Nick usuwamy przy pierwszym otwarciu gry następnego dnia lub później. Wyniki i odpowiedzi przechowujemy bezterminowo. Tekstu i adresu IP nie zapisujemy; Anthropic usuwa tekst w ciągu 30 dni,",
+        "Nick z tabeli dnia usuwamy przy pierwszym otwarciu gry następnego dnia lub później. Wyniki i odpowiedzi przechowujemy bezterminowo. Profil w chmurze usuwamy, gdy wybierzesz „Usuń profil”, albo po 24 miesiącach bez wizyty. Z konta Google zapisujemy tylko zaszyfrowany skrót identyfikatora, bez imienia i adresu e-mail. Tekstu i adresu IP nie zapisujemy; Anthropic usuwa tekst w ciągu 30 dni,",
     exceptions: "z wyjątkami",
     objection: "Możesz wnieść sprzeciw wobec przetwarzania na podstawie art. 6 ust. 1 lit. f RODO.",
     rights: "Możesz żądać dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przeniesienia, cofnąć zgodę (bez wpływu na wcześniejsze przetwarzanie) i złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
     voluntary: "Podanie danych jest dobrowolne, ale bez tekstu lub nastroju nie dobierzemy memów.",
-    device: "Przeglądarka przechowuje ustawienia, odpowiedź, nick i historię Twoich działań w serwisie, żeby użyć ich przy kolejnych wizytach. Usuniesz je, czyszcząc dane tej strony w przeglądarce.",
+    device: "Przeglądarka przechowuje ustawienia, odpowiedź, nick, wybór w sprawie cookies i historię Twoich działań w serwisie, żeby użyć ich przy kolejnych wizytach. Po zalogowaniu przechowuje też plik cookie sesji (do 180 dni), a za zgodą na pomiar pliki cookie Google: _ga (do 2 lat) i _gcl (do 90 dni). Zgodę na pomiar cofniesz przyciskiem „Cookies” w stopce. Resztę usuniesz, czyszcząc dane tej strony w przeglądarce.",
 };

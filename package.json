@@ -80,9 +80,12 @@
         "!dist/client/_astro/times*.js",
         "!dist/client/_astro/answer-card.*.js",
         "!dist/client/_astro/life.*.js",
-        "!dist/client/_astro/profile.*.js"
+        "!dist/client/_astro/profile*.js",
+        "!dist/client/_astro/account.*.js",
+        "!dist/client/_astro/consent.*.js",
+        "!dist/client/_astro/page-profile.*.js"
       ],
-      "limit": "19 kB",
+      "limit": "19.4 kB",
       "gzip": true
     },
     {
@@ -93,8 +96,26 @@
     },
     {
       "name": "Profile",
-      "path": "dist/client/_astro/profile.*.js",
+      "path": "dist/client/_astro/profile*.js",
       "limit": "1 kB",
+      "gzip": true
+    },
+    {
+      "name": "Profile page",
+      "path": "dist/client/_astro/page-profile.*.js",
+      "limit": "2.4 kB",
+      "gzip": true
+    },
+    {
+      "name": "Account",
+      "path": "dist/client/_astro/account.*.js",
+      "limit": "2 kB",
+      "gzip": true
+    },
+    {
+      "name": "Consent",
+      "path": "dist/client/_astro/consent.*.js",
+      "limit": "1.2 kB",
       "gzip": true
     },
     {

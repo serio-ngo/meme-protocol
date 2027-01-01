@@ -1,0 +1,330 @@
+---
+import Base from "../../layouts/Base.astro";
+import AnswerCard from "../../components/AnswerCard.astro";
+import Snackbar from "../../components/Snackbar.astro";
+import { ACCOUNT, BRAND_PAGE, ROUTES, SERVER } from "../../lib/config.ts";
+import { COPY, languagePaths, localPath, type Language } from "../../lib/translations.ts";
+import "../../components/FlowBase.css";
+import "../../components/AnswerCard.css";
+
+export const prerender = true;
+export const getStaticPaths = languagePaths;
+const { language } = Astro.props as { language: Language };
+const { flow, times, life, asciiPage, landing, profile } = COPY[language];
+const text = {
+    pl: {
+        description: "Twój nick, odpowiedź i historia w znaku.",
+        save: "Zapisz",
+        memes: "Memy",
+        empty: "Jeszcze nic tu nie ma.",
+        history: "Historia",
+        account: "Konto",
+        signIn: "Zaloguj się przez Google",
+        consent:
+            "Logując się, zgadzasz się, by Fundacja „SERIO” przechowywała Twój profil, także odpowiedź o neuroatypowości, i wczytywała go na Twoich urządzeniach. Zgodę cofniesz przyciskiem „Usuń profil”. Profil usuniemy też po 24 miesiącach bez wizyty.",
+        signedIn: "Zalogowano przez Google. Profil zapisuje się w chmurze.",
+        leave: "Wyloguj się",
+        leaveHint: "Wylogowanie czyści tę przeglądarkę. Profil zostaje w chmurze.",
+        download: "Pobierz dane",
+        remove: "Usuń profil",
+        sure: "Usunąć profil? Nick, odpowiedź o neuroatypowości i historia znikną z tej przeglądarki, a po zalogowaniu także z chmury i z innych zalogowanych urządzeń. Tego nie da się cofnąć. Wyniki zapisane do badań bez identyfikatora zostaną.",
+        ended: "Logowanie wygasło. Zaloguj się ponownie.",
+        unsaved: "Pamięć przeglądarki niedostępna. Nie zapisano.",
+        of: "z",
+        hit: "nazwa trafiona",
+        miss: "nazwa nietrafiona",
+        off: "pomyłka w latach",
+        search: "Wyszukiwanie",
+        pick: "Wybór mema",
+        video: "Wideo",
+        words: {
+            searches: "Wyszukiwania",
+            picks: "Wybrane memy",
+            same: "Tak samo jak AI",
+            copies: "Kopie",
+            downloads: "Pobrania",
+            shares: "Udostępnienia",
+            games: "Gry",
+            hits: "Trafione nazwy",
+            average: "Średnia pomyłka w latach",
+            likes: "Polubienia",
+            given: "Dane znaki",
+            last: "Ostatni obrazek",
+            images: "Obrazy",
+            gifs: "GIF-y",
+            videos: "Wideo",
+        },
+    },
+    en: {
+        description: "Your username, answer and history in znak.",
+        save: "Save",
+        memes: "Memes",
+        empty: "Nothing here yet.",
+        history: "History",
+        account: "Account",
+        signIn: "Sign in with Google",
+        consent:
+            "By signing in, you agree that the foundation Fundacja „SERIO” keeps your profile, including your answer about neurodivergence, and loads it on your devices. To withdraw, choose “Delete profile”. We also delete the profile after 24 months without a visit.",
+        signedIn: "Signed in with Google. Your profile is saved in the cloud.",
+        leave: "Sign out",
+        leaveHint: "Signing out clears this browser. Your profile stays in the cloud.",
+        download: "Download data",
+        remove: "Delete profile",
+        sure: "Delete the profile? Your username, answer about neurodivergence and history will be removed from this browser and, when signed in, from the cloud and your other signed-in devices. This cannot be undone. Results saved for research without an identifier stay.",
+        ended: "Your sign-in has expired. Sign in again.",
+        unsaved: "Browser storage unavailable. Not saved.",
+        of: "of",
+        hit: "name right",
+        miss: "name wrong",
+        off: "years off",
+        search: "Search",
+        pick: "Meme pick",
+        video: "Video",
+        words: {
+            searches: "Searches",
+            picks: "Memes picked",
+            same: "Same as the AI",
+            copies: "Copies",
+            downloads: "Downloads",
+            shares: "Shares",
+            games: "Games",
+            hits: "Names right",
+            average: "Average years off",
+            likes: "Likes",
+            given: "Signs given",
+            last: "Last picture",
+            images: "Images",
+            gifs: "GIFs",
+            videos: "Videos",
+        },
+    },
+}[language];
+const { retry, expired, tabOnly, done } = flow;
+const copy = {
+    retry,
+    expired,
+    tabOnly,
+    done,
+    sure: text.sure,
+    ended: text.ended,
+    unsaved: text.unsaved,
+    of: text.of,
+    hit: text.hit,
+    miss: text.miss,
+    off: text.off,
+    what: {
+        search: text.search,
+        pick: text.pick,
+        copyImage: flow.copyImage,
+        copyLink: flow.copyLink,
+        downloadStarted: flow.download,
+        nativeShareCompleted: flow.share,
+        game: times.title,
+        like: times.like,
+        convert: asciiPage.title,
+        life: life.give,
+    },
+    words: {
+        ...text.words,
+        born: times.born,
+        ascii: flow.ascii,
+        image: flow.image,
+        gif: flow.gif,
+        video: text.video,
+        text: flow.message,
+        mood: flow.mood,
+        example: flow.examples,
+        balanced: flow.balanced,
+        literal: flow.literal,
+        abstract: flow.abstract,
+        match: flow.match,
+        different: flow.different,
+    },
+};
+const blocks = [
+    ["memes", text.memes, "/", landing.pick],
+    ["times", times.title, ROUTES.times, times.title],
+    ["life", life.title, "/", life.title],
+    ["ascii", flow.ascii, ROUTES.ascii, asciiPage.title],
+] as const;
+const research = localPath(language, ROUTES.research);
+---
+
+<Base
+    title={`${profile} · ${BRAND_PAGE.name}`}
+    {language}
+    description={text.description}
+    path={ROUTES.profile}
+    noindex
+>
+    <section id="flow" class="profile">
+        <h1 tabindex="-1">{profile}</h1>
+        <form id="save">
+            <label class="a-label" for="user">
+                {times.user}
+            </label>
+            <div class="a-field">
+                <input
+                    id="user"
+                    name="user"
+                    autocomplete="nickname"
+                    maxlength={SERVER.SIGN.user.max}
+                    pattern={SERVER.SIGN.user.pattern}
+                    required
+                />
+            </div>
+            <p class="hint">
+                {times.consent.replace(times.save, text.save)} <a href={research}>{flow.details}</a>
+            </p>
+            <div class="row">
+                <button type="submit" class="a-btn a-btn--s">
+                    {text.save}
+                </button>
+                <button type="button" class="a-btn a-btn--3 a-btn--s" id="stop" hidden>
+                    {times.stop}
+                </button>
+            </div>
+        </form>
+        <AnswerCard copy={flow} {language} />
+        {blocks.map(([name, title, path, link]) => (
+            <section data-block={name}>
+                <h2>{title}</h2>
+                <dl hidden />
+                <p hidden>
+                    {text.empty} <a href={localPath(language, path)}>{link}</a>
+                </p>
+            </section>
+        ))}
+        <p>
+            <a href={localPath(language, ROUTES.stats)}>{flow.stats}</a>
+        </p>
+        <details id="history">
+            <summary>{text.history}</summary>
+            <ol />
+        </details>
+        <section id="account" data-client={ACCOUNT.client}>
+            <h2 id="account-title" tabindex="-1">
+                {text.account}
+            </h2>
+            <div id="signed-out" hidden>
+                <p class="hint">
+                    {text.consent} <a href={research}>{flow.details}</a>
+                </p>
+                <button type="button" class="a-btn a-btn--s" id="sign-in">
+                    {text.signIn}
+                </button>
+            </div>
+            <div id="signed-in" hidden>
+                <p>{text.signedIn}</p>
+                <button
+                    type="button"
+                    class="a-btn a-btn--2 a-btn--s"
+                    id="leave"
+                    aria-describedby="leave-hint"
+                >
+                    {text.leave}
+                </button>
+                <p class="hint" id="leave-hint">
+                    {text.leaveHint}
+                </p>
+            </div>
+            <div class="row">
+                <button type="button" class="a-btn a-btn--2 a-btn--s" id="export">
+                    {text.download}
+                </button>
+                <button type="button" class="a-btn a-btn--3 a-btn--s" id="remove">
+                    {text.remove}
+                </button>
+            </div>
+        </section>
+        <Snackbar />
+        <noscript>
+            <p>{flow.javascript}</p>
+        </noscript>
+    </section>
+    <script is:inline type="application/json" id="copy" set:html={JSON.stringify(copy)} />
+</Base>
+
+<script>
+    import "../../components/profile-page.ts";
+</script>
+
+<style>
+    .profile {
+        width: 100%;
+        max-width: 35rem;
+        margin: 0 auto 3rem;
+        gap: 1.5rem;
+        overflow-wrap: anywhere;
+    }
+    h1,
+    h2,
+    p {
+        margin: 0;
+    }
+    h1 {
+        font-variant-ligatures: none;
+    }
+    h2 {
+        margin-bottom: 0.75rem;
+    }
+    .a-field {
+        margin-block: 0 1rem;
+    }
+    .a-field > * {
+        align-self: stretch;
+    }
+    .hint {
+        margin-bottom: 1rem;
+    }
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .profile :global(#atypical) {
+        margin: 0;
+    }
+    dl {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.25rem 1rem;
+        margin: 0;
+    }
+    .profile :global(dd) {
+        margin: 0;
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+    }
+    summary {
+        min-height: 44px;
+        align-content: center;
+        cursor: pointer;
+    }
+    ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .profile :global(li) {
+        padding-block: 0.4rem;
+        border-top: 1px solid var(--line);
+        font-size: 1rem;
+    }
+    .profile :global(time) {
+        display: block;
+        color: var(--muted);
+        font-size: 0.875rem;
+    }
+    #account[aria-busy="true"] {
+        opacity: 0.65;
+        cursor: progress;
+    }
+    #signed-in,
+    #signed-out {
+        margin-bottom: 1rem;
+    }
+    #leave-hint {
+        margin: 0.5rem 0 0;
+    }
+</style>

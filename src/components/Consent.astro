@@ -1,0 +1,84 @@
+---
+import { ROUTES } from "../lib/config.ts";
+import { COPY, localPath, type Language } from "../lib/translations.ts";
+
+interface Props {
+    language: Language;
+}
+const { language } = Astro.props;
+const { flow } = COPY[language];
+const sentence = {
+    pl: "Za Twoją zgodą Google Analytics i Google Ads użyją plików cookie, żeby mierzyć, jak korzystasz z serwisu i czy trafiasz tu z reklamy.",
+    en: "With your consent, Google Analytics and Google Ads use cookies to measure how you use the service and whether an ad brought you here.",
+}[language];
+---
+
+<aside id="consent" hidden aria-label="Cookies">
+    <p>
+        {sentence} <a href={localPath(language, ROUTES.research)}>{flow.details}</a>
+    </p>
+    <div>
+        <button type="button" class="a-btn a-btn--2 a-btn--s" data-consent="yes">
+            {flow.yes}
+        </button>
+        <button type="button" class="a-btn a-btn--2 a-btn--s" data-consent="no">
+            {flow.no}
+        </button>
+    </div>
+</aside>
+
+<style>
+    #consent {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 17;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem 1rem;
+        padding: 0.5rem 1rem;
+        border-top: 1px solid var(--line);
+        background: var(--card);
+        font-size: 0.8125rem;
+        line-height: 1.4;
+    }
+    p {
+        max-width: 40rem;
+        margin: 0;
+    }
+    div {
+        display: flex;
+        gap: 0.5rem;
+    }
+    button {
+        min-width: 6rem;
+    }
+    :global(html) {
+        scroll-padding-bottom: var(--consent, 0px);
+    }
+    :global(body) {
+        min-height: calc(100dvh + var(--consent, 0px));
+    }
+    :global(footer) {
+        padding-bottom: var(--consent, 0px);
+    }
+    :global(.snackbar.a-note) {
+        margin-bottom: var(--consent, 0px);
+    }
+    :global(footer nav) {
+        flex-wrap: wrap;
+    }
+    :global(footer nav button) {
+        padding: 0 0.5rem;
+        border: 0;
+        background: none;
+        color: var(--ink-2);
+        font-size: 0.875rem;
+        font-weight: 400;
+    }
+    :global(footer nav button:hover) {
+        color: var(--accent-text);
+        text-decoration: underline;
+    }
+</style>

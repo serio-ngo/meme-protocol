@@ -4,10 +4,9 @@ import { BRAND_PAGE, MANIFEST, ROUTES, SITE } from "../../src/lib/config.ts";
 import { localPath } from "../../src/lib/translations.ts";
 import { painted, proof } from "./app.ts";
 
-const paths = ["/", ROUTES.ascii, ROUTES.times, ROUTES.stats, ROUTES.terms].flatMap((path) => [
-    path,
-    localPath("en", path),
-]);
+const paths = ["/", ROUTES.ascii, ROUTES.times, ROUTES.stats, ROUTES.terms, ROUTES.profile].flatMap(
+    (path) => [path, localPath("en", path)],
+);
 
 test("ops#224 every page and the installed app are named znak at znak.serio.org.pl", async ({
     page,

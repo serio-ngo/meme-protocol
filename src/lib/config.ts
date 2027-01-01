@@ -123,6 +123,14 @@ export const SERVER = {
     MEDIA_TYPES: ["image/png", "image/jpeg", "image/gif"],
     UNMETERED_COST_USD: 0.002,
     STATS_MIN_ROUNDS: 20,
+    ACCOUNT: {
+        issuer: "https://accounts.google.com",
+        jwks: "https://www.googleapis.com/oauth2/v3/certs",
+        cookie: "__Host-account",
+        sessionMs: 180 * 24 * 60 * 60_000,
+        keptMs: 730 * 24 * 60 * 60_000,
+        bodyMax: 512 * 1024,
+    },
     SIGN: {
         firstDay: "2027-01-01",
         timeZone: "Europe/Warsaw",
@@ -607,9 +615,27 @@ export const PREF = {
     profile: "meme:profile",
     theme: "meme:theme",
     times: "meme:times",
+    account: "meme:account",
+    consent: "meme:consent",
 } as const;
 export const RETIRED_PREFS = ["meme:local-answer", "meme:times-answer", "meme:answer"] as const;
 export const HISTORY_MAX = 2_000;
+export const CLICKS = ["copyImage", "copyLink", "downloadStarted", "nativeShareCompleted"] as const;
+export const ACCOUNT = {
+    client: "",
+    authorize: "https://accounts.google.com/o/oauth2/v2/auth",
+    handshake: "meme:sign-in",
+    staleMs: 10 * 60_000,
+    keepaliveMax: 60_000,
+} as const;
+export const CONSENT = {
+    analytics: "G-P4BK0XWDQQ",
+    ads: "AW-18485252948",
+    script: "https://www.googletagmanager.com/gtag/js?id=",
+    domain: ".serio.org.pl",
+    ms: 180 * 24 * 60 * 60_000,
+    keep: "^(utm_|_gl$|[dg]clid$|gclsrc$|[gw]braid$)",
+} as const;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
@@ -654,6 +680,7 @@ export const PLAY_URL = "/api/plays";
 export const LIKE_URL = "/api/likes";
 export const SIGN_URL = "/api/signs";
 export const LIFE_URL = "/api/life";
+export const ACCOUNT_URL = "/api/account";
 export const ACTIVITY = {
     aiGenerated: 0,
     aiEdited: 1,
@@ -677,6 +704,7 @@ export const ROUTES = {
     stats: "/stats",
     ascii: "/ascii",
     times: "/times",
+    profile: "/profile",
     terms: "/terms",
     research: "/terms#research",
     api: "/api/",
@@ -689,4 +717,5 @@ export const ROUTES = {
     likes: LIKE_URL,
     signs: SIGN_URL,
     life: LIFE_URL,
+    account: ACCOUNT_URL,
 } as const;

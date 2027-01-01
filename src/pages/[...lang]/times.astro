@@ -18,7 +18,15 @@ if (Astro.params.lang && Astro.params.lang !== "en") return new Response(null, {
 const language = Astro.params.lang ? "en" : "pl";
 const { flow, times } = COPY[language];
 Astro.response.headers.set("cache-control", "no-store");
-const data = await today(env.MEME_DB, secretOf(env)).catch(() => undefined);
+const data = await today(env.MEME_DB, secretOf(env)).catch(
+    (e: unknown) =>
+        void console.log(
+            JSON.stringify({
+                event: "game_failed",
+                reason: e instanceof Error ? e.message : "error",
+            }),
+        ),
+);
 if (!data) Astro.response.status = 503;
 const { retry, expired, again, loading, done, tabOnly } = flow;
 const copy = { retry, expired, again, loading, done, tabOnly, next: times.next };
