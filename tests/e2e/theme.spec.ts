@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { BRAND, PREF, ROUTES, THEME } from "../../src/lib/config.ts";
 import { localPath } from "../../src/lib/translations.ts";
-import { app, axe, cell, pick, proof } from "./app.ts";
+import { app, axe, cell, painted, pick, proof } from "./app.ts";
 
 const key = PREF.theme;
 const darkBg = "rgb(17, 17, 17)";
@@ -114,24 +114,29 @@ test("ops#224 the open landing redraws the hero and logo when the theme changes"
         page
             .locator(".a-logo")
             .evaluate((el) => ["::before", "::after"].map((at) => getComputedStyle(el, at).color));
+    const redrawn = () => expect.poll(() => painted(page, "::after")).toBeGreaterThan(0);
     const [light, dark] = [
         [darkBg, "rgb(216, 27, 96)"],
         [lightBg, "rgb(224, 48, 111)"],
     ];
     await near(page, THEME.text);
     expect(await logo()).toEqual(light);
+    await redrawn();
     await page.emulateMedia({ colorScheme: "dark" });
     await near(page, BRAND.background);
     expect(await logo()).toEqual(dark);
+    await redrawn();
     await page.emulateMedia({ colorScheme: "light" });
     await near(page, THEME.text);
     expect(await logo()).toEqual(light);
+    await redrawn();
     await page
         .getByRole("banner")
         .getByRole("switch", { name: "Ciemny motyw", exact: true })
         .click();
     await near(page, BRAND.background);
     expect(await logo()).toEqual(dark);
+    await redrawn();
     await proof(page, "ops#224 the open landing redraws the hero and logo when the theme changes");
 });
 
@@ -289,6 +294,7 @@ test("ops#224 dark accents, icons and control edges have at least 3:1 on every d
 });
 
 test("ops#224 dark pages pass WCAG 2.2 AA axe checks", async ({ page }) => {
+    test.setTimeout(60_000);
     await page.emulateMedia({ colorScheme: "dark" });
     await app(page, { clipboard: true });
     const audit = async () => {

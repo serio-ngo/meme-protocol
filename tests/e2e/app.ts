@@ -167,6 +167,24 @@ export const proof = async (page: Page, name: string) => {
         await page.screenshot({ path: `${process.env.PROOF_DIR}/${name}.png`, fullPage: true });
 };
 
+export const painted = (page: Page, part: "::before" | "::after") =>
+    page
+        .getByRole("banner")
+        .locator(".a-logo")
+        .evaluate((logo, at) => {
+            const canvas = logo.querySelector("canvas");
+            if (!canvas?.width) return 0;
+            const rgb = getComputedStyle(logo, at).color.match(/\d+/g)!.map(Number);
+            const { data } = canvas
+                .getContext("2d")!
+                .getImageData(0, 0, canvas.width, canvas.height);
+            let hits = 0;
+            for (let i = 0; i < data.length; i += 4)
+                if (data[i + 3]! > 200 && rgb.every((v, c) => Math.abs(data[i + c]! - v) < 8))
+                    hits++;
+            return hits;
+        }, part);
+
 export const bits = (...names: (keyof typeof ACTIVITY)[]) =>
     names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);
 

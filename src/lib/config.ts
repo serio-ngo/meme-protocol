@@ -255,7 +255,6 @@ export const GIF_EXPORT = {
     pixels: 15_000_000,
     outputBytes: 10 * 1024 * 1024,
     minDelayMs: 100,
-    progressPct: 10,
 } as const;
 
 export function gifCeiling(so: {
@@ -384,7 +383,7 @@ export const ASCII = {
 export const ASCII_MEMES = {
     caption: { size: 0.006, line: 1.15, ink: [255, 255, 255], edge: [0, 0, 0] },
     upload: {
-        gigabytes: 1,
+        megabytes: 500,
         seconds: 60,
         fps: 10,
         frames: 300,

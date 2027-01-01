@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { icons } from "../../.brand/ascii/codes.mjs";
-import { MANIFEST, ROUTES, SITE } from "../../src/lib/config.ts";
+import { BRAND_PAGE, MANIFEST, ROUTES, SITE } from "../../src/lib/config.ts";
 import { localPath } from "../../src/lib/translations.ts";
+import { painted, proof } from "./app.ts";
 
 const paths = ["/", ROUTES.ascii, ROUTES.times, ROUTES.stats, ROUTES.terms].flatMap((path) => [
     path,
@@ -120,4 +121,46 @@ test("ops#224 without JavaScript a dark system gets the light page in every colo
     await expect(page.locator(".lead")).toHaveCSS("color", "rgb(74, 66, 58)");
     await expect(page.getByRole("switch")).toBeHidden();
     await page.close();
+});
+
+const headerMark = (page: Page) =>
+    page
+        .getByRole("banner")
+        .getByRole("link", { name: BRAND_PAGE.name, exact: true })
+        .locator('canvas.ascii-loader[aria-hidden="true"]');
+
+const drawn = (page: Page) => headerMark(page).evaluate((c: HTMLCanvasElement) => c.toDataURL());
+
+test("the header znak is a moving ASCII mark on wide and narrow screens", async ({ page }) => {
+    for (const width of [1280, 360]) {
+        await page.setViewportSize({ width, height: 820 });
+        await page.goto("/");
+        await expect(headerMark(page), `${width}`).toBeVisible();
+        await expect.poll(() => painted(page, "::after"), `${width}`).toBeGreaterThan(0);
+        const letters = await painted(page, "::before");
+        expect(letters > 0, `${width}`).toBe(width === 1280);
+        const noise = await headerMark(page).evaluate((c: HTMLCanvasElement) =>
+            Math.max(
+                ...c
+                    .getContext("2d")!
+                    .getImageData(0, 0, c.width, 8)
+                    .data.filter((_, i) => i % 4 === 3),
+            ),
+        );
+        expect(noise, `${width}`).toBeLessThan(80);
+        const first = await drawn(page);
+        await expect.poll(() => drawn(page), `${width}`).not.toBe(first);
+        await proof(page, "the header znak is a moving ASCII mark on wide and narrow screens");
+    }
+});
+
+test("the header ASCII mark stands still under reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(headerMark(page)).toBeVisible();
+    await expect.poll(() => painted(page, "::after")).toBeGreaterThan(0);
+    const first = await drawn(page);
+    await page.waitForTimeout(1_000);
+    expect(await drawn(page)).toBe(first);
+    await proof(page, "the header ASCII mark stands still under reduced motion");
 });

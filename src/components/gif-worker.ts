@@ -16,11 +16,10 @@ function makeLayers(w: number, h: number, caption: string, lang: string) {
 
 export async function run({ bytes, type, caption, lang }: Job, send: Send) {
     const frames = decoded({ bytes, type });
-    const [total, repeat] = (await frames.next()).value as number[];
+    const [, repeat] = (await frames.next()).value as number[];
     const gif = GIFEncoder();
     let layers: ReturnType<typeof makeLayers> | undefined;
     let pixels = 0;
-    let done = 0;
     for await (const item of frames) {
         const { image, width: w, height: h, delay } = item as Source;
         pixels += w * h;
@@ -44,7 +43,7 @@ export async function run({ bytes, type, caption, lang }: Job, send: Send) {
         });
         const full = gifCeiling({ output: gif.bytesView().length });
         if (full) throw new Error(full);
-        await send({ done: ++done, total });
+        await send({});
     }
     gif.finish();
     const out = gif.bytes();

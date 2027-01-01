@@ -149,10 +149,22 @@ a {
 .a-logo {
   --a-cell: 2.4px;
   --a-accent: var(--art);
+  color: color-mix(in srgb, currentcolor 15%, transparent);
 }
 .a-logo::before,
 .a-logo::after {
   -webkit-text-stroke: 0;
+}
+@media screen and (forced-colors: none) {
+  .a-logo[data-drawn]::before,
+  .a-logo[data-drawn]::after {
+    visibility: hidden;
+  }
+}
+@media print, (forced-colors: active) {
+  .a-logo > .ascii-loader {
+    display: none;
+  }
 }
 .a-btn,
 .a-tabs,
