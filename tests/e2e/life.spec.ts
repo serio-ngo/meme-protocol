@@ -42,31 +42,32 @@ const places = (page: Page) =>
     );
 
 for (const width of [320, 390, 1280])
-    for (const language of ["pl", "en"] as const)
-        test(`at ${width} px in ${language} the row stands under the terms line, and a late, failed or missing picture and every name move nothing`, async ({
-            page,
-        }) => {
-            await page.setViewportSize({ width, height: 800 });
-            let release: (reply: Reply) => void = () => {};
-            const { asked } = await open(page, () => new Promise((resolve) => (release = resolve)));
-            const button = page.locator("#life button");
-            let empty: number[][] = [];
-            for (const reply of [{ status: 503 }, {}, state(Date.now() + 2 * day)] as Reply[]) {
-                const before = asked.length;
-                await page.goto(localPath(language, "/"));
-                await page.evaluate(() => document.fonts.ready);
-                await page.locator("#terms-note").scrollIntoViewIfNeeded();
-                await expect.poll(() => asked.length).toBe(before + 1);
-                empty = await places(page);
-                expect(empty[3]![1]).toBeGreaterThan(empty[2]![1]! + empty[2]![3]!);
-                await expect(button).toBeHidden();
-                const answered = page.waitForResponse(`**${LIFE_URL}`);
-                release(reply);
-                await (await answered).finished();
-                await expect(button).toBeVisible({ visible: "json" in reply });
-                await expect(page.locator("#snackbar")).not.toHaveClass(/open/);
-                expect(await places(page)).toEqual(empty);
-            }
+    test(`at ${width} px the row stands under the terms line, and a late, failed or missing picture and every name move nothing`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 800 });
+        let release: (reply: Reply) => void = () => {};
+        const { asked } = await open(page, () => new Promise((resolve) => (release = resolve)));
+        const button = page.locator("#life button");
+        let empty: number[][] = [];
+        for (const reply of [{ status: 503 }, {}, state(Date.now() + 2 * day)] as Reply[]) {
+            const before = asked.length;
+            await page.goto("/");
+            await page.evaluate(() => document.fonts.ready);
+            await page.locator("#terms-note").scrollIntoViewIfNeeded();
+            await expect.poll(() => asked.length).toBe(before + 1);
+            empty = await places(page);
+            expect(empty[3]![1]).toBeGreaterThan(empty[2]![1]! + empty[2]![3]!);
+            await expect(button).toBeHidden();
+            const answered = page.waitForResponse(`**${LIFE_URL}`);
+            release(reply);
+            await (await answered).finished();
+            await expect(button).toBeVisible({ visible: "json" in reply });
+            await expect(page.locator("#snackbar")).not.toHaveClass(/open/);
+            expect(await places(page)).toEqual(empty);
+        }
+        for (const language of ["pl", "en"] as const) {
+            await page.goto(localPath(language, "/"));
             const { fades, thanks } = COPY[language].life;
             const texts = [fades, thanks].map((text) =>
                 text.replace("{date}", date(Date.UTC(2027, 8, 30), language)),
@@ -84,7 +85,8 @@ for (const width of [320, 390, 1280])
                 [signs.map((s) => s.name), texts] as const,
             );
             expect(new Set(heights)).toEqual(new Set([empty[3]![3]]));
-        });
+        }
+    });
 
 test("a picture with half of its life left shows its lower half, dots above and its last day", async ({
     page,

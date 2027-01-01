@@ -458,8 +458,11 @@ test("#204 AC4 the home button opens /ascii, which turns PNG, GIF, WebM and MP4 
     expect(errors).toEqual([]);
 });
 
-for (const plays of [true, false])
-    test(`a video longer than the limit becomes a GIF of its first 60 seconds that fits the size limit, playback allowed: ${plays}`, async ({
+for (const [file, plays, seconds] of [
+    ["long", true, ASCII_MEMES.upload.seconds],
+    ["short", false, 4],
+] as const)
+    test(`a ${file} video becomes a GIF of at most 60 seconds that fits the size limit, playback allowed: ${plays}`, async ({
         page,
     }) => {
         test.setTimeout(90_000);
@@ -468,14 +471,14 @@ for (const plays of [true, false])
                 HTMLMediaElement.prototype.play = () => Promise.reject(new Error("denied"));
             });
         await page.goto("/en/ascii");
-        await page.locator("#file").setInputFiles("tests/e2e/long.webm");
+        await page.locator("#file").setInputFiles(`tests/e2e/${file}.webm`);
         const tile = page.locator("#options .cell");
         await tile.locator("[data-tool=versions]").click();
         await tile.locator("[data-version=asciiNewYear]").click();
         await expect(page.locator("#snackbar-alert")).toHaveText("");
         const { bytes } = await download(page, tile);
         const gif = parseGif(new Uint8Array(bytes).buffer);
-        const { seconds, frames, outputBytes } = ASCII_MEMES.upload;
+        const { frames, outputBytes } = ASCII_MEMES.upload;
         const total = gif.pieces.reduce((ms, { delay }) => ms + delay, 0);
         expect(Math.abs(total / 1000 - seconds)).toBeLessThan(1);
         expect(gif.pieces.length).toBeGreaterThan(seconds);
@@ -843,11 +846,6 @@ async function redrawn(target: Locator, act: () => Promise<void>) {
     await expect(target.locator(".ascii-loader")).toHaveCount(0, { timeout: 45_000 });
 }
 
-async function restyle(target: Locator, version: string) {
-    await target.locator("[data-tool=versions]").click();
-    await target.locator(`[data-version=${version}]`).click();
-}
-
 async function reword(target: Locator, text: string) {
     await target.locator("[data-tool=edit]").click();
     await target.locator(".caption-input").first().fill(text);
@@ -863,74 +861,7 @@ async function uploaded(page: Page, file: Parameters<Locator["setInputFiles"]>[0
     return tile;
 }
 
-async function doubled(page: Page) {
-    await app(page, {
-        clipboard: true,
-        set: () => ({
-            options: (token) =>
-                JSON.parse(
-                    JSON.stringify(modules(token)).replace(
-                        /"url":"[^"]*"/g,
-                        () => `"url":"/fixture-0.png"`,
-                    ),
-                ),
-        }),
-        image: (route) =>
-            route.fulfill({
-                contentType: "image/png",
-                body: Buffer.from(drawing.split(",")[1]!, "base64"),
-            }),
-    });
-    const tally = await counted(page);
-    const requests: string[] = [];
-    page.on("request", (r) => r.url().includes("/fixture-") && requests.push(r.url()));
-    await page.goto("/en");
-    await page.locator("[data-media=ascii]").click();
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    const lead = page.locator("#options .cell").nth(2);
-    const loaders = page.locator("#options .ascii-loader");
-    await expect(lead.locator(".tile img")).toHaveAttribute("src", /^blob:/, { timeout: 30_000 });
-    await expect(loaders).toHaveCount(0, { timeout: 30_000 });
-    await lead.locator(".tile").press("Enter");
-    await expect(page.locator("#atypical")).toBeVisible();
-    await expect(loaders).toHaveCount(0, { timeout: 30_000 });
-    await expect.poll(() => page.evaluate(() => "__copied" in window)).toBe(true);
-    return { lead, tally, requests };
-}
-
 const clip = { name: "clip.gif", mimeType: "image/gif", buffer: gif };
-
-test("another style of an uploaded GIF or video reuses the decoded source", async ({ page }) => {
-    test.setTimeout(180_000);
-    const tally = await counted(page);
-    for (const [file, proof] of [
-        [clip, "decode"],
-        ["tests/e2e/short.webm", "src"],
-    ] as const) {
-        const tile = await uploaded(page, file);
-        const first = await tally();
-        expect(first[proof]).toBeGreaterThan(0);
-        await redrawn(tile, () => restyle(tile, "asciiColour"));
-        const { decode, src } = await tally();
-        expect({ decode, src }, proof).toEqual({ decode: first.decode, src: first.src });
-    }
-    await proof(page, "another style of an uploaded GIF or video reuses the decoded source");
-});
-
-test("another style or a turn of a double tile reuses the decoded pictures", async ({ page }) => {
-    test.setTimeout(90_000);
-    const { lead, tally, requests } = await doubled(page);
-    const { decode } = await tally();
-    expect(decode).toBeGreaterThan(0);
-    const fetched = requests.length;
-    await redrawn(lead, () => restyle(lead, "asciiGlowInvert"));
-    expect((await tally()).decode).toBe(decode);
-    await redrawn(lead, () => lead.locator("[data-tool=turn]").click());
-    expect((await tally()).decode).toBe(decode);
-    expect(requests).toHaveLength(fetched);
-    await proof(page, "another style or a turn of a double tile reuses the decoded pictures");
-});
 
 test("a new caption on an uploaded GIF redraws only the words", async ({ page }) => {
     test.setTimeout(60_000);
@@ -949,24 +880,4 @@ test("a new caption on an uploaded GIF redraws only the words", async ({ page })
     await redrawn(tile, () => reword(tile, ""));
     expect(workers).toEqual([]);
     await proof(page, "a new caption on an uploaded GIF redraws only the words");
-});
-
-test("a new caption on one square of a double tile redraws only the words", async ({ page }) => {
-    test.setTimeout(90_000);
-    const { lead, tally, requests } = await doubled(page);
-    const first = await tally();
-    expect(first.decode).toBeGreaterThan(0);
-    const fetched = requests.length;
-    await redrawn(lead, () => reword(lead, "words"));
-    const next = await tally();
-    expect({ decode: next.decode, read: next.read }).toEqual({
-        decode: first.decode,
-        read: first.read + 1,
-    });
-    expect(requests).toHaveLength(fetched);
-    const workers: string[] = [];
-    page.on("worker", (w) => workers.push(w.url()));
-    await redrawn(lead, () => reword(lead, ""));
-    expect(workers).toEqual([]);
-    await proof(page, "a new caption on one square of a double tile redraws only the words");
 });

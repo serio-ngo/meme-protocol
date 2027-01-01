@@ -19,3 +19,5 @@ jobs:
       setup: npm ci --ignore-scripts
       gates: npm run gates
       unit: node --test --test-reporter=junit --test-reporter-destination=junit/unit.xml "tests/*.test.ts"
+      e2e_setup: ${{ startsWith(github.head_ref, 'agent/') && 'npx playwright install chromium' || '' }}
+      e2e: ${{ startsWith(github.head_ref, 'agent/') && 'npx playwright test --reporter=junit' || '' }}
