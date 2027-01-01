@@ -124,6 +124,7 @@ export const SERVER = {
     UNMETERED_COST_USD: 0.002,
     STATS_MIN_ROUNDS: 20,
     ACCOUNT: {
+        client: "270032620310-ecitqqotvpu1caska3g6o0i42g7f6crs.apps.googleusercontent.com",
         issuer: "https://accounts.google.com",
         jwks: "https://www.googleapis.com/oauth2/v3/certs",
         cookie: "__Host-account",
@@ -622,7 +623,6 @@ export const RETIRED_PREFS = ["meme:local-answer", "meme:times-answer", "meme:an
 export const HISTORY_MAX = 2_000;
 export const CLICKS = ["copyImage", "copyLink", "downloadStarted", "nativeShareCompleted"] as const;
 export const ACCOUNT = {
-    client: "",
     authorize: "https://accounts.google.com/o/oauth2/v2/auth",
     handshake: "meme:sign-in",
     staleMs: 10 * 60_000,

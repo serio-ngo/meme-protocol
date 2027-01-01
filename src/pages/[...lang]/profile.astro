@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import AnswerCard from "../../components/AnswerCard.astro";
 import Snackbar from "../../components/Snackbar.astro";
-import { ACCOUNT, BRAND_PAGE, ROUTES, SERVER } from "../../lib/config.ts";
+import { BRAND_PAGE, ROUTES, SERVER } from "../../lib/config.ts";
 import { COPY, languagePaths, localPath, type Language } from "../../lib/translations.ts";
 import "../../components/FlowBase.css";
 import "../../components/AnswerCard.css";
@@ -202,7 +202,7 @@ const research = localPath(language, ROUTES.research);
             <summary>{text.history}</summary>
             <ol />
         </details>
-        <section id="account" data-client={ACCOUNT.client}>
+        <section id="account" data-client={SERVER.ACCOUNT.client}>
             <h2 id="account-title" tabindex="-1">
                 {text.account}
             </h2>

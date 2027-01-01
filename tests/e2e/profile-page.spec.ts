@@ -85,7 +85,7 @@ test("the numbers, history and file equal the browser's profile, and delete clea
     await page.goto(url);
     await expect(page.locator("[data-block] dl")).toHaveCount(4);
     await expect(page.locator("[data-block] p:visible a")).toHaveCount(4);
-    if (!ACCOUNT.client) await expect(page.locator("#signed-out")).toBeHidden();
+    if (!SERVER.ACCOUNT.client) await expect(page.locator("#signed-out")).toBeHidden();
     await seed(page);
     await expect(values(page, "memes")).toHaveText(["1", "3", "1 of 2", "2", "1", "0"]);
     await expect(values(page, "times")).toHaveText(["2", "1", "2.5", "1"]);

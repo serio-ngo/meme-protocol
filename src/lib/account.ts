@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import * as v from "valibot";
-import { ACCOUNT, DEFAULT_LANGUAGE, REQUEST_TIMEOUT_MS, SERVER } from "./config.ts";
+import { DEFAULT_LANGUAGE, REQUEST_TIMEOUT_MS, SERVER } from "./config.ts";
 import { merge, type Profile } from "./profile.ts";
 import { seal, unseal } from "./rounds.ts";
 import { AccountBody } from "./schema.ts";
@@ -63,7 +63,7 @@ export async function account(
     cookieHeader: string | null,
     now = Date.now(),
     language: Language = DEFAULT_LANGUAGE,
-    client: string = ACCOUNT.client,
+    client: string = SERVER.ACCOUNT.client,
 ): Promise<{ status: number; body: object; cookie?: string }> {
     const { errors, flow } = COPY[language];
     const parsed = v.safeParse(AccountBody, body);
