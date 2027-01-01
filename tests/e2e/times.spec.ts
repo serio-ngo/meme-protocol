@@ -75,6 +75,11 @@ const saved = { receipt: `r-${sign.round}`, user: "Ala" };
 
 const memory = (page: Page, key: string) => page.evaluate((at) => localStorage.getItem(at), key);
 
+const unsent = async (page: Page) =>
+    JSON.parse((await memory(page, PREF.times)) ?? "{}").unsent?.map(
+        ({ token }: { token: string }) => token,
+    );
+
 async function open(page: Page, stored?: object, answer = "", board: object[] = []) {
     const game = { day: 6, sign, board };
     const sent: { path: string; body: Record<string, unknown> }[] = [];
@@ -230,6 +235,7 @@ test("the second answer completes the picture and shows the name, the years, the
 }) => {
     const { sent } = await open(page);
     await finish(page);
+    await expect.poll(() => unsent(page)).toEqual([]);
     for (const reload of [false, true]) {
         if (reload) await page.reload({ waitUntil: "networkidle" });
         await expect(picture(page)).toHaveAttribute("width", String(128 * 8));
@@ -403,6 +409,7 @@ test("a record that failed is sent again at load with the same token, also for a
     await page.reload({ waitUntil: "networkidle" });
     await expect.poll(() => again().length).toBe(2);
     expect(again()).toEqual(expect.arrayContaining(games));
+    await expect.poll(() => unsent(page)).toEqual([]);
     await page.reload({ waitUntil: "networkidle" });
     expect(again()).toHaveLength(2);
 });
@@ -565,6 +572,7 @@ test("an answer goes with later games and memes, never with an earlier unrecorde
     await expect
         .poll(() => bodies(sent, ROUTES.choices).at(-1))
         .toMatchObject({ token: `${made.round}-1`, atypical: "yes" });
+    await expect.poll(() => unsent(page)).toEqual([sign.round]);
     down = false;
     const before = bodies(sent, ROUTES.choices).length;
     await page.reload({ waitUntil: "networkidle" });
@@ -611,9 +619,7 @@ test("an answer deleted in memes or in the game is sent by neither", async ({ pa
         .toEqual({ ...record, token: "round-8" });
 });
 
-test("answers remembered under the old keys are deleted and the question is asked again", async ({
-    page,
-}) => {
+test("both former answer keys are removed and no reply is preselected", async ({ page }) => {
     const old = ["meme:local-answer", "meme:times-answer"];
     await page.addInitScript(
         (keys) => keys.forEach((key) => localStorage.setItem(key, "yes")),
