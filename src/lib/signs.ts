@@ -263,7 +263,7 @@ export async function signStats(db: D1Database, now = Date.now()) {
     const known = counted.get(db);
     if (known?.day === day) return known.stats;
     const stats = await countGames(db, day);
-    counted.set(db, { day, stats });
+    if (stats) counted.set(db, { day, stats });
     return stats;
 }
 

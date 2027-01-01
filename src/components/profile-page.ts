@@ -168,8 +168,8 @@ function renderHistory() {
                 const parts = details(entry)
                     .filter((part) => part !== undefined)
                     .flatMap((part) => [" · ", part]);
-                const item = element("li", time, " ", element("b", copy.what[entry.what]));
-                item.append(...parts);
+                const item = element("li");
+                item.replaceChildren(time, " ", element("b", copy.what[entry.what]), ...parts);
                 return item;
             }),
     );
