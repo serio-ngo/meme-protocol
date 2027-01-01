@@ -78,7 +78,7 @@ const copy = { retry, expired, again, loading, done, next: times.next };
                     </h2>
                     <div id="slider">
                         <p id="window" aria-hidden="true" />
-                        <label class="a-range">
+                        <label class="a-range" style="--a-value: 50">
                             <span class="a-bar" />
                             <ActionIcon name="record" />
                             <input
@@ -102,7 +102,7 @@ const copy = { retry, expired, again, loading, done, next: times.next };
                             ["ai", flow.aiPick],
                         ].map(([row, label]) => (
                             <p data-row={row}>
-                                <span class="point" aria-hidden="true" />
+                                <span class="at" aria-hidden="true" />
                                 <span>{label}</span>
                                 <span class="years" />
                                 {row === "ai" && (
@@ -354,9 +354,6 @@ const copy = { retry, expired, again, loading, done, next: times.next };
     }
     #axis {
         color: var(--muted);
-    }
-    #scale :global(.point) {
-        all: unset;
     }
     #scale :global([data-mark]) {
         color: var(--ink);

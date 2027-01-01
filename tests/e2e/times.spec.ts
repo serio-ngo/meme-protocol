@@ -178,8 +178,8 @@ test("years first show the person's, the AI's and the right years on one scale a
     ] as const) {
         await expect(row(page, who)).toContainText(label);
         await expect(row(page, who).locator(".years")).toHaveText(span(from));
-        await expect(row(page, who).locator(".point")).toHaveText(mark!);
-        await expect(row(page, who).locator(".point")).toHaveAttribute("aria-hidden", "true");
+        await expect(row(page, who).locator(".at")).toHaveText(mark!);
+        await expect(row(page, who).locator(".at")).toHaveAttribute("aria-hidden", "true");
     }
     const axis = page.locator("#scale #axis");
     await expect(axis).toHaveAttribute("aria-hidden", "true");
@@ -218,7 +218,7 @@ test("the second answer completes the picture and shows the name, the years, the
         await expect(name(page, 2).locator(".ai")).toBeVisible();
         for (const who of ["you", "ai"]) {
             await expect(row(page, who).locator(".years")).toHaveText(span(sign.ai.from));
-            await expect(row(page, who).locator(".point")).toHaveText(you!);
+            await expect(row(page, who).locator(".at")).toHaveText(you!);
         }
         await expect(page.locator("#scale #axis")).toHaveText(
             line({ [sign.from]: was!, [sign.ai.from]: you! }),
@@ -411,13 +411,12 @@ test("the next sign is asked for with the small picture, its names, the window, 
     await expect(row(page, "you").locator(".years")).toHaveText(span(made.from, made));
     await expect(row(page, "ai").locator(".a-wave--wait")).toBeVisible();
     await expect(row(page, "ai").locator(".years")).toBeHidden();
-    for (const who of ["was", "you"])
-        await expect(row(page, who).locator(".point")).toHaveText(was!);
+    for (const who of ["was", "you"]) await expect(row(page, who).locator(".at")).toHaveText(was!);
     await expect(page.locator("#scale #axis")).toHaveText(line({ [made.from]: was! }));
     await expect(name(page, 2).locator(".ai")).toBeHidden();
     release();
     await expect(row(page, "ai").locator(".years")).toHaveText(span(1987, made));
-    await expect(row(page, "ai").locator(".point")).toHaveText(ai!);
+    await expect(row(page, "ai").locator(".at")).toHaveText(ai!);
     await expect(page.locator("#scale #axis")).toHaveText(line({ [made.from]: was!, 1987: ai! }));
     await expect(name(page, 2).locator(".ai")).toBeVisible();
     await expect(page.locator("#score")).toBeVisible();

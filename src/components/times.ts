@@ -138,7 +138,7 @@ function renderYears() {
     const axis = Array<string>(last - first + 1).fill("-");
     Object.entries(rows).forEach(([who, start], i) => {
         const row = query($("scale"), `[data-row="${who}"]`);
-        const point = query(row, ".point");
+        const point = query(row, ".at");
         const when = query(row, ".years");
         row.hidden = start === undefined && !(who === "ai" && asking);
         when.hidden = start === undefined;
