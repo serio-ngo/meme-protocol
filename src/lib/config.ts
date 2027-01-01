@@ -49,10 +49,10 @@ export const DECOR = {
     spots: [
         [5, 12],
         [34, 6],
-        [8, 70],
-        [40, 76],
+        [8, 44],
+        [40, 40],
         [84, 5],
-        [86, 84],
+        [86, 46],
         [26, 42],
         [58, 3],
     ],
@@ -153,6 +153,15 @@ export const SERVER = {
             "stop",
         ],
     },
+} as const;
+
+export const LIFE = {
+    signMs: 24 * 60 * 60_000,
+    fullMs: 4 * 24 * 60 * 60_000,
+    restDays: 5,
+    zoneMs: 2 * 60 * 60_000,
+    cols: 40,
+    near: "200px",
 } as const;
 
 export const SIGN = {
@@ -595,11 +604,12 @@ export const EXAMPLE_QUERY = "example";
 export const PREF = {
     language: "meme:language",
     media: "meme:media",
-    answer: "meme:answer",
+    profile: "meme:profile",
     theme: "meme:theme",
     times: "meme:times",
 } as const;
-export const RETIRED_PREFS = ["meme:local-answer", "meme:times-answer"] as const;
+export const RETIRED_PREFS = ["meme:local-answer", "meme:times-answer", "meme:answer"] as const;
+export const HISTORY_MAX = 2_000;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
@@ -643,6 +653,7 @@ export const MODEL_URL = "/api/model";
 export const PLAY_URL = "/api/plays";
 export const LIKE_URL = "/api/likes";
 export const SIGN_URL = "/api/signs";
+export const LIFE_URL = "/api/life";
 export const ACTIVITY = {
     aiGenerated: 0,
     aiEdited: 1,
@@ -677,4 +688,5 @@ export const ROUTES = {
     plays: PLAY_URL,
     likes: LIKE_URL,
     signs: SIGN_URL,
+    life: LIFE_URL,
 } as const;

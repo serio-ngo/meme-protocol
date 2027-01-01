@@ -6,7 +6,7 @@ import { app, cell, gif, option, pick, png, tool } from "./app.ts";
 test("pad, answers, caption, media, sets cancelled by Edit and language", async ({ page }) => {
     await page.addInitScript((key) => {
         Object.assign(window, {
-            seedAnswer: Storage.prototype.setItem.bind(localStorage, key, "yes"),
+            seedAnswer: Storage.prototype.setItem.bind(localStorage, key, '{"answer":"yes"}'),
         });
         Storage.prototype.removeItem = () => {
             throw Error("Storage disabled");
@@ -14,7 +14,7 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
         Storage.prototype.setItem = () => {
             throw Error("Storage disabled");
         };
-    }, PREF.answer);
+    }, PREF.profile);
     let answer = 200;
     let bad = false;
     const { sent, errors } = await app(page, {
@@ -267,7 +267,7 @@ test("ops#217 image and GIF memes open with their captions and keep their places
         await expect(meme.locator(".caption")).toBeVisible();
         expect((await save(alt)).equals(words)).toBe(true);
     }
-    expect(calls.filter((path) => path !== "/api/activity")).toEqual(["/api/choices"]);
+    expect(calls.filter((path) => !/activity|life/.test(path))).toEqual(["/api/choices"]);
     expect(sent.rounds).toHaveLength(1);
     expect(errors).toEqual([]);
 });

@@ -1,14 +1,17 @@
 import type { Stats } from "../lib/chart-data.ts";
-import { ANSWER_URL, CONFIG, PREF, RETIRED_PREFS } from "../lib/config.ts";
-import { recall, remember } from "../lib/preferences.ts";
+import { ANSWER_URL, CONFIG } from "../lib/config.ts";
+import { change, profile } from "../lib/profile.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, isStats, notify, post } from "./flow-browser.ts";
 
 let override: string | null | undefined;
 let pending = false;
 
-export const preference = () =>
-    override !== undefined ? (override ?? undefined) : recall(PREF.answer, CONFIG.ATYPICAL);
+export const preference = () => {
+    if (override !== undefined) return override ?? undefined;
+    const { answer } = profile();
+    return CONFIG.ATYPICAL.find((known) => known === answer);
+};
 
 type Card = {
     copy: Pick<FlowCopy, "retry" | "expired" | "tabOnly">;
@@ -63,9 +66,8 @@ async function setAnswer(on: Card, answer: string | null) {
             if (failed) throw new Error();
         }
         override = undefined;
-        if (!remember(PREF.answer, answer)) {
+        if (!change({ answer })) {
             override = answer;
-            if (answer !== null) remember(PREF.answer, null);
             notify(on.copy.tabOnly, true);
         }
         if (fresh()) showAnswer(answer ?? undefined);
@@ -79,7 +81,6 @@ async function setAnswer(on: Card, answer: string | null) {
 }
 
 export function bindCard(on: Card) {
-    for (const key of RETIRED_PREFS) remember(key, null);
     const atypical = $("atypical");
     const away = new IntersectionObserver(
         ([e]) =>

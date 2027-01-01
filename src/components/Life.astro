@@ -1,0 +1,17 @@
+---
+import { COPY, type Language } from "../lib/translations.ts";
+
+type Props = { language: Language };
+const { life } = COPY[Astro.props.language];
+---
+
+<section id="life" aria-label={life.title} data-fades={life.fades} data-thanks={life.thanks}>
+    <pre aria-hidden="true"><span /><span /></pre>
+    <div>
+        <strong lang="pl"></strong>
+        <p role="status" tabindex="-1"></p>
+        <button type="button" class="a-btn a-btn--3 a-btn--s">
+            {life.give}
+        </button>
+    </div>
+</section>

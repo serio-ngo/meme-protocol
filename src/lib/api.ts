@@ -11,7 +11,7 @@ import {
     picker,
     save,
 } from "./rounds.ts";
-import { like, make, play } from "./signs.ts";
+import { life, like, make, play } from "./signs.ts";
 import { COPY, preferredLanguage } from "./translations.ts";
 
 function network(ip: string) {
@@ -52,7 +52,17 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
             },
         });
     const route = (
-        ["rounds", "choices", "answers", "activity", "plays", "likes", "signs", "model"] as const
+        [
+            "rounds",
+            "choices",
+            "answers",
+            "activity",
+            "plays",
+            "likes",
+            "signs",
+            "life",
+            "model",
+        ] as const
     ).find(
         (name) =>
             ROUTES[name] === pathname && (name !== "model" || hostname.endsWith(PREVIEW.host)),
@@ -125,6 +135,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                 activity,
                 plays: play,
                 likes: like,
+                life,
             };
             const out =
                 route === "signs"

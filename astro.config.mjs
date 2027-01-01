@@ -32,7 +32,9 @@ const chunks = [
         test: /src[\\/](lib[\\/](config|preferences)|ascii[\\/]board|components[\\/]ascii-loader)\.ts$/,
     },
     { name: "flow-browser", test: /src[\\/]components[\\/]flow-(browser|clipboard)\.ts$/ },
+    { name: "profile", test: /src[\\/]lib[\\/]profile\.ts$/ },
     { name: "answer-card", test: /src[\\/]components[\\/]answer-card\.ts$/ },
+    { name: "life", test: /src[\\/]components[\\/]life\.ts$/ },
 ];
 
 export default defineConfig({

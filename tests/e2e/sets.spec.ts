@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CONFIG } from "../../src/lib/config.ts";
 import { COPY } from "../../src/lib/translations.ts";
-import { app, cell, stats } from "./app.ts";
+import { app, cell, profileOf, stats } from "./app.ts";
 
 const button = (page: Page, n: number) => page.locator(`[data-set='${n - 1}']`);
 const alts = (page: Page) =>
@@ -171,7 +171,7 @@ test("#199 AC3 an expired set is not owed again and the other answers and the pr
     await page.locator("[data-atypical=yes]").click();
     await expect(page.locator("#snackbar-alert")).toHaveText(COPY.en.flow.expired);
     await expect(page.locator("[data-atypical=yes]")).toHaveAttribute("aria-pressed", "true");
-    expect(await page.evaluate(() => JSON.stringify(localStorage))).toContain("yes");
+    expect((await profileOf(page)).answer).toBe("yes");
     await page.locator("[data-atypical=no]").click();
     await expect(page.locator("[data-atypical=no]")).toHaveAttribute("aria-pressed", "true");
     expect(sent.answers).toEqual([

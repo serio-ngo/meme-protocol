@@ -4,7 +4,7 @@ import Base from "../../layouts/Base.astro";
 import StatsChart from "../../components/StatsChart.astro";
 import { BRAND_PAGE, ROUTES } from "../../lib/config.ts";
 import { COPY } from "../../lib/translations.ts";
-import { signStats } from "../../lib/signs.ts";
+import { lifeStats, signStats } from "../../lib/signs.ts";
 import { stats } from "../../lib/stats.ts";
 
 export const prerender = false;
@@ -21,12 +21,20 @@ const [foundation, research] =
               "Fundacja SERIO builds digital tools with neurodivergent people in mind. One of our goals is accessible communication.",
               "We measure how often a person and AI make the same choice. We want to understand when an image helps someone express what they mean.",
           ];
-const [data, game] = await Promise.all([stats(env.MEME_DB), signStats(env.MEME_DB)]);
+const [data, game, life] = await Promise.all([
+    stats(env.MEME_DB),
+    signStats(env.MEME_DB),
+    lifeStats(env.MEME_DB),
+]);
 const years = (value: number) => value.toLocaleString(language, { maximumFractionDigits: 1 });
 const [names, off, people] =
     language === "pl"
         ? ["Trafione nazwy:", "Średnia pomyłka w latach:", "ludzie"]
         : ["Right names:", "Average years off:", "people"];
+const [alive, longest] =
+    language === "pl" ? ["Teraz żyje:", "Najdłuższe życie:"] : ["Alive now:", "Longest life:"];
+const days = (value: number) =>
+    value.toLocaleString(language, { style: "unit", unit: "day", unitDisplay: "long" });
 ---
 
 <Base
@@ -52,6 +60,29 @@ const [names, off, people] =
                     {people} {years(game.off)}, AI {years(game.aiOff)}.
                 </p>
             </>
+        )}
+        {life && (
+            <section class="stats">
+                <h2>{COPY[language].life.title}</h2>
+                <p>
+                    {life.living && (
+                        <>
+                            {alive} <span lang="pl">{life.living.name}</span>,{" "}
+                            {days(life.living.days)}.{" "}
+                        </>
+                    )}
+                    {longest} {days(life.longest)}.
+                </p>
+                {life.past.length > 0 && (
+                    <ul>
+                        {life.past.map((past) => (
+                            <li>
+                                <span lang="pl">{past.name}</span>, {days(past.days)}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
         )}
         <p>{foundation}</p>
         <p>{research}</p>

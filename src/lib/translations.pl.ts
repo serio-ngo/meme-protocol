@@ -27,6 +27,12 @@ export const pl = {
         born: "Rocznik",
         next: "Następny znak",
     },
+    life: {
+        title: "Znak życia",
+        fades: "Ten obrazek powoli znika. Zostanie do {date}.",
+        give: "Daj znak życia",
+        thanks: "Dziękujemy. Zostanie do {date}. Jutro możesz dać następny znak.",
+    },
     hero: ["Wyraź", "to", "znakami"],
     skip: "Przejdź do treści",
     theme: "Ciemny motyw",
@@ -78,7 +84,7 @@ export const pl = {
         abstract: "Abstrakcyjny",
         atypical: "Czy jesteś osobą neuroatypową?",
         localAnswer:
-            "Wybierając odpowiedź, zgadzasz się, by Fundacja „SERIO” zapisywała ją do badań z wynikami tej i kolejnych rund memów i gry. Zgodę cofniesz przyciskiem „Usuń odpowiedź”.",
+            "Wybierając odpowiedź, zgadzasz się, by Fundacja „SERIO” zapisywała ją do badań z wynikami tej i kolejnych rund memów i gry oraz ze znakami życia. Zgodę cofniesz przyciskiem „Usuń odpowiedź”.",
         tabOnly: "Pamięć przeglądarki niedostępna. Zmiana działa tylko w tej karcie.",
         previewOnly: "Podpis GIF-a widać tylko w podglądzie.",
         forgetAnswer: "Usuń odpowiedź",
@@ -138,16 +144,16 @@ export const pl = {
 export const plTerms = {
     title: "Regulamin",
     description: `Regulamin serwisu ${BRAND_PAGE.name}.`,
-    effective: "Obowiązuje od 1 stycznia 2027 r.",
+    effective: "Obowiązuje od 2 stycznia 2027 r.",
     providerTitle: "Usługodawca i administrator danych",
     provider: "Fundacja „SERIO”, ul. Stanisława Lema 2C/57, 80-126 Gdańsk,",
     serviceTitle: "Usługa",
     service:
-        "Serwis dobiera memy do tekstu lub nastroju, zamienia obrazy i wideo w ASCII i udostępnia grę Znak czasów. Potrzebna jest przeglądarka z JavaScriptem. Umowa trwa od rozpoczęcia do zakończenia korzystania z serwisu. Nie wolno podawać treści bezprawnych. Reklamację wyślij na podany adres e-mail; odpowiemy w 14 dni.",
+        "Serwis dobiera memy do tekstu lub nastroju, zamienia obrazy i wideo w ASCII i udostępnia grę Znak czasów oraz Znak życia, czyli obrazek, który trwa dzięki odwiedzającym. Potrzebna jest przeglądarka z JavaScriptem. Umowa trwa od rozpoczęcia do zakończenia korzystania z serwisu. Nie wolno podawać treści bezprawnych. Reklamację wyślij na podany adres e-mail; odpowiemy w 14 dni.",
     dataTitle: "Dane osobowe",
     purposes: [
         "Tekst, nastrój i dane gry: dobór memów i znaków przez AI (art. 6 ust. 1 lit. b RODO).",
-        "Wyniki: badania, jak ludzie i AI rozumieją memy i znaki (art. 6 ust. 1 lit. f RODO).",
+        "Wyniki, także znaki życia: badania, jak ludzie i AI rozumieją memy i znaki (art. 6 ust. 1 lit. f RODO).",
         "Odpowiedź o neuroatypowości: te same badania, za zgodą (art. 6 ust. 1 lit. a i art. 9 ust. 2 lit. a RODO).",
         "Nick z wynikiem: publiczna tabela dnia, za zgodą (art. 6 ust. 1 lit. a RODO).",
         "Adres IP: ochrona przed nadmiarem zapytań (art. 6 ust. 1 lit. f RODO).",
@@ -162,5 +168,5 @@ export const plTerms = {
     objection: "Możesz wnieść sprzeciw wobec przetwarzania na podstawie art. 6 ust. 1 lit. f RODO.",
     rights: "Możesz żądać dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przeniesienia, cofnąć zgodę (bez wpływu na wcześniejsze przetwarzanie) i złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
     voluntary: "Podanie danych jest dobrowolne, ale bez tekstu lub nastroju nie dobierzemy memów.",
-    device: "Przeglądarka przechowuje ustawienia, odpowiedź, nick i gry, żeby użyć ich przy następnej wizycie.",
+    device: "Przeglądarka przechowuje ustawienia, odpowiedź, nick i historię Twoich działań w serwisie, żeby użyć ich przy kolejnych wizytach. Usuniesz je, czyszcząc dane tej strony w przeglądarce.",
 };

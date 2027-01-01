@@ -10,6 +10,7 @@ import {
 import { COPY, TERMS, examples, type Language } from "../lib/translations.ts";
 import Backdrop from "./Backdrop.astro";
 import FlowResults from "./FlowResults.astro";
+import Life from "./Life.astro";
 import Snackbar from "./Snackbar.astro";
 import ActionIcon from "./ActionIcon.astro";
 import "./Flow.css";
@@ -170,6 +171,7 @@ const half = CONFIG.EMOTION_MAX / 2;
         <noscript>
             <p>{copy.javascript}</p>
         </noscript>
+        <Life {language} />
     </form>
 
     <div class="loader" id="loader" hidden>

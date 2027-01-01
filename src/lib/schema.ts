@@ -69,6 +69,7 @@ export const ChoiceBody = v.object({
     atypical: Atypical,
 });
 export const AnswerBody = v.object({ atypical: Atypical });
+export const LifeBody = v.object({ token: v.optional(v.string()), atypical: Atypical });
 export const ActivityBody = v.object({ masks: Masks });
 
 export const Answer = v.object({

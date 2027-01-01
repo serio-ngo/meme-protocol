@@ -1,8 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import * as v from "valibot";
-import { CONFIG, DEFAULT_LANGUAGE, SERVER, SIGN } from "./config.ts";
-import { receipt, seal, unseal, type Round } from "./rounds.ts";
-import { LikeBody, MadeSign, PlayBody, SignAnswer, SignBody } from "./schema.ts";
+import { CONFIG, DEFAULT_LANGUAGE, LIFE, SERVER, SIGN } from "./config.ts";
+import { receipt, seal, unseal, writeRound, type Round } from "./rounds.ts";
+import { LifeBody, LikeBody, MadeSign, PlayBody, SignAnswer, SignBody } from "./schema.ts";
 import { names, score } from "./score.ts";
 import { costUsd, signRequest, type Client } from "./selection.ts";
 import { dateOf, groups, type Group } from "./stats.ts";
@@ -250,4 +250,103 @@ export async function signStats(db: D1Database, now = Date.now()) {
               hits: (100 * sum("hits")) / n,
               aiHits: (100 * sum("aiHits")) / n,
           };
+}
+
+type Living = Pick<Row, "id" | "text"> & { cells: string; born: number; dies: number; n: number };
+
+const START = `UPDATE signs SET born = ?1, dies = ?1 + ?2
+WHERE type = 'daily' AND NOT EXISTS (SELECT 1 FROM signs WHERE dies > ?1)
+  AND id = (SELECT id FROM signs, (SELECT MAX(id) AS n FROM signs WHERE type = 'daily')
+            WHERE type = 'daily' AND cells IS NOT NULL AND id <= ?3 AND (id - 1 - ?3 % n + n) % n > ?4
+            ORDER BY born IS NOT NULL, born, likes DESC, id LIMIT 1)`;
+const LIVING =
+    "SELECT id, text, cells, born, dies, (SELECT MAX(id) FROM signs WHERE type = 'daily') AS n FROM signs WHERE dies > ?";
+const PRESENT = `SELECT 1 FROM signs WHERE type = 'daily' AND id = ?1
+  AND (dies > ?2 OR EXISTS (SELECT 1 FROM rounds WHERE token = ?3))`;
+const SIGN_OF_LIFE = `UPDATE signs SET likes = likes + 1, dies = MIN(dies + ?3, ?2 + ?4, ?5)
+WHERE type = 'daily' AND id = ?1 AND dies > ?2 AND NOT EXISTS (SELECT 1 FROM rounds WHERE token = ?6)`;
+
+export async function life(
+    db: D1Database,
+    body: unknown,
+    secret: string,
+    now = Date.now(),
+    language: Language = DEFAULT_LANGUAGE,
+): Promise<{ status: number; body: object }> {
+    const parsed = v.safeParse(LifeBody, body);
+    if (!parsed.success) return invalid(language);
+    const { token, atypical } = parsed.output;
+    let given: string | undefined;
+    if (token !== undefined) {
+        const round = await unseal(token, secret);
+        const expired = { status: 410, body: { error: COPY[language].flow.expired } };
+        if (round?.media_kind !== "life" || round.expires_at <= now) return expired;
+        const pick = round.display_order[0]!;
+        if (!(await db.prepare(PRESENT).bind(pick, now, round.id).first())) return expired;
+        const sign = db
+            .prepare(SIGN_OF_LIFE)
+            .bind(pick, now, LIFE.signMs, LIFE.fullMs, round.expires_at, round.id);
+        await writeRound(db, round, pick, now, atypical ?? null, [sign]);
+        given = await seal({ ...round, human_pick: pick }, secret);
+    }
+    const day = dayOf(now);
+    const [, living] = await db.batch<Living>([
+        db.prepare(START).bind(now, LIFE.fullMs, day, LIFE.restDays),
+        db.prepare(LIVING).bind(now),
+    ]);
+    const row = living!.results[0];
+    if (!row) return { status: 200, body: { receipt: given } };
+    const { id, text, cells, born, dies, n } = row;
+    const wait = (id - 1 - (day % n) + n) % n;
+    const puzzle = Date.parse(SERVER.SIGN.firstDay) + (day + wait) * 86_400_000 - LIFE.zoneMs;
+    const round = await seal(
+        {
+            id: crypto.randomUUID(),
+            example_id: String(id),
+            asset_ids: [String(id)],
+            display_order: [String(id)],
+            ai_pick: null,
+            fallback: null,
+            model: SERVER.SIGN.model,
+            prompt_version: SERVER.SIGN.promptVersion,
+            created_at: now,
+            expires_at: puzzle,
+            cost_usd: 0,
+            latency_ms: null,
+            media_kind: "life",
+        },
+        secret,
+    );
+    return {
+        status: 200,
+        body: {
+            day,
+            name: (JSON.parse(text) as string[])[0],
+            cells,
+            born,
+            dies,
+            round,
+            receipt: given,
+        },
+    };
+}
+
+export async function lifeStats(db: D1Database, now = Date.now()) {
+    const { results } = await db
+        .prepare(
+            "SELECT json_extract(text, '$[0]') AS name, born, dies FROM signs WHERE type = 'daily' AND born IS NOT NULL ORDER BY born DESC",
+        )
+        .all<{ name: string; born: number; dies: number }>();
+    const lives = results.map(({ name, born, dies }) => ({
+        name,
+        days: Math.ceil((Math.min(now, dies) - born) / LIFE.signMs),
+        alive: dies > now,
+    }));
+    return lives.length
+        ? {
+              living: lives.find((l) => l.alive),
+              longest: Math.max(...lives.map((l) => l.days)),
+              past: lives.filter((l) => !l.alive),
+          }
+        : null;
 }

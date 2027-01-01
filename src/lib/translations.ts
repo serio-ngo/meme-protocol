@@ -90,6 +90,12 @@ const en = {
         born: "Born",
         next: "Next sign",
     },
+    life: {
+        title: "Sign of life",
+        fades: "This picture is slowly fading. It stays until {date}.",
+        give: "Give a sign of life",
+        thanks: "Thank you. It stays until {date}. You can give another sign tomorrow.",
+    },
     hero: ["Say", "it with", "a meme"],
     skip: "Skip to content",
     theme: "Dark theme",
@@ -141,7 +147,7 @@ const en = {
         abstract: "Abstract",
         atypical: "Are you neurodivergent?",
         localAnswer:
-            "By choosing an answer, you agree that the foundation Fundacja „SERIO” stores it for research with the results of this and later rounds of memes and the game. To withdraw, choose “Delete answer”.",
+            "By choosing an answer, you agree that the foundation Fundacja „SERIO” stores it for research with the results of this and later rounds of memes and the game and with signs of life. To withdraw, choose “Delete answer”.",
         tabOnly: "Browser storage unavailable. This change applies only in this tab.",
         previewOnly: "GIF captions are preview only.",
         forgetAnswer: "Delete answer",
@@ -201,16 +207,16 @@ const en = {
 const enTerms = {
     title: "Terms of use",
     description: `${BRAND_PAGE.name} terms of use.`,
-    effective: "Effective 1 January 2027.",
+    effective: "Effective 2 January 2027.",
     providerTitle: "Service provider and data controller",
     provider: "Fundacja „SERIO”, ul. Stanisława Lema 2C/57, 80-126 Gdańsk, Poland,",
     serviceTitle: "Service",
     service:
-        "The service picks memes for a text or a mood, turns images and video into ASCII and offers the game Sign of the times. You need a browser with JavaScript. The contract lasts from when you start using the service until you stop. You must not submit unlawful content. Send a complaint to the email address above; we reply within 14 days.",
+        "The service picks memes for a text or a mood, turns images and video into ASCII and offers the game Sign of the times and Sign of life, a picture that visitors keep from fading. You need a browser with JavaScript. The contract lasts from when you start using the service until you stop. You must not submit unlawful content. Send a complaint to the email address above; we reply within 14 days.",
     dataTitle: "Personal data",
     purposes: [
         "Text, mood and game data: AI picks memes and signs (Art. 6(1)(b) GDPR).",
-        "Results: research on how people and AI understand memes and signs (Art. 6(1)(f) GDPR).",
+        "Results, including signs of life: research on how people and AI understand memes and signs (Art. 6(1)(f) GDPR).",
         "Answer about neurodivergence: the same research, with consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR).",
         "Username with score: the public board of the day, with consent (Art. 6(1)(a) GDPR).",
         "IP address: protection against too many requests (Art. 6(1)(f) GDPR).",
@@ -225,7 +231,7 @@ const enTerms = {
     objection: "You can object to processing based on Art. 6(1)(f) GDPR.",
     rights: "You can request access to your data, its rectification, erasure, restriction and portability, withdraw consent (without effect on earlier processing) and complain to the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych).",
     voluntary: "Providing data is voluntary, but without a text or a mood we cannot pick memes.",
-    device: "Your browser stores your settings, answer, username and games to use them on your next visit.",
+    device: "Your browser stores your settings, answer, username and the history of your actions in the service to use them on later visits. To delete them, clear this site’s data in your browser.",
 };
 
 export const COPY: Record<Language, typeof en> = { en, pl };

@@ -1,4 +1,5 @@
-import { ASCII_MEMES } from "../lib/config.ts";
+import { ASCII_MEMES, GIF_MIME } from "../lib/config.ts";
+import { clicked, record } from "../lib/profile.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { $, hide, notify, query } from "./flow-browser.ts";
@@ -14,6 +15,9 @@ function show(file?: File) {
     if (!/^(image|video)\//.test(file.type)) return notify(labels.retry, true);
     if (file.size > ASCII_MEMES.upload.megabytes * 1024 ** 2)
         return notify(query($("flow"), "p").textContent, true);
+    const kind =
+        file.type === GIF_MIME ? "gif" : file.type.startsWith("video/") ? "video" : "image";
+    record({ what: "convert", kind });
     stopExport();
     hide();
     const viewer = $<HTMLDialogElement>("viewer");
@@ -45,7 +49,7 @@ function show(file?: File) {
     query(cell, ".watermark").hidden = true;
     query(cell, ".chips").remove();
     $("options").replaceChildren(cell);
-    bindTools(cell, o, { labels, clipboard, ai: false, track: () => {} });
+    bindTools(cell, o, { labels, clipboard, ai: false, track: (bit) => clicked(bit, "ascii") });
 }
 
 const file = $<HTMLInputElement>("file");
