@@ -63,7 +63,11 @@ export const Atypical = v.nullish(v.picklist(CONFIG.ATYPICAL));
 const mask = whole(0, 2 ** Object.keys(ACTIVITY).length - 1);
 export const Masks = v.strictTuple([mask, mask, mask, mask]);
 
-export const ChoiceBody = v.object({ asset_id: v.string(), atypical: Atypical });
+export const ChoiceBody = v.object({
+    asset_id: v.string(),
+    from: v.optional(whole(...SIGN.years)),
+    atypical: Atypical,
+});
 export const AnswerBody = v.object({ atypical: Atypical });
 export const ActivityBody = v.object({ masks: Masks });
 
@@ -95,10 +99,6 @@ const drawable = (svg: string) =>
     );
 
 export const PlayBody = v.object({
-    sign: id,
-    pick: choice,
-    from: start,
-    at: id,
     user: v.pipe(
         v.string(),
         v.trim(),
@@ -106,7 +106,6 @@ export const PlayBody = v.object({
         v.maxLength(SERVER.SIGN.user.max),
         v.regex(new RegExp(`^(?:${SERVER.SIGN.user.pattern})$`, "u")),
     ),
-    atypical: Atypical,
 });
 
 export const LikeBody = v.object({

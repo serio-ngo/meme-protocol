@@ -20,9 +20,9 @@ export const pl = {
         like: "Lubię to",
         user: "Nick",
         consent:
-            "Zapisując, zgadzasz się na zapis wyników i pokazanie nicku w tabeli dnia, a odpowiadając na pytanie, także na zapis odpowiedzi, bez nicku. Kolejne wyniki zapiszą się same, z tą samą odpowiedzią.",
-        save: "Zapisz wynik",
-        stop: "Nie zapisuj więcej",
+            "Zapisując nick, zgadzasz się na pokazanie go z wynikiem w tabeli dnia. Kolejne wyniki trafią do niej same.",
+        save: "Dodaj do tabeli",
+        stop: "Usuń nick",
         best: "Najlepsi dziś",
         born: "Rocznik",
         next: "Następny znak",
@@ -78,7 +78,7 @@ export const pl = {
         abstract: "Abstrakcyjny",
         atypical: "Czy jesteś osobą neuroatypową?",
         localAnswer:
-            "Odpowiadając, zgadzasz się na zapis z wynikiem rundy. Zmiany dotyczą kolejnych rund.",
+            "Odpowiadając, zgadzasz się na zapis odpowiedzi z tym i kolejnymi wynikami w całym serwisie, zawsze bez nicku. Zmiany dotyczą kolejnych wyników.",
         tabOnly: "Pamięć przeglądarki niedostępna. Zmiana działa tylko w tej karcie.",
         previewOnly: "Podpis GIF-a widać tylko w podglądzie.",
         forgetAnswer: "Usuń odpowiedź",
@@ -138,7 +138,7 @@ export const pl = {
 export const plTerms = {
     title: "Regulamin",
     description: `Zasady korzystania z serwisu ${BRAND_PAGE.name}, pochodzenie memów i dane.`,
-    effective: "Obowiązuje od 1 stycznia 2027 r.",
+    effective: "Obowiązuje od 2 stycznia 2027 r.",
     publisherTitle: "Wydawca i kontakt",
     publisher: `Serwis ${BRAND_PAGE.name} wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:`,
     serviceTitle: "Co robi serwis",
@@ -156,8 +156,7 @@ export const plTerms = {
         "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
     researchTitle: "Co zapisujemy",
     research:
-        "Przy każdej rundzie zapisujemy: użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, ustawiony nastrój (radość, smutek, zaskoczenie, spokój), wybór AI, Twój wybór, emocję obu wybranych memów, czas oraz dane techniczne: wersję modelu i instrukcji oraz błąd, gdy pokazaliśmy zestaw zastępczy. Zapisujemy też, z którego z trzech zestawów (zbalansowany, dosłowny, abstrakcyjny) pochodziła runda; każdy zestaw to osobna runda. Zapisujemy też, czy pokazała memy ASCII, obrazy czy GIF-y, oraz które z czterech memów podpisano, skopiowano, pobrano lub udostępniono. Nie zapisujemy treści podpisów. Nie zapisujemy adresu IP. Przy rundach z memami nie zapisujemy też identyfikatora osoby. Wynik rundy zapisujemy też wtedy, gdy pominiesz pytanie na końcu. Na końcu możesz dobrowolnie odpowiedzieć, czy jesteś osobą neuroatypową. Kliknięcie odpowiedzi oznacza zgodę na zapisanie jej z tą rundą. Przeglądarka zapamięta zgodę i odpowiedź i dołączy ją do kolejnych rund. Przycisk „Usuń odpowiedź” usuwa je z przeglądarki; kolejne rundy zapisujemy bez niej. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy. Nie da się ich powiązać z Tobą, dlatego nie możemy ich później wskazać ani usunąć na prośbę.",
-    game: "W grze Znak czasów zapisujemy wynik tylko wtedy, gdy podasz nick i wybierzesz „Zapisz wynik”. Kolejne wyniki zapisują się same, z tą samą odpowiedzią na pytanie o neuroatypowość, dopóki nie wybierzesz „Nie zapisuj więcej”; ten przycisk usuwa z przeglądarki nick i odpowiedź zapamiętaną dla gry. Odpowiedź dla gry usuwa też „Usuń odpowiedź” przy memach. Z zapisanej gry zostają na stałe tylko liczniki danego znaku: ile razy wybrano każdą nazwę i o ile lat się pomylono, osobno dla każdej odpowiedzi na pytanie o neuroatypowość i dla jej braku. Nick, wynik i godzina zakończenia gry trafiają do tabeli dnia, a nick i wynik są w niej publiczne. Usuwamy je, gdy ktoś pierwszy raz otworzy grę następnego dnia lub później. Nicku nigdy nie zapisujemy razem z odpowiedzią na pytanie o neuroatypowość. Polubienie zwiększa licznik, a znak narysowany przez AI zapisujemy dopiero wtedy, gdy ktoś go polubi. Gdy wybierasz „Następny znak” i za każdym razem, gdy pojawia się znak od AI, wysyłamy do Anthropic uproszczony obrazek, jego cztery nazwy, nazwy rozegranych znaków i rok dobrany do Twojego przybliżonego rocznika. Sam rocznik oblicza Twoja przeglądarka: nie zapisuje go i nigdzie nie wysyła.",
+        "Zapisujemy wynik każdej rundy z memami i każdej ukończonej gry Znak czasów, także wtedy, gdy pominiesz pytanie o neuroatypowość. Przy rundzie zapisujemy: użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, ustawiony nastrój (radość, smutek, zaskoczenie, spokój), wybór AI, Twój wybór, emocję obu wybranych memów, czas, zestaw (zbalansowany, dosłowny, abstrakcyjny; każdy zestaw to osobna runda), rodzaj memów (ASCII, obrazy czy GIF-y) oraz to, które z czterech memów podpisano, skopiowano, pobrano lub udostępniono. Nie zapisujemy treści podpisów. Przy grze zapisujemy: znak dnia, kolejność nazw, wybór AI, Twój wybór, o ile lat się pomylono, oraz datę bez godziny. Gdy znak narysowała AI, nie zapisujemy przy grze, jaki to był znak ani co wybrała AI. Przy rundach i grach zapisujemy też dane techniczne, na przykład wersję modelu i instrukcji oraz błąd, gdy pokazaliśmy zestaw zastępczy. Nie zapisujemy przy nich adresu IP, nicku ani innego identyfikatora osoby. Po wyniku możesz dobrowolnie odpowiedzieć, czy jesteś osobą neuroatypową. Kliknięcie odpowiedzi oznacza zgodę na zapisanie jej z tym i kolejnymi wynikami w całym serwisie, zawsze bez nicku. Przy memach obejmuje to też wyniki wybrane wcześniej w innych zestawach do tego samego tekstu. Przeglądarka zapamięta odpowiedź i dołączy ją do kolejnych wyników. Przycisk „Usuń odpowiedź” przy memach i w grze usuwa ją z przeglądarki; kolejne wyniki zapisujemy bez niej. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy i znaki. Statystyki gry obejmują tylko znaki dnia z zakończonych dni. Zapisy rund i gier nie zawierają nicku ani innego identyfikatora, dlatego nie możemy ich później odszukać ani usunąć na prośbę. Gdy danego dnia gra mało osób, z tabeli dnia i statystyk ktoś może jednak próbować odgadnąć czyjąś odpowiedź. Jeśli po grze zapiszesz nick, trafi on z wynikiem i godziną otwarcia gry do tabeli dnia, osobno od zapisu gry. Nick i wynik są w tabeli publiczne. Kolejne wyniki znaków dnia trafiają do niej same, dopóki nie wybierzesz „Usuń nick”; ten przycisk usuwa nick z przeglądarki, ale nie z dzisiejszej tabeli. Tabelę usuwamy, gdy ktoś pierwszy raz otworzy grę następnego dnia lub później. Nicku nigdy nie wysyłamy ani nie zapisujemy razem z odpowiedzią na pytanie o neuroatypowość. Polubienie zwiększa licznik, a znak narysowany przez AI zapisujemy dopiero wtedy, gdy ktoś go polubi. Gdy wybierasz „Następny znak” i za każdym razem, gdy pojawia się znak od AI, wysyłamy do Anthropic uproszczony obrazek, jego cztery nazwy, nazwy rozegranych znaków i rok dobrany do Twojego przybliżonego rocznika. Sam rocznik oblicza Twoja przeglądarka: nie zapisuje go i nigdzie nie wysyła.",
     recipientsTitle: "Odbiorcy danych",
     cloudflare:
         "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund i gier.",
@@ -169,7 +168,7 @@ export const plTerms = {
         "Te firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
     cookiesTitle: "Ciasteczka",
     cookies:
-        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język i format, a w grze Znak czasów także nick, odpowiedź na pytanie o neuroatypowość, rozegrane gry i następny znak. Rozszerzenie Chrome wysyła zaznaczony tekst do doboru memu dopiero po wybraniu „Odpowiedz memem”. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
+        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, format i motyw oraz odpowiedź na pytanie o neuroatypowość, a w grze Znak czasów także nick, rozegrane gry z danymi potrzebnymi do ich zapisu i następny znak. Rozszerzenie Chrome wysyła zaznaczony tekst do doboru memu dopiero po wybraniu „Odpowiedz memem”. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
     availabilityTitle: "Dostępność serwisu",
     availability:
         "Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny albo prośba zostanie zablokowana, pokazujemy stały zestaw zastępczy i mówimy o tym.",

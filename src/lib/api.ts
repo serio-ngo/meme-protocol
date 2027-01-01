@@ -34,6 +34,9 @@ function network(ip: string) {
 
 let localSecret: string | undefined;
 
+export const secretOf = (env: Env) =>
+    env.ANTHROPIC_API_KEY || (localSecret ??= crypto.randomUUID());
+
 export async function api(req: Request, env: Env, assets = catalogue): Promise<Response> {
     const { hostname, pathname } = new URL(req.url);
     const language = preferredLanguage(req.headers);
@@ -96,7 +99,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     } finally {
         reader?.releaseLock();
     }
-    const secret = env.ANTHROPIC_API_KEY || (localSecret ??= crypto.randomUUID());
+    const secret = secretOf(env);
     const client = env.ANTHROPIC_API_KEY
         ? new Anthropic({
               apiKey: env.ANTHROPIC_API_KEY,

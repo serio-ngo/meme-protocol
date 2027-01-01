@@ -1,3 +1,4 @@
+@import "./AnswerCard.css";
 :where(#flow) {
   #choices {
     width: 100%;
@@ -511,75 +512,6 @@
     min-height: 44px;
     color: var(--muted);
     font-size: 0.75rem;
-  }
-  .card {
-    min-width: 0;
-    margin: 0.9rem 0 0;
-    padding: 1rem;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    background: var(--card);
-  }
-  legend {
-    float: left;
-    width: 100%;
-    margin-bottom: 0.75rem;
-    padding: 0;
-    font-size: 1rem;
-    font-weight: 500;
-  }
-  .answers {
-    clear: both;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-  .answers button {
-    --a-pad: 0px;
-    white-space: nowrap;
-  }
-  .card .hint {
-    margin-top: 0.6rem;
-    font-size: 0.75rem;
-  }
-  #atypical {
-    max-width: 35rem;
-    margin: 2rem auto 0;
-    box-shadow: 0 0.6rem 1.5rem light-dark(var(--line), var(--night));
-  }
-  #atypical[aria-busy="true"] .answers {
-    opacity: 0.65;
-    cursor: progress;
-  }
-  #forget-answer {
-    margin-top: 0.5rem;
-  }
-  #atypical-close {
-    display: none;
-  }
-  #atypical.floating.away {
-    position: sticky;
-    right: 1rem;
-    bottom: 5.5rem;
-    left: 1rem;
-    z-index: 15;
-    max-width: 24rem;
-    margin: 2rem 0 0 auto;
-    box-shadow: 0 12px 32px color-mix(in srgb, var(--night) 25%, transparent);
-  }
-  .floating.away legend {
-    padding-inline-end: 2.75rem;
-  }
-  .floating.away #atypical-close {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    display: inline-flex;
-  }
-  @media (min-width: 64rem) {
-    #atypical.floating.away {
-      bottom: 1rem;
-    }
   }
   @media (min-width: 46rem) {
     .grid {

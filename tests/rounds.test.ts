@@ -454,11 +454,12 @@ test("#24 AC4 a database failure on choices, answers or activity answers 503 JSO
 
 test("#26 AC1 chosen rounds store media kind and four zero masks; unchosen rounds store nothing", async (t) => {
     const db = d1(t);
-    await chosen(db);
+    const { value: round } = await createRounds(fixed(four), input, SECRET).next();
+    await choose(db, { token: round!.token, asset_id: four[0], from: 1983 }, SECRET);
     await lines(fixed(four));
     assert.deepEqual(
         db.rows(
-            "SELECT set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags FROM rounds",
+            "SELECT set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags, year_off FROM rounds",
         ),
         [
             {
@@ -468,6 +469,7 @@ test("#26 AC1 chosen rounds store media kind and four zero masks; unchosen round
                 card_1_flags: 0,
                 card_2_flags: 0,
                 card_3_flags: 0,
+                year_off: null,
             },
         ],
     );

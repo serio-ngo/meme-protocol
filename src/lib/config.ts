@@ -133,6 +133,8 @@ export const SERVER = {
         usdPerMtok: { input: 2, cacheWrite: 4, cacheRead: 0.1, output: 10 },
         name: { max: 60, pattern: "^[^\\s]+( [^\\s]+)?( [^\\s]+)?$" },
         noteMax: 200,
+        tokenMs: 30 * 24 * 60 * 60_000,
+        promptVersion: "2026-12-31-sign",
         pictureMax: 100,
         svgMax: 4_000,
         elements: [
@@ -593,11 +595,11 @@ export const EXAMPLE_QUERY = "example";
 export const PREF = {
     language: "meme:language",
     media: "meme:media",
-    answer: "meme:local-answer",
+    answer: "meme:answer",
     theme: "meme:theme",
     times: "meme:times",
-    timesAnswer: "meme:times-answer",
 } as const;
+export const RETIRED_PREFS = ["meme:local-answer", "meme:times-answer"] as const;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];

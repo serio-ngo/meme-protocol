@@ -1,6 +1,8 @@
 import { paint, raster } from "../ascii/index.ts";
 import {
+    ANSWER_URL,
     ASCII,
+    CHOICE_URL,
     CONFIG,
     DEFAULT_LANGUAGE,
     LIKE_URL,
@@ -9,12 +11,23 @@ import {
     SIGN,
     SIGN_URL,
 } from "../lib/config.ts";
-import { recall, remember, restore } from "../lib/preferences.ts";
+import { remember, restore } from "../lib/preferences.ts";
 import { born, names, nextYear, score, type Game } from "../lib/score.ts";
 import type { Sign } from "../lib/signs.ts";
-import { $, hide, notify, post, query } from "./flow-browser.ts";
+import { bindCard, preference } from "./answer-card.ts";
+import { $, hide, notify, post, query, str } from "./flow-browser.ts";
 
-type Play = { pick?: number; from?: number; at?: number; saved?: boolean; liked?: boolean };
+type Play = {
+    pick?: number;
+    from?: number;
+    at?: number;
+    saved?: boolean;
+    liked?: boolean;
+    token?: string;
+    receipt?: string;
+    answered?: boolean;
+};
+type Unsent = { token: string; pick: number; from: number; answer?: string };
 type Made = Sign & { play: Play };
 type State = {
     user: string;
@@ -22,6 +35,7 @@ type State = {
     day: number;
     play: Play;
     next: Made[];
+    unsent: Unsent[];
 };
 type Best = { user: string; score: number };
 
@@ -29,10 +43,10 @@ const data = JSON.parse($("game").textContent ?? "") as {
     day: number;
     sign: Sign;
     board: Best[];
-    copy: Record<"retry" | "expired" | "again" | "loading" | "done" | "next", string>;
+    copy: Record<"retry" | "expired" | "again" | "loading" | "done" | "next" | "tabOnly", string>;
 };
 const { copy, day } = data;
-const empty = { user: "", games: [], day, play: {}, next: [] };
+const empty = { user: "", games: [], day, play: {}, next: [], unsent: [] };
 const state = restore<State>(PREF.times, empty);
 if (state.day !== day) Object.assign(state, { day, play: {} });
 state.next = state.next.filter((s) => !s.play.at);
@@ -41,7 +55,6 @@ const decoded = new Map<string, Uint8ClampedArray>();
 const slider = $<HTMLInputElement>("from");
 const form = $<HTMLFormElement>("save");
 const user = $<HTMLInputElement>("user");
-const atypical = $<HTMLElement & { value: string }>("neuro");
 const busy = new Set<"next" | "save" | "like">();
 
 let made: Made | undefined;
@@ -52,7 +65,6 @@ let drawn = "";
 const sign = () => made ?? data.sign;
 const play = () => made?.play ?? state.play;
 const store = () => remember(PREF.times, JSON.stringify(state));
-const answered = (key: string) => recall(key, CONFIG.ATYPICAL) ?? "";
 const width = () => sign().to - sign().from + 1;
 const years = (from: number, wide: number) =>
     wide === 1 ? `${from}` : `${from}–${from + wide - 1}`;
@@ -157,6 +169,7 @@ function renderEnd() {
     const p = play();
     const s = sign();
     $("end").hidden = !p.at;
+    if ($("atypical").hidden === !!p.at) card.show(!!p.at, $("picture"));
     if (!p.at || p.pick === undefined || p.from === undefined) return;
     const [name, when] = $("end-title").querySelectorAll("span");
     if (name) name.textContent = s.text[0] ?? "";
@@ -165,7 +178,7 @@ function renderEnd() {
     $("score").textContent = `${score(p.pick, Math.abs(p.from - s.from))} / 100`;
     $("like").ariaPressed = String(!!p.liked);
     query($("like"), "span").textContent = String(s.likes);
-    form.hidden = !!made || !!p.saved || (busy.has("save") && !!state.user);
+    form.hidden = !!made || !!p.saved || !p.receipt || (busy.has("save") && !!state.user);
     $("top").hidden = !!made || !data.board.length;
     $("board").replaceChildren(
         ...data.board.map((best) => {
@@ -268,11 +281,10 @@ async function advance() {
     query(document.body, "h1").focus();
 }
 
-async function save(name: string, answer: string) {
-    const { pick, from, at, saved } = state.play;
-    if (saved) return;
-    const sent = { sign: data.sign.id, pick, from, at, user: name };
-    const reply = await send(PLAY_URL, { ...sent, ...(answer && { atypical: answer }) });
+async function save(name: string) {
+    const { receipt, saved } = state.play;
+    if (saved || !receipt) return;
+    const reply = await send(PLAY_URL, { receipt, user: name });
     if (!reply) return;
     state.play.saved = true;
     data.board = reply.board as Best[];
@@ -283,17 +295,59 @@ async function save(name: string, answer: string) {
 async function saveForm() {
     const before = state.user;
     const name = user.value.trim();
-    const given = atypical.value;
-    await save(name, given);
+    await save(name);
     if (!state.play.saved || state.user !== before) return;
     state.user = name;
-    remember(PREF.timesAnswer, given || null);
     store();
 }
 
 function saveKnown() {
-    if (state.user) void once("save", () => save(state.user, answered(PREF.timesAnswer)));
+    if (state.user) void once("save", () => save(state.user));
 }
+
+async function record(entry: Unsent) {
+    const { token, pick, from } = entry;
+    const agreed = () => (entry.answer === preference() ? entry.answer : undefined);
+    const atypical = agreed();
+    const body = { token, asset_id: String(pick), from, atypical };
+    const reply = await post(CHOICE_URL, body).catch(() => undefined);
+    const again = { label: copy.retry, run: () => void record(entry) };
+    const receipt = str(reply?.data.receipt);
+    if (!reply || !(receipt || [400, 410].includes(reply.status)))
+        return notify(copy.retry, true, again);
+    const p = [state.play, ...state.next.map((s) => s.play)].find((p) => p.token === token);
+    if (p && receipt) Object.assign(p, { receipt, answered: !!atypical });
+    if (p === state.play) saveKnown();
+    const late = !atypical && receipt ? agreed() : undefined;
+    const lost =
+        late &&
+        !(await post(ANSWER_URL, { receipt, atypical: late }).then(
+            ({ status }) => status === 200 || status === 410,
+            () => false,
+        ));
+    if (lost) notify(copy.retry, true, again);
+    else state.unsent = state.unsent.filter((u) => u.token !== token);
+    if (p && late && !lost) p.answered = true;
+    store();
+    render();
+}
+
+const owes = (p: Play): p is Play & { receipt: string; answered: boolean } =>
+    !!p.receipt && !p.answered;
+
+const card = bindCard({
+    copy,
+    owed(answer) {
+        const p = play();
+        const entry = state.unsent.find((u) => u.token === p.token);
+        if (entry) {
+            entry.answer = answer;
+            store();
+        }
+        return [p].filter(owes);
+    },
+    saved: store,
+});
 
 async function like() {
     const p = play();
@@ -310,7 +364,8 @@ function answer(given: Pick<Play, "pick" | "from">) {
     const p = play();
     const s = sign();
     if ((given.pick === undefined ? p.from : p.pick) !== undefined) return;
-    Object.assign(p, given);
+    const first = p.pick === undefined && p.from === undefined;
+    Object.assign(p, first && { token: s.round }, given);
     const done = p.pick !== undefined && p.from !== undefined;
     if (done) {
         p.at = Date.now();
@@ -322,8 +377,13 @@ function answer(given: Pick<Play, "pick" | "from">) {
             off: Math.abs((p.from ?? 0) - s.from),
         });
     }
+    if (done && p.token) {
+        const { token } = p;
+        const entry = { token, pick: Number(p.pick), from: Number(p.from), answer: preference() };
+        state.unsent.push(entry);
+        void record(entry);
+    }
     store();
-    if (done && !made) saveKnown();
     render();
     if (done) $("end-title").focus();
     else if (given.from !== undefined) $("scale").focus();
@@ -345,7 +405,6 @@ form.onsubmit = (event) => {
 };
 $("stop").onclick = () => {
     state.user = "";
-    remember(PREF.timesAnswer, null);
     form.reset();
     store();
     render();
@@ -356,8 +415,8 @@ addEventListener("storage", (event) => {
 });
 
 user.value = state.user;
-atypical.value = answered(state.user ? PREF.timesAnswer : PREF.answer);
 reset();
+for (const entry of state.unsent) void record(entry);
 if (state.play.at) saveKnown();
 render();
 decode(data.sign.svg).then(render, () => notify(copy.retry, true));

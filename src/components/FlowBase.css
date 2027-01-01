@@ -1,0 +1,72 @@
+:where(#flow) {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  .snackbar.a-note {
+    position: fixed;
+    left: 50%;
+    bottom: 1rem;
+    z-index: 20;
+    gap: 0.6rem;
+    width: min(26rem, calc(100% - 2rem));
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--night) 35%, transparent);
+    transform: translate(-50%, 0);
+    transition:
+      opacity 200ms var(--ease),
+      transform 200ms var(--ease);
+  }
+  .snackbar:not(.open) {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 150%);
+  }
+  .snackbar .mark {
+    display: grid;
+    color: var(--accent-text);
+  }
+  .snackbar.error {
+    --a-rim: var(--a-bad);
+    --a-fill: var(--a-bad-tint);
+  }
+  .snackbar.error .mark {
+    color: var(--a-bad);
+  }
+  .snackbar:not([data-icon="ok"]) .ok,
+  .snackbar:not([data-icon="bad"]) .bad,
+  .snackbar:not([data-icon="clock"]) .clock,
+  .snackbar:not([data-icon="restart"]) .restart,
+  .snackbar .text:empty {
+    display: none;
+  }
+  .snackbar .text {
+    flex: 1;
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .snackbar .action {
+    flex: none;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--accent-text);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(#flow) * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+#terms-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+}

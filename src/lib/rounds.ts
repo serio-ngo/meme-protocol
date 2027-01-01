@@ -22,7 +22,7 @@ import {
     type MadeSign,
     RoundBody,
 } from "./schema.ts";
-import { stats } from "./stats.ts";
+import { dateOf, stats } from "./stats.ts";
 import { COPY, examples, type Language } from "./translations.ts";
 
 import type Anthropic from "@anthropic-ai/sdk";
@@ -129,7 +129,7 @@ export type Option = {
     join?: Option;
 };
 
-type Round = {
+export type Round = {
     id: string;
     example_id: string | null;
     asset_ids: string[];
@@ -144,9 +144,11 @@ type Round = {
     cost_usd: number;
     latency_ms: number | null;
     emotion?: Emotion | null;
-    media_kind?: MediaFilter;
-    set_type?: SetType;
+    media_kind?: MediaFilter | "times";
+    set_type?: SetType | "daily" | "user";
     human_pick?: string;
+    from?: number;
+    year_off?: number | null;
 };
 
 const b64 = (bytes: Uint8Array) =>
@@ -300,7 +302,7 @@ export function createRounds(
 
 const shown = (round: Round, pick: unknown): pick is string =>
     round.display_order.includes(pick as string);
-const receipt = (body: unknown) => (body ?? {}) as { token?: unknown; receipt?: unknown };
+export const receipt = (body: unknown) => (body ?? {}) as { token?: unknown; receipt?: unknown };
 
 export async function choose(
     db: D1Database,
@@ -313,14 +315,25 @@ export async function choose(
     const round = await unseal(receipt(body).token, secret);
     if (!round || round.expires_at <= now) return { status: 410, body: { error: flow.expired } };
     const b = v.safeParse(ChoiceBody, body);
-    if (!b.success || !shown(round, b.output.asset_id))
+    if (
+        !b.success ||
+        !shown(round, b.output.asset_id) ||
+        (round.from !== undefined && b.output.from === undefined)
+    )
         return { status: 400, body: { error: errors.invalid } };
+    const year_off = round.from === undefined ? null : Math.abs(b.output.from! - round.from);
     const saved =
-        (await writeRound(db, round, b.output.asset_id, now, b.output.atypical ?? null)) ??
+        (await writeRound(
+            db,
+            { ...round, year_off },
+            b.output.asset_id,
+            now,
+            b.output.atypical ?? null,
+        )) ??
         (await db
-            .prepare("SELECT human_pick FROM rounds WHERE token = ?")
+            .prepare("SELECT human_pick, year_off FROM rounds WHERE token = ?")
             .bind(round.id)
-            .first<{ human_pick: string }>());
+            .first<Saved>());
     if (!saved) throw new Error("round_not_saved");
     const { human_pick } = saved;
     const ai_pick = round.ai_pick ?? "random";
@@ -330,7 +343,7 @@ export async function choose(
             ai_pick,
             human_pick,
             match: ai_pick === human_pick,
-            receipt: await seal({ ...round, human_pick }, secret),
+            receipt: await seal({ ...round, ...saved }, secret),
             stats: await stats(db),
         },
     };
@@ -377,6 +390,8 @@ export async function activity(
     return { status: 200, body: {} };
 }
 
+type Saved = { human_pick: string; year_off: number | null };
+
 async function writeRound(
     db: D1Database,
     round: Round,
@@ -384,9 +399,12 @@ async function writeRound(
     now: number,
     atypical: string | null,
 ) {
+    const game = round.media_kind === "times";
+    const time = (ms: number) => (game ? dateOf(ms) : ms);
+    const flags = game ? null : 0;
     return db
         .prepare(
-            "INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick",
+            "INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags, year_off) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick, year_off",
         )
         .bind(
             round.id,
@@ -397,21 +415,26 @@ async function writeRound(
             round.fallback,
             round.model,
             round.prompt_version,
-            round.created_at,
-            round.expires_at,
+            time(round.created_at),
+            time(round.expires_at),
             round.cost_usd,
             round.latency_ms,
             pick,
             atypical,
-            now,
+            time(now),
             ...EMOTIONS.map((e) => round.emotion?.[e] ?? null),
             emotionOf.get(round.ai_pick ?? "") ?? null,
             emotionOf.get(pick) ?? null,
             round.media_kind ?? null,
             round.set_type ?? null,
             round.error ?? null,
+            flags,
+            flags,
+            flags,
+            flags,
+            round.year_off ?? null,
         )
-        .first<{ human_pick: string }>();
+        .first<Saved>();
 }
 
 export function evalRequest(

@@ -9,11 +9,9 @@ interface Props {
     prefix?: string;
     heading?: "h1" | "h2";
     title?: string;
-    caption?: string;
-    total?: string;
 }
 const { copy, language, data, prefix = "" } = Astro.props;
-const { title = copy.stats, caption = copy.agreement, total = copy.total } = Astro.props;
+const { title = copy.stats } = Astro.props;
 const { heading: Heading = data ? "h1" : "h2" } = Astro.props;
 const values: Record<string, string> = {};
 if (data)
@@ -32,7 +30,7 @@ if (data)
         {title}
     </Heading>
     <figure class="groups" id={prefix + "stats-plot"} style={values["stats-plot"]}>
-        <figcaption>{caption}</figcaption>
+        <figcaption>{copy.agreement}</figcaption>
         {Object.entries(STATS_ROWS).map(([group, label]) => (
             <>
                 <strong>{copy[label]}</strong>
@@ -56,7 +54,7 @@ if (data)
             <span>
                 {copy.compared}: <b id={prefix + "stats-compared"}>{values["stats-compared"]}</b>
             </span>
-            <span class="stats-reference">{total}</span>
+            <span class="stats-reference">{copy.total}</span>
         </div>
     </figure>
 </section>

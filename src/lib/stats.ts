@@ -6,6 +6,9 @@ export type Count = { rounds: number; same: number; different: number };
 const share = (part: number, whole: number) =>
     whole < SERVER.STATS_MIN_ROUNDS ? null : Math.round((100 * part) / whole);
 
+export const dateOf = (now: number) =>
+    Date.parse(new Intl.DateTimeFormat("sv-SE", { timeZone: SERVER.SIGN.timeZone }).format(now));
+
 export function groups(results: Group[]) {
     const count = (key: string): Count => {
         const g = results.find((r) => (r.atypical || "skipped") === key);
@@ -24,7 +27,7 @@ export function groups(results: Group[]) {
 export async function stats(db: D1Database) {
     const { results } = await db
         .prepare(
-            "SELECT atypical, SUM(n) n, SUM(eligible) eligible, SUM(differ) differ FROM stats GROUP BY atypical",
+            "SELECT atypical, SUM(n) n, SUM(eligible) eligible, SUM(differ) differ FROM stats WHERE media <> 'times' GROUP BY atypical",
         )
         .all<Group>();
     const sum = (groups: Group[], key: "n" | "eligible" | "differ") =>

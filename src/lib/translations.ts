@@ -83,9 +83,9 @@ const en = {
         like: "Like",
         user: "Username",
         consent:
-            "By saving, you agree that we store your results and show your username on the board of the day and, if you answer the question, that we store the answer without your username. Later results are saved without asking, with the same answer.",
-        save: "Save result",
-        stop: "Stop saving",
+            "By saving your username, you agree to show it with your score on the board of the day. Later results go there without asking.",
+        save: "Add to the board",
+        stop: "Delete username",
         best: "Best today",
         born: "Born",
         next: "Next sign",
@@ -140,7 +140,8 @@ const en = {
         literal: "Literal",
         abstract: "Abstract",
         atypical: "Are you neurodivergent?",
-        localAnswer: "Answering lets us save it with this round. Changes apply to future rounds.",
+        localAnswer:
+            "By answering, you agree that we store your answer with this and later results across the site, always without your username. Changes apply to later results.",
         tabOnly: "Browser storage unavailable. This change applies only in this tab.",
         previewOnly: "GIF captions are preview only.",
         forgetAnswer: "Delete answer",
@@ -200,7 +201,7 @@ const en = {
 const enTerms = {
     title: "Terms of use",
     description: `${BRAND_PAGE.name} terms of use, image sources and data.`,
-    effective: "Effective 1 January 2027.",
+    effective: "Effective 2 January 2027.",
     publisherTitle: "Publisher and contact",
     publisher: `${BRAND_PAGE.name} is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at`,
     serviceTitle: "What the service does",
@@ -218,8 +219,7 @@ const enTerms = {
         "We do not store your text. Please leave out personal or confidential information.",
     researchTitle: "What we record",
     research:
-        "For each round, we record the example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the error when we showed a fallback set. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed ASCII memes, images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address. In meme rounds we do not record a personal identifier either. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
-    game: "In the game Sign of the times we store a result only when you enter a username and choose “Save result”. Later results are then saved automatically, with the same answer to the neurodivergence question, until you choose “Stop saving”, which removes your username and the answer remembered for the game from this browser. “Delete answer” in the meme rounds removes the answer for the game too. The only lasting trace of a saved game is the counters of that sign: how often each name was chosen and how many years off the answers were, separately for each answer to the neurodivergence question and for no answer. Your username, your score and the time the game ended go to the board of the day, where the username and the score are public. We delete them the first time anyone opens the game on a later day. We never store a username together with an answer to the neurodivergence question. A like adds to a counter, and we store an AI-made sign once someone likes it. When you choose “Next sign”, and each time an AI-made sign appears, we send Anthropic the coarse picture, its four names, the names of the signs you have played and a year chosen from your estimated birth years. Your browser works out that estimate and neither stores nor sends it.",
+        "We record the result of every meme round and every finished game of Sign of the times, also when you skip the neurodivergence question. For each round, we record the example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, the set (balanced, literal, abstract; each set is its own round), the kind of memes (ASCII, images or GIFs) and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. For each game, we record the sign of the day, the order of the names, AI's choice, your choice, how many years off you were and the date without the hour. When AI drew the sign, we do not record with the game which sign it was or what AI chose. For rounds and games we also record technical details such as the model and prompt versions and the error when we showed a fallback set. We do not record your IP address, username or any other personal identifier with them. After a result you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with this and later results across the site, always without your username. In the meme rounds this also covers results you picked earlier in the other sets for the same text. This browser remembers your answer and adds it to later results. “Delete answer”, in the meme rounds and in the game, removes it from this browser; later results are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes and signs. The game statistics cover only signs of the day from finished days. The records of rounds and games hold no username or other identifier, so we cannot find or delete them later on request. When few people play on a day, someone could still try to guess a person’s answer from the board of the day and the statistics. If you save a username after a game, it goes to the board of the day with your score and the time you opened the game, separately from the record of the game. The username and the score are public there. Later results of signs of the day go there without asking until you choose “Delete username”, which removes the username from this browser but not from today’s board. We delete the board the first time anyone opens the game on a later day. We never send or store a username together with an answer to the neurodivergence question. A like adds to a counter, and we store an AI-made sign once someone likes it. When you choose “Next sign”, and each time an AI-made sign appears, we send Anthropic the coarse picture, its four names, the names of the signs you have played and a year chosen from your estimated birth years. Your browser works out that estimate and neither stores nor sends it.",
     recipientsTitle: "Data recipients",
     cloudflare:
         "Cloudflare processes data on our behalf to host the service and store round and game data.",
@@ -231,7 +231,7 @@ const enTerms = {
         "These companies may process data outside the European Economic Area, including in the United States.",
     cookiesTitle: "Cookies",
     cookies:
-        "The service uses no cookies, analytics or advertising. Your browser remembers the language and format you select and, in Sign of the times, your username, your answer to the neurodivergence question, the games you played and the next sign. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
+        "The service uses no cookies, analytics or advertising. Your browser remembers the language, format and theme you select and your answer to the neurodivergence question and, in Sign of the times, your username, the games you played with the data needed to record them, and the next sign. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
     availabilityTitle: "Service availability",
     availability:
         "The service comes without a guarantee. When meme selection is unavailable or a request is blocked, we show a fixed fallback set and tell you.",
