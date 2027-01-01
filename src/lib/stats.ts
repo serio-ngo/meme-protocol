@@ -27,7 +27,7 @@ export function groups(results: Group[]) {
 export async function stats(db: D1Database) {
     const { results } = await db
         .prepare(
-            "SELECT atypical, SUM(n) n, SUM(eligible) eligible, SUM(differ) differ FROM stats WHERE media <> 'times' GROUP BY atypical",
+            "SELECT atypical, SUM(n) n, SUM(eligible) eligible, SUM(differ) differ FROM stats WHERE media NOT IN ('times', 'life') GROUP BY atypical",
         )
         .all<Group>();
     const sum = (groups: Group[], key: "n" | "eligible" | "differ") =>

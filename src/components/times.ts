@@ -12,7 +12,8 @@ import {
     SIGN_URL,
 } from "../lib/config.ts";
 import { remember, restore } from "../lib/preferences.ts";
-import { born, names, nextYear, score, type Game } from "../lib/score.ts";
+import { change, games, profile, record } from "../lib/profile.ts";
+import { born, names, nextYear, score } from "../lib/score.ts";
 import type { Sign } from "../lib/signs.ts";
 import { bindCard, preference } from "./answer-card.ts";
 import { $, hide, notify, post, query, str } from "./flow-browser.ts";
@@ -30,8 +31,6 @@ type Play = {
 type Unsent = { token: string; pick: number; from: number; answer?: string };
 type Made = Sign & { play: Play };
 type State = {
-    user: string;
-    games: Game[];
     day: number;
     play: Play;
     next: Made[];
@@ -46,8 +45,13 @@ const data = JSON.parse($("game").textContent ?? "") as {
     copy: Record<"retry" | "expired" | "again" | "loading" | "done" | "next" | "tabOnly", string>;
 };
 const { copy, day } = data;
-const empty = { user: "", games: [], day, play: {}, next: [], unsent: [] };
-const state = restore<State>(PREF.times, empty);
+const stored = restore<State>(PREF.times, { day, play: {}, next: [], unsent: [] });
+const state: State = {
+    day: stored.day,
+    play: stored.play,
+    next: stored.next,
+    unsent: stored.unsent,
+};
 if (state.day !== day) Object.assign(state, { day, play: {} });
 state.next = state.next.filter((s) => !s.play.at);
 
@@ -178,7 +182,7 @@ function renderEnd() {
     $("score").textContent = `${score(p.pick, Math.abs(p.from - s.from))} / 100`;
     $("like").ariaPressed = String(!!p.liked);
     query($("like"), "span").textContent = String(s.likes);
-    form.hidden = !!made || !!p.saved || !p.receipt || (busy.has("save") && !!state.user);
+    form.hidden = !!made || !!p.saved || !p.receipt || (busy.has("save") && !!profile().user);
     $("top").hidden = !!made || !data.board.length;
     $("board").replaceChildren(
         ...data.board.map((best) => {
@@ -189,8 +193,9 @@ function renderEnd() {
             return row;
         }),
     );
-    $("born").hidden = state.games.length < SIGN.born.games;
-    query($("born"), "span").textContent = born(state.games).join("–");
+    const played = games();
+    $("born").hidden = played.length < SIGN.born.games;
+    query($("born"), "span").textContent = born(played).join("–");
     const next = $("next");
     const waiting = busy.has("next");
     next.textContent = waiting ? copy.loading : failed ? copy.retry : copy.next;
@@ -202,7 +207,7 @@ function render() {
     renderNames();
     renderYears();
     renderEnd();
-    $("stop").hidden = !!made || !state.user;
+    $("stop").hidden = !!made || !profile().user;
     setTimeout(draw);
 }
 
@@ -232,12 +237,13 @@ async function send(path: string, body: object, timeoutMs?: number) {
 async function request(on: Sign) {
     const cells = await small(on.svg);
     const lines = cells.match(new RegExp(`.{${SIGN.cols[0]}}`, "g")) ?? [];
+    const played = games();
     const asked = {
         picture: lines.map((line) => line.trimEnd()).join("\n"),
         names: on.text.slice(0, CONFIG.OPTIONS),
         width: on.to - on.from + 1,
-        year: nextYear(state.games),
-        played: state.games.slice(-SIGN.played).map((game) => game.name),
+        year: nextYear(played),
+        played: played.slice(-SIGN.played).map((game) => game.name),
     };
     const reply = await send(SIGN_URL, asked, SIGN.clientTimeoutMs);
     const { ai, next } = reply as { ai: Sign["ai"]; next: Sign };
@@ -293,25 +299,25 @@ async function save(name: string) {
 }
 
 async function saveForm() {
-    const before = state.user;
+    const before = profile().user;
     const name = user.value.trim();
     await save(name);
-    if (!state.play.saved || state.user !== before) return;
-    state.user = name;
-    store();
+    if (!state.play.saved || profile().user !== before) return;
+    change({ user: name });
 }
 
 function saveKnown() {
-    if (state.user) void once("save", () => save(state.user));
+    const { user } = profile();
+    if (user) void once("save", () => save(user));
 }
 
-async function record(entry: Unsent) {
+async function deliver(entry: Unsent) {
     const { token, pick, from } = entry;
     const agreed = () => (entry.answer === preference() ? entry.answer : undefined);
     const atypical = agreed();
     const body = { token, asset_id: String(pick), from, atypical };
     const reply = await post(CHOICE_URL, body).catch(() => undefined);
-    const again = { label: copy.retry, run: () => void record(entry) };
+    const again = { label: copy.retry, run: () => void deliver(entry) };
     const receipt = str(reply?.data.receipt);
     if (!reply || !(receipt || [400, 410].includes(reply.status)))
         return notify(copy.retry, true, again);
@@ -357,6 +363,7 @@ async function like() {
     if (!reply) return;
     p.liked = true;
     s.likes = Number(reply.likes);
+    record({ what: "like", name: s.text[0] ?? "" });
     store();
 }
 
@@ -369,7 +376,8 @@ function answer(given: Pick<Play, "pick" | "from">) {
     const done = p.pick !== undefined && p.from !== undefined;
     if (done) {
         p.at = Date.now();
-        state.games.push({
+        record({
+            what: "game",
             name: s.text[0] ?? "",
             from: s.from,
             to: s.to,
@@ -381,7 +389,7 @@ function answer(given: Pick<Play, "pick" | "from">) {
         const { token } = p;
         const entry = { token, pick: Number(p.pick), from: Number(p.from), answer: preference() };
         state.unsent.push(entry);
-        void record(entry);
+        void deliver(entry);
     }
     store();
     render();
@@ -404,19 +412,19 @@ form.onsubmit = (event) => {
     });
 };
 $("stop").onclick = () => {
-    state.user = "";
+    change({ user: "" });
     form.reset();
-    store();
     render();
     $("when").focus();
 };
 addEventListener("storage", (event) => {
     if (event.key === PREF.times) location.reload();
+    if (event.key === PREF.profile) render();
 });
 
-user.value = state.user;
+user.value = profile().user;
 reset();
-for (const entry of state.unsent) void record(entry);
+for (const entry of state.unsent) void deliver(entry);
 if (state.play.at) saveKnown();
 render();
 decode(data.sign.svg).then(render, () => notify(copy.retry, true));

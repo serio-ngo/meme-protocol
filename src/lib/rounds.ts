@@ -144,7 +144,7 @@ export type Round = {
     cost_usd: number;
     latency_ms: number | null;
     emotion?: Emotion | null;
-    media_kind?: MediaFilter | "times";
+    media_kind?: MediaFilter | "times" | "life";
     set_type?: SetType | "daily" | "user";
     human_pick?: string;
     from?: number;
@@ -392,17 +392,18 @@ export async function activity(
 
 type Saved = { human_pick: string; year_off: number | null };
 
-async function writeRound(
+export async function writeRound(
     db: D1Database,
     round: Round,
     pick: string,
     now: number,
     atypical: string | null,
+    before: D1PreparedStatement[] = [],
 ) {
-    const game = round.media_kind === "times";
+    const game = round.media_kind === "times" || round.media_kind === "life";
     const time = (ms: number) => (game ? dateOf(ms) : ms);
     const flags = game ? null : 0;
-    return db
+    const row = db
         .prepare(
             "INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags, year_off) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick, year_off",
         )
@@ -433,8 +434,9 @@ async function writeRound(
             flags,
             flags,
             round.year_off ?? null,
-        )
-        .first<Saved>();
+        );
+    const results = await db.batch<Saved>([...before, row]);
+    return results.at(-1)!.results[0] ?? null;
 }
 
 export function evalRequest(

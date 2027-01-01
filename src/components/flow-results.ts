@@ -9,12 +9,15 @@ import {
     GIF_MIME,
     RETRIES,
     SETS,
+    type MediaFilter,
 } from "../lib/config.ts";
+import { clicked, record } from "../lib/profile.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
 import { bindCard, preference } from "./answer-card.ts";
 import { $, hide, isStats, notify, post, query, setSource, str } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
+import { bindLife, given } from "./life.ts";
 
 export type Mark = "human" | "ai" | "same" | "dim";
 
@@ -42,6 +45,8 @@ export function showStats(data: Stats) {
 }
 
 const media = () => import("./flow-media.ts");
+const format = (o: Option): MediaFilter =>
+    o.ascii ? "ascii" : o.mime === GIF_MIME ? "gif" : "image";
 const slots = () => Array<number>(CONFIG.OPTIONS).fill(0);
 const newRound = (): Round => ({
     status: "loading",
@@ -89,9 +94,12 @@ const flush = () => {
         round.masks = slots();
     }
 };
-const track = (round: Round["activity"], slot: number) => (bit: keyof typeof ACTIVITY) => {
-    round.masks[slot] = (round.masks[slot] ?? 0) | (1 << ACTIVITY[bit]);
-    dirty.add(round);
+const track = (round: Round, slot: number) => (bit: keyof typeof ACTIVITY) => {
+    const { activity, options } = round;
+    activity.masks[slot] = (activity.masks[slot] ?? 0) | (1 << ACTIVITY[bit]);
+    dirty.add(activity);
+    const o = options[slot];
+    if (o) clicked(bit, format(o));
     scheduleFlush();
 };
 const scheduleFlush = () => {
@@ -200,12 +208,18 @@ function notifySaved(round: Round) {
     );
 }
 
+function recordPick(round: Round, o: Option) {
+    const set = SETS[sets.indexOf(round)];
+    const same = round.random ? null : o.asset_id === round.ai;
+    if (set) record({ what: "pick", media: format(o), set, same });
+}
+
 async function choose(round: Round, o: Option, pointer = false) {
     if (sending.has(round) || round.picked || $("choices").hidden) return;
     zoom = null;
     hide();
     void media();
-    const copied = track(round.activity, round.options.indexOf(o));
+    const copied = track(round, round.options.indexOf(o));
     void clipboard
         .copy(o, undefined, () => !round.picked || round.picked === o)
         .then((done) => done && copied("autoCopy"));
@@ -277,13 +291,14 @@ function finish(round: Round, already: boolean) {
     const cells = round.cells;
     const lead = cells[round.picked ? round.options.indexOf(round.picked) : 0];
     if (!lead) throw new Error("cell");
+    if (round.picked) recordPick(round, round.picked);
     void media().then(
         (m) => {
             const tools = { labels, clipboard, ai: !round.random };
             cells.forEach((cell, i) => {
                 const o = round.options[i];
                 if (!o) return;
-                m.bindTools(cell, o, { ...tools, track: track(round.activity, i) });
+                m.bindTools(cell, o, { ...tools, track: track(round, i) });
                 m.bindJoin(cell, o);
             });
             if (already) notifySaved(round);
@@ -348,13 +363,14 @@ export function bindResults(
     card = bindCard({
         copy,
         owed: () =>
-            sets
-                .filter((r) => r.picked && r.activity.receipt && !r.activity.answered)
-                .map((r) => r.activity),
+            [...sets.filter((r) => r.picked).map((r) => r.activity), ...given].filter(
+                (r) => r.receipt && !r.answered,
+            ),
         saved: keep,
         settled: () => latest && sets[current]?.picked && showStats(latest),
         batch: () => generation,
     });
+    bindLife(copy.retry, card);
     document.querySelectorAll<HTMLButtonElement>("[data-set]").forEach((button, i) => {
         button.onclick = () => {
             if (i === current) return;

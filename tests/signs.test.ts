@@ -3,12 +3,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
-import { PRESETS, ROUTES, SERVER, SIGN } from "../src/lib/config.ts";
+import { LIFE, PRESETS, ROUTES, SERVER, SIGN } from "../src/lib/config.ts";
 import { restore } from "../src/lib/preferences.ts";
-import { choose, createRounds, unseal } from "../src/lib/rounds.ts";
+import { choose, createRounds, save, unseal } from "../src/lib/rounds.ts";
 import { born, names, nextYear, score } from "../src/lib/score.ts";
-import { like, make, play, signStats, today } from "../src/lib/signs.ts";
-import { stats } from "../src/lib/stats.ts";
+import { life, lifeStats, like, make, play, signStats, today } from "../src/lib/signs.ts";
+import { dateOf, stats } from "../src/lib/stats.ts";
 import { COPY } from "../src/lib/translations.ts";
 import { d1 } from "./d1.ts";
 
@@ -25,7 +25,6 @@ const game: { pick: number; from: number; at: number; atypical?: string } = {
     at: NOW,
 };
 const boardRows = "SELECT day, score, at, user FROM board ORDER BY at";
-const playRows = "SELECT * FROM plays ORDER BY sign, atypical";
 const gameRows =
     "SELECT token, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, answered_at, cost_usd, latency_ms, human_pick, atypical, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags, year_off FROM rounds ORDER BY set_type";
 const userSigns = "SELECT * FROM signs WHERE type = 'user' ORDER BY id";
@@ -144,7 +143,7 @@ test("a saved username gets the score and the time of the recorded game, and a r
     assert.deepEqual(db.rows(boardRows), [row]);
     for (const user of ["Ala", "Ala 2"]) assert.deepEqual(await save({ user }), saved);
     assert.deepEqual(db.rows(boardRows), [row]);
-    assert.deepEqual(db.rows(playRows), []);
+    assert.equal(db.rows(gameRows).length, 1);
     const sealed = (await unseal(receipt, SECRET))!;
     assert.deepEqual(
         ["atypical", "user"].filter((key) => key in sealed),
@@ -201,7 +200,7 @@ test("a username is saved only with the receipt of an answered daily game of tod
         assert.deepEqual(await save({ receipt: other, user: "Ala" }), invalid);
     for (const user of ["", "a".repeat(SERVER.SIGN.user.max + 1), "<b>"])
         assert.deepEqual(await save({ receipt, user }), invalid, user);
-    assert.deepEqual([...db.rows(boardRows), ...db.rows(playRows)], []);
+    assert.deepEqual(db.rows(boardRows), []);
 });
 
 test("today's sign comes with a sealed round of its own for every page", async (t) => {
@@ -339,6 +338,9 @@ test("a liked AI sign becomes one row of its own type, also when it is sent twic
         ai_pick: one.ai.pick,
         ai_from: one.ai.from,
         likes: 1,
+        cells: null,
+        born: null,
+        dies: null,
     };
     assert.deepEqual(db.rows(userSigns), [
         row,
@@ -644,4 +646,211 @@ test("a state that cannot be read falls back to the start and a stored one is la
         stored(() => '{"user":"Ala"}'),
         { ...fallback, user: "Ala" },
     );
+});
+
+const HOUR = 60 * 60_000;
+const LATER = NOW + 40 * DAY;
+type Life = { name?: string; born: number; dies: number; round: string; receipt?: string };
+const alive = async (db: D1Database, now = LATER, body: object = {}) =>
+    (await life(db, body, SECRET, now)).body as Life;
+const lifeRows = "SELECT * FROM rounds WHERE media_kind = 'life'";
+const signRows = "SELECT id, likes, born, dies FROM signs ORDER BY type, id";
+const liked = async (db: D1Database, likes: Record<number, number>) => {
+    for (const [id, n] of Object.entries(likes))
+        await db.prepare("UPDATE signs SET likes = ? WHERE id = ?").bind(n, Number(id)).run();
+};
+
+test("the most liked played sign that is no puzzle of today or the next five days starts a full life", async (t) => {
+    for (const [now, likes, id] of [
+        [LATER, { 11: 9, 16: 9, 17: 5, 20: 3 }, 17],
+        [NOW + 10 * DAY, { 20: 9, 3: 5 }, 3],
+    ] as const) {
+        const db = d1(t);
+        await liked(db, likes);
+        const { name, born, dies } = await alive(db, now);
+        assert.deepEqual([name, born, dies], [dailyNames(db)[id - 1], now, now + LIFE.fullMs]);
+    }
+});
+
+test("nothing lives on the first day of the game", async (t) => {
+    assert.deepEqual(await life(d1(t), {}, SECRET, NOW), {
+        status: 200,
+        body: { receipt: undefined },
+    });
+});
+
+test("a sign of life adds a day when half the life is left and never gives more than a full life", async (t) => {
+    const db = d1(t);
+    const first = await alive(db);
+    assert.equal((await alive(db, LATER, { token: first.round })).dies, first.dies);
+    const half = LATER + LIFE.fullMs / 2;
+    const { round } = await alive(db, half);
+    assert.equal((await alive(db, half, { token: round })).dies, first.dies + LIFE.signMs);
+});
+
+test("a life that begins in the last hour of a day in winter or before the spring time change is not shortened and ends before its puzzle day", async (t) => {
+    for (const time of ["2027-02-09T23:30:00+01:00", "2027-03-27T23:30:00+01:00"]) {
+        const now = Date.parse(time);
+        const db = d1(t);
+        const soon = (await today(db, SECRET, now + 5 * DAY)).sign.id;
+        await liked(db, { [soon]: 9 });
+        const { name, round, dies } = await alive(db, now);
+        const after = await alive(db, now, { token: round });
+        assert.equal(after.dies, dies);
+        assert.notEqual((await today(db, SECRET, dies - 1)).sign.text[0], name);
+    }
+});
+
+test("a sign of life is one like and one round row without the time of day", async (t) => {
+    const db = d1(t);
+    const { round } = await alive(db);
+    const sealed = (await unseal(round, SECRET))!;
+    const now = LATER + DAY;
+    await alive(db, now, { token: round, atypical: "yes" });
+    assert.deepEqual(db.rows(likes), [{ n: dailyNames(db).length, likes: 1 }]);
+    const rows = db.rows(lifeRows);
+    assert.equal(rows.length, 1);
+    const { created_at, answered_at, expires_at, atypical, set_type, ai_pick } = rows[0]!;
+    assert.deepEqual(
+        [created_at, answered_at, expires_at, atypical, set_type, ai_pick],
+        [dateOf(LATER), dateOf(now), dateOf(sealed.expires_at), "yes", null, null],
+    );
+    const flags = [0, 1, 2, 3].map((i) => rows[0]![`card_${i}_flags`]);
+    assert.deepEqual(flags, [null, null, null, null]);
+});
+
+test("the same token counts once and two different tokens both count", async (t) => {
+    const db = d1(t);
+    const one = await alive(db);
+    const two = await alive(db);
+    const now = LATER + 2 * DAY;
+    await alive(db, now, { token: one.round });
+    const saved = [db.rows(signRows), db.rows(lifeRows)];
+    await alive(db, now, { token: one.round });
+    assert.deepEqual([db.rows(signRows), db.rows(lifeRows)], saved);
+    const { dies } = await alive(db, now, { token: two.round });
+    assert.equal(dies, one.dies + 2 * LIFE.signMs);
+    assert.deepEqual(db.rows(likes), [{ n: dailyNames(db).length, likes: 2 }]);
+    assert.equal(db.rows(lifeRows).length, 2);
+});
+
+test("two callers after the last life ran out bring one new picture to life", async (t) => {
+    const db = d1(t);
+    const old = await alive(db);
+    const [one, two] = await Promise.all([alive(db, old.dies), alive(db, old.dies)]);
+    assert.notEqual(one.name, old.name);
+    assert.deepEqual([two.name, two.dies], [one.name, old.dies + LIFE.fullMs]);
+    assert.deepEqual(await lifeStats(db, old.dies), {
+        living: { name: one.name, days: 0, alive: true },
+        longest: 4,
+        past: [{ name: old.name, days: 4, alive: false }],
+    });
+});
+
+test("a life ends just before its picture is the puzzle again, in winter and in summer time", async (t) => {
+    for (const start of [LATER, NOW + 68 * DAY]) {
+        const db = d1(t);
+        const puzzle = async (now: number) => (await today(db, SECRET, now)).sign.text[0];
+        const { name } = await alive(db, start);
+        let end = 0;
+        for (let now = start; ; now += DAY / 2) {
+            const state = await alive(db, now);
+            if (state.name !== name) break;
+            end = (await alive(db, now, { token: state.round })).dies;
+            assert.notEqual(await puzzle(end - 1), name);
+        }
+        assert.equal(await puzzle(end + 2 * HOUR), name);
+    }
+});
+
+test("an unknown, expired, meme or game token or one of a picture that is gone gets 410 and writes nothing", async (t) => {
+    const db = d1(t);
+    const { round, dies } = await alive(db);
+    const { expires_at } = (await unseal(round, SECRET))!;
+    const meme = await createRounds(
+        async () => ({ ids: [...PRESETS.image.balanced], captions: ["a", "b", "c", "d"] }),
+        {
+            text: "x",
+            example_id: null,
+            emotion: null,
+            media: "image",
+            exclude: [],
+            sets: ["balanced"],
+        },
+        SECRET,
+        LATER,
+    ).next();
+    const saved = db.rows(signRows);
+    for (const [token, now] of [
+        ["x.y", LATER],
+        [round, dies],
+        [round, expires_at],
+        [meme.value!.token, LATER],
+        [await dailyRound(db, LATER), LATER],
+    ] as const)
+        assert.deepEqual(await life(db, { token }, SECRET, now), {
+            status: 410,
+            body: { error: flow.expired },
+        });
+    assert.deepEqual([db.rows(signRows), db.rows(lifeRows)], [saved, []]);
+});
+
+test("the route of Znak życia answers with the day in Warsaw and the picture drawn in characters", async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-02-10T00:30:00+01:00") });
+    const db = d1(t);
+    await db.prepare("UPDATE signs SET likes = 9, cells = NULL WHERE id = 1").run();
+    const free = { limit: async () => ({ success: true }) };
+    const env = { MEME_DB: db, RL_RECORDS: free } as unknown as Env;
+    const request = new Request(`https://x${ROUTES.life}`, { method: "POST", body: "{}" });
+    const reply = await api(request, env);
+    const body = (await reply.json()) as { day: number; cells: string };
+    assert.deepEqual([reply.status, body.day], [200, 40]);
+    assert.match(body.cells, /\S/);
+});
+
+test("a late answer fills the row of a sign of life and its receipt saves no username", async (t) => {
+    const db = d1(t);
+    const { round } = await alive(db);
+    const { receipt } = await alive(db, LATER, { token: round });
+    assert.equal((await save(db, { receipt, atypical: "no" }, SECRET, LATER)).status, 200);
+    assert.deepEqual(
+        db.rows(lifeRows).map((r) => r.atypical),
+        ["no"],
+    );
+    assert.deepEqual(await play(db, { receipt, user: "Ala" }, SECRET, LATER), invalid);
+    assert.deepEqual(db.rows(boardRows), []);
+});
+
+test("signs of life change neither the meme chart nor the analysis", async (t) => {
+    const db = d1(t);
+    const queries = readFileSync("analysis/activity.sql", "utf8")
+        .split(/;\s*(?:\n|$)/)
+        .filter((q) => q.trim());
+    const analysis = async () => [await stats(db), queries.map((q) => db.rows(q))];
+    const meme = await createRounds(
+        async () => ({ ids: [...PRESETS.image.balanced], captions: ["a", "b", "c", "d"] }),
+        {
+            text: "x",
+            example_id: null,
+            emotion: null,
+            media: "image",
+            exclude: [],
+            sets: ["balanced"],
+        },
+        SECRET,
+        LATER,
+    ).next();
+    const { token, options } = meme.value!;
+    await answer(db, { token, asset_id: options[0]!.asset_id, atypical: "yes" }, LATER);
+    const before = await analysis();
+    for (const atypical of ["yes", undefined])
+        await alive(db, LATER, { token: (await alive(db)).round, atypical });
+    assert.equal(db.rows(lifeRows).length, 2);
+    assert.deepEqual(await analysis(), before);
+});
+
+test("there are no life statistics while nothing has lived", async (t) => {
+    const db = d1(t);
+    await alive(db, NOW);
+    assert.equal(await lifeStats(db, LATER), null);
 });

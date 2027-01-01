@@ -9,6 +9,7 @@ import {
     type MediaFilter,
 } from "../lib/config.ts";
 import { recall, remember } from "../lib/preferences.ts";
+import { record } from "../lib/profile.ts";
 import { cover } from "./ascii-loader.ts";
 import type { Example, FlowCopy } from "../lib/translations.ts";
 import {
@@ -47,6 +48,7 @@ if (example) text.value = example.text;
 const show = (results: boolean, focus = true) => {
     form.hidden = results;
     $("choices").hidden = !results;
+    if (results) $("choices").appendChild($("atypical"));
     document.querySelector(".landing")?.toggleAttribute("hidden", results);
     if (focus) (results ? $("options").querySelector("button") : text)?.focus();
 };
@@ -176,6 +178,8 @@ async function requestRound() {
     const ask = prepare();
     if (!ask) return;
     const { body, t, emotion } = ask;
+    const from = body.example_id ? "example" : t ? "text" : "mood";
+    record({ what: "search", media: body.media, from });
     if (form.hidden) show(false);
     let restore = document.activeElement === submit ? submit : text;
     inflight?.abort();

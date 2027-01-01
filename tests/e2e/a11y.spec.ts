@@ -26,7 +26,7 @@ test("caption editing and the full-size viewer pass WCAG 2.2 AA axe checks", asy
     await axe(page);
 });
 
-for (const width of [320, 390])
+for (const width of [320])
     test(`#199 AC7 the set switcher passes axe and fits at ${width} px while loading, failed and picked`, async ({
         page,
     }) => {

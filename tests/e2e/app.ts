@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Request, type Route } from "@playwright/test";
-import { ACTIVITY, ASCII } from "../../src/lib/config.ts";
+import { ACTIVITY, ASCII, LIFE_URL, PREF } from "../../src/lib/config.ts";
 
 export const png = readFileSync(new URL("../../extension/icon-16.png", import.meta.url));
 export const gifDelays = [100, 200, 300];
@@ -146,6 +146,7 @@ export async function app(page: Page, o: Options = {}) {
             sent.answers.push(body());
             return route.fulfill({ status: (await o.answers?.(body())) ?? 200, json: { stats } });
         }
+        if (pathname === LIFE_URL) return route.fulfill({ json: {} });
         if (pathname === "/api/activity")
             return (sent.activity.push(body()), route.fulfill({ json: {} }));
         const fixture = pathname.match(/^\/fixture-(\d)\.png$/);
@@ -184,6 +185,15 @@ export const painted = (page: Page, part: "::before" | "::after") =>
                     hits++;
             return hits;
         }, part);
+
+export const profileOf = (page: Page) =>
+    page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), PREF.profile);
+
+export const history = async (page: Page) =>
+    ((await profileOf(page)).log ?? []).map(({ at, ...entry }: { at: unknown }) => {
+        expect(at).toEqual(expect.any(Number));
+        return entry;
+    });
 
 export const bits = (...names: (keyof typeof ACTIVITY)[]) =>
     names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);

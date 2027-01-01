@@ -2,10 +2,11 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as v from "valibot";
-import { PREF, ROUTES, SERVER, SIGN } from "../../src/lib/config.ts";
+import { LIFE, PREF, ROUTES, SERVER, SIGN } from "../../src/lib/config.ts";
+import { born } from "../../src/lib/score.ts";
 import { SignBody } from "../../src/lib/schema.ts";
 import { COPY, TERMS } from "../../src/lib/translations.ts";
-import { app, axe, pick, proof, stats } from "./app.ts";
+import { app, axe, history, pick, profileOf, proof, stats } from "./app.ts";
 
 const { times, flow } = COPY.pl;
 const [first, last] = SIGN.years;
@@ -75,6 +76,16 @@ const saved = { receipt: `r-${sign.round}`, user: "Ala" };
 
 const memory = (page: Page, key: string) => page.evaluate((at) => localStorage.getItem(at), key);
 
+const answerOf = async (page: Page) => (await profileOf(page)).answer;
+const setAnswer = (page: Page, answer: string) =>
+    page.evaluate(
+        ([key, value]) => {
+            const stored = JSON.parse(localStorage.getItem(key) ?? "{}");
+            localStorage.setItem(key, JSON.stringify({ ...stored, answer: value }));
+        },
+        [PREF.profile, answer] as const,
+    );
+
 const unsent = async (page: Page) =>
     JSON.parse((await memory(page, PREF.times)) ?? "{}").unsent?.map(
         ({ token }: { token: string }) => token,
@@ -90,6 +101,17 @@ async function open(page: Page, stored?: object, answer = "", board: object[] = 
     });
     await page.context().route(ROUTES.choices, recorded);
     await page.context().route(ROUTES.answers, (route) => route.fulfill({ json: { stats } }));
+    const {
+        user = "",
+        games = [],
+        ...times
+    } = (stored ?? {}) as { user?: string; games?: object[] };
+    const profile = (user || games.length > 0 || answer) && {
+        user,
+        answer: answer || null,
+        changed: 0,
+        log: games.map((game) => ({ at: 1, what: "game", ...game })),
+    };
     if (stored || answer)
         await page.addInitScript(
             (all) => {
@@ -97,8 +119,8 @@ async function open(page: Page, stored?: object, answer = "", board: object[] = 
                     if (value && !localStorage.getItem(key)) localStorage.setItem(key, value);
             },
             [
-                [PREF.times, JSON.stringify(stored)],
-                [PREF.answer, answer],
+                [PREF.times, stored && JSON.stringify(times)],
+                [PREF.profile, profile && JSON.stringify(profile)],
             ] as const,
         );
     await page.route(ROUTES.times, async (route) => {
@@ -303,8 +325,7 @@ test("without a username no name is sent until the form is, and Delete username 
     await page.getByRole("button", { name: times.stop, exact: true }).click();
     await expect(page.locator("#stop")).toBeHidden();
     await expect(page.getByRole("heading", { name: times.when })).toBeFocused();
-    expect(JSON.parse((await memory(page, PREF.times))!)).toMatchObject({ user: "" });
-    expect(await memory(page, PREF.answer)).toBe("yes");
+    expect(await profileOf(page)).toMatchObject({ user: "", answer: "yes" });
     game.day = 7;
     game.sign = { ...sign, id: 8, round: "round-8" };
     await page.reload();
@@ -329,8 +350,7 @@ test("Delete username while a game is being saved holds for the next one", async
     release();
     await expect(page.locator("#board").getByRole("listitem")).toHaveCount(4);
     expect(bodies(sent, ROUTES.plays)).toHaveLength(1);
-    expect(JSON.parse((await memory(page, PREF.times))!)).toMatchObject({ user: "" });
-    expect(await memory(page, PREF.answer)).toBe("yes");
+    expect(await profileOf(page)).toMatchObject({ user: "", answer: "yes" });
 });
 
 test("a save that fails keeps the form and its value", async ({ page }) => {
@@ -458,7 +478,7 @@ test("one tap sends the answer with the finished game and remembers it", async (
         .toEqual([{ receipt: saved.receipt, atypical: "yes" }]);
     await expect(reply(page, "yes")).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#forget-answer")).toBeVisible();
-    expect(await memory(page, PREF.answer)).toBe("yes");
+    expect(await answerOf(page)).toBe("yes");
     await proof(page, test.info().title);
 });
 
@@ -522,11 +542,11 @@ test("an unrecorded game keeps its own answer, and a changed one is not sent wit
     await finish(page);
     const choices = () => bodies(sent, ROUTES.choices);
     await expect.poll(choices).toEqual([{ ...record, atypical: "yes" }]);
-    await page.evaluate((key) => localStorage.setItem(key, "no"), PREF.answer);
+    await setAnswer(page, "no");
     await page.locator("#snackbar-button").click();
     await expect.poll(choices).toHaveLength(2);
     expect(choices()[1]).toEqual(record);
-    await page.evaluate((key) => localStorage.setItem(key, "yes"), PREF.answer);
+    await setAnswer(page, "yes");
     down = false;
     await page.locator("#snackbar-button").click();
     await expect.poll(choices).toHaveLength(3);
@@ -581,31 +601,31 @@ test("an answer goes with later games and memes, never with an earlier unrecorde
     const other = await context.newPage();
     const memes = await app(other);
     await other.goto("/en");
-    await expect.poll(() => memory(other, PREF.answer)).toBe("yes");
+    await expect.poll(() => answerOf(other)).toBe("yes");
     await pick(other, "t1-0");
     expect(memes.sent.choices.at(-1)).toMatchObject({ atypical: "yes" });
 });
 
 test("an answer deleted in memes or in the game is sent by neither", async ({ page, context }) => {
     const { game, sent } = await open(page);
-    await page.evaluate((key) => localStorage.setItem(key, "yes"), PREF.answer);
+    await setAnswer(page, "yes");
     const other = await context.newPage();
     const memes = await app(other);
     await other.goto("/en");
-    await expect.poll(() => memory(other, PREF.answer)).toBe("yes");
+    await expect.poll(() => answerOf(other)).toBe("yes");
     await pick(other, "t1-0");
     expect(memes.sent.choices.at(-1)).toMatchObject({ atypical: "yes" });
     await other.locator("#forget-answer").click();
     await expect(other.locator("#forget-answer")).toBeHidden();
-    await expect.poll(() => memory(page, PREF.answer)).toBeNull();
+    await expect.poll(() => answerOf(page)).toBeNull();
     await page.bringToFront();
     await finish(page);
     await expect.poll(() => bodies(sent, ROUTES.choices)).toEqual([record]);
     await reply(page, "yes").click();
     await page.locator("#forget-answer").click();
     await expect(page.locator("#forget-answer")).toBeHidden();
-    expect(await memory(page, PREF.answer)).toBeNull();
-    await expect.poll(() => memory(other, PREF.answer)).toBeNull();
+    expect(await answerOf(page)).toBeNull();
+    await expect.poll(() => answerOf(other)).toBeNull();
     await other.bringToFront();
     await pick(other, "t4-0");
     expect(memes.sent.choices.at(-1)).not.toHaveProperty("atypical");
@@ -805,7 +825,7 @@ test("the game can be finished in a browser that stores nothing", async ({ page 
     await proof(page, test.info().title);
 });
 
-test("statistics show the game's chart and one line of right names and years off after enough games of finished days", async ({
+test("statistics show the game's chart with one line of right names and years off after enough games of finished days, and the days a picture lived", async ({
     page,
 }) => {
     await page.goto(ROUTES.times);
@@ -813,7 +833,7 @@ test("statistics show the game's chart and one line of right names and years off
     execFileSync(process.execPath, [
         fileURLToPath(new URL("../../node_modules/wrangler/bin/wrangler.js", import.meta.url)),
         ...["d1", "execute", "MEME_DB", "--local", "--command"],
-        `INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, human_pick, model, prompt_version, created_at, expires_at, answered_at, media_kind, set_type, year_off) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${SERVER.STATS_MIN_ROUNDS}) SELECT lower(hex(randomblob(16))), '${today.sign.id}', '["0","1","2","3"]', '["0","1","2","3"]', '0', '0', '${SERVER.SIGN.model}', 'e2e', 0, 0, 0, 'times', 'daily', 2 FROM n`,
+        `INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, human_pick, model, prompt_version, created_at, expires_at, answered_at, media_kind, set_type, year_off) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${SERVER.STATS_MIN_ROUNDS}) SELECT lower(hex(randomblob(16))), '${today.sign.id}', '["0","1","2","3"]', '["0","1","2","3"]', '0', '0', '${SERVER.SIGN.model}', 'e2e', 0, 0, 0, 'times', 'daily', 2 FROM n; UPDATE signs SET born = ${8 * LIFE.signMs}, dies = ${13 * LIFE.signMs} WHERE type = 'daily' AND id = 30`,
     ]);
     await page.goto(ROUTES.stats);
     await expect(page.getByRole("heading", { name: times.title, exact: true })).toBeVisible();
@@ -825,5 +845,70 @@ test("statistics show the game's chart and one line of right names and years off
     await expect(line).toHaveText(
         /^Trafione nazwy: ludzie \d+%, AI \d+%\. Średnia pomyłka w latach: ludzie [\d,]+, AI [\d,]+\.$/,
     );
+    await expect(
+        page.getByRole("heading", { name: COPY.pl.life.title, exact: true }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole("listitem").filter({ hasText: /^Start Gadu-Gadu, 5 dni$/ }),
+    ).toBeVisible();
     await proof(page, test.info().title);
+});
+
+test("the old answer, username and games move into one profile on the first visit and the question is asked again", async ({
+    page,
+    context,
+}) => {
+    const games = Array.from({ length: SIGN.born.games + 1 }, (_, i) => ({
+        name: `game ${i}`,
+        from: 1995,
+        to: 1999,
+        hit: true,
+        off: 0,
+    }));
+    const old = { user: "Ala", games, day: 6, play: { pick: 0, from: 1992, at: 1 } };
+    const seed = (tab: Page) =>
+        tab.addInitScript(
+            ([times, answer, stored]) => {
+                if (sessionStorage.getItem("seeded")) return;
+                sessionStorage.setItem("seeded", "1");
+                localStorage.clear();
+                localStorage.setItem(times!, stored!);
+                localStorage.setItem(answer!, "yes");
+            },
+            [PREF.times, "meme:answer", JSON.stringify(old)],
+        );
+    const moved = async (tab: Page) => {
+        expect(await profileOf(tab)).toMatchObject({ user: "Ala", answer: null });
+        expect((await profileOf(tab)).changed).toBeGreaterThan(0);
+        expect(await history(tab)).toEqual(games.map((game) => ({ what: "game", ...game })));
+        const left = JSON.parse((await memory(tab, PREF.times)) ?? "{}");
+        expect(left).not.toHaveProperty("user");
+        expect(left).not.toHaveProperty("games");
+        expect(await memory(tab, "meme:answer")).toBeNull();
+    };
+    await seed(page);
+    await open(page);
+    await expect(page.locator("#born")).toHaveText(`${times.born} ${born(games).join("–")}`);
+    await expect(card(page)).toBeVisible();
+    await expect(card(page).locator("[aria-pressed=true]")).toHaveCount(0);
+    await moved(page);
+    await context.clearCookies();
+    const landing = await context.newPage();
+    await seed(landing);
+    await landing.goto("/en");
+    await moved(landing);
+});
+
+test("a finished game and a like each add one entry to the history, which is never sent", async ({
+    page,
+}) => {
+    await page.route(ROUTES.likes, (route) => route.fulfill({ json: { likes: 4 } }));
+    const { sent } = await open(page);
+    await finish(page);
+    const game = { what: "game", name: "Walkman", from: 1990, to: 1994, hit: true, off: 2 };
+    expect(await history(page)).toEqual([game]);
+    await page.locator("#like").click();
+    await expect.poll(() => history(page)).toEqual([game, { what: "like", name: "Walkman" }]);
+    await expect.poll(() => unsent(page)).toEqual([]);
+    expect(JSON.stringify(sent)).not.toMatch(/"(log|what)"/);
 });

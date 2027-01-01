@@ -28,7 +28,8 @@
     "e2e": "playwright test",
     "indexnow:submit": "node scripts/indexnow.mjs",
     "ascii:atlas": "node scripts/ascii-atlas.mjs",
-    "ascii:samples": "node scripts/ascii-samples.mjs"
+    "ascii:samples": "node scripts/ascii-samples.mjs",
+    "ascii:signs": "node scripts/sign-cells.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.0.0",
@@ -77,7 +78,9 @@
         "!dist/client/_astro/ascii-worker*.js",
         "!dist/client/_astro/ascii.*.js",
         "!dist/client/_astro/times*.js",
-        "!dist/client/_astro/answer-card.*.js"
+        "!dist/client/_astro/answer-card.*.js",
+        "!dist/client/_astro/life.*.js",
+        "!dist/client/_astro/profile.*.js"
       ],
       "limit": "19 kB",
       "gzip": true
@@ -86,6 +89,18 @@
       "name": "Answer card",
       "path": "dist/client/_astro/answer-card.*.js",
       "limit": "1 kB",
+      "gzip": true
+    },
+    {
+      "name": "Profile",
+      "path": "dist/client/_astro/profile.*.js",
+      "limit": "1 kB",
+      "gzip": true
+    },
+    {
+      "name": "Znak życia",
+      "path": "dist/client/_astro/life.*.js",
+      "limit": "1.2 kB",
       "gzip": true
     },
     {
