@@ -211,18 +211,19 @@ const enTerms = {
     purposes: [
         "Text, mood and game data: AI picks memes and signs (Art. 6(1)(b) GDPR).",
         "Results: research on how people and AI understand memes and signs (Art. 6(1)(f) GDPR).",
-        "Answer about neurodivergence: the same research, with consent (Art. 9(2)(a) GDPR).",
+        "Answer about neurodivergence: the same research, with consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR).",
         "Username with score: the public board of the day, with consent (Art. 6(1)(a) GDPR).",
         "IP address: protection against too many requests (Art. 6(1)(f) GDPR).",
     ],
     recipients:
         "Recipients: Cloudflare (hosting), Anthropic (AI) and, with memes, Imgflip and GIPHY (IP address).",
     transfers:
-        "Data may go to the USA: to Cloudflare under a European Commission decision (Data Privacy Framework), to Anthropic under standard contractual clauses. Agreements:",
+        "Data may go to the USA: to Cloudflare and GIPHY under a European Commission decision (Data Privacy Framework), to Anthropic under standard contractual clauses, to Imgflip without such a decision, because otherwise we cannot show memes (Art. 49(1)(b) GDPR). Agreements:",
     storage:
-        "We delete the username the first time anyone opens the game on a later day. We keep results and answers without a time limit. We do not store your text; Anthropic deletes it within 30 days,",
+        "We delete the username the first time anyone opens the game on a later day. We keep results and answers without a time limit. We do not store your text or IP address; Anthropic deletes the text within 30 days,",
     exceptions: "with exceptions",
-    rights: "You can request access to your data, its rectification, erasure, restriction and portability, object, withdraw consent (without effect on earlier processing) and complain to the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych). Without further information from you we cannot recognise your results.",
+    objection: "You can object to processing based on Art. 6(1)(f) GDPR.",
+    rights: "You can request access to your data, its rectification, erasure, restriction and portability, withdraw consent (without effect on earlier processing) and complain to the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych).",
     voluntary: "Providing data is voluntary, but without a text or a mood we cannot pick memes.",
     device: "Your browser stores your settings, answer, username and games to use them on your next visit.",
 };

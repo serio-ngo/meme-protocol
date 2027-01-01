@@ -16,4 +16,4 @@ There is no local key file: the Anthropic key lives only in Cloudflare (the Work
 - **Activity analysis:** `npx wrangler d1 execute MEME_DB --command "$(tr '\n' ' ' < analysis/activity.sql)" --remote` prints the four result sets of [`analysis/activity.sql`](analysis/activity.sql).
 - **Eval:** `npm run eval` sends every case of [`eval/cases.json`](eval/cases.json), in ASCII, image and GIF mode, through `/api/model` of the current branch's Preview (push first; `PREVIEW_URL=<origin>` picks another), which answers only on `*.workers.dev`. A Sonnet grader marks the choice and the captions; every text a model reads is in [`src/lib/prompt.ts`](src/lib/prompt.ts). Unchanged cases come from the cache in `.wrangler/promptfoo`.
 
-The [catalogue](catalogue/) stays in Git. Code is [MIT](LICENSE); [terms and image rights](https://znak.serio.org.pl/terms).
+The [catalogue](catalogue/) stays in Git. Code is [MIT](LICENSE); [terms](https://znak.serio.org.pl/terms).

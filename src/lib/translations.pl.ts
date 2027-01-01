@@ -148,18 +148,19 @@ export const plTerms = {
     purposes: [
         "Tekst, nastrój i dane gry: dobór memów i znaków przez AI (art. 6 ust. 1 lit. b RODO).",
         "Wyniki: badania, jak ludzie i AI rozumieją memy i znaki (art. 6 ust. 1 lit. f RODO).",
-        "Odpowiedź o neuroatypowości: te same badania, za zgodą (art. 9 ust. 2 lit. a RODO).",
+        "Odpowiedź o neuroatypowości: te same badania, za zgodą (art. 6 ust. 1 lit. a i art. 9 ust. 2 lit. a RODO).",
         "Nick z wynikiem: publiczna tabela dnia, za zgodą (art. 6 ust. 1 lit. a RODO).",
         "Adres IP: ochrona przed nadmiarem zapytań (art. 6 ust. 1 lit. f RODO).",
     ],
     recipients:
         "Odbiorcy: Cloudflare (hosting), Anthropic (AI), a przy memach Imgflip i GIPHY (adres IP).",
     transfers:
-        "Dane mogą trafić do USA: do Cloudflare na podstawie decyzji Komisji Europejskiej (Data Privacy Framework), do Anthropic na podstawie standardowych klauzul umownych. Umowy:",
+        "Dane mogą trafić do USA: do Cloudflare i GIPHY na podstawie decyzji Komisji Europejskiej (Data Privacy Framework), do Anthropic na podstawie standardowych klauzul umownych, do Imgflip bez takiej decyzji, bo inaczej nie pokażemy memów (art. 49 ust. 1 lit. b RODO). Umowy:",
     storage:
-        "Nick usuwamy przy pierwszym otwarciu gry następnego dnia lub później. Wyniki i odpowiedzi przechowujemy bezterminowo. Tekstu nie zapisujemy; Anthropic usuwa go w ciągu 30 dni,",
+        "Nick usuwamy przy pierwszym otwarciu gry następnego dnia lub później. Wyniki i odpowiedzi przechowujemy bezterminowo. Tekstu i adresu IP nie zapisujemy; Anthropic usuwa tekst w ciągu 30 dni,",
     exceptions: "z wyjątkami",
-    rights: "Możesz żądać dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przeniesienia, wnieść sprzeciw, cofnąć zgodę (bez wpływu na wcześniejsze przetwarzanie) i złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych. Bez dodatkowych informacji od Ciebie nie rozpoznamy Twoich wyników.",
+    objection: "Możesz wnieść sprzeciw wobec przetwarzania na podstawie art. 6 ust. 1 lit. f RODO.",
+    rights: "Możesz żądać dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przeniesienia, cofnąć zgodę (bez wpływu na wcześniejsze przetwarzanie) i złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
     voluntary: "Podanie danych jest dobrowolne, ale bez tekstu lub nastroju nie dobierzemy memów.",
     device: "Przeglądarka przechowuje ustawienia, odpowiedź, nick i gry, żeby użyć ich przy następnej wizycie.",
 };
