@@ -32,8 +32,7 @@ let queue: Promise<unknown> = Promise.resolve();
 
 const element = (tag: string, ...content: (string | Node)[]) => {
     const node = document.createElement(tag);
-    for (const part of content)
-        node.appendChild(typeof part === "string" ? document.createTextNode(part) : part);
+    node.replaceChildren(...content);
     return node;
 };
 
@@ -169,7 +168,9 @@ function renderHistory() {
                 const parts = details(entry)
                     .filter((part) => part !== undefined)
                     .flatMap((part) => [" · ", part]);
-                return element("li", time, " ", element("b", copy.what[entry.what]), ...parts);
+                const item = element("li", time, " ", element("b", copy.what[entry.what]));
+                item.append(...parts);
+                return item;
             }),
     );
 }
