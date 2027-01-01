@@ -430,7 +430,8 @@ function adopt() {
 }
 
 addEventListener("storage", (event) => {
-    if (event.key === PREF.times) adopt();
+    if (event.key === PREF.times && event.newValue !== null) adopt();
+    else if (event.key === PREF.times) location.reload();
     if (event.key === PREF.profile) render();
 });
 

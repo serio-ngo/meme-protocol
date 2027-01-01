@@ -32,7 +32,8 @@ let queue: Promise<unknown> = Promise.resolve();
 
 const element = (tag: string, ...content: (string | Node)[]) => {
     const node = document.createElement(tag);
-    node.replaceChildren(...content);
+    for (const part of content)
+        node.appendChild(typeof part === "string" ? document.createTextNode(part) : part);
     return node;
 };
 

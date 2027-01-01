@@ -654,6 +654,8 @@ test("a like in another tab shows here and keeps the username being typed", asyn
     await other.locator("#like").click();
     await expect(page.locator("#like")).toHaveAttribute("aria-pressed", "true");
     await expect(user).toHaveValue("Ala");
+    await other.evaluate((key) => localStorage.removeItem(key), PREF.times);
+    await expect(page.locator("#end")).toBeHidden();
 });
 
 test("both former answer keys are removed and no reply is preselected", async ({ page }) => {

@@ -106,6 +106,7 @@ export async function returned() {
 }
 
 async function end(body: object) {
+    await syncing;
     const result = signedIn() ? ended((await post(ACCOUNT_URL, body)).status) : true;
     if (result === true) clear();
     return result;
