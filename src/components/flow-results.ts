@@ -3,18 +3,16 @@ import {
     ACTIVITY,
     ACTIVITY_SETTLE_MS,
     ACTIVITY_URL,
-    ANSWER_URL,
     CHOICE_URL,
     CONFIG,
     DOUBLE_CLICK_MS,
     GIF_MIME,
-    PREF,
     RETRIES,
     SETS,
 } from "../lib/config.ts";
-import { recall, remember } from "../lib/preferences.ts";
 import type { Option } from "../lib/rounds.ts";
 import type { FlowCopy } from "../lib/translations.ts";
+import { bindCard, preference } from "./answer-card.ts";
 import { $, hide, isStats, notify, post, query, setSource, str } from "./flow-browser.ts";
 import { createClipboard } from "./flow-clipboard.ts";
 
@@ -29,8 +27,7 @@ type Round = {
     picked: Option | null;
     ai: string;
     random: boolean;
-    activity: { receipt: string; masks: number[] };
-    answered: boolean;
+    activity: { receipt: string; masks: number[]; answered: boolean };
 };
 
 export const marks = (ids: string[], human: string | null, ai: string): Mark[] =>
@@ -54,8 +51,7 @@ const newRound = (): Round => ({
     picked: null,
     ai: "",
     random: false,
-    activity: { receipt: "", masks: slots() },
-    answered: false,
+    activity: { receipt: "", masks: slots(), answered: false },
 });
 const dirty = new Set<Round["activity"]>();
 let settle: ReturnType<typeof setTimeout> | undefined;
@@ -63,7 +59,7 @@ let labels: FlowCopy;
 let clipboard: ReturnType<typeof createClipboard>;
 let leave: (restart: boolean) => void;
 let retry: (from: number) => void;
-let away: IntersectionObserver;
+let card: ReturnType<typeof bindCard>;
 let sets: Round[] = SETS.map(newRound);
 let latest: Stats | null = null;
 const keep = (stats: Stats) => {
@@ -78,8 +74,6 @@ let current = 0;
 let generation = 0;
 let zoom: HTMLElement | null = null;
 const sending = new Set<Round>();
-let pending = false;
-let override: string | null | undefined;
 
 const send = (receipt: string, masks: number[], tries = RETRIES): Promise<unknown> =>
     post(ACTIVITY_URL, { receipt, masks }, undefined, true).then(
@@ -115,21 +109,6 @@ const move = (change: () => void) => {
         return change();
     document.startViewTransition(change).ready.catch(() => {});
 };
-const answerButtons = () => document.querySelectorAll<HTMLButtonElement>("[data-atypical]");
-const dock = () => {
-    if (document.activeElement === $("atypical-close"))
-        answerButtons()[0]?.focus({ preventScroll: true });
-    $("atypical").classList.remove("floating");
-};
-const preference = () =>
-    override !== undefined ? (override ?? undefined) : recall(PREF.answer, CONFIG.ATYPICAL);
-const showAnswer = (answer: string | undefined) => {
-    $("atypical").classList.toggle("floating", answer === undefined);
-    for (const button of answerButtons())
-        button.ariaPressed = String(button.dataset.atypical === answer);
-    $("forget-answer").hidden = answer === undefined;
-};
-
 function buildCells(round: Round) {
     const tile = query($<HTMLTemplateElement>("tile").content, ".cell");
     round.cells = round.options.map((o) => {
@@ -187,12 +166,11 @@ function render() {
     $("set-wait").hidden = round.status !== "loading";
     $("set-retry").hidden = round.status !== "failed";
     $("choices").classList.toggle("picked", end);
-    $("atypical").hidden = !end;
+    card.show(end, round.lead);
     $("stats").hidden = true;
     $("random").hidden = !round.random;
     $("summary-label").textContent = $("summary-description").textContent = "";
     if (ready) $("options").replaceChildren(...round.cells);
-    away.disconnect();
     if (!end) return;
     const ai = round.options.find((o) => o.asset_id === round.ai);
     const different = ai && ai !== round.picked;
@@ -202,8 +180,6 @@ function render() {
           ? labels.match
           : labels.random;
     $("summary-description").textContent = different ? ai.alt : "";
-    showAnswer(preference());
-    if (round.lead) away.observe(round.lead);
     if (latest) showStats(latest);
 }
 
@@ -262,14 +238,14 @@ async function choose(round: Round, o: Option, pointer = false) {
         if (!human) throw new Error();
         round.activity.receipt = str(data.receipt) ?? "";
         if (dirty.has(round.activity)) scheduleFlush();
-        round.answered = priorAnswer !== undefined;
+        round.activity.answered = priorAnswer !== undefined;
         await hold;
         round.picked = human;
         round.ai = aiPick;
         keep(stats);
         finish(round, human !== o);
         const now = preference();
-        if (!round.answered && now !== undefined) void setAnswer(now);
+        if (!round.activity.answered && now !== undefined) void card.answer(now);
         if (sets[current] === round)
             move(() => {
                 render();
@@ -315,53 +291,6 @@ function finish(round: Round, already: boolean) {
         () => notify(labels.retry, true),
     );
     round.lead = lead;
-}
-
-async function setAnswer(answer: string | null) {
-    if (pending) return;
-    const batch = generation;
-    const atypical = $("atypical");
-    const owed = () => sets.filter((r) => r.picked && r.activity.receipt && !r.answered);
-    let expired = false;
-    try {
-        if (answer !== null && owed().length) {
-            pending = true;
-            atypical.setAttribute("aria-busy", "true");
-            let failed = false;
-            for (let todo = owed(); todo.length && !failed; todo = owed()) {
-                const replies = await Promise.all(
-                    todo.map(async (r) => {
-                        const { status, data } = await post(ANSWER_URL, {
-                            receipt: r.activity.receipt,
-                            atypical: answer,
-                        });
-                        if (status === 410) r.answered = expired = true;
-                        if (status !== 200 || !isStats(data.stats))
-                            return status === 200 ? 500 : status;
-                        r.answered = true;
-                        keep(data.stats);
-                        return status;
-                    }),
-                );
-                failed = replies.some((status) => status !== 200 && status !== 410);
-            }
-            if (batch === generation && latest && sets[current]?.picked) showStats(latest);
-            if (failed) throw new Error();
-        }
-        override = undefined;
-        if (!remember(PREF.answer, answer)) {
-            override = answer;
-            if (answer !== null) remember(PREF.answer, null);
-            notify(labels.tabOnly, true);
-        }
-        if (batch === generation) showAnswer(answer ?? undefined);
-        if (expired && batch === generation) notify(labels.expired, true);
-    } catch {
-        if (batch === generation) notify(labels.retry, true);
-    } finally {
-        pending = false;
-        atypical.removeAttribute("aria-busy");
-    }
 }
 
 const api = {
@@ -416,15 +345,16 @@ export function bindResults(
         returnToComposer(restart);
     };
     addEventListener("pagehide", flush);
-    const atypical = $("atypical");
-    away = new IntersectionObserver(
-        ([e]) =>
-            e &&
-            atypical.classList.toggle(
-                "away",
-                !e.isIntersecting && e.boundingClientRect.bottom <= 0,
-            ),
-    );
+    card = bindCard({
+        copy,
+        owed: () =>
+            sets
+                .filter((r) => r.picked && r.activity.receipt && !r.activity.answered)
+                .map((r) => r.activity),
+        saved: keep,
+        settled: () => latest && sets[current]?.picked && showStats(latest),
+        batch: () => generation,
+    });
     document.querySelectorAll<HTMLButtonElement>("[data-set]").forEach((button, i) => {
         button.onclick = () => {
             if (i === current) return;
@@ -443,15 +373,5 @@ export function bindResults(
         retry(from);
     };
     $("edit").onclick = () => leave(false);
-    for (const button of answerButtons())
-        button.onclick = () => void setAnswer(button.dataset.atypical ?? null);
-    $("atypical-close").onclick = dock;
-    atypical.onkeydown = (e) => e.key === "Escape" && dock();
-    $("forget-answer").onclick = () => {
-        remember(PREF.timesAnswer, null);
-        void setAnswer(null);
-        dock();
-        answerButtons()[0]?.focus();
-    };
     return api;
 }

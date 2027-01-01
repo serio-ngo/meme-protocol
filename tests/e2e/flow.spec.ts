@@ -4,9 +4,9 @@ import { PREF } from "../../src/lib/config.ts";
 import { app, cell, gif, option, pick, png, tool } from "./app.ts";
 
 test("pad, answers, caption, media, sets cancelled by Edit and language", async ({ page }) => {
-    await page.addInitScript(() => {
+    await page.addInitScript((key) => {
         Object.assign(window, {
-            seedAnswer: Storage.prototype.setItem.bind(localStorage, "meme:local-answer", "yes"),
+            seedAnswer: Storage.prototype.setItem.bind(localStorage, key, "yes"),
         });
         Storage.prototype.removeItem = () => {
             throw Error("Storage disabled");
@@ -14,7 +14,7 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
         Storage.prototype.setItem = () => {
             throw Error("Storage disabled");
         };
-    });
+    }, PREF.answer);
     let answer = 200;
     let bad = false;
     const { sent, errors } = await app(page, {
@@ -317,15 +317,4 @@ test("a double click opens any meme full screen, before and after the pick", asy
         await expect(page.locator("#options .cell")).toHaveCount(4);
     }
     expect(sent.choices).toHaveLength(1);
-});
-
-test("Delete answer also deletes the answer that the game remembers", async ({ page }) => {
-    await app(page);
-    const keys = [PREF.answer, PREF.timesAnswer];
-    await page.addInitScript((all) => all.forEach((key) => localStorage.setItem(key, "yes")), keys);
-    await pick(page, "t1-0");
-    await page.locator("#forget-answer").click();
-    await expect(page.locator("#forget-answer")).toBeHidden();
-    const left = await page.evaluate((all) => all.map((key) => localStorage.getItem(key)), keys);
-    expect(left).toEqual([null, null]);
 });

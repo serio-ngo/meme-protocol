@@ -83,9 +83,9 @@ const en = {
         like: "Like",
         user: "Username",
         consent:
-            "By saving, you agree that we store your results and show your username on the board of the day and, if you answer the question, that we store the answer without your username. Later results are saved without asking, with the same answer.",
-        save: "Save result",
-        stop: "Stop saving",
+            "By choosing “Add to the board”, you agree that the foundation Fundacja „SERIO” shows your username with your score on the board of the day, also after later games. To withdraw, choose “Delete username”; it leaves today’s board tomorrow.",
+        save: "Add to the board",
+        stop: "Delete username",
         best: "Best today",
         born: "Born",
         next: "Next sign",
@@ -140,7 +140,8 @@ const en = {
         literal: "Literal",
         abstract: "Abstract",
         atypical: "Are you neurodivergent?",
-        localAnswer: "Answering lets us save it with this round. Changes apply to future rounds.",
+        localAnswer:
+            "By choosing an answer, you agree that the foundation Fundacja „SERIO” stores it for research with the results of this and later rounds of memes and the game. To withdraw, choose “Delete answer”.",
         tabOnly: "Browser storage unavailable. This change applies only in this tab.",
         previewOnly: "GIF captions are preview only.",
         forgetAnswer: "Delete answer",
@@ -199,46 +200,32 @@ const en = {
 
 const enTerms = {
     title: "Terms of use",
-    description: `${BRAND_PAGE.name} terms of use, image sources and data.`,
+    description: `${BRAND_PAGE.name} terms of use.`,
     effective: "Effective 1 January 2027.",
-    publisherTitle: "Publisher and contact",
-    publisher: `${BRAND_PAGE.name} is published by Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Contact us at`,
-    serviceTitle: "What the service does",
+    providerTitle: "Service provider and data controller",
+    provider: "Fundacja „SERIO”, ul. Stanisława Lema 2C/57, 80-126 Gdańsk, Poland,",
+    serviceTitle: "Service",
     service:
-        "Enter what you want to say. The service shows four memes in each of three sets. Copy your choice and send it in your messaging app. You can use the service without an account. By using the app, you accept these terms.",
-    imagesTitle: "Image sources and rights",
-    images: "In ASCII mode your browser turns meme templates from Imgflip into ASCII art, shown without a source link; every ASCII file carries a small serio logo. On the ASCII page your browser converts the file you choose on your device and does not send it to us. The images are meme templates published on Imgflip, and the animated GIFs are published on GIPHY. Your browser loads each image directly from Imgflip or GIPHY, and we do not keep copies. Each image links to its source file. GIFs from GIPHY carry a Powered By GIPHY mark. Copying an image does not grant any additional rights to use it. If you hold the rights to an image and want it removed, write to",
-    takedown: "We will remove it.",
-    gifUse: "You may download and share captioned GIFs only for non-commercial use and only as permitted by the rights to the original.",
-    textTitle: "Your text",
-    textBeforeLink:
-        "Our server sends your text to Anthropic, which picks four images from our catalogue and writes their captions. Anthropic handles storage according to its",
-    retention: "data retention policy",
-    textAfterLink:
-        "We do not store your text. Please leave out personal or confidential information.",
-    researchTitle: "What we record",
-    research:
-        "For each round, we record the example (if used), memes shown and their order, the mood you set (joy, sadness, surprise, calm), AI's choice, your choice, the emotion of both chosen memes, time, and technical details such as the model and prompt versions and the error when we showed a fallback set. We also store which of the three sets (balanced, literal, abstract) the round came from; each set is its own round. We also store whether it showed ASCII memes, images or GIFs, and which of the four memes were captioned, copied, downloaded or shared. We do not store caption text. We do not record your IP address. In meme rounds we do not record a personal identifier either. We save the round result whether or not you answer the neurodivergence question. At the end you can choose to tell us whether you are neurodivergent. Selecting an answer gives us permission to store it with the round. This browser remembers your consent and answer and adds it to your next rounds. “Delete answer” removes them from this browser; later rounds are stored without it. We use this data to compile aggregate statistics on how people and AI understand memes. We cannot link these records to you, so we cannot identify or delete your individual records on request.",
-    game: "In the game Sign of the times we store a result only when you enter a username and choose “Save result”. Later results are then saved automatically, with the same answer to the neurodivergence question, until you choose “Stop saving”, which removes your username and the answer remembered for the game from this browser. “Delete answer” in the meme rounds removes the answer for the game too. The only lasting trace of a saved game is the counters of that sign: how often each name was chosen and how many years off the answers were, separately for each answer to the neurodivergence question and for no answer. Your username, your score and the time the game ended go to the board of the day, where the username and the score are public. We delete them the first time anyone opens the game on a later day. We never store a username together with an answer to the neurodivergence question. A like adds to a counter, and we store an AI-made sign once someone likes it. When you choose “Next sign”, and each time an AI-made sign appears, we send Anthropic the coarse picture, its four names, the names of the signs you have played and a year chosen from your estimated birth years. Your browser works out that estimate and neither stores nor sends it.",
-    recipientsTitle: "Data recipients",
-    cloudflare:
-        "Cloudflare processes data on our behalf to host the service and store round and game data.",
-    anthropic:
-        "Anthropic processes the text from each round to select memes and write captions and, in Sign of the times, the coarse picture, the names and a year to guess the sign and draw the next one.",
-    imgflip:
-        "Imgflip and GIPHY deliver the meme images to your browser and receive your IP address when they do.",
+        "The service picks memes for a text or a mood, turns images and video into ASCII and offers the game Sign of the times. You need a browser with JavaScript. The contract lasts from when you start using the service until you stop. You must not submit unlawful content. Send a complaint to the email address above; we reply within 14 days.",
+    dataTitle: "Personal data",
+    purposes: [
+        "Text, mood and game data: AI picks memes and signs (Art. 6(1)(b) GDPR).",
+        "Results: research on how people and AI understand memes and signs (Art. 6(1)(f) GDPR).",
+        "Answer about neurodivergence: the same research, with consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR).",
+        "Username with score: the public board of the day, with consent (Art. 6(1)(a) GDPR).",
+        "IP address: protection against too many requests (Art. 6(1)(f) GDPR).",
+    ],
+    recipients:
+        "Recipients: Cloudflare (hosting), Anthropic (AI) and, with memes, Imgflip and GIPHY (IP address).",
     transfers:
-        "These companies may process data outside the European Economic Area, including in the United States.",
-    cookiesTitle: "Cookies",
-    cookies:
-        "The service uses no cookies, analytics or advertising. Your browser remembers the language and format you select and, in Sign of the times, your username, your answer to the neurodivergence question, the games you played and the next sign. The Chrome extension sends selected text for meme selection only when you choose Reply with a meme. Clear this site’s data to remove remembered choices.",
-    availabilityTitle: "Service availability",
-    availability:
-        "The service comes without a guarantee. When meme selection is unavailable or a request is blocked, we show a fixed fallback set and tell you.",
-    licencesTitle: "Licences",
-    licences: "The code is licensed under MIT. Image rights belong to their creators.",
-    changesTitle: "Changes to these terms",
-    changes: "We announce changes on this page and update the effective date.",
+        "Data may go to the USA: to Cloudflare and GIPHY under a European Commission decision (Data Privacy Framework), to Anthropic under standard contractual clauses, to Imgflip without such a decision, because otherwise we cannot show memes (Art. 49(1)(b) GDPR). Agreements:",
+    storage:
+        "We delete the username the first time anyone opens the game on a later day. We keep results and answers without a time limit. We do not store your text or IP address; Anthropic deletes the text within 30 days,",
+    exceptions: "with exceptions",
+    objection: "You can object to processing based on Art. 6(1)(f) GDPR.",
+    rights: "You can request access to your data, its rectification, erasure, restriction and portability, withdraw consent (without effect on earlier processing) and complain to the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych).",
+    voluntary: "Providing data is voluntary, but without a text or a mood we cannot pick memes.",
+    device: "Your browser stores your settings, answer, username and games to use them on your next visit.",
 };
 
 export const COPY: Record<Language, typeof en> = { en, pl };

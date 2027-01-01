@@ -1,7 +1,8 @@
 ---
-import { CONFIG, ROUTES, SETS } from "../lib/config.ts";
-import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
+import { CONFIG, SETS } from "../lib/config.ts";
+import { type FlowCopy, type Language } from "../lib/translations.ts";
 import StatsChart from "./StatsChart.astro";
+import AnswerCard from "./AnswerCard.astro";
 import ActionIcon from "./ActionIcon.astro";
 import Tile from "./Tile.astro";
 import "./FlowResults.css";
@@ -9,9 +10,8 @@ import "./FlowResults.css";
 interface Props {
     copy: FlowCopy;
     language: Language;
-    imageRights: string;
 }
-const { copy, language, imageRights } = Astro.props;
+const { copy, language } = Astro.props;
 const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
 ---
 
@@ -65,36 +65,8 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
             {copy.retry}
         </button>
     </div>
-    <div class="row" id="pick-row">
-        <a class="rights" href={localPath(language, ROUTES.imageRights)}>
-            {imageRights}
-        </a>
-    </div>
     <StatsChart {copy} {language} />
-    <fieldset class="card" id="atypical" hidden>
-        <legend>{copy.atypical}</legend>
-        <button type="button" class="icon" id="atypical-close" aria-label={copy.close}>
-            <ActionIcon name="close" />
-        </button>
-        <div class="answers">
-            {CONFIG.ATYPICAL.map((answer) => (
-                <button
-                    type="button"
-                    class="a-btn a-btn--2 a-btn--s"
-                    data-atypical={answer}
-                    aria-pressed="false"
-                >
-                    {copy[answer]}
-                </button>
-            ))}
-        </div>
-        <p class="hint">
-            {copy.localAnswer} <a href={localPath(language, ROUTES.research)}>{copy.details}</a>
-        </p>
-        <button type="button" class="a-btn a-btn--2 a-btn--s" id="forget-answer" hidden>
-            {copy.forgetAnswer}
-        </button>
-    </fieldset>
+    <AnswerCard {copy} {language} />
 </div>
 
 <Tile {copy} />

@@ -1,9 +1,11 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import * as v from "valibot";
 import { PREF, ROUTES, SERVER, SIGN } from "../../src/lib/config.ts";
 import { SignBody } from "../../src/lib/schema.ts";
-import { COPY } from "../../src/lib/translations.ts";
-import { proof } from "./app.ts";
+import { COPY, TERMS } from "../../src/lib/translations.ts";
+import { app, axe, pick, proof, stats } from "./app.ts";
 
 const { times, flow } = COPY.pl;
 const [first, last] = SIGN.years;
@@ -18,6 +20,7 @@ const sign = {
     svg,
     ai: { pick: 2, from: 1992 },
     likes: 3,
+    round: "round-7",
 };
 const made = {
     id: 9000,
@@ -27,6 +30,7 @@ const made = {
     svg,
     likes: 0,
     token: "made",
+    round: "round-made",
 };
 
 const picture = (page: Page) => page.locator("#picture");
@@ -50,7 +54,31 @@ async function finish(page: Page) {
     await expect(page.locator("#end")).toBeVisible();
 }
 
+const card = (page: Page) => page.getByRole("group", { name: flow.atypical });
+const reply = (page: Page, value: string) => card(page).locator(`[data-atypical=${value}]`);
+const bodies = (sent: { path: string; body: object }[], at: string) =>
+    sent.filter(({ path }) => path === at).map(({ body }) => body);
+const recorded = (route: Route) => {
+    const { token, asset_id } = route.request().postDataJSON();
+    return route.fulfill({
+        json: {
+            ai_pick: "2",
+            human_pick: asset_id,
+            match: false,
+            receipt: `r-${token}`,
+            stats,
+        },
+    });
+};
+const record = { token: sign.round, asset_id: "0", from: 1992 };
+const saved = { receipt: `r-${sign.round}`, user: "Ala" };
+
 const memory = (page: Page, key: string) => page.evaluate((at) => localStorage.getItem(at), key);
+
+const unsent = async (page: Page) =>
+    JSON.parse((await memory(page, PREF.times)) ?? "{}").unsent?.map(
+        ({ token }: { token: string }) => token,
+    );
 
 async function open(page: Page, stored?: object, answer = "", board: object[] = []) {
     const game = { day: 6, sign, board };
@@ -60,7 +88,9 @@ async function open(page: Page, stored?: object, answer = "", board: object[] = 
         if (pathname.startsWith(ROUTES.api))
             sent.push({ path: pathname, body: request.postDataJSON() });
     });
-    if (stored)
+    await page.context().route(ROUTES.choices, recorded);
+    await page.context().route(ROUTES.answers, (route) => route.fulfill({ json: { stats } }));
+    if (stored || answer)
         await page.addInitScript(
             (all) => {
                 for (const [key, value] of all)
@@ -68,7 +98,7 @@ async function open(page: Page, stored?: object, answer = "", board: object[] = 
             },
             [
                 [PREF.times, JSON.stringify(stored)],
-                [PREF.timesAnswer, answer],
+                [PREF.answer, answer],
             ] as const,
         );
     await page.route(ROUTES.times, async (route) => {
@@ -205,6 +235,7 @@ test("the second answer completes the picture and shows the name, the years, the
 }) => {
     const { sent } = await open(page);
     await finish(page);
+    await expect.poll(() => unsent(page)).toEqual([]);
     for (const reload of [false, true]) {
         if (reload) await page.reload({ waitUntil: "networkidle" });
         await expect(picture(page)).toHaveAttribute("width", String(128 * 8));
@@ -224,7 +255,7 @@ test("the second answer completes the picture and shows the name, the years, the
             line({ [sign.from]: was!, [sign.ai.from]: you! }),
         );
     }
-    expect(sent).toEqual([]);
+    expect(sent).toEqual([{ path: ROUTES.choices, body: record }]);
     await proof(page, test.info().title);
 });
 
@@ -245,108 +276,370 @@ test("a remembered username saves a finished game with one request, and the boar
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("#end")).toBeVisible();
     expect(sent).toEqual([
-        {
-            path: ROUTES.plays,
-            body: {
-                sign: 7,
-                pick: 0,
-                from: 1992,
-                at: expect.any(Number),
-                user: "Ala",
-                atypical: "no",
-            },
-        },
+        { path: ROUTES.choices, body: { ...record, atypical: "no" } },
+        { path: ROUTES.plays, body: saved },
     ]);
 });
 
-test("without a username nothing is sent until the form is, and Stop saving ends it", async ({
+test("without a username no name is sent until the form is, and Delete username ends it and keeps the answer", async ({
     page,
 }) => {
     await page.route(ROUTES.plays, boardReply);
     const { game, sent } = await open(page);
     await finish(page);
     await expect(page.locator("#stop")).toBeHidden();
-    expect(sent).toEqual([]);
+    await reply(page, "yes").click();
+    await expect(reply(page, "yes")).toHaveAttribute("aria-pressed", "true");
     const save = page.locator("#save").getByRole("button", { name: times.save, exact: true });
     await page.locator("#save input[name=user]").fill("   ");
     await save.click();
+    expect(bodies(sent, ROUTES.plays)).toEqual([]);
     await page.locator("#save input[name=user]").fill("Ala");
-    await page.locator("#save select[name=atypical]").selectOption("yes");
     await save.click();
     await expect(page.locator("#save")).toBeHidden();
     await expect(page.getByRole("status")).toHaveText(flow.done);
     await expect(page.getByRole("heading", { name: times.best })).toBeFocused();
-    expect(await memory(page, PREF.timesAnswer)).toBe("yes");
-    expect(sent.map((s) => s.body)).toEqual([
-        { sign: 7, pick: 0, from: 1992, at: expect.any(Number), user: "Ala", atypical: "yes" },
-    ]);
+    expect(bodies(sent, ROUTES.plays)).toEqual([saved]);
     await page.getByRole("button", { name: times.stop, exact: true }).click();
     await expect(page.locator("#stop")).toBeHidden();
     await expect(page.getByRole("heading", { name: times.when })).toBeFocused();
     expect(JSON.parse((await memory(page, PREF.times))!)).toMatchObject({ user: "" });
-    expect(await memory(page, PREF.timesAnswer)).toBeNull();
+    expect(await memory(page, PREF.answer)).toBe("yes");
     game.day = 7;
-    game.sign = { ...sign, id: 8 };
+    game.sign = { ...sign, id: 8, round: "round-8" };
     await page.reload();
     await expect(page.locator("#end")).toBeHidden();
     await finish(page);
     await expect(page.locator("#save")).toBeVisible();
-    expect(sent).toHaveLength(1);
+    expect(bodies(sent, ROUTES.plays)).toHaveLength(1);
     await proof(page, test.info().title);
 });
 
-for (const [what, act, left] of [
-    [
-        "Stop saving",
-        (page: Page) => page.getByRole("button", { name: times.stop, exact: true }).click(),
-        "",
-    ],
-    [
-        "Delete answer in another tab",
-        (page: Page) => page.evaluate((key) => localStorage.removeItem(key), PREF.timesAnswer),
-        "Ala",
-    ],
-] as const)
-    test(`${what} while a game is being saved holds for the next one`, async ({ page }) => {
-        let release = () => {};
-        const held = new Promise<void>((done) => (release = done));
-        await page.route(ROUTES.plays, async (route) => {
-            await held;
-            await boardReply(route);
-        });
-        const { sent } = await open(page, { user: "Ala" }, "yes");
-        await finish(page);
-        await act(page);
-        release();
-        await expect(page.locator("#board").getByRole("listitem")).toHaveCount(4);
-        expect(sent).toHaveLength(1);
-        expect(JSON.parse((await memory(page, PREF.times))!)).toMatchObject({ user: left });
-        expect(await memory(page, PREF.timesAnswer)).toBeNull();
+test("Delete username while a game is being saved holds for the next one", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route(ROUTES.plays, async (route) => {
+        await held;
+        await boardReply(route);
     });
+    const { sent } = await open(page, { user: "Ala" }, "yes");
+    await finish(page);
+    await expect.poll(() => bodies(sent, ROUTES.plays)).toEqual([saved]);
+    await page.getByRole("button", { name: times.stop, exact: true }).click();
+    release();
+    await expect(page.locator("#board").getByRole("listitem")).toHaveCount(4);
+    expect(bodies(sent, ROUTES.plays)).toHaveLength(1);
+    expect(JSON.parse((await memory(page, PREF.times))!)).toMatchObject({ user: "" });
+    expect(await memory(page, PREF.answer)).toBe("yes");
+});
 
-test("a save that fails keeps the form and its values", async ({ page }) => {
+test("a save that fails keeps the form and its value", async ({ page }) => {
     let tries = 0;
     await page.route(ROUTES.plays, (route) =>
         tries++ ? boardReply(route) : route.fulfill({ status: 503, json: { error: flow.retry } }),
     );
-    const { sent } = await open(page);
+    const { sent } = await open(page, undefined, "no");
     await finish(page);
     const user = page.locator("#save input[name=user]");
-    const atypical = page.locator("#save select[name=atypical]");
     const save = page.locator("#save").getByRole("button", { name: times.save, exact: true });
     await user.fill("Ala");
-    await atypical.selectOption("yes");
     await save.click();
     await expect(page.getByRole("alert")).toHaveText(flow.retry);
     await expect(user).toHaveValue("Ala");
-    await expect(atypical).toHaveValue("yes");
     await proof(page, test.info().title);
     await save.click();
     await expect(page.locator("#save")).toBeHidden();
     await expect(page.locator("#snackbar-alert")).toBeEmpty();
     await expect(page.getByRole("status")).toHaveText(flow.done);
-    expect(sent).toHaveLength(2);
-    expect(sent[1]!.body).toEqual(sent[0]!.body);
+    expect(bodies(sent, ROUTES.plays)).toEqual([saved, saved]);
+});
+
+test("a game recorded by the server goes to today's board with its receipt", async ({ page }) => {
+    const replies: [string, number][] = [];
+    const sent: { path: string; body: object }[] = [];
+    page.on("response", (response) => {
+        const { pathname } = new URL(response.url());
+        if (!pathname.startsWith(ROUTES.api)) return;
+        replies.push([pathname, response.status()]);
+        sent.push({ path: pathname, body: response.request().postDataJSON() });
+    });
+    await page.goto(ROUTES.times);
+    const game = JSON.parse((await page.locator("#game").textContent())!);
+    await name(page, 0).click();
+    await years(page, game.sign.from);
+    await page.locator("#save input[name=user]").fill("e2e");
+    await page.locator("#save").getByRole("button", { name: times.save, exact: true }).click();
+    await expect(page.locator("#save")).toBeHidden();
+    expect(replies).toEqual([
+        [ROUTES.choices, 200],
+        [ROUTES.plays, 200],
+    ]);
+    expect(Object.keys(bodies(sent, ROUTES.plays)[0]!).sort()).toEqual(["receipt", "user"]);
+});
+
+test("a record that failed is sent again at load with the same token, also for an AI-made game after Next", async ({
+    page,
+}) => {
+    let down = true;
+    let asked = 0;
+    await page.route(ROUTES.signs, (route) =>
+        route.fulfill({
+            json: { ai: { pick: 0, from: 1991 }, next: { ...made, id: made.id + asked++ } },
+        }),
+    );
+    await page.route(ROUTES.choices, (route) =>
+        down ? route.fulfill({ status: 503, json: { error: flow.retry } }) : recorded(route),
+    );
+    const { sent } = await open(page, undefined, "no");
+    await finish(page);
+    await page.getByRole("button", { name: times.next, exact: true }).click();
+    await expect(name(page, 3)).toContainText("Domofon");
+    await name(page, 1).click();
+    await years(page, 1985);
+    await page.getByRole("button", { name: times.next, exact: true }).click();
+    await expect(page.locator("#end")).toBeHidden();
+    const games = [
+        { ...record, atypical: "no" },
+        { token: made.round, asset_id: "1", from: 1985, atypical: "no" },
+    ];
+    await expect.poll(() => bodies(sent, ROUTES.choices)).toEqual(expect.arrayContaining(games));
+    down = false;
+    const before = bodies(sent, ROUTES.choices).length;
+    const again = () => bodies(sent, ROUTES.choices).slice(before);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect.poll(() => again().length).toBe(2);
+    expect(again()).toEqual(expect.arrayContaining(games));
+    await expect.poll(() => unsent(page)).toEqual([]);
+    await page.reload({ waitUntil: "networkidle" });
+    expect(again()).toHaveLength(2);
+});
+
+test("a game begun in the old version is not recorded, the next one is", async ({ page }) => {
+    const { game, sent } = await open(page, { day: 6, play: { pick: 0 } });
+    await years(page, 1992);
+    await expect(page.locator("#end")).toBeVisible();
+    await page.reload({ waitUntil: "networkidle" });
+    expect(sent).toEqual([]);
+    game.day = 7;
+    game.sign = { ...sign, id: 8, round: "round-8" };
+    await page.reload();
+    await finish(page);
+    await expect
+        .poll(() => bodies(sent, ROUTES.choices))
+        .toEqual([{ ...record, token: "round-8" }]);
+});
+
+test("the card of the meme results asks after a finished game and floats until closed", async ({
+    page,
+}) => {
+    await open(page);
+    await expect(page.locator("#atypical")).toBeHidden();
+    await finish(page);
+    await expect(card(page)).toBeVisible();
+    for (const value of [flow.yes, flow.no, flow.unknown])
+        await expect(card(page).getByRole("button", { name: value, exact: true })).toBeVisible();
+    await expect(card(page)).toContainText(flow.localAnswer);
+    await expect(page.locator("#forget-answer")).toBeHidden();
+    await expect(card(page)).toHaveClass(/floating/);
+    await axe(page);
+    await proof(page, test.info().title);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await card(page).getByRole("button", { name: flow.close, exact: true }).click();
+    await expect(card(page)).not.toHaveClass(/floating/);
+    await expect(card(page)).toBeVisible();
+});
+
+test("one tap sends the answer with the finished game and remembers it", async ({ page }) => {
+    const { sent } = await open(page);
+    await finish(page);
+    await reply(page, "yes").click();
+    await expect
+        .poll(() => bodies(sent, ROUTES.answers))
+        .toEqual([{ receipt: saved.receipt, atypical: "yes" }]);
+    await expect(reply(page, "yes")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#forget-answer")).toBeVisible();
+    expect(await memory(page, PREF.answer)).toBe("yes");
+    await proof(page, test.info().title);
+});
+
+test("a tap while the game is being recorded still reaches it", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route(ROUTES.choices, async (route) => {
+        await held;
+        await recorded(route);
+    });
+    const { sent } = await open(page);
+    await finish(page);
+    await reply(page, "yes").click();
+    release();
+    await expect
+        .poll(() => bodies(sent, ROUTES.answers))
+        .toEqual([{ receipt: saved.receipt, atypical: "yes" }]);
+});
+
+test("a tap while an AI-made game is being recorded reaches it after Next", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    let asked = 0;
+    await page.route(ROUTES.signs, (route) =>
+        route.fulfill({
+            json: {
+                ai: { pick: 0, from: 1991 },
+                next: { ...made, id: made.id + asked, round: `${made.round}-${asked++}` },
+            },
+        }),
+    );
+    await page.route(ROUTES.choices, async (route) => {
+        if (route.request().postDataJSON().token !== sign.round) await held;
+        await recorded(route);
+    });
+    const { sent } = await open(page);
+    const next = page.getByRole("button", { name: times.next, exact: true });
+    await finish(page);
+    await next.click();
+    await expect(page.locator("#end")).toBeHidden();
+    await name(page, 1).click();
+    await years(page, 1985);
+    await reply(page, "yes").click();
+    await next.click();
+    await expect(page.locator("#end")).toBeHidden();
+    expect(bodies(sent, ROUTES.answers)).toEqual([]);
+    release();
+    await expect
+        .poll(() => bodies(sent, ROUTES.answers))
+        .toEqual([{ receipt: `r-${made.round}-0`, atypical: "yes" }]);
+});
+
+test("an unrecorded game keeps its own answer, and a changed one is not sent with it", async ({
+    page,
+}) => {
+    let down = true;
+    await page.route(ROUTES.choices, (route) =>
+        down ? route.fulfill({ status: 503, json: { error: flow.retry } }) : recorded(route),
+    );
+    const { sent } = await open(page, undefined, "yes");
+    await finish(page);
+    const choices = () => bodies(sent, ROUTES.choices);
+    await expect.poll(choices).toEqual([{ ...record, atypical: "yes" }]);
+    await page.evaluate((key) => localStorage.setItem(key, "no"), PREF.answer);
+    await page.locator("#snackbar-button").click();
+    await expect.poll(choices).toHaveLength(2);
+    expect(choices()[1]).toEqual(record);
+    await page.evaluate((key) => localStorage.setItem(key, "yes"), PREF.answer);
+    down = false;
+    await page.locator("#snackbar-button").click();
+    await expect.poll(choices).toHaveLength(3);
+    expect(choices()[2]).toEqual({ ...record, atypical: "yes" });
+    await expect(page.locator("#save")).toBeVisible();
+});
+
+test("an answer goes with later games and memes, never with an earlier unrecorded game", async ({
+    page,
+    context,
+}) => {
+    let down = true;
+    let asked = 0;
+    await page.route(ROUTES.signs, (route) =>
+        route.fulfill({
+            json: {
+                ai: { pick: 0, from: 1991 },
+                next: { ...made, id: made.id + asked, round: `${made.round}-${asked++}` },
+            },
+        }),
+    );
+    await page.route(ROUTES.choices, (route) =>
+        down && route.request().postDataJSON().token === sign.round
+            ? route.fulfill({ status: 503, json: { error: flow.retry } })
+            : recorded(route),
+    );
+    const { sent } = await open(page);
+    const next = page.getByRole("button", { name: times.next, exact: true });
+    const play = async () => {
+        await next.click();
+        await expect(page.locator("#end")).toBeHidden();
+        await name(page, 1).click();
+        await years(page, 1985);
+        await expect(page.locator("#end")).toBeVisible();
+    };
+    await finish(page);
+    await play();
+    await reply(page, "yes").click();
+    await expect
+        .poll(() => bodies(sent, ROUTES.answers))
+        .toEqual([{ receipt: `r-${made.round}-0`, atypical: "yes" }]);
+    await play();
+    await expect
+        .poll(() => bodies(sent, ROUTES.choices).at(-1))
+        .toMatchObject({ token: `${made.round}-1`, atypical: "yes" });
+    await expect.poll(() => unsent(page)).toEqual([sign.round]);
+    down = false;
+    const before = bodies(sent, ROUTES.choices).length;
+    await page.reload({ waitUntil: "networkidle" });
+    await expect.poll(() => bodies(sent, ROUTES.choices).slice(before)).toEqual([record]);
+    expect(bodies(sent, ROUTES.answers)).toHaveLength(1);
+    const other = await context.newPage();
+    const memes = await app(other);
+    await other.goto("/en");
+    await expect.poll(() => memory(other, PREF.answer)).toBe("yes");
+    await pick(other, "t1-0");
+    expect(memes.sent.choices.at(-1)).toMatchObject({ atypical: "yes" });
+});
+
+test("an answer deleted in memes or in the game is sent by neither", async ({ page, context }) => {
+    const { game, sent } = await open(page);
+    await page.evaluate((key) => localStorage.setItem(key, "yes"), PREF.answer);
+    const other = await context.newPage();
+    const memes = await app(other);
+    await other.goto("/en");
+    await expect.poll(() => memory(other, PREF.answer)).toBe("yes");
+    await pick(other, "t1-0");
+    expect(memes.sent.choices.at(-1)).toMatchObject({ atypical: "yes" });
+    await other.locator("#forget-answer").click();
+    await expect(other.locator("#forget-answer")).toBeHidden();
+    await expect.poll(() => memory(page, PREF.answer)).toBeNull();
+    await page.bringToFront();
+    await finish(page);
+    await expect.poll(() => bodies(sent, ROUTES.choices)).toEqual([record]);
+    await reply(page, "yes").click();
+    await page.locator("#forget-answer").click();
+    await expect(page.locator("#forget-answer")).toBeHidden();
+    expect(await memory(page, PREF.answer)).toBeNull();
+    await expect.poll(() => memory(other, PREF.answer)).toBeNull();
+    await other.bringToFront();
+    await pick(other, "t4-0");
+    expect(memes.sent.choices.at(-1)).not.toHaveProperty("atypical");
+    game.day = 7;
+    game.sign = { ...sign, id: 8, round: "round-8" };
+    await page.bringToFront();
+    await page.reload();
+    await finish(page);
+    await expect
+        .poll(() => bodies(sent, ROUTES.choices).at(-1))
+        .toEqual({ ...record, token: "round-8" });
+});
+
+test("both former answer keys are removed and no reply is preselected", async ({ page }) => {
+    const old = ["meme:local-answer", "meme:times-answer"];
+    await page.addInitScript(
+        (keys) => keys.forEach((key) => localStorage.setItem(key, "yes")),
+        old,
+    );
+    const { sent } = await open(page);
+    await finish(page);
+    for (const key of old) expect(await memory(page, key)).toBeNull();
+    await expect(card(page)).toBeVisible();
+    await expect(card(page).locator("[aria-pressed=true]")).toHaveCount(0);
+    await expect.poll(() => bodies(sent, ROUTES.choices)).toEqual([record]);
+    await proof(page, test.info().title);
+});
+
+test("the terms notice stands under the game", async ({ page }) => {
+    await page.goto(ROUTES.times);
+    await expect(page.locator(".game + #terms-note")).toHaveText(
+        `${flow.termsNotice} ${TERMS.pl.title}.`,
+    );
+    await proof(page, test.info().title);
 });
 
 test("a like is sent once and stays after a reload", async ({ page }) => {
@@ -364,7 +657,7 @@ test("a like is sent once and stays after a reload", async ({ page }) => {
     await expect(like).toHaveAttribute("aria-pressed", "true");
     await press(page, "#like");
     await page.waitForLoadState("networkidle");
-    expect(sent).toEqual([{ path: ROUTES.likes, body: { sign: 7 } }]);
+    expect(bodies(sent, ROUTES.likes)).toEqual([{ sign: 7 }]);
     await proof(page, test.info().title);
 });
 
@@ -383,15 +676,16 @@ test("the next sign is asked for with the small picture, its names, the window, 
         });
     });
     const { sent } = await open(page, undefined, "", [{ user: "Ola", score: 100 }]);
+    const asks = () => sent.filter(({ path }) => path !== ROUTES.choices);
     await finish(page);
     await expect(page.locator("#top")).toBeVisible();
     await page.getByRole("button", { name: times.next, exact: true }).click();
     await expect(name(page, 3)).toContainText("Domofon");
     await expect(picture(page)).toHaveAttribute("width", String(24 * 8));
     await expect(picture(page)).toHaveAccessibleName(times.what);
-    await expect.poll(() => sent.length).toBe(2);
+    await expect.poll(() => asks().length).toBe(2);
     for (const [i, on] of [sign, made].entries()) {
-        const { body } = sent[i]!;
+        const { body } = asks()[i]!;
         expect(Object.keys(body).sort()).toEqual(["names", "picture", "played", "width", "year"]);
         expect(v.is(SignBody, body)).toBe(true);
         expect(body.names).toEqual(on.text.slice(0, 4));
@@ -421,12 +715,12 @@ test("the next sign is asked for with the small picture, its names, the window, 
     await expect(name(page, 2).locator(".ai")).toBeVisible();
     await expect(page.locator("#score")).toBeVisible();
     await expect(page.locator("#top")).toBeHidden();
-    expect(sent).toHaveLength(2);
+    expect(asks()).toHaveLength(2);
     await page.route(ROUTES.likes, (route) => route.fulfill({ json: { likes: 1 } }));
     await page.locator("#like").click();
     await expect(page.locator("#like")).toHaveAttribute("aria-pressed", "true");
     const { id, token } = made;
-    expect(sent[2]).toEqual({
+    expect(asks()[2]).toEqual({
         path: ROUTES.likes,
         body: { sign: id, token, ai: { pick: 2, from: 1987 } },
     });
@@ -468,7 +762,7 @@ test("a failed next sign shows the retry button and leaves the finished game as 
     await expect(next).toHaveText(times.next);
     for (const count of [1, 2]) {
         await next.click();
-        await expect.poll(() => sent.length).toBe(count);
+        await expect.poll(() => bodies(sent, ROUTES.signs).length).toBe(count);
         await expect(next).toHaveText(flow.retry);
         await expect(page.locator("#end-title")).toContainText("Walkman");
         await expect(page.locator("#score")).toHaveText("80 / 100");
@@ -511,28 +805,25 @@ test("the game can be finished in a browser that stores nothing", async ({ page 
     await proof(page, test.info().title);
 });
 
-test("statistics show the game's chart and the average years off after enough saved games", async ({
+test("statistics show the game's chart and one line of right names and years off after enough games of finished days", async ({
     page,
 }) => {
-    expect((await page.goto(ROUTES.times))?.status()).toBe(200);
+    await page.goto(ROUTES.times);
     const today = JSON.parse((await page.locator("#game").textContent())!);
-    for (let i = 0; i < SERVER.STATS_MIN_ROUNDS; i++) {
-        const data = {
-            sign: today.sign.id,
-            pick: 0,
-            from: today.sign.from,
-            at: Date.now() + i,
-            user: "e2e",
-        };
-        expect((await page.request.post(ROUTES.plays, { data })).status()).toBe(200);
-    }
+    execFileSync(process.execPath, [
+        fileURLToPath(new URL("../../node_modules/wrangler/bin/wrangler.js", import.meta.url)),
+        ...["d1", "execute", "MEME_DB", "--local", "--command"],
+        `INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, human_pick, model, prompt_version, created_at, expires_at, answered_at, media_kind, set_type, year_off) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${SERVER.STATS_MIN_ROUNDS}) SELECT lower(hex(randomblob(16))), '${today.sign.id}', '["0","1","2","3"]', '["0","1","2","3"]', '0', '0', '${SERVER.SIGN.model}', 'e2e', 0, 0, 0, 'times', 'daily', 2 FROM n`,
+    ]);
     await page.goto(ROUTES.stats);
     await expect(page.getByRole("heading", { name: times.title, exact: true })).toBeVisible();
-    const averages = page
+    const line = page
         .getByRole("article")
         .locator("p")
-        .filter({ hasText: /\d\D+\d/ });
-    await expect(averages).toHaveCount(1);
-    await expect(averages).toContainText(flow.aiPick);
+        .filter({ hasText: /\d+%\D+\d+%\D+\d\D+\d/ });
+    await expect(line).toHaveCount(1);
+    await expect(line).toHaveText(
+        /^Trafione nazwy: ludzie \d+%, AI \d+%\. Średnia pomyłka w latach: ludzie [\d,]+, AI [\d,]+\.$/,
+    );
     await proof(page, test.info().title);
 });

@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { choose } from "../src/lib/rounds.ts";
+import { today } from "../src/lib/signs.ts";
+import { d1 } from "./d1.ts";
 
 const db = new DatabaseSync(":memory:");
 for (const file of readdirSync("migrations").sort())
@@ -81,4 +84,22 @@ test("#199 AC1 an old None round stays in the round count but not in the agreeme
             .map((r) => [r.rounds, r.agreed, r.agreed_of, r.agreed_pct]),
         [[2, 1, 1, 100]],
     );
+});
+
+test("a game changes no result of the analysis queries", async (t) => {
+    const games = d1(t);
+    const results = () =>
+        readFileSync("analysis/activity.sql", "utf8")
+            .split(/;\s*$/m)
+            .filter((sql) => sql.trim())
+            .map((sql) => games.rows(sql));
+    const before = results();
+    const { sign } = await today(games, "test-secret");
+    const res = await choose(
+        games,
+        { token: sign.round, asset_id: "0", from: 1983 },
+        "test-secret",
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(results(), before);
 });

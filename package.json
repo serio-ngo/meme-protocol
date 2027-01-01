@@ -76,9 +76,16 @@
         "!dist/client/_astro/gif-*.js",
         "!dist/client/_astro/ascii-worker*.js",
         "!dist/client/_astro/ascii.*.js",
-        "!dist/client/_astro/times*.js"
+        "!dist/client/_astro/times*.js",
+        "!dist/client/_astro/answer-card.*.js"
       ],
       "limit": "19 kB",
+      "gzip": true
+    },
+    {
+      "name": "Answer card",
+      "path": "dist/client/_astro/answer-card.*.js",
+      "limit": "1 kB",
       "gzip": true
     },
     {
@@ -181,13 +188,13 @@
       "mema",
       "neuroatypową",
       "neuroatypowość",
+      "neuroatypowości",
       "Neuroatypowi",
       "neurodivergence",
       "neurodivergent",
       "Neurotypowi",
       "promptfoo",
       "Serio",
-      "takedown",
       "uncaptioned",
       "vars",
       "Wrangler",

@@ -21,22 +21,12 @@ const [foundation, research] =
               "Fundacja SERIO builds digital tools with neurodivergent people in mind. One of our goals is accessible communication.",
               "We measure how often a person and AI make the same choice. We want to understand when an image helps someone express what they mean.",
           ];
-const [hits, total, off, people] =
-    language === "pl"
-        ? [
-              "Trafione nazwy w grze. Procent przy punkcie to udział grupy w pokazanych grach.",
-              "Trafione ogółem",
-              "Średnia pomyłka w latach",
-              "ludzie",
-          ]
-        : [
-              "Right names in the game. The percentage by each dot is the group’s share of the games shown.",
-              "Right overall",
-              "Average years off",
-              "people",
-          ];
 const [data, game] = await Promise.all([stats(env.MEME_DB), signStats(env.MEME_DB)]);
 const years = (value: number) => value.toLocaleString(language, { maximumFractionDigits: 1 });
+const [names, off, people] =
+    language === "pl"
+        ? ["Trafione nazwy:", "Średnia pomyłka w latach:", "ludzie"]
+        : ["Right names:", "Average years off:", "people"];
 ---
 
 <Base
@@ -56,11 +46,10 @@ const years = (value: number) => value.toLocaleString(language, { maximumFractio
                     prefix="game-"
                     heading="h2"
                     title={times.title}
-                    caption={hits}
-                    {total}
                 />
                 <p>
-                    {off}: {people} {years(game.off)}, {copy.aiPick} {years(game.aiOff)}.
+                    {names} {people} {Math.round(game.hits)}%, AI {Math.round(game.aiHits)}%. {off}{" "}
+                    {people} {years(game.off)}, AI {years(game.aiOff)}.
                 </p>
             </>
         )}

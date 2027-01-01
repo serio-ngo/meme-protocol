@@ -2,31 +2,26 @@
 import { env } from "cloudflare:workers";
 import Base from "../../layouts/Base.astro";
 import ActionIcon from "../../components/ActionIcon.astro";
+import AnswerCard from "../../components/AnswerCard.astro";
 import Pixel from "../../components/Pixel.astro";
 import Snackbar from "../../components/Snackbar.astro";
-import {
-    ASCII_ART,
-    BRAND_PAGE,
-    CONFIG,
-    DEFAULT_LANGUAGE,
-    ROUTES,
-    SERVER,
-    SIGN,
-} from "../../lib/config.ts";
-import { COPY, localPath } from "../../lib/translations.ts";
+import { ASCII_ART, BRAND_PAGE, DEFAULT_LANGUAGE, ROUTES, SERVER, SIGN } from "../../lib/config.ts";
+import { COPY, TERMS, localPath } from "../../lib/translations.ts";
 import { names } from "../../lib/score.ts";
+import { secretOf } from "../../lib/api.ts";
 import { today } from "../../lib/signs.ts";
-import "../../components/Flow.css";
+import "../../components/FlowBase.css";
+import "../../components/AnswerCard.css";
 
 export const prerender = false;
 if (Astro.params.lang && Astro.params.lang !== "en") return new Response(null, { status: 404 });
 const language = Astro.params.lang ? "en" : "pl";
 const { flow, times } = COPY[language];
 Astro.response.headers.set("cache-control", "no-store");
-const data = await today(env.MEME_DB).catch(() => undefined);
+const data = await today(env.MEME_DB, secretOf(env)).catch(() => undefined);
 if (!data) Astro.response.status = 503;
-const { retry, expired, again, loading, done } = flow;
-const copy = { retry, expired, again, loading, done, next: times.next };
+const { retry, expired, again, loading, done, tabOnly } = flow;
+const copy = { retry, expired, again, loading, done, tabOnly, next: times.next };
 ---
 
 <Base
@@ -150,17 +145,6 @@ const copy = { retry, expired, again, loading, done, next: times.next };
                                     required
                                 />
                             </div>
-                            <label class="a-label" for="neuro">
-                                {flow.atypical}
-                            </label>
-                            <div class="a-field">
-                                <select id="neuro" name="atypical">
-                                    <option value="">{flow.skipped}</option>
-                                    {CONFIG.ATYPICAL.map((answer) => (
-                                        <option value={answer}>{flow[answer]}</option>
-                                    ))}
-                                </select>
-                            </div>
                             <p class="hint">
                                 {times.consent}{" "}
                                 <a href={localPath(language, ROUTES.research)}>{flow.details}</a>
@@ -200,6 +184,14 @@ const copy = { retry, expired, again, loading, done, next: times.next };
                 </a>
             </p>
         )}
+        {data && (
+            <>
+                <p id="terms-note">
+                    {flow.termsNotice} {TERMS[language].title}.
+                </p>
+                <AnswerCard copy={flow} {language} />
+            </>
+        )}
         <Snackbar />
         <noscript>
             <p>{flow.javascript}</p>
@@ -220,6 +212,9 @@ const copy = { retry, expired, again, loading, done, next: times.next };
         margin: 0 0 1rem;
         color: var(--ink-2);
         font-size: 1rem;
+    }
+    #terms-note {
+        margin-top: 1.5rem;
     }
     .game {
         display: grid;
