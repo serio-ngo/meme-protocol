@@ -611,6 +611,8 @@ export const SECURITY_HEADERS = {
 } as const;
 export const TERMS_LINKS = {
     contact: "kontakt@serio.org.pl",
+    cloudflare: "https://www.cloudflare.com/cloudflare-customer-dpa/",
+    anthropic: "https://www.anthropic.com/legal/data-processing-addendum",
     dataRetention:
         "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
 } as const;
@@ -665,7 +667,6 @@ export const ROUTES = {
     ascii: "/ascii",
     times: "/times",
     terms: "/terms",
-    imageRights: "/terms#images",
     research: "/terms#research",
     api: "/api/",
     rounds: ROUND_URL,

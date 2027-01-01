@@ -20,7 +20,7 @@ export const pl = {
         like: "Lubię to",
         user: "Nick",
         consent:
-            "Zapisując nick, zgadzasz się na pokazanie go z wynikiem w tabeli dnia. Kolejne wyniki trafią do niej same.",
+            "Wybierając „Dodaj do tabeli”, zgadzasz się, by Fundacja „SERIO” pokazywała nick z wynikiem w tabeli dnia, także po kolejnych grach. Zgodę cofniesz przyciskiem „Usuń nick”; z dzisiejszej tabeli nick zniknie jutro.",
         save: "Dodaj do tabeli",
         stop: "Usuń nick",
         best: "Najlepsi dziś",
@@ -78,7 +78,7 @@ export const pl = {
         abstract: "Abstrakcyjny",
         atypical: "Czy jesteś osobą neuroatypową?",
         localAnswer:
-            "Odpowiadając, zgadzasz się na zapis odpowiedzi z tym i kolejnymi wynikami w całym serwisie, zawsze bez nicku. Zmiany dotyczą kolejnych wyników.",
+            "Wybierając odpowiedź, zgadzasz się, by Fundacja „SERIO” zapisywała ją do badań z wynikami tej i kolejnych rund memów i gry. Zgodę cofniesz przyciskiem „Usuń odpowiedź”.",
         tabOnly: "Pamięć przeglądarki niedostępna. Zmiana działa tylko w tej karcie.",
         previewOnly: "Podpis GIF-a widać tylko w podglądzie.",
         forgetAnswer: "Usuń odpowiedź",
@@ -137,43 +137,29 @@ export const pl = {
 
 export const plTerms = {
     title: "Regulamin",
-    description: `Zasady korzystania z serwisu ${BRAND_PAGE.name}, pochodzenie memów i dane.`,
-    effective: "Obowiązuje od 2 stycznia 2027 r.",
-    publisherTitle: "Wydawca i kontakt",
-    publisher: `Serwis ${BRAND_PAGE.name} wydaje Fundacja Serio, ul. Lema 2C/57, 80-126 Gdańsk, KRS 0001260622, NIP 5833576778, REGON 545486785. Kontakt:`,
-    serviceTitle: "Co robi serwis",
+    description: `Regulamin serwisu ${BRAND_PAGE.name}.`,
+    effective: "Obowiązuje od 1 stycznia 2027 r.",
+    providerTitle: "Usługodawca i administrator danych",
+    provider: "Fundacja „SERIO”, ul. Stanisława Lema 2C/57, 80-126 Gdańsk,",
+    serviceTitle: "Usługa",
     service:
-        "Wpisujesz, co chcesz przekazać. Serwis pokazuje po cztery memy w każdym z trzech zestawów. Wybrany mem kopiujesz do schowka i wysyłasz w swoim komunikatorze. Nie trzeba zakładać konta. Korzystając z aplikacji, akceptujesz regulamin.",
-    imagesTitle: "Źródła i prawa do obrazów",
-    images: "W trybie ASCII Twoja przeglądarka zamienia szablony memów z Imgflip w ASCII, bez linku do źródła; każdy plik ASCII ma małe logo serio. Na stronie ASCII Twoja przeglądarka zamienia wybrany plik na Twoim urządzeniu i nie wysyła go do nas. Obrazy to szablony memów opublikowane w serwisie Imgflip, a animowane GIF-y – w serwisie GIPHY. Twoja przeglądarka pobiera każdy obraz bezpośrednio z Imgflip lub GIPHY, a my nie przechowujemy kopii. Każdy obraz ma link do swojego źródła. GIF-y z GIPHY mają znak Powered By GIPHY. Skopiowanie obrazu nie nadaje dodatkowych praw do jego użycia. Jeśli masz prawa do obrazu i nie chcesz, żeby tu był, napisz na",
-    takedown: "Usuniemy go.",
-    gifUse: "GIF-y z podpisem można pobierać i udostępniać wyłącznie do użytku niekomercyjnego, w granicach praw do oryginału.",
-    textTitle: "Twój tekst",
-    textBeforeLink:
-        "Żeby dobrać memy, serwer wysyła Twój tekst do firmy Anthropic, która dobiera cztery obrazy z naszego katalogu i pisze do nich podpisy. Anthropic przechowuje dane na zasadach ze swojej",
-    retention: "polityki przechowywania danych",
-    textAfterLink:
-        "My nie zapisujemy Twojego tekstu. Nie wpisuj danych osobowych ani poufnych informacji.",
-    researchTitle: "Co zapisujemy",
-    research:
-        "Zapisujemy wynik każdej rundy z memami i każdej ukończonej gry Znak czasów, także wtedy, gdy pominiesz pytanie o neuroatypowość. Przy rundzie zapisujemy: użyty przykład (jeśli go wybrano), pokazane memy i ich kolejność, ustawiony nastrój (radość, smutek, zaskoczenie, spokój), wybór AI, Twój wybór, emocję obu wybranych memów, czas, zestaw (zbalansowany, dosłowny, abstrakcyjny; każdy zestaw to osobna runda), rodzaj memów (ASCII, obrazy czy GIF-y) oraz to, które z czterech memów podpisano, skopiowano, pobrano lub udostępniono. Nie zapisujemy treści podpisów. Przy grze zapisujemy: znak dnia, kolejność nazw, wybór AI, Twój wybór, o ile lat się pomylono, oraz datę bez godziny. Gdy znak narysowała AI, nie zapisujemy przy grze, jaki to był znak ani co wybrała AI. Przy rundach i grach zapisujemy też dane techniczne, na przykład wersję modelu i instrukcji oraz błąd, gdy pokazaliśmy zestaw zastępczy. Nie zapisujemy przy nich adresu IP, nicku ani innego identyfikatora osoby. Po wyniku możesz dobrowolnie odpowiedzieć, czy jesteś osobą neuroatypową. Kliknięcie odpowiedzi oznacza zgodę na zapisanie jej z tym i kolejnymi wynikami w całym serwisie, zawsze bez nicku. Przy memach obejmuje to też wyniki wybrane wcześniej w innych zestawach do tego samego tekstu. Przeglądarka zapamięta odpowiedź i dołączy ją do kolejnych wyników. Przycisk „Usuń odpowiedź” przy memach i w grze usuwa ją z przeglądarki; kolejne wyniki zapisujemy bez niej. Używamy tych danych do zbiorczych statystyk o tym, jak ludzie i AI rozumieją memy i znaki. Statystyki gry obejmują tylko znaki dnia z zakończonych dni. Zapisy rund i gier nie zawierają nicku ani innego identyfikatora, dlatego nie możemy ich później odszukać ani usunąć na prośbę. Gdy danego dnia gra mało osób, z tabeli dnia i statystyk ktoś może jednak próbować odgadnąć czyjąś odpowiedź. Jeśli po grze zapiszesz nick, trafi on z wynikiem i godziną otwarcia gry do tabeli dnia, osobno od zapisu gry. Nick i wynik są w tabeli publiczne. Kolejne wyniki znaków dnia trafiają do niej same, dopóki nie wybierzesz „Usuń nick”; ten przycisk usuwa nick z przeglądarki, ale nie z dzisiejszej tabeli. Tabelę usuwamy, gdy ktoś pierwszy raz otworzy grę następnego dnia lub później. Nicku nigdy nie wysyłamy ani nie zapisujemy razem z odpowiedzią na pytanie o neuroatypowość. Polubienie zwiększa licznik, a znak narysowany przez AI zapisujemy dopiero wtedy, gdy ktoś go polubi. Gdy wybierasz „Następny znak” i za każdym razem, gdy pojawia się znak od AI, wysyłamy do Anthropic uproszczony obrazek, jego cztery nazwy, nazwy rozegranych znaków i rok dobrany do Twojego przybliżonego rocznika. Sam rocznik oblicza Twoja przeglądarka: nie zapisuje go i nigdzie nie wysyła.",
-    recipientsTitle: "Odbiorcy danych",
-    cloudflare:
-        "Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i przechowywanie danych rund i gier.",
-    anthropic:
-        "Anthropic przetwarza tekst rundy, żeby dobrać memy i napisać podpisy, a w grze Znak czasów uproszczony obrazek, nazwy i rok, żeby odgadnąć znak i narysować następny.",
-    imgflip:
-        "Imgflip i GIPHY dostarczają obrazy memów do Twojej przeglądarki i przy tym otrzymują Twój adres IP.",
+        "Serwis dobiera memy do tekstu lub nastroju, zamienia obrazy i wideo w ASCII i udostępnia grę Znak czasów. Potrzebna jest przeglądarka z JavaScriptem. Umowa trwa od rozpoczęcia do zakończenia korzystania z serwisu. Nie wolno podawać treści bezprawnych. Reklamację wyślij na podany adres e-mail; odpowiemy w 14 dni.",
+    dataTitle: "Dane osobowe",
+    purposes: [
+        "Tekst, nastrój i dane gry: dobór memów i znaków przez AI (art. 6 ust. 1 lit. b RODO).",
+        "Wyniki: badania, jak ludzie i AI rozumieją memy i znaki (art. 6 ust. 1 lit. f RODO).",
+        "Odpowiedź o neuroatypowości: te same badania, za zgodą (art. 9 ust. 2 lit. a RODO).",
+        "Nick z wynikiem: publiczna tabela dnia, za zgodą (art. 6 ust. 1 lit. a RODO).",
+        "Adres IP: ochrona przed nadmiarem zapytań (art. 6 ust. 1 lit. f RODO).",
+    ],
+    recipients:
+        "Odbiorcy: Cloudflare (hosting), Anthropic (AI), a przy memach Imgflip i GIPHY (adres IP).",
     transfers:
-        "Te firmy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA.",
-    cookiesTitle: "Ciasteczka",
-    cookies:
-        "Serwis nie używa ciasteczek, analityki ani reklam. Przeglądarka zapamiętuje wybrany język, format i motyw oraz odpowiedź na pytanie o neuroatypowość, a w grze Znak czasów także nick, rozegrane gry z danymi potrzebnymi do ich zapisu i następny znak. Rozszerzenie Chrome wysyła zaznaczony tekst do doboru memu dopiero po wybraniu „Odpowiedz memem”. Możesz usunąć zapamiętane wybory w ustawieniach danych witryny.",
-    availabilityTitle: "Dostępność serwisu",
-    availability:
-        "Serwis działa bez gwarancji. Gdy dobór memów jest niedostępny albo prośba zostanie zablokowana, pokazujemy stały zestaw zastępczy i mówimy o tym.",
-    licencesTitle: "Licencje",
-    licences: "Kod jest na licencji MIT. Prawa do obrazów należą do ich autorów.",
-    changesTitle: "Zmiany regulaminu",
-    changes: "Zmiany ogłaszamy na tej stronie z nową datą.",
+        "Dane mogą trafić do USA: do Cloudflare na podstawie decyzji Komisji Europejskiej (Data Privacy Framework), do Anthropic na podstawie standardowych klauzul umownych. Umowy:",
+    storage:
+        "Nick usuwamy przy pierwszym otwarciu gry następnego dnia lub później. Wyniki i odpowiedzi przechowujemy bezterminowo. Tekstu nie zapisujemy; Anthropic usuwa go w ciągu 30 dni,",
+    exceptions: "z wyjątkami",
+    rights: "Możesz żądać dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przeniesienia, wnieść sprzeciw, cofnąć zgodę (bez wpływu na wcześniejsze przetwarzanie) i złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych. Bez dodatkowych informacji od Ciebie nie rozpoznamy Twoich wyników.",
+    voluntary: "Podanie danych jest dobrowolne, ale bez tekstu lub nastroju nie dobierzemy memów.",
+    device: "Przeglądarka przechowuje ustawienia, odpowiedź, nick i gry, żeby użyć ich przy następnej wizycie.",
 };

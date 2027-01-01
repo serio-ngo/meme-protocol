@@ -1,6 +1,6 @@
 ---
-import { CONFIG, ROUTES, SETS } from "../lib/config.ts";
-import { localPath, type FlowCopy, type Language } from "../lib/translations.ts";
+import { CONFIG, SETS } from "../lib/config.ts";
+import { type FlowCopy, type Language } from "../lib/translations.ts";
 import StatsChart from "./StatsChart.astro";
 import AnswerCard from "./AnswerCard.astro";
 import ActionIcon from "./ActionIcon.astro";
@@ -10,9 +10,8 @@ import "./FlowResults.css";
 interface Props {
     copy: FlowCopy;
     language: Language;
-    imageRights: string;
 }
-const { copy, language, imageRights } = Astro.props;
+const { copy, language } = Astro.props;
 const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
 ---
 
@@ -65,11 +64,6 @@ const glyph = [...Array(CONFIG.GLYPH_CELLS ** 2).keys()];
         <button type="button" class="a-btn a-btn--2 a-btn--s" id="set-retry" hidden>
             {copy.retry}
         </button>
-    </div>
-    <div class="row" id="pick-row">
-        <a class="rights" href={localPath(language, ROUTES.imageRights)}>
-            {imageRights}
-        </a>
     </div>
     <StatsChart {copy} {language} />
     <AnswerCard {copy} {language} />

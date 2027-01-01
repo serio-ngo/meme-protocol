@@ -496,23 +496,6 @@
   .pair {
     grid-column: 1 / -1;
   }
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1.25rem;
-  }
-  .rights {
-    flex-basis: 100%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    color: var(--muted);
-    font-size: 0.75rem;
-  }
   @media (min-width: 46rem) {
     .grid {
       gap: 1.25rem;
