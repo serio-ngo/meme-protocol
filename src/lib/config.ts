@@ -156,7 +156,8 @@ export const SERVER = {
 export const SIGN = {
     svg: [480, 340],
     cols: [14, 24, 40, 128],
-    years: [1980, 2003],
+    years: [1980, 2005],
+    marks: "@#o",
     points: { name: 50, years: 50, off: 10 },
     born: {
         years: [1940, 2010],
