@@ -198,7 +198,7 @@ test("a script injected into the page does not run", async ({ page }) => {
     const ran = await page.evaluate(() => {
         const script = document.createElement("script");
         script.textContent = "document.title = 'injected'";
-        document.body.append(script);
+        document.body.appendChild(script);
         return document.title === "injected";
     });
     expect(ran).toBe(false);
