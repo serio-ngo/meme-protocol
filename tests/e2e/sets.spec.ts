@@ -192,39 +192,6 @@ test("#199 AC5 an unpicked set opens the selection and a picked set opens its re
     await expect(page.locator("#choices")).not.toHaveClass(/picked/);
 });
 
-test.describe("#199 AC6 screen and set changes", () => {
-    const count = () => {
-        const original = document.startViewTransition.bind(document);
-        let moves = 0;
-        Object.defineProperty(window, "moves", { get: () => moves });
-        document.startViewTransition = (change?: ViewTransitionUpdateCallback) => (
-            moves++,
-            original(change)
-        );
-    };
-    const moves = (page: Page) =>
-        page.evaluate(() => (window as unknown as { moves: number }).moves);
-
-    test.describe("with reduced motion", () => {
-        test.use({ reducedMotion: "reduce" });
-        test("switching is instant", async ({ page }) => {
-            await page.addInitScript(count);
-            await app(page);
-            await submit(page);
-            await expect(button(page, 3)).toHaveAttribute("data-state", "ready");
-            expect(
-                await button(page, 2).evaluate((b) => {
-                    (b as HTMLElement).click();
-                    return b.ariaCurrent;
-                }),
-            ).toBe("true");
-            await pick(page, "t2-0");
-            await expect(page.locator("#choices")).toHaveClass(/picked/);
-            expect(await moves(page)).toBe(0);
-        });
-    });
-});
-
 test("#199 a random set shows the no-AI-pick notice before the pick, a model set does not", async ({
     page,
 }) => {

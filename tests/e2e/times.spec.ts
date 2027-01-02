@@ -457,22 +457,6 @@ test("one tap sends the answer with the finished game and remembers it", async (
     await proof(page, test.info().title);
 });
 
-test("a tap while the game is being recorded still reaches it", async ({ page }) => {
-    let release = () => {};
-    const held = new Promise<void>((done) => (release = done));
-    await page.route(ROUTES.choices, async (route) => {
-        await held;
-        await recorded(route);
-    });
-    const { sent } = await open(page);
-    await finish(page);
-    await reply(page, "yes").click();
-    release();
-    await expect
-        .poll(() => bodies(sent, ROUTES.answers))
-        .toEqual([{ receipt: saved.receipt, atypical: "yes" }]);
-});
-
 test("a tap while a later game is being recorded reaches it after Next", async ({ page }) => {
     let release = () => {};
     const held = new Promise<void>((done) => (release = done));

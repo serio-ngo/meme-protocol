@@ -238,6 +238,7 @@ test("a signed-in visit to another page sends one request and one more after som
     const api = await server(page);
     await seed(page, true);
     await expect.poll(() => api.sent.length).toBe(1);
+    await expect.poll(async () => (await stored(page))[1]).not.toBe("1");
     const old = (key: string) => localStorage.setItem(key, "1");
     await page.goto("/en/terms");
     await page.waitForLoadState("networkidle");
