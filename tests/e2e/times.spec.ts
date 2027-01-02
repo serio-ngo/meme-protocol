@@ -16,7 +16,7 @@ const svg =
 const sign = {
     id: 7,
     from: 1990,
-    to: 1994,
+    to: 2000,
     text: ["Walkman", "Discman", "Radio", "Adapter", "Kasety przewijano ołówkiem."],
     svg,
     ai: { pick: 2, from: 1992 },
@@ -260,9 +260,9 @@ test("the second answer completes the picture and shows the name, the years, the
         await expect(picture(page)).toHaveAttribute("width", String(128 * 8));
         await expect(picture(page)).toHaveAccessibleName("Walkman");
         await expect(page.locator("#end-title")).toContainText("Walkman");
-        await expect(page.locator("#end-title")).toContainText("1990–1994");
+        await expect(page.locator("#end-title")).toContainText("1990–2000");
         await expect(page.locator("#note")).toHaveText(sign.text[4]!);
-        await expect(page.locator("#score")).toHaveText("80 / 100");
+        await expect(page.locator("#score")).toHaveText("91 / 100");
         await expect(name(page, 0)).toHaveAttribute("data-mark", "right");
         await expect(name(page, 0).locator(".right")).toBeVisible();
         await expect(name(page, 2).locator(".ai")).toBeVisible();
@@ -787,7 +787,7 @@ test("a failed next sign shows the retry button and leaves the finished game as 
         await expect.poll(() => bodies(sent, ROUTES.signs).length).toBe(count);
         await expect(next).toHaveText(flow.retry);
         await expect(page.locator("#end-title")).toContainText("Walkman");
-        await expect(page.locator("#score")).toHaveText("80 / 100");
+        await expect(page.locator("#score")).toHaveText("91 / 100");
         await expect(picture(page)).toHaveAttribute("width", String(128 * 8));
     }
     await proof(page, test.info().title);
@@ -822,7 +822,7 @@ test("the game can be finished in a browser that stores nothing", async ({ page 
     });
     await open(page);
     await finish(page);
-    await expect(page.locator("#score")).toHaveText("80 / 100");
+    await expect(page.locator("#score")).toHaveText("91 / 100");
     expect(errors).toEqual([]);
     await proof(page, test.info().title);
 });
@@ -914,7 +914,7 @@ test("a finished game and a like each add one entry to the history, which is nev
     await page.route(ROUTES.likes, (route) => route.fulfill({ json: { likes: 4 } }));
     const { sent } = await open(page);
     await finish(page);
-    const game = { what: "game", name: "Walkman", from: 1990, to: 1994, hit: true, off: 2 };
+    const game = { what: "game", name: "Walkman", from: 1990, to: 2000, hit: true, off: 2 };
     expect(await history(page)).toEqual([game]);
     await page.locator("#like").click();
     await expect.poll(() => history(page)).toEqual([game, { what: "like", name: "Walkman" }]);
