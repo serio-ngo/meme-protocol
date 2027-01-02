@@ -237,7 +237,7 @@ $("export").onclick = () => {
     const url = URL.createObjectURL(
         new Blob([JSON.stringify(profile())], { type: "application/json" }),
     );
-    Object.assign(document.createElement("a"), { href: url, download: "znak-profil.json" }).click();
+    Object.assign(document.createElement("a"), { href: url, download: "znak.json" }).click();
     setTimeout(() => URL.revokeObjectURL(url), CONFIG.DOWNLOAD_REVOKE_MS);
 };
 addEventListener("storage", (event) => {

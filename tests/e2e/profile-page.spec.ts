@@ -104,7 +104,7 @@ test("the numbers, history and file equal the browser's profile, and delete clea
     const download = page.waitForEvent("download");
     await button(page, "Download data").click();
     const file = await download;
-    expect(file.suggestedFilename()).toBe("znak-profil.json");
+    expect(file.suggestedFilename()).toBe("znak.json");
     expect(JSON.parse(readFileSync((await file.path())!, "utf8"))).toEqual(await profileOf(page));
     await page.evaluate((key) => localStorage.setItem(key, "{}"), PREF.times);
     page.once("dialog", (dialog) => void dialog.accept());
@@ -126,6 +126,8 @@ test("a username and answer changed here are used by the game and memes, and the
     await button(page, "Save").click();
     await answer("yes").click();
     await expect(answer("yes")).toHaveAttribute("aria-pressed", "true");
+    const first = (await profileOf(page)).answered;
+    expect(first).toEqual(expect.any(Number));
     await page.goto(`/en${ROUTES.times}`);
     await expect(button(page, times.stop)).toBeVisible();
     await pick(page, "t1-0");
@@ -137,7 +139,9 @@ test("a username and answer changed here are used by the game and memes, and the
     await page.goto(url);
     await expect(page.locator("#user")).toHaveValue("");
     await expect(answer("no")).toHaveAttribute("aria-pressed", "true");
-    expect(await profileOf(page)).toMatchObject({ user: "", answer: "no" });
+    const now = await profileOf(page);
+    expect(now).toMatchObject({ user: "", answer: "no" });
+    expect(now.answered).toBeGreaterThan(first);
 });
 
 test("sign-in asks Google for openid only, merges once, costs one request a visit and ends only when the server agrees", async ({

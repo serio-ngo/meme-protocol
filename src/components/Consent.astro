@@ -8,8 +8,8 @@ interface Props {
 const { language } = Astro.props;
 const { flow } = COPY[language];
 const sentence = {
-    pl: "Za Twoją zgodą Google Analytics i Google Ads użyją plików cookie, żeby mierzyć, jak korzystasz z serwisu i czy trafiasz tu z reklamy.",
-    en: "With your consent, Google Analytics and Google Ads use cookies to measure how you use the service and whether an ad brought you here.",
+    pl: "Czy Google Analytics i Ads mogą mierzyć Twoje wizyty plikami cookie?",
+    en: "May Google Analytics and Ads measure your visits with cookies?",
 }[language];
 ---
 
@@ -33,10 +33,9 @@ const sentence = {
         inset: auto 0 0;
         z-index: 17;
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem 1rem;
+        gap: 0.75rem;
         padding: 0.5rem 1rem;
         border-top: 1px solid var(--line);
         background: var(--card);
@@ -52,7 +51,8 @@ const sentence = {
         gap: 0.5rem;
     }
     button {
-        min-width: 6rem;
+        --a-pad: 0px;
+        width: 4rem;
     }
     :global(html) {
         scroll-padding-bottom: var(--consent, 0px);

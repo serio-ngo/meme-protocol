@@ -56,8 +56,11 @@ test("the first visit asks without covering or moving anything", async ({ page }
         page
             .locator(".header, #text, #submit, main h1, footer")
             .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().y));
-    for (const width of [390, 320]) {
-        await page.setViewportSize({ width, height: 820 });
+    for (const [width, height] of [
+        [375, 553],
+        [320, 568],
+    ] as const) {
+        await page.setViewportSize({ width, height });
         await page.goto(SITE, { waitUntil: "networkidle" });
         await expect(bar(page)).toBeVisible();
         const [yes, no] = await bar(page)

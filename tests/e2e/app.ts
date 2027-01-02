@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Request, type Route } from "@playwright/test";
+import { parse } from "valibot";
 import { ACTIVITY, ASCII, LIFE_URL, PREF } from "../../src/lib/config.ts";
+import { Profile } from "../../src/lib/schema.ts";
 
 export const png = readFileSync(new URL("../../extension/icon-16.png", import.meta.url));
 export const gifDelays = [100, 200, 300];
@@ -189,11 +191,14 @@ export const painted = (page: Page, part: "::before" | "::after") =>
 export const profileOf = (page: Page) =>
     page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), PREF.profile);
 
-export const history = async (page: Page) =>
-    ((await profileOf(page)).log ?? []).map(({ at, ...entry }: { at: unknown }) => {
+export const history = async (page: Page) => {
+    const now = await profileOf(page);
+    if (now.log) parse(Profile, now);
+    return (now.log ?? []).map(({ at, ...entry }: { at: unknown }) => {
         expect(at).toEqual(expect.any(Number));
         return entry;
     });
+};
 
 export const bits = (...names: (keyof typeof ACTIVITY)[]) =>
     names.reduce((m, n) => m | (1 << ACTIVITY[n]), 0);

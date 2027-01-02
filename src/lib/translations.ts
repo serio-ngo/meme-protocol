@@ -229,7 +229,7 @@ const enTerms = {
     transfers:
         "Data may go to the USA: to Cloudflare, GIPHY and Google under a European Commission decision (Data Privacy Framework), to Anthropic under standard contractual clauses, to Imgflip without such a decision, because otherwise we cannot show memes (Art. 49(1)(b) GDPR). Agreements:",
     storage:
-        "We delete the username from the board the first time anyone opens the game on a later day. We keep results and answers without a time limit. We delete the cloud profile when you choose “Delete profile” or after 24 months without a visit. From your Google account we store only an encrypted hash of the identifier, without your name or email address. We do not store your text or IP address; Anthropic deletes the text within 30 days,",
+        "We delete the username from the board the first time anyone opens the game on a later day. We keep results and answers without a time limit. We delete the cloud profile when you choose “Delete profile” while signed in or after 24 months without a visit. From your Google account we store only an encrypted hash of the identifier, without your name or email address. We do not store your text or IP address; Anthropic deletes the text within 30 days,",
     exceptions: "with exceptions",
     objection: "You can object to processing based on Art. 6(1)(f) GDPR.",
     rights: "You can request access to your data, its rectification, erasure, restriction and portability, withdraw consent (without effect on earlier processing) and complain to the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych).",

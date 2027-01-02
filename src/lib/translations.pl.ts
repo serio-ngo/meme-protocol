@@ -166,7 +166,7 @@ export const plTerms = {
     transfers:
         "Dane mogą trafić do USA: do Cloudflare, GIPHY i Google na podstawie decyzji Komisji Europejskiej (Data Privacy Framework), do Anthropic na podstawie standardowych klauzul umownych, do Imgflip bez takiej decyzji, bo inaczej nie pokażemy memów (art. 49 ust. 1 lit. b RODO). Umowy:",
     storage:
-        "Nick z tabeli dnia usuwamy przy pierwszym otwarciu gry następnego dnia lub później. Wyniki i odpowiedzi przechowujemy bezterminowo. Profil w chmurze usuwamy, gdy wybierzesz „Usuń profil”, albo po 24 miesiącach bez wizyty. Z konta Google zapisujemy tylko zaszyfrowany skrót identyfikatora, bez imienia i adresu e-mail. Tekstu i adresu IP nie zapisujemy; Anthropic usuwa tekst w ciągu 30 dni,",
+        "Nick z tabeli dnia usuwamy przy pierwszym otwarciu gry następnego dnia lub później. Wyniki i odpowiedzi przechowujemy bezterminowo. Profil w chmurze usuwamy, gdy po zalogowaniu wybierzesz „Usuń profil”, albo po 24 miesiącach bez wizyty. Z konta Google zapisujemy tylko zaszyfrowany skrót identyfikatora, bez imienia i adresu e-mail. Tekstu i adresu IP nie zapisujemy; Anthropic usuwa tekst w ciągu 30 dni,",
     exceptions: "z wyjątkami",
     objection: "Możesz wnieść sprzeciw wobec przetwarzania na podstawie art. 6 ust. 1 lit. f RODO.",
     rights: "Możesz żądać dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przeniesienia, cofnąć zgodę (bez wpływu na wcześniejsze przetwarzanie) i złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
