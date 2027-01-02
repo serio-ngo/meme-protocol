@@ -40,14 +40,16 @@ const polish = (text: string) => Object.assign(element("span", text), { lang: "p
 
 const number = (value: number) => value.toLocaleString(language, { maximumFractionDigits: 1 });
 
-function block(name: string, rows: [string, string | Node][]) {
-    const section = query(document.body, `[data-block="${name}"]`);
-    const list = query(section, "dl");
-    list.replaceChildren(
-        ...rows.flatMap(([label, value]) => [element("dt", label), element("dd", value)]),
-    );
-    list.hidden = !rows.length;
-    query(section, "p").hidden = !!rows.length;
+function show(block: string, values: Record<string, number | string | undefined>) {
+    const section = query(document.body, `[data-block="${block}"]`);
+    for (const [key, value] of Object.entries(values)) {
+        const cell = query(section, `[data-value="${key}"]`);
+        cell.textContent = typeof value === "number" ? number(value) : (value ?? "");
+        (cell.parentElement as HTMLElement).hidden = value === undefined;
+    }
+    const filled = Object.values(values).some((value) => typeof value === "number" && value > 0);
+    query(section, "dl").hidden = !filled;
+    query(section, "p").hidden = filled;
 }
 
 const of = <W extends Logged["what"]>(...what: W[]) =>
@@ -55,74 +57,34 @@ const of = <W extends Logged["what"]>(...what: W[]) =>
         (what as string[]).includes(entry.what),
     );
 
-const row = (key: string, value: number | string): [string, string] => [
-    copy.words[key] ?? key,
-    typeof value === "number" ? number(value) : value,
-];
-
-function renderMemes() {
-    const searches = of("search");
-    const picks = of("pick");
-    const copies = of("copyImage", "copyLink");
-    const downloads = of("downloadStarted");
-    const shares = of("nativeShareCompleted");
-    const compared = picks.filter((entry) => entry.same !== null);
-    const memes = [searches, picks, copies, downloads, shares].some((list) => list.length);
-    block(
-        "memes",
-        memes
-            ? [
-                  row("searches", searches.length),
-                  row("picks", picks.length),
-                  row(
-                      "same",
-                      `${compared.filter((entry) => entry.same).length} ${copy.of} ${compared.length}`,
-                  ),
-                  row("copies", copies.length),
-                  row("downloads", downloads.length),
-                  row("shares", shares.length),
-              ]
-            : [],
-    );
-}
-
 function renderBlocks() {
-    renderMemes();
+    const picks = of("pick");
+    const compared = picks.filter((entry) => entry.same !== null);
+    show("memes", {
+        searches: of("search").length,
+        picks: picks.length,
+        same: `${compared.filter((entry) => entry.same).length} ${copy.of} ${compared.length}`,
+        copies: of("copyImage", "copyLink").length,
+        downloads: of("downloadStarted").length,
+        shares: of("nativeShareCompleted").length,
+    });
 
     const played = games();
-    const likes = of("like");
-    const mean = played.reduce((sum, game) => sum + game.off, 0) / played.length;
-    block(
-        "times",
-        played.length || likes.length
-            ? [
-                  row("games", played.length),
-                  row("hits", played.filter((game) => game.hit).length),
-                  ...(played.length ? [row("average", mean)] : []),
-                  row("likes", likes.length),
-                  ...(played.length >= SIGN.born.games
-                      ? [row("born", born(played).join("–"))]
-                      : []),
-              ]
-            : [],
-    );
+    const off = played.reduce((sum, game) => sum + game.off, 0);
+    show("times", {
+        games: played.length,
+        hits: played.filter((game) => game.hit).length,
+        average: played.length ? off / played.length : undefined,
+        likes: of("like").length,
+        born: played.length >= SIGN.born.games ? born(played).join("–") : undefined,
+    });
 
     const signs = of("life");
-    const last = signs.at(-1);
-    block(
-        "life",
-        last ? [row("given", signs.length), [copy.words.last ?? "", polish(last.name)]] : [],
-    );
+    show("life", { given: signs.length, last: signs.at(-1)?.name });
 
     const converted = of("convert");
-    block(
-        "ascii",
-        converted.length
-            ? (["image", "gif", "video"] as const).map((kind) =>
-                  row(`${kind}s`, converted.filter((entry) => entry.kind === kind).length),
-              )
-            : [],
-    );
+    const count = (kind: string) => converted.filter((entry) => entry.kind === kind).length;
+    show("ascii", { images: count("image"), gifs: count("gif"), videos: count("video") });
 }
 
 function details(entry: Logged): (string | Node | undefined)[] {
@@ -157,19 +119,15 @@ function renderHistory() {
         ...profile()
             .log.toReversed()
             .map((entry) => {
+                const at = new Date(entry.at);
                 const time = element(
                     "time",
-                    new Date(entry.at).toLocaleString(language, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                    }),
+                    at.toLocaleString(language, { dateStyle: "medium", timeStyle: "short" }),
                 );
-                time.setAttribute("datetime", new Date(entry.at).toISOString());
-                const parts = details(entry)
-                    .filter((part) => part !== undefined)
-                    .flatMap((part) => [" · ", part]);
-                const item = element("li");
-                item.replaceChildren(time, " ", element("b", copy.what[entry.what]), ...parts);
+                time.setAttribute("datetime", at.toISOString());
+                const item = element("li", time, " ", element("b", copy.what[entry.what]));
+                for (const part of details(entry))
+                    if (part !== undefined) (item as ParentNode).append(" · ", part);
                 return item;
             }),
     );
@@ -184,18 +142,21 @@ function render() {
     renderHistory();
     const signed = signedIn();
     $("signed-in").hidden = !signed;
-    $("signed-out").hidden = signed || !account.dataset.client;
+    $("signed-out").hidden = signed;
 }
 
 function once(run: () => Promise<Result | void>, then = () => {}) {
+    const signed = signedIn();
     account.ariaBusy = "true";
     const turn = queue.then(async () => {
-        hide();
-        const result = await run().catch(() => false);
-        render();
-        if (result === false) notify(copy.retry, true);
-        else if (result === "expired") notify(copy.ended, true);
-        else then();
+        if (!signed || signedIn()) {
+            hide();
+            const result = await run().catch(() => false);
+            render();
+            if (result === false) notify(copy.retry, true);
+            else if (result === "expired") notify(copy.ended, true);
+            else then();
+        }
         if (queue === turn) account.ariaBusy = null;
     });
     queue = turn;
@@ -217,7 +178,7 @@ $("stop").onclick = () => {
     user.focus();
 };
 history.ontoggle = renderHistory;
-$("sign-in").onclick = () => once(() => signIn(account.dataset.client ?? ""));
+$("sign-in").onclick = () => once(signIn);
 $("leave").onclick = () =>
     once(leave, () => {
         form.reset();
@@ -225,9 +186,7 @@ $("leave").onclick = () =>
     });
 $("remove").onclick = () => {
     if (!confirm(copy.sure)) return;
-    const signed = signedIn();
-    const erase = async () => (signed && !signedIn() ? "expired" : remove());
-    once(erase, () => {
+    once(remove, () => {
         form.reset();
         notify(copy.done);
         query(document.body, "h1").focus();
@@ -243,6 +202,7 @@ $("export").onclick = () => {
 addEventListener("storage", (event) => {
     if (event.key === PREF.profile || event.key === PREF.account) render();
 });
+addEventListener("pageshow", (event) => event.persisted && render());
 
 render();
 once(async () => {

@@ -1,4 +1,11 @@
-import { ASCII_MEMES, BRAND_PAGE, DEFAULT_LANGUAGE, LANGUAGES, ROUTES } from "./config.ts";
+import {
+    ASCII_MEMES,
+    BRAND_PAGE,
+    DEFAULT_LANGUAGE,
+    HOME_DESCRIPTIONS,
+    LANGUAGES,
+    ROUTES,
+} from "./config.ts";
 import { pl, plTerms } from "./translations.pl.ts";
 
 export type Language = (typeof LANGUAGES)[number];
@@ -6,12 +13,24 @@ export type Language = (typeof LANGUAGES)[number];
 export const localPath = (language: Language, path: string) =>
     language === DEFAULT_LANGUAGE ? path : `/${language}${path === "/" ? "" : path}`;
 
-export const siteUrls = (site: URL | string) =>
-    LANGUAGES.flatMap((language) =>
-        ["/", ROUTES.ascii, ROUTES.times, ROUTES.terms, ROUTES.stats].map(
-            (path) => new URL(localPath(language, path), site).href,
-        ),
-    );
+export const sitePages = (site: URL | string) =>
+    LANGUAGES.flatMap((language) => {
+        const { home, asciiPage, times, flow } = COPY[language];
+        const pages: [path: string, title: string, about?: string][] = [
+            ["/", home, HOME_DESCRIPTIONS[language]],
+            [ROUTES.ascii, asciiPage.title, asciiPage.description],
+            [ROUTES.times, times.title, times.description],
+            [ROUTES.terms, TERMS[language].title],
+            [ROUTES.stats, flow.stats],
+        ];
+        return pages.map(([path, title, about]) => ({
+            url: new URL(localPath(language, path), site).href,
+            title,
+            about,
+        }));
+    });
+
+export const siteUrls = (site: URL | string) => sitePages(site).map(({ url }) => url);
 
 export const languagePaths = () =>
     LANGUAGES.map((language) => ({

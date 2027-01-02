@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { app, bits, cell, option, pick, png, tool } from "./app.ts";
+import { app, bits, cell, gif, option, pick, png, tool } from "./app.ts";
 
 test("one batch carries the auto copy, a copied image and a copied link of their own slots", async ({
     page,
@@ -66,7 +67,8 @@ test("captions and downloads mark AI, edited, manual and exported-with-caption b
     for (const alt of ["t1-3", "t1-1"]) {
         const download = page.waitForEvent("download");
         await tool(page, alt, "download");
-        await download;
+        const bytes = readFileSync(await (await download).path());
+        expect(bytes.equals(gif), alt).toBe(alt === "t1-1");
     }
     await page.locator("#edit").click();
     await expect

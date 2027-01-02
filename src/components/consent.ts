@@ -52,7 +52,7 @@ function withdraw() {
     delete window.measure;
     for (const cookie of document.cookie.split("; ")) {
         const [name] = cookie.split("=");
-        if (/^(_ga|_gcl)/.test(name as string))
+        if (new RegExp(CONSENT.cookies).test(name as string))
             for (const domain of ["", location.hostname, CONSENT.domain])
                 document.cookie = `${name}=; max-age=0; path=/${domain && `; domain=${domain}`}`;
     }
@@ -94,10 +94,11 @@ opener.onclick = () => {
     bar.querySelector("button")?.focus();
 };
 
-addEventListener("storage", (event) => {
-    if (event.key !== PREF.consent && event.key !== null) return;
+function follow() {
     if (!stored() && window.measure) withdraw();
     apply(stored());
-});
+}
 
-apply(stored());
+addEventListener("storage", ({ key }) => (key === PREF.consent || key === null) && follow());
+addEventListener("pageshow", (event) => event.persisted && follow());
+follow();

@@ -212,14 +212,14 @@ export const Profile = v.object({
     user: v.union([v.literal(""), PlayBody.entries.user]),
     answer: v.nullable(v.picklist(CONFIG.ATYPICAL)),
     changed: at,
-    answered: v.optional(at),
+    answered: at,
     log: v.pipe(v.array(Logged), v.maxLength(HISTORY_MAX)),
 });
 
 export const AccountBody = v.union([
     v.strictObject({
         token: v.pipe(v.string(), v.maxLength(SERVER.BODY_MAX)),
-        nonce: v.pipe(v.string(), v.maxLength(100)),
+        nonce: v.pipe(v.string(), v.uuid()),
         profile: Profile,
     }),
     v.strictObject({ profile: Profile, leave: v.optional(v.literal(true)) }),

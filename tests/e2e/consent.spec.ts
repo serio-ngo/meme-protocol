@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CONSENT, ROUTES, SITE } from "../../src/lib/config.ts";
+import { CONSENT, PREF, ROUTES, SITE } from "../../src/lib/config.ts";
 import { app, axe, cell, history, stats } from "./app.ts";
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -136,6 +136,11 @@ test("yes loads the tag once with a stripped address and sends one event per act
     ]);
     expect(JSON.stringify(sent)).not.toContain("zebra");
     expect(google).toEqual([CONSENT.script + CONSENT.analytics]);
+    await page.evaluate((key) => {
+        localStorage.setItem(key, JSON.stringify({ yes: false, until: Date.now() + 60_000 }));
+        dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    }, PREF.consent);
+    expect(await measuring(page)).toEqual(["undefined", true]);
 });
 
 test("withdrawal from the footer removes the cookies and stops every tab", async ({
@@ -164,6 +169,7 @@ test("withdrawal from the footer removes the cookies and stops every tab", async
         if (yes) await expect(opener).toBeFocused();
         const stopped = ["undefined", undefined];
         await expect.poll(() => measuring(page)).toEqual(yes ? ["function", false] : stopped);
+        await page.waitForLoadState();
         const there = yes ? ["function", false] : ["undefined", true];
         await expect.poll(() => measuring(other)).toEqual(there);
         await expect(bar(other)).toBeHidden();

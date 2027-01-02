@@ -53,6 +53,7 @@ const structuredData = JSON.stringify({
     description: HOME_DESCRIPTIONS[language],
     inLanguage: language,
     image: socialImage,
+    sameAs: [BRAND_PAGE.about, BRAND_PAGE.source],
     publisher: { ...STRUCTURED_DATA.publisher, name: copy.foundation, url: BRAND_PAGE.foundation },
 });
 ---

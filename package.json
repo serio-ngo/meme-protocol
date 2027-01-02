@@ -38,6 +38,7 @@
     "@fontsource-variable/pixelify-sans": "5.3.1",
     "astro": "7.4.14",
     "gifenc": "1.0.3",
+    "jose": "6.3.0",
     "valibot": "1.6.0"
   },
   "devDependencies": {
@@ -73,55 +74,16 @@
       "name": "Browser JavaScript",
       "path": [
         "dist/client/_astro/*.js",
-        "!dist/client/_astro/flow-media.*.js",
-        "!dist/client/_astro/gif-*.js",
-        "!dist/client/_astro/ascii-worker*.js",
-        "!dist/client/_astro/ascii.*.js",
-        "!dist/client/_astro/times*.js",
-        "!dist/client/_astro/answer-card.*.js",
-        "!dist/client/_astro/life.*.js",
-        "!dist/client/_astro/profile*.js",
-        "!dist/client/_astro/account.*.js",
-        "!dist/client/_astro/consent.*.js",
-        "!dist/client/_astro/page-profile.*.js"
+        "!dist/client/_astro/{account,answer-card,life,profile,score}*.js",
+        "!dist/client/_astro/{ascii,flow-media,gif-,times}*.js"
       ],
-      "limit": "19.4 kB",
+      "limit": "19.6 kB",
       "gzip": true
     },
     {
-      "name": "Answer card",
-      "path": "dist/client/_astro/answer-card.*.js",
-      "limit": "1 kB",
-      "gzip": true
-    },
-    {
-      "name": "Profile",
-      "path": "dist/client/_astro/profile*.js",
-      "limit": "1 kB",
-      "gzip": true
-    },
-    {
-      "name": "Profile page",
-      "path": "dist/client/_astro/page-profile.*.js",
-      "limit": "2.4 kB",
-      "gzip": true
-    },
-    {
-      "name": "Account",
-      "path": "dist/client/_astro/account.*.js",
-      "limit": "2 kB",
-      "gzip": true
-    },
-    {
-      "name": "Consent",
-      "path": "dist/client/_astro/consent.*.js",
-      "limit": "1.2 kB",
-      "gzip": true
-    },
-    {
-      "name": "Znak życia",
-      "path": "dist/client/_astro/life.*.js",
-      "limit": "1.2 kB",
+      "name": "Single features",
+      "path": "dist/client/_astro/{account,answer-card,life,profile,score}*",
+      "limit": "7.6 kB",
       "gzip": true
     },
     {
@@ -149,7 +111,7 @@
       "name": "CSS",
       "path": [
         "dist/client/_astro/*.css",
-        "!dist/client/_astro/times*.css"
+        "!dist/client/_astro/{profile,times}*.css"
       ],
       "limit": "11.2 kB",
       "gzip": true

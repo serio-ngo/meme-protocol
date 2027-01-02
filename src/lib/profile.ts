@@ -23,20 +23,14 @@ declare global {
 }
 
 export const profile = () =>
-    restore<Profile>(PREF.profile, { user: "", answer: null, changed: 0, log: [] });
+    restore<Profile>(PREF.profile, { user: "", answer: null, changed: 0, answered: 0, log: [] });
 
 export const write = (next: Profile) => remember(PREF.profile, JSON.stringify(next));
 
-const answeredAt = ({ answered, changed }: Profile) => answered ?? changed;
-
 export function change(to: Pick<Profile, "user"> | Pick<Profile, "answer">) {
-    const old = profile();
-    const now = Date.now();
-    return write(
-        "answer" in to
-            ? { ...old, ...to, answered: now }
-            : { ...old, ...to, changed: now, answered: answeredAt(old) },
-    );
+    const at = Date.now();
+    const next = "answer" in to ? { ...to, answered: at } : { ...to, changed: at };
+    return write({ ...profile(), ...next });
 }
 
 function trim(log: Logged[]) {
@@ -55,12 +49,12 @@ export function merge(a: Profile, b: Profile): Profile {
         [entry.at, entry.what, "name" in entry ? entry.name : ""].join("\n");
     const log = new Map([...a.log, ...b.log].map((entry) => [key(entry), entry]));
     const { user, changed } = b.changed > a.changed ? b : a;
-    const last = answeredAt(b) > answeredAt(a) ? b : a;
+    const { answer, answered } = b.answered > a.answered ? b : a;
     return {
         user,
         changed,
-        answer: last.answer,
-        answered: answeredAt(last),
+        answer,
+        answered,
         log: trim([...log.values()].sort((x, y) => x.at - y.at)),
     };
 }
@@ -88,4 +82,7 @@ if ((user || played.length) && localStorage.getItem(PREF.profile) === null) {
     });
     if (moved) remember(PREF.times, JSON.stringify(times));
 }
+const old = restore<Partial<Profile>>(PREF.profile, {});
+if (old.changed && old.answered === undefined)
+    write({ ...profile(), changed: old.user ? old.changed : 0, answered: old.changed });
 for (const key of RETIRED_PREFS) remember(key, null);

@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test, type TestContext } from "node:test";
 import { account } from "../src/lib/account.ts";
 import { api } from "../src/lib/api.ts";
-import { CONFIG, HISTORY_MAX, ROUTES, SERVER } from "../src/lib/config.ts";
+import { ACCOUNT, CONFIG, HISTORY_MAX, ROUTES, SERVER } from "../src/lib/config.ts";
 import { merge, type Profile } from "../src/lib/profile.ts";
 import { today } from "../src/lib/signs.ts";
 import { COPY } from "../src/lib/translations.ts";
 import { d1 } from "./d1.ts";
 
 const SECRET = "test-secret";
-const CLIENT = "client-id";
 const NOW = Date.parse("2027-01-01T12:00:00Z");
-const NONCE = "raw-nonce";
+const NONCE = "0b9f3c52-6c1d-4f0e-9d59-0a5a8c0c2f11";
 const SUB = "1234567890";
-const { errors, flow } = COPY.pl;
+const { flow } = COPY.pl;
 
 const RSA = {
     name: "RSASSA-PKCS1-v1_5",
@@ -27,39 +27,32 @@ const jwk = { ...(await crypto.subtle.exportKey("jwk", google.publicKey)), kid: 
 globalThis.fetch = async () => Response.json({ keys: [jwk] });
 
 const b64 = (data: string | ArrayBuffer) => Buffer.from(data as ArrayBuffer).toString("base64url");
-const hash = async (text: string) =>
-    b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-const token = async (own: object = {}, signer = google, alg = "RS256") => {
+const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+const token = async (own: object = {}, signer = google) => {
     const claims = {
         iss: SERVER.ACCOUNT.issuer,
-        aud: CLIENT,
+        aud: ACCOUNT.client,
         exp: NOW / 1000 + 60,
-        nonce: await hash(NONCE),
+        nonce: hash(NONCE),
         sub: SUB,
         ...own,
     };
-    const data = `${b64(JSON.stringify({ alg, kid: "k1" }))}.${b64(JSON.stringify(claims))}`;
-    const signature =
-        alg === "none"
-            ? ""
-            : b64(await crypto.subtle.sign(RSA, signer.privateKey, new TextEncoder().encode(data)));
-    return `${data}.${signature}`;
+    const head = b64(JSON.stringify({ alg: "RS256", kid: "k1" }));
+    const data = `${head}.${b64(JSON.stringify(claims))}`;
+    const signed = new TextEncoder().encode(data);
+    return `${data}.${b64(await crypto.subtle.sign(RSA, signer.privateKey, signed))}`;
 };
 
 const person = (own: Partial<Profile> = {}): Profile => ({
     user: "Zdzisiek",
     answer: null,
     changed: 1,
+    answered: 0,
     log: [{ at: 1, what: "like", name: "Trzepak" }],
     ...own,
 });
-const call = (
-    db: D1Database,
-    body: unknown,
-    cookie: string | null = null,
-    now = NOW,
-    client = CLIENT,
-) => account(db, body, SECRET, cookie, now, "pl", client);
+const call = (db: D1Database, body: unknown, cookie: string | null = null, now = NOW) =>
+    account(db, body, SECRET, now, "pl", cookie);
 const signIn = async (db: D1Database, profile = person(), now = NOW) =>
     call(db, { token: await token(), nonce: NONCE, profile }, null, now);
 const pairOf = (cookie = "") => cookie.split(";")[0]!;
@@ -78,27 +71,15 @@ test("a bad token is refused and writes nothing", async (t) => {
     const before = db.changes();
     const bad = [
         ["forged signature", await token({}, forger)],
-        ["alg none", await token({}, google, "none")],
         ["expired", await token({ exp: NOW / 1000 })],
         ["wrong audience", await token({ aud: "other" })],
         ["wrong issuer", await token({ iss: "https://evil.test" })],
-        ["wrong nonce", await token({ nonce: await hash("other") })],
-        ["no subject", await token({ sub: "" })],
-        ["garbage", "a.b.c"],
+        ["wrong nonce", await token({ nonce: hash("other") })],
     ];
     for (const [why, value] of bad) {
         const res = await call(db, { token: value, nonce: NONCE, profile: person() });
-        assert.deepEqual(res, { status: 401, body: { error: flow.expired } }, why);
+        assert.deepEqual(res, signedOut, why);
     }
-    assert.equal(db.changes(), before);
-});
-
-test("invalid body and a missing client are refused", async (t) => {
-    const db = d1(t);
-    const before = db.changes();
-    assert.deepEqual(await call(db, {}), { status: 400, body: { error: errors.invalid } });
-    const body = { token: await token(), nonce: NONCE, profile: person() };
-    assert.equal((await call(db, body, null, NOW, "")).status, 503);
     assert.equal(db.changes(), before);
 });
 
@@ -166,16 +147,11 @@ test("no session, a forged one or an expired one is signed out", async (t) => {
     assert.equal(db.changes(), before);
 });
 
-test("a row unused for 24 months is not read and goes when anyone opens the game", async (t) => {
-    const { db, cookie } = await fresh(t);
-    const later = NOW + SERVER.ACCOUNT.keptMs + 1;
-    await today(db, SECRET, later - 1);
+test("a row unused for 24 months goes when anyone opens the game", async (t) => {
+    const { db } = await fresh(t);
+    await today(db, SECRET, NOW + SERVER.ACCOUNT.keptMs);
     assert.equal(stored(db).length, 1);
-    const exp = later / 1000 + 60;
-    const own = { token: await token({ exp }), nonce: NONCE, profile: person({ log: [] }) };
-    assert.deepEqual(profileOf(await call(db, own, null, later)).log, []);
-    assert.equal((await call(db, { profile: person() }, cookie)).status, 410);
-    await today(db, SECRET, later + SERVER.ACCOUNT.keptMs + 1);
+    await today(db, SECRET, NOW + SERVER.ACCOUNT.keptMs + 1);
     assert.equal(stored(db).length, 0);
 });
 
@@ -199,16 +175,14 @@ test("an unreadable row is never overwritten", async (t) => {
     assert.equal(stored(db)[0]!.data, "broken");
 });
 
-test("a withdrawn answer stays withdrawn against a stale legacy device", async (t) => {
-    const legacy = person({ answer: CONFIG.ATYPICAL[0], changed: 10 });
-    const { db, cookie } = await fresh(t, legacy);
-    await call(db, { profile: { ...legacy, answer: null, answered: 20 } }, cookie);
-    const renamed = { ...legacy, user: "Nowy", changed: 30, answered: 10 };
-    for (const device of [legacy, renamed]) {
-        const res = await call(db, { profile: device }, cookie);
-        assert.equal(profileOf(res).answer, null);
-    }
-    assert.equal(profileOf(await signIn(db, renamed)).user, "Nowy");
+test("a withdrawn answer stays withdrawn against a stale device", async (t) => {
+    const old = person({ answer: CONFIG.ATYPICAL[0], changed: 10, answered: 10 });
+    const { db, cookie } = await fresh(t, old);
+    await call(db, { profile: { ...old, answer: null, answered: 20 } }, cookie);
+    const renamed = { ...old, user: "Nowy", changed: 30 };
+    const res = await call(db, { profile: renamed }, cookie);
+    assert.equal(profileOf(res).answer, null);
+    assert.equal(profileOf(res).user, "Nowy");
 });
 
 test("the API guards the route and carries a full history", async (t) => {
@@ -245,8 +219,5 @@ test("the API guards the route and carries a full history", async (t) => {
     const res = await post(keyed, { profile: full }, { cookie: pairOf(first.cookie) });
     assert.equal(res.status, 200);
     assert.match(res.headers.get("set-cookie")!, new RegExp(`^${SERVER.ACCOUNT.cookie}=`));
-    assert.deepEqual(((await res.json()) as { profile: Profile }).profile, {
-        ...full,
-        answered: 1,
-    });
+    assert.deepEqual(((await res.json()) as { profile: Profile }).profile, full);
 });

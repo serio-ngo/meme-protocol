@@ -228,12 +228,12 @@ export async function make(
     };
 }
 
-async function countGames(db: D1Database, before: number) {
+export async function signStats(db: D1Database, now = Date.now()) {
     const { results } = await db
         .prepare(
             "SELECT r.atypical, COUNT(*) n, COUNT(r.ai_pick) eligible, SUM(r.human_pick <> r.ai_pick) differ, SUM(r.human_pick = '0') hits, SUM(r.ai_pick = '0') aiHits, SUM(r.year_off) off, SUM(ABS(s.ai_from - s.year_from)) aiOff FROM rounds r JOIN signs s ON s.type = 'daily' AND s.id = r.example_id WHERE r.media_kind = 'times' AND r.created_at < ? GROUP BY r.atypical",
         )
-        .bind(before)
+        .bind(dateOf(now))
         .all<Group & Record<"hits" | "aiHits" | "off" | "aiOff", number>>();
     const sum = (key: "n" | "hits" | "aiHits" | "off" | "aiOff") =>
         results.reduce((total, g) => total + g[key], 0);
@@ -251,20 +251,6 @@ async function countGames(db: D1Database, before: number) {
               hits: (100 * sum("hits")) / n,
               aiHits: (100 * sum("aiHits")) / n,
           };
-}
-
-const counted = new WeakMap<
-    D1Database,
-    { day: number; stats: Awaited<ReturnType<typeof countGames>> }
->();
-
-export async function signStats(db: D1Database, now = Date.now()) {
-    const day = dateOf(now);
-    const known = counted.get(db);
-    if (known?.day === day) return known.stats;
-    const stats = await countGames(db, day);
-    if (stats) counted.set(db, { day, stats });
-    return stats;
 }
 
 type Living = Pick<Row, "id" | "text"> & { cells: string; born: number; dies: number; n: number };

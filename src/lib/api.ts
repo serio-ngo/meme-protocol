@@ -8,6 +8,7 @@ import {
     choose,
     createRounds,
     evalRequest,
+    failed,
     parseInput,
     picker,
     save,
@@ -31,12 +32,6 @@ function network(ip: string) {
         .slice(0, SERVER.RATE_LIMIT_IPV6_GROUPS)
         .map((part) => part.toLowerCase().padStart(4, "0"))
         .join(":");
-}
-
-declare global {
-    interface Env {
-        PROFILE_KEY?: string;
-    }
 }
 
 let localSecret: string | undefined;
@@ -121,7 +116,11 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     } finally {
         reader?.releaseLock();
     }
-    const secret = secretOf(env);
+    const secret =
+        route === "account" && !["localhost", "127.0.0.1"].includes(hostname)
+            ? env.PROFILE_KEY
+            : secretOf(env);
+    if (!secret) return json(503, { error: flow.retry });
     const client = env.ANTHROPIC_API_KEY
         ? new Anthropic({
               apiKey: env.ANTHROPIC_API_KEY,
@@ -141,23 +140,8 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     }
     if (route !== "rounds") {
         try {
-            if (route === "account") {
-                const key =
-                    env.PROFILE_KEY ||
-                    (["localhost", "127.0.0.1"].includes(hostname) &&
-                        (localSecret ??= crypto.randomUUID()));
-                if (!key) return json(503, { error: flow.retry });
-                const out = await account(
-                    env.MEME_DB,
-                    body,
-                    key,
-                    req.headers.get("cookie"),
-                    Date.now(),
-                    language,
-                );
-                return json(out.status, out.body, out.cookie ? { "set-cookie": out.cookie } : {});
-            }
             const records = {
+                account,
                 choices: choose,
                 answers: save,
                 activity,
@@ -165,19 +149,20 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                 likes: like,
                 life,
             };
-            const out =
+            const out: { status: number; body: object; cookie?: string } =
                 route === "signs"
                     ? await make(client, env.MEME_DB, body, secret, Date.now(), language)
-                    : await records[route](env.MEME_DB, body, secret, Date.now(), language);
-            return json(out.status, out.body);
+                    : await records[route](
+                          env.MEME_DB,
+                          body,
+                          secret,
+                          Date.now(),
+                          language,
+                          req.headers.get("cookie"),
+                      );
+            return json(out.status, out.body, out.cookie ? { "set-cookie": out.cookie } : {});
         } catch (e) {
-            console.log(
-                JSON.stringify({
-                    event: "record_failed",
-                    route,
-                    reason: e instanceof Error ? e.message : "error",
-                }),
-            );
+            failed("record_failed", e, { route });
             return json(503, { error: flow.retry });
         }
     }
@@ -202,12 +187,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
             new ReadableStream({
                 async pull(controller) {
                     const { value, done } = await rounds.next().catch((e: unknown) => {
-                        console.log(
-                            JSON.stringify({
-                                event: "round_failed",
-                                reason: e instanceof Error ? e.message : "error",
-                            }),
-                        );
+                        failed("round_failed", e);
                         throw e;
                     });
                     if (done) controller.close();
@@ -230,12 +210,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     } catch (e) {
         if (e instanceof Error && e.message === "catalogue_exhausted")
             return json(409, { error: errors.invalid });
-        console.log(
-            JSON.stringify({
-                event: "round_failed",
-                reason: e instanceof Error ? e.message : "error",
-            }),
-        );
+        failed("round_failed", e);
         return json(503, { error: flow.retry });
     }
 }

@@ -35,10 +35,6 @@ const chunks = [
     { name: "profile", test: /src[\\/]lib[\\/]profile\.ts$/ },
     { name: "answer-card", test: /src[\\/]components[\\/]answer-card\.ts$/ },
     { name: "life", test: /src[\\/]components[\\/]life\.ts$/ },
-    { name: "account", test: /src[\\/]components[\\/]account\.ts$/ },
-    { name: "times-score", test: /src[\\/]lib[\\/]score\.ts$/ },
-    { name: "page-profile", test: /src[\\/]components[\\/]profile-page\.ts$/ },
-    { name: "consent", test: /src[\\/]components[\\/]consent\.ts$/ },
 ];
 
 export default defineConfig({

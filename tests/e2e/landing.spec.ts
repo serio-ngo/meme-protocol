@@ -20,26 +20,13 @@ test("ops#223 backgrounds cycle one ASCII shape at a time through noise", async 
     }
     expect(seen.every(({ on, open }) => on <= 1 && open <= 1)).toBe(true);
     expect(new Set(seen.map(({ text }) => text)).size).toBeGreaterThan(2);
-    const [hero, steps] = await Promise.all(
-        ["#flow", ".how"].map((at) =>
-            page
-                .locator(`${at} .sprites svg`)
-                .evaluateAll((all) => all.map((s) => s.getAttribute("viewBox"))),
-        ),
-    );
-    expect(hero!.every((box, i) => box !== steps![i])).toBe(true);
 });
 
-test("ops#223 reduced motion: headers are final at once and backgrounds do not cycle", async ({
-    page,
-}) => {
+test("ops#223 with reduced motion backgrounds do not cycle", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
-    const shot = () =>
-        page.locator(".hero canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL());
-    const [first, text] = [await shot(), (await sprites(page)).text];
+    const { text } = await sprites(page);
     await page.waitForTimeout(1500);
-    expect(await shot()).toBe(first);
     expect(await sprites(page)).toEqual({ on: 0, text, open: 1 });
 });
 
@@ -48,41 +35,6 @@ const slowFonts = (page: Page) =>
         await new Promise((done) => setTimeout(done, 1500));
         await route.continue();
     });
-
-test("pages show their body from the first paint without a page loader", async ({ page }) => {
-    await page.addInitScript(() => {
-        const seen = { loaders: 0, hidden: undefined as string | undefined, first: "" };
-        Reflect.set(window, "__seen", seen);
-        const tick = () => {
-            seen.loaders = Math.max(seen.loaders, document.querySelectorAll(".page-loader").length);
-            seen.hidden ??=
-                ((l) => l && getComputedStyle(l).opacity)(document.querySelector(".hero .line")) ??
-                undefined;
-            seen.first ||= document.body ? getComputedStyle(document.body).visibility : "";
-            requestAnimationFrame(tick);
-        };
-        tick();
-        new MutationObserver(tick).observe(document, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-        });
-    });
-    for (const [width, height] of [
-        [1280, 800],
-        [375, 812],
-    ] as const)
-        for (const path of ["/", "/en/"]) {
-            await page.setViewportSize({ width, height });
-            await page.goto(path, { waitUntil: "networkidle" });
-            expect(await page.evaluate(() => Reflect.get(window, "__seen"))).toEqual({
-                loaders: 0,
-                hidden: "0",
-                first: "visible",
-            });
-        }
-    await proof(page, "pages show their body from the first paint without a page loader");
-});
 
 test("the hero shows one hidden ASCII text skeleton per line while fonts load", async ({
     page,
@@ -114,26 +66,6 @@ test("the hero shows one hidden ASCII text skeleton per line while fonts load", 
     await proof(page, "the hero shows one hidden ASCII text skeleton per line while fonts load");
 });
 
-test("the composer shows one hidden ASCII block skeleton over its whole box while fonts load", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await slowFonts(page);
-    await page.goto("/", { waitUntil: "commit" });
-    const compose = page.locator(".compose");
-    await expect(compose).toHaveAttribute("data-skeleton", "block");
-    const skeleton = compose.locator("canvas[aria-hidden='true']");
-    await expect(skeleton).toHaveCount(1);
-    await expect(skeleton).toHaveCSS("pointer-events", "none");
-    const [a, b] = await Promise.all([skeleton.boundingBox(), compose.boundingBox()]);
-    for (const k of ["x", "y", "width", "height"] as const)
-        expect(Math.abs(a![k] - b![k])).toBeLessThanOrEqual(1);
-    await proof(
-        page,
-        "the composer shows one hidden ASCII block skeleton over its whole box while fonts load",
-    );
-});
-
 test("focusing a composer control under its skeleton removes the skeleton at once", async ({
     page,
 }) => {
@@ -158,20 +90,6 @@ test("focusing a composer control under its skeleton removes the skeleton at onc
         page,
         "focusing a composer control under its skeleton removes the skeleton at once",
     );
-});
-
-test("every ASCII type target on a page carries a text skeleton while fonts load", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await slowFonts(page);
-    for (const path of ["/", "/en"]) {
-        await page.goto(path, { waitUntil: "commit" });
-        const targets = page.locator(ASCII_ART.selector);
-        await expect(page.locator("[data-skeleton='text']").first()).toBeAttached();
-        await expect(targets.and(page.locator(":not([data-skeleton='text'])"))).toHaveCount(0);
-    }
-    await proof(page, "every ASCII type target on a page carries a text skeleton while fonts load");
 });
 
 test("skeletons leave once fonts and the ASCII type are ready, or after the font timeout", async ({

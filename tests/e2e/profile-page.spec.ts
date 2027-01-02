@@ -46,10 +46,11 @@ async function seed(page: Page, signed = false) {
 }
 
 async function server(page: Page) {
-    const api = { status: 200, sent: [] as Record<string, unknown>[] };
-    await page.route(`**${ROUTES.account}`, (route) => {
+    const api = { status: 200, held: Promise.resolve(), sent: [] as Record<string, unknown>[] };
+    await page.route(`**${ROUTES.account}`, async (route) => {
         const body = route.request().postDataJSON();
         api.sent.push(body);
+        await api.held;
         const json = body.remove ? {} : { profile: { ...seeded, log: [...seeded.log, remote] } };
         return route.fulfill({ status: api.status, json });
     });
@@ -62,9 +63,10 @@ const stored = (page: Page) =>
         [PREF.profile, PREF.account, PREF.times],
     );
 
-const values = (page: Page, block: string) => page.locator(`[data-block=${block}] dd`);
+const values = (page: Page, block: string) => page.locator(`[data-block=${block}] dd:visible`);
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const alert = (page: Page) => page.locator("#snackbar-alert");
+const ended = "Your sign-in has expired. Sign in again.";
 
 async function fits(page: Page) {
     await page.setViewportSize({ width: 320, height: 820 });
@@ -85,12 +87,11 @@ test("the numbers, history and file equal the browser's profile, and delete clea
     await page.goto(url);
     await expect(page.locator("[data-block] dl")).toHaveCount(4);
     await expect(page.locator("[data-block] p:visible a")).toHaveCount(4);
-    if (!SERVER.ACCOUNT.client) await expect(page.locator("#signed-out")).toBeHidden();
     await seed(page);
     await expect(values(page, "memes")).toHaveText(["1", "3", "1 of 2", "2", "1", "0"]);
     await expect(values(page, "times")).toHaveText(["2", "1", "2.5", "1"]);
     await expect(values(page, "life")).toHaveText(["1", "Kaseta"]);
-    await expect(values(page, "life").locator("[lang=pl]")).toHaveText("Kaseta");
+    await expect(page.locator("[data-block=life] [lang=pl]")).toHaveText("Kaseta");
     await expect(values(page, "ascii")).toHaveText(["0", "0", "1"]);
     const rows = page.locator("#history li");
     await expect(rows).toHaveCount(0);
@@ -151,14 +152,6 @@ test("sign-in asks Google for openid only, merges once, costs one request a visi
     await page.route(`${SERVER.ACCOUNT.issuer}/**`, (route) =>
         route.fulfill({ contentType: "text/html", body: "google" }),
     );
-    await page.route(`**${url}`, async (route) => {
-        const response = await route.fetch();
-        const body = (await response.text()).replace(
-            /data-client(="[^"]*")?/,
-            'data-client="test"',
-        );
-        await route.fulfill({ response, body });
-    });
     await seed(page);
     const here = new URL(page.url());
     await button(page, "Sign in with Google").click();
@@ -166,7 +159,7 @@ test("sign-in asks Google for openid only, merges once, costs one request a visi
     const asked = Object.fromEntries(new URL(page.url()).searchParams);
     const { state, nonce, ...rest } = asked;
     expect(rest).toEqual({
-        client_id: "test",
+        client_id: ACCOUNT.client,
         redirect_uri: here.origin + url,
         response_type: "id_token",
         response_mode: "fragment",
@@ -178,7 +171,7 @@ test("sign-in asks Google for openid only, merges once, costs one request a visi
     expect(page.url()).toBe(here.origin + url);
     expect(api.sent).toEqual([{ token: "tok", nonce: expect.any(String), profile: seeded }]);
     const raw = String(api.sent[0]!.nonce);
-    expect(createHash("sha256").update(raw).digest("base64url")).toBe(nonce);
+    expect(createHash("sha256").update(raw).digest("hex")).toBe(nonce);
     expect((await history(page)).length).toBe(seeded.log.length + 1);
     await page.reload();
     await expect.poll(() => api.sent.length).toBe(2);
@@ -197,8 +190,10 @@ test("sign-in asks Google for openid only, merges once, costs one request a visi
     expect(await stored(page)).toEqual(before);
 
     api.status = 200;
-    await button(page, "Sign out").click();
+    await button(page, "Sign out").dblclick();
     await expect(page.getByRole("heading", { name: "Account" })).toBeFocused();
+    await expect(page.locator("#account")).not.toHaveAttribute("aria-busy", "true");
+    await expect(alert(page)).toHaveText("");
     expect(api.sent.at(-1)).toMatchObject({ leave: true });
     expect(await stored(page)).toEqual([null, null, null]);
 
@@ -210,10 +205,26 @@ test("sign-in asks Google for openid only, merges once, costs one request a visi
     expect(api.sent.at(-1)).toEqual({ remove: true });
 
     api.status = 401;
+    page.once("dialog", (dialog) => void dialog.accept());
+    for (const name of ["Delete profile", "Sign out"]) {
+        let reply = () => {};
+        api.held = new Promise((done) => (reply = done));
+        await seed(page, true);
+        await button(page, name).click();
+        reply();
+        await expect(page.locator("#signed-in")).toBeHidden();
+        await expect(page.locator("#account")).not.toHaveAttribute("aria-busy", "true");
+        expect(await stored(page)).toEqual([JSON.stringify(seeded), null, "{}"]);
+        await expect(alert(page)).toHaveText(ended);
+    }
+
+    api.status = 200;
     await seed(page, true);
-    await expect(page.locator("#signed-in")).toBeHidden();
-    await expect.poll(() => stored(page)).toEqual([JSON.stringify(seeded), null, "{}"]);
-    await expect(alert(page)).toHaveText("Your sign-in has expired. Sign in again.");
+    await expect.poll(async () => (await history(page)).length).toBe(seeded.log.length + 1);
+    await page.evaluate((key) => localStorage.removeItem(key), PREF.account);
+    await button(page, "Sign out").click();
+    await expect(alert(page)).toHaveText(ended);
+    expect((await history(page)).length).toBe(seeded.log.length + 1);
 
     api.status = 410;
     await seed(page, true);

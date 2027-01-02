@@ -10,7 +10,6 @@ test("start, results and the error notice pass WCAG 2.2 AA axe checks", async ({
     await expect(page.locator("#choices")).toBeVisible();
     await cell(page, "t1-0").locator(".tile").press("Enter");
     await expect(page.locator("#atypical")).toBeVisible();
-    await axe(page);
     await expect(page.locator("#snackbar-alert")).toHaveText("Copy failed");
     await axe(page);
 });

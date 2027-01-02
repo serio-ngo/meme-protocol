@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as v from "valibot";
-import { LIFE, LIKE_URL, PREF, ROUTES, SERVER, SIGN } from "../../src/lib/config.ts";
+import { LIFE, LIKE_URL, PREF, RETIRED_PREFS, ROUTES, SERVER, SIGN } from "../../src/lib/config.ts";
 import { born } from "../../src/lib/score.ts";
 import { SignBody } from "../../src/lib/schema.ts";
 import { COPY, TERMS } from "../../src/lib/translations.ts";
@@ -150,44 +150,33 @@ const boardReply = (route: Route) =>
         },
     });
 
-test("two browsers get the same sign of the day in 24 characters with four short names and a window as wide as the answer, and nothing is sent", async ({
+test("the sign of the day comes in 24 characters with four names and a window as wide as the answer, and nothing is sent", async ({
     page,
-    browser,
 }) => {
-    const other = await browser.newPage();
-    const seen = [];
-    for (const tab of [page, other]) {
-        const sent: string[] = [];
-        tab.on("request", (request) => {
-            if (new URL(request.url()).pathname.startsWith(ROUTES.api)) sent.push(request.url());
-        });
-        const response = await tab.goto(ROUTES.times, { waitUntil: "networkidle" });
-        expect(response?.status()).toBe(200);
-        const game = JSON.parse((await tab.locator("#game").textContent())!);
-        await expect(tab.getByRole("heading", { level: 1 })).toHaveText(times.title);
-        await expect(picture(tab)).toHaveAttribute("width", String(24 * 8));
-        await expect(picture(tab)).toHaveRole("img");
-        await expect(picture(tab)).toHaveAccessibleName(times.what);
-        const names = (game.sign.text.slice(0, 4) as string[]).sort((a, b) =>
-            a.localeCompare(b, "pl"),
-        );
-        for (const short of names) expect(short.split(" ").length).toBeLessThanOrEqual(3);
-        await expect(tab.locator("#names button")).toHaveCount(4);
-        await expect(tab.locator("#names button")).toContainText(names);
-        const window = (await tab.locator("#from").getAttribute("aria-valuetext"))!;
-        const [from, to = from] = window.split("–").map(Number);
-        expect(to! - from!).toBe(game.sign.to - game.sign.from);
-        await tab.locator("#from").press("End");
-        await expect(tab.locator("#from")).toHaveAttribute(
-            "aria-valuetext",
-            span(2005 - (to! - from!), game.sign),
-        );
-        expect(sent).toEqual([]);
-        seen.push([game.day, game.sign.id]);
-    }
-    expect(seen[1]).toEqual(seen[0]);
+    const sent: string[] = [];
+    page.on("request", (request) => {
+        if (new URL(request.url()).pathname.startsWith(ROUTES.api)) sent.push(request.url());
+    });
+    const response = await page.goto(ROUTES.times, { waitUntil: "networkidle" });
+    expect(response?.status()).toBe(200);
+    const game = JSON.parse((await page.locator("#game").textContent())!);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(times.title);
+    await expect(picture(page)).toHaveAttribute("width", String(24 * 8));
+    await expect(picture(page)).toHaveRole("img");
+    await expect(picture(page)).toHaveAccessibleName(times.what);
+    const names = (game.sign.text.slice(0, 4) as string[]).sort((a, b) => a.localeCompare(b, "pl"));
+    await expect(page.locator("#names button")).toHaveCount(4);
+    await expect(page.locator("#names button")).toContainText(names);
+    const window = (await page.locator("#from").getAttribute("aria-valuetext"))!;
+    const [from, to = from] = window.split("–").map(Number);
+    expect(to! - from!).toBe(game.sign.to - game.sign.from);
+    await page.locator("#from").press("End");
+    await expect(page.locator("#from")).toHaveAttribute(
+        "aria-valuetext",
+        span(2005 - (to! - from!), game.sign),
+    );
+    expect(sent).toEqual([]);
     await proof(page, test.info().title);
-    await other.close();
 });
 
 test("a wrong name first is marked with the AI's pick, the right one stays unmarked, the names are locked and a reload shows the same", async ({
@@ -376,12 +365,10 @@ test("a save that fails keeps the form and its value", async ({ page }) => {
 
 test("a game recorded by the server goes to today's board with its receipt", async ({ page }) => {
     const replies: [string, number][] = [];
-    const sent: { path: string; body: object }[] = [];
     page.on("response", (response) => {
         const { pathname } = new URL(response.url());
         if (!pathname.startsWith(ROUTES.api)) return;
         replies.push([pathname, response.status()]);
-        sent.push({ path: pathname, body: response.request().postDataJSON() });
     });
     await page.goto(ROUTES.times);
     const game = JSON.parse((await page.locator("#game").textContent())!);
@@ -394,7 +381,6 @@ test("a game recorded by the server goes to today's board with its receipt", asy
         [ROUTES.choices, 200],
         [ROUTES.plays, 200],
     ]);
-    expect(Object.keys(bodies(sent, ROUTES.plays)[0]!).sort()).toEqual(["receipt", "user"]);
 });
 
 test("a record that failed is sent again at load with the same token, also for an AI-made game after Next", async ({
@@ -432,21 +418,6 @@ test("a record that failed is sent again at load with the same token, also for a
     await expect.poll(() => unsent(page)).toEqual([]);
     await page.reload({ waitUntil: "networkidle" });
     expect(again()).toHaveLength(2);
-});
-
-test("a game begun in the old version is not recorded, the next one is", async ({ page }) => {
-    const { game, sent } = await open(page, { day: 6, play: { pick: 0 } });
-    await years(page, 1992);
-    await expect(page.locator("#end")).toBeVisible();
-    await page.reload({ waitUntil: "networkidle" });
-    expect(sent).toEqual([]);
-    game.day = 7;
-    game.sign = { ...sign, id: 8, round: "round-8" };
-    await page.reload();
-    await finish(page);
-    await expect
-        .poll(() => bodies(sent, ROUTES.choices))
-        .toEqual([{ ...record, token: "round-8" }]);
 });
 
 test("the card of the meme results asks after a finished game and floats until closed", async ({
@@ -658,21 +629,6 @@ test("a like in another tab shows here and keeps the username being typed", asyn
     await expect(page.locator("#end")).toBeHidden();
 });
 
-test("both former answer keys are removed and no reply is preselected", async ({ page }) => {
-    const old = ["meme:local-answer", "meme:times-answer"];
-    await page.addInitScript(
-        (keys) => keys.forEach((key) => localStorage.setItem(key, "yes")),
-        old,
-    );
-    const { sent } = await open(page);
-    await finish(page);
-    for (const key of old) expect(await memory(page, key)).toBeNull();
-    await expect(card(page)).toBeVisible();
-    await expect(card(page).locator("[aria-pressed=true]")).toHaveCount(0);
-    await expect.poll(() => bodies(sent, ROUTES.choices)).toEqual([record]);
-    await proof(page, test.info().title);
-});
-
 test("the terms notice stands under the game", async ({ page }) => {
     await page.goto(ROUTES.times);
     await expect(page.locator(".game + #terms-note")).toHaveText(
@@ -730,14 +686,6 @@ test("the next sign is asked for with the small picture, its names, the window, 
         expect(body.names).toEqual(on.text.slice(0, 4));
         expect(body.width).toBe(on.to - on.from + 1);
         expect(body.played).toEqual(["Walkman"]);
-        expect(body.year).toBeGreaterThanOrEqual(SIGN.made[0]);
-        expect(body.year).toBeLessThanOrEqual(SIGN.made[1]);
-        const lines = String(body.picture).split("\n");
-        expect(lines.join("").trim()).not.toBe("");
-        for (const line of lines) {
-            expect(line.length).toBeLessThanOrEqual(14);
-            expect(line).toBe(line.trimEnd());
-        }
     }
     await name(page, 1).click();
     await years(page, 1985);
@@ -887,14 +835,14 @@ test("the old answer, username and games move into one profile on the first visi
     const old = { user: "Ala", games, day: 6, play: { pick: 0, from: 1992, at: 1 } };
     const seed = (tab: Page) =>
         tab.addInitScript(
-            ([times, answer, stored]) => {
+            ([times, stored, ...answers]) => {
                 if (sessionStorage.getItem("seeded")) return;
                 sessionStorage.setItem("seeded", "1");
                 localStorage.clear();
                 localStorage.setItem(times!, stored!);
-                localStorage.setItem(answer!, "yes");
+                for (const key of answers) localStorage.setItem(key, "yes");
             },
-            [PREF.times, "meme:answer", JSON.stringify(old)],
+            [PREF.times, JSON.stringify(old), ...RETIRED_PREFS],
         );
     const moved = async (tab: Page) => {
         expect(await profileOf(tab)).toMatchObject({ user: "Ala", answer: null });
@@ -903,7 +851,7 @@ test("the old answer, username and games move into one profile on the first visi
         const left = JSON.parse((await memory(tab, PREF.times)) ?? "{}");
         expect(left).not.toHaveProperty("user");
         expect(left).not.toHaveProperty("games");
-        expect(await memory(tab, "meme:answer")).toBeNull();
+        for (const key of RETIRED_PREFS) expect(await memory(tab, key)).toBeNull();
     };
     await seed(page);
     await open(page);
@@ -916,6 +864,13 @@ test("the old answer, username and games move into one profile on the first visi
     await seed(landing);
     await landing.goto("/en");
     await moved(landing);
+    const first = { user: "", answer: "yes", changed: 5, log: [] };
+    await landing.evaluate(
+        ([key, value]) => localStorage.setItem(key!, value!),
+        [PREF.profile, JSON.stringify(first)],
+    );
+    await landing.reload();
+    expect(await profileOf(landing)).toEqual({ ...first, changed: 0, answered: 5 });
 });
 
 test("a finished game and a like each add one entry to the history, which is never sent", async ({

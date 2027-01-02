@@ -124,7 +124,6 @@ export const SERVER = {
     UNMETERED_COST_USD: 0.002,
     STATS_MIN_ROUNDS: 20,
     ACCOUNT: {
-        client: "270032620310-ecitqqotvpu1caska3g6o0i42g7f6crs.apps.googleusercontent.com",
         issuer: "https://accounts.google.com",
         jwks: "https://www.googleapis.com/oauth2/v3/certs",
         cookie: "__Host-account",
@@ -560,6 +559,7 @@ export const CAPTION_STYLE = {
 
 export const BRAND_PAGE = {
     foundation: "https://serio.org.pl",
+    about: "https://serio.org.pl/znak",
     source: "https://github.com/serio-ngo/meme-protocol",
     icon: "/favicon.svg",
     appleIcon: "/apple-touch-icon.png",
@@ -623,6 +623,7 @@ export const RETIRED_PREFS = ["meme:local-answer", "meme:times-answer", "meme:an
 export const HISTORY_MAX = 2_000;
 export const CLICKS = ["copyImage", "copyLink", "downloadStarted", "nativeShareCompleted"] as const;
 export const ACCOUNT = {
+    client: "270032620310-ecitqqotvpu1caska3g6o0i42g7f6crs.apps.googleusercontent.com",
     authorize: "https://accounts.google.com/o/oauth2/v2/auth",
     handshake: "meme:sign-in",
     staleMs: 10 * 60_000,
@@ -635,12 +636,16 @@ export const CONSENT = {
     domain: ".serio.org.pl",
     ms: 180 * 24 * 60 * 60_000,
     keep: "^(utm_|_gl$|[dg]clid$|gclsrc$|[gw]braid$)",
+    cookies: "^(_ga|_gcl)",
 } as const;
 export const LANGUAGES = ["pl", "en"] as const;
 export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
 export const SECURITY_HEADERS = {
-    "content-security-policy": "frame-ancestors 'none'",
+    "content-security-policy":
+        "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+    "cross-origin-opener-policy": "same-origin",
+    "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
     "referrer-policy": "strict-origin-when-cross-origin",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",

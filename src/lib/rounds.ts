@@ -155,6 +155,11 @@ const key = async (secret: string) =>
         ["encrypt", "decrypt"],
     );
 
+export function failed(event: string, e: unknown, more: object = {}): undefined {
+    const reason = e instanceof Error ? e.message : "error";
+    console.log(JSON.stringify({ event, ...more, reason }));
+}
+
 export async function seal(value: object, secret: string) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const data = await crypto.subtle.encrypt(
@@ -388,9 +393,7 @@ export async function writeRound(
     atypical: string | null,
     before: D1PreparedStatement[] = [],
 ) {
-    const game = round.media_kind === "times" || round.media_kind === "life";
-    const time = (ms: number) => (game ? dateOf(ms) : ms);
-    const flags = game ? null : 0;
+    const flags = round.media_kind === "times" || round.media_kind === "life" ? null : 0;
     const row = db
         .prepare(
             "INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags, year_off) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick, year_off",
@@ -404,13 +407,13 @@ export async function writeRound(
             round.fallback,
             round.model,
             round.prompt_version,
-            time(round.created_at),
-            time(round.expires_at),
+            dateOf(round.created_at),
+            dateOf(round.expires_at),
             round.cost_usd,
             round.latency_ms,
             pick,
             atypical,
-            time(now),
+            dateOf(now),
             ...EMOTIONS.map((e) => round.emotion?.[e] ?? null),
             emotionOf.get(round.ai_pick ?? "") ?? null,
             emotionOf.get(pick) ?? null,

@@ -125,8 +125,6 @@ const copy = {
         life: life.give,
     },
     words: {
-        ...text.words,
-        born: times.born,
         ascii: flow.ascii,
         image: flow.image,
         gif: flow.gif,
@@ -141,11 +139,24 @@ const copy = {
         different: flow.different,
     },
 };
+const labels = { ...text.words, born: times.born };
 const blocks = [
-    ["memes", text.memes, "/", landing.pick],
-    ["times", times.title, ROUTES.times, times.title],
-    ["life", life.title, "/", life.title],
-    ["ascii", flow.ascii, ROUTES.ascii, asciiPage.title],
+    [
+        "memes",
+        text.memes,
+        "/",
+        landing.pick,
+        ["searches", "picks", "same", "copies", "downloads", "shares"],
+    ],
+    [
+        "times",
+        times.title,
+        ROUTES.times,
+        times.title,
+        ["games", "hits", "average", "likes", "born"],
+    ],
+    ["life", life.title, "/", life.title, ["given", "last"]],
+    ["ascii", flow.ascii, ROUTES.ascii, asciiPage.title, ["images", "gifs", "videos"]],
 ] as const;
 const research = localPath(language, ROUTES.research);
 ---
@@ -186,10 +197,17 @@ const research = localPath(language, ROUTES.research);
             </div>
         </form>
         <AnswerCard copy={flow} {language} />
-        {blocks.map(([name, title, path, link]) => (
+        {blocks.map(([name, title, path, link, keys]) => (
             <section data-block={name}>
                 <h2>{title}</h2>
-                <dl hidden />
+                <dl hidden>
+                    {keys.map((key) => (
+                        <div>
+                            <dt>{labels[key]}</dt>
+                            <dd data-value={key} lang={key === "last" ? "pl" : undefined} />
+                        </div>
+                    ))}
+                </dl>
                 <p hidden>
                     {text.empty} <a href={localPath(language, path)}>{link}</a>
                 </p>
@@ -202,7 +220,7 @@ const research = localPath(language, ROUTES.research);
             <summary>{text.history}</summary>
             <ol />
         </details>
-        <section id="account" data-client={SERVER.ACCOUNT.client}>
+        <section id="account">
             <h2 id="account-title" tabindex="-1">
                 {text.account}
             </h2>
@@ -291,6 +309,9 @@ const research = localPath(language, ROUTES.research);
         gap: 0.25rem 1rem;
         margin: 0;
     }
+    dl > div {
+        display: contents;
+    }
     .profile :global(dd) {
         margin: 0;
         text-align: end;
@@ -324,7 +345,7 @@ const research = localPath(language, ROUTES.research);
     #signed-out {
         margin-bottom: 1rem;
     }
-    #leave-hint {
-        margin: 0.5rem 0 0;
+    #signed-in p {
+        margin-block: 0.5rem;
     }
 </style>

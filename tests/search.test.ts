@@ -24,7 +24,7 @@ test("llms.txt and the sitemap list the same public pages", async () => {
     const urls = siteUrls(SITE);
     const [list, xml] = [await text(llms), await text(sitemap)];
     for (const url of urls)
-        assert.ok(list.includes(`- ${url}`) && xml.includes(`<loc>${url}</loc>`), url);
+        assert.ok(list.includes(`](${url})`) && xml.includes(`<loc>${url}</loc>`), url);
 });
 
 test("security.txt names the contact and a future expiry", async () => {

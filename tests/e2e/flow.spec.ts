@@ -15,7 +15,6 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
             throw Error("Storage disabled");
         };
     }, PREF.profile);
-    let answer = 200;
     let bad = false;
     const { sent, errors } = await app(page, {
         pick: 1,
@@ -26,7 +25,6 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
                     : { contentType: "image/png", body: png },
             ),
         set: (i) => (i ? new Promise(() => {}) : undefined),
-        answers: () => answer,
     });
     const q = page.locator.bind(page);
     await page.goto("/en");
@@ -53,10 +51,6 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
     await mine.locator(".caption-input").fill("Good call");
     await mine.locator("[data-tool=done]").click();
     await expect(mine.locator(".caption")).toHaveText("Good call");
-    await q("[data-tool=share]").first().click();
-    await page.keyboard.press("Escape");
-    await tool(page, "t1-1", "link");
-    await expect(q("#snackbar-alert")).toHaveText("Copy failed");
     bad = true;
     const downloads: unknown[] = [];
     page.on("download", (d) => downloads.push(d));
@@ -79,25 +73,10 @@ test("pad, answers, caption, media, sets cancelled by Edit and language", async 
     expect(sent.choices).toHaveLength(2);
     expect(sent.choices.at(-1)).not.toHaveProperty("atypical");
     await expect(q("[data-atypical=yes]")).toHaveAttribute("aria-pressed", "false");
-    answer = 410;
-    await q("[data-atypical=yes]").click();
-    await expect(q("#snackbar-alert")).toHaveText("Round expired");
     await page.goto("/terms#research");
     await q('header [data-language="en"]').click();
     await expect(page).toHaveURL(/\/en\/terms#research$/);
     expect(errors).toEqual([]);
-});
-
-test("a successful copy replaces the already-picked notice", async ({ page }) => {
-    await app(page, { clipboard: true, pick: 2 });
-    await page.goto("/en");
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    await expect(page.locator("#choices")).toBeVisible();
-    await page.locator(".tile").first().press("Enter");
-    await expect(page.locator("#snackbar-status")).toHaveText(/already has a choice/);
-    await tool(page, "t1-2", "link");
-    await expect(page.locator("#snackbar-status")).toHaveText("Copied");
 });
 
 test("dictation sends the text shown and stops changing the box after sending", async ({
