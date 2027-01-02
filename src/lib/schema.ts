@@ -56,22 +56,22 @@ export const EvalBody = v.variant("kind", [
     v.object({ kind: v.literal("pick"), set: v.picklist(SETS) }),
     v.object({
         kind: v.literal("draw"),
-        name: text,
+        name: Graded,
         from: v.number(),
         to: v.number(),
-        hint: v.string(),
+        hint: Graded,
     }),
     v.object({
         kind: v.literal("guess"),
-        picture: text,
-        names: v.array(text),
+        picture: Graded,
+        names: v.pipe(v.array(Graded), v.length(CONFIG.OPTIONS)),
         width: v.number(),
     }),
     v.object({
         kind: v.literal("judge"),
         model: v.picklist(SERVER.SIGN.judges),
         image: v.pipe(v.string(), v.base64()),
-        questions: v.optional(v.string()),
+        questions: v.optional(Graded),
     }),
 ]);
 export type SignTask = Extract<
@@ -99,7 +99,7 @@ export const Masks = v.strictTuple([mask, mask, mask, mask]);
 export const ChoiceBody = v.object({
     asset_id: v.string(),
     from: v.optional(whole(...SIGN.years)),
-    sharpened: v.optional(whole(0, SIGN.points.name.length - 1)),
+    sharpened: v.optional(whole(0, 1)),
     atypical: Atypical,
 });
 export const AnswerBody = v.object({ atypical: Atypical });

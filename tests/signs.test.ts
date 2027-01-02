@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import { LIFE, PRESETS, ROUTES, SERVER, SIGN } from "../src/lib/config.ts";
 import { restore } from "../src/lib/preferences.ts";
@@ -61,6 +61,11 @@ const stock = (
         )
         .bind(id, year, year + 4, JSON.stringify([name, "b", "c", "d", "e"]), svg, year, cells)
         .run();
+const bare = (t: TestContext) => {
+    const db = d1(t);
+    void db.prepare("DELETE FROM signs WHERE type = 'user'").run();
+    return db;
+};
 const ask = async (db: D1Database, played: string[], year = 1990, now = NOW) => {
     const res = await next(db, { played, year }, SECRET, now);
     assert.equal(res.status, 200);
@@ -149,7 +154,7 @@ test("the best score comes first and the earlier of two equal ones before the la
 });
 
 test("a username is saved only with the receipt of an answered daily game of today", async (t) => {
-    const db = d1(t);
+    const db = bare(t);
     const receipt = await recorded(db);
     const save = (body: object, now = NOW) => play(db, body, SECRET, now);
     const gone = { status: 410, body: { error: flow.expired } };
@@ -184,7 +189,7 @@ test("a username is saved only with the receipt of an answered daily game of tod
 });
 
 test("a game is one row without the hour, and a repeated answer keeps the first pick and year", async (t) => {
-    const db = d1(t);
+    const db = bare(t);
     const at = midnight + 1000;
     const date = Date.parse(SERVER.SIGN.firstDay);
     const { sign } = await today(db, SECRET, at);
@@ -198,7 +203,7 @@ test("a game is one row without the hour, and a repeated answer keeps the first 
     }
     await stock(db, 1001, "Trzepak", 1986);
     const other = (await ask(db, [], 1990, at))!;
-    const late = { token: other.round, asset_id: "2", from: other.from - 4, sharpened: 2 };
+    const late = { token: other.round, asset_id: "2", from: other.from - 4, sharpened: 1 };
     await answer(db, late, at);
     const drawn = (await unseal(other.round, SECRET))!;
     const row = {
@@ -239,7 +244,7 @@ test("a game is one row without the hour, and a repeated answer keeps the first 
             atypical: null,
             set_type: "user",
             year_off: 4,
-            sharpened: 2,
+            sharpened: 1,
         },
     ]);
 });
@@ -260,7 +265,7 @@ test("a game answer without a year is refused and a round lives 30 days", async 
 });
 
 test("a like adds one to a daily sign or one of the stock, and any other sign is refused", async (t) => {
-    const db = d1(t);
+    const db = bare(t);
     assert.deepEqual(await like(db, { sign: 2 }, SECRET), { status: 200, body: { likes: 1 } });
     assert.deepEqual(await like(db, { sign: 2 }, SECRET), { status: 200, body: { likes: 2 } });
     const n = dailyNames(db).length;
@@ -272,7 +277,7 @@ test("a like adds one to a daily sign or one of the stock, and any other sign is
 });
 
 test("the next sign is a past day nearest to the year asked for, then the stock, never a played one, today's or a later one", async (t) => {
-    const db = d1(t);
+    const db = bare(t);
     const now = NOW + 4 * DAY;
     const past = dailyNames(db).slice(0, 4);
     await stock(db, 1001, "Trzepak", 1986);
@@ -302,7 +307,7 @@ test("a game of a past day counts for its sign and never for the board of today"
     );
 });
 
-test("the next sign comes without a key, and a request with other fields than the year and names is refused", async (t) => {
+test("the next sign comes without a key, and a request with missing or invalid fields is refused", async (t) => {
     const allow = { limit: async () => ({ success: true }) };
     const env = { MEME_DB: d1(t), ANTHROPIC_API_KEY: "", RL_RECORDS: allow } as unknown as Env;
     const call = async (path: string, body: unknown) => {
@@ -329,19 +334,16 @@ test("the score is 50 for the name and 50 for the years, spread over the window,
         [1, 11, 11, 0],
     ] as const)
         assert.equal(score(pick, off, width), points, `${pick} ${off} ${width}`);
-    assert.deepEqual(
-        [0, 1, 2].map((sharpened) => score(0, 0, 1, sharpened)),
-        [100, 90, 80],
-    );
+    assert.deepEqual([score(0, 0, 1, 1), score(1, 0, 1, 1), score(1, 9, 1, 1)], [90, 40, 0]);
 });
 
-test("a sharpened picture makes the right name worth less on the board too", async (t) => {
+test("a sharpened picture costs its points on the board too, and only once", async (t) => {
     const db = d1(t);
     const receipt = await recorded(db, { sharpened: 1 });
     const { body } = await play(db, { receipt, user: "Ala" }, SECRET, NOW);
     assert.deepEqual(body, { board: [{ user: "Ala", score: 90 }] });
     const token = await dailyRound(db);
-    const wrong = { token, asset_id: "0", from: 1985, sharpened: 3 };
+    const wrong = { token, asset_id: "0", from: 1985, sharpened: 2 };
     assert.deepEqual(await choose(db, wrong, SECRET, NOW), invalid);
 });
 
@@ -404,7 +406,7 @@ test("the birth years follow the answers and the next sign aims at them", () => 
 });
 
 test("statistics of the game appear with the minimum of finished daily games, and a small group gives no share", async (t) => {
-    const db = d1(t);
+    const db = bare(t);
     const least = SERVER.STATS_MIN_ROUNDS;
     const { ai_pick, ai_from, year_from } = db.rows(
         "SELECT ai_pick, ai_from, year_from FROM signs WHERE type = 'daily' AND id = 1",
@@ -486,7 +488,7 @@ const liked = async (db: D1Database, likes: Record<number, number>) => {
 
 test("the most liked played sign that is no puzzle of today or the next five days starts a full life", async (t) => {
     for (const [now, likes, id] of [
-        [LATER, { 11: 9, 16: 9, 17: 5, 20: 3 }, 17],
+        [NOW + 70 * DAY, { 11: 9, 16: 9, 17: 5, 20: 3 }, 17],
         [NOW + 10 * DAY, { 20: 9, 3: 5 }, 3],
     ] as const) {
         const db = d1(t);

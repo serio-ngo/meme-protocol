@@ -11,10 +11,16 @@ export const names = (text: readonly string[]) =>
         .sort(([, a], [, b]) => a.localeCompare(b, "pl"));
 
 export const score = (pick: number, off: number, width: number, sharpened = 0) =>
-    (pick === 0 ? (SIGN.points.name[sharpened] ?? 0) : 0) +
     Math.max(
         0,
-        Math.round(SIGN.points.years - Math.min(SIGN.points.off, SIGN.points.years / width) * off),
+        (pick ? 0 : SIGN.points.name) +
+            Math.max(
+                0,
+                Math.round(
+                    SIGN.points.years - Math.min(SIGN.points.off, SIGN.points.years / width) * off,
+                ),
+            ) -
+            sharpened * SIGN.points.sharpen,
     );
 
 export function born(games: Answered): [number, number] {

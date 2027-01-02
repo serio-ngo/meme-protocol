@@ -321,7 +321,11 @@ export async function choose(
     const saved =
         (await writeRound(
             db,
-            { ...round, year_off, sharpened: b.output.sharpened ?? null },
+            {
+                ...round,
+                year_off,
+                sharpened: round.from === undefined ? null : (b.output.sharpened ?? null),
+            },
             b.output.asset_id,
             now,
             b.output.atypical ?? null,

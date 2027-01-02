@@ -27,7 +27,6 @@ export const pl = {
         best: "Najlepsi dziś",
         born: "Rocznik",
         next: "Następny znak",
-        know: "Wiem!",
         sharpen: "Wyostrz: −{points} pkt",
         share: "Udostępnij wynik",
         shared: "Znak czasów, dzień {day}: {points}/100. Wyostrzenia: {sharpened}. Pomyłka w latach: {off}.",

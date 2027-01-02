@@ -19,7 +19,6 @@ import { $, hide, notify, post, query, str } from "./flow-browser.ts";
 
 type Play = {
     sharpened?: number;
-    known?: boolean;
     pick?: number;
     from?: number;
     at?: number;
@@ -53,7 +52,6 @@ const data = JSON.parse($("game").textContent ?? "") as {
         | "tabOnly"
         | "when"
         | "peak"
-        | "sharpen"
         | "shared"
         | "copied"
         | "aiPick",
@@ -69,7 +67,8 @@ const state: State = {
     unsent: stored.unsent,
 };
 if (state.day !== day) Object.assign(state, { day, play: {} });
-state.next = state.next.filter((s) => !s.play.at && !("token" in s)).slice(0, 1);
+const unfinished = (next: Made[]) => next.filter((s) => !s.play.at && !("token" in s)).slice(0, 1);
+state.next = unfinished(state.next);
 
 const decoded = new Map<string, Uint8ClampedArray>();
 const slider = $<HTMLInputElement>("from");
@@ -98,7 +97,6 @@ const frame = (rgba: Uint8ClampedArray, cols: number) =>
     raster(rgba, SIGN.svg[0], SIGN.svg[1], preset(cols));
 const points = (p: { pick: number; from: number; sharpened?: number }) =>
     score(p.pick, Math.abs(p.from - sign().from), width(), p.sharpened);
-const known = (p: Play) => !!p.known || p.pick !== undefined || p.from !== undefined;
 
 function streak() {
     let [run, best] = [0, 0];
@@ -129,7 +127,8 @@ function draw() {
     canvas.ariaLabel = p.at ? (text[0] ?? "") : $("what").textContent;
     canvas.lang = p.at ? DEFAULT_LANGUAGE : document.documentElement.lang;
     canvas.toggleAttribute("data-full", !!p.at);
-    const cols = p.at ? SIGN.cols[3] : (SIGN.cols[1 + (p.sharpened ?? 0)] ?? SIGN.cols[3]);
+    const moves = [p.pick, p.from, p.sharpened].filter((move) => move !== undefined).length;
+    const cols = (!p.at && SIGN.cols[1 + moves]) || SIGN.cols[4];
     const rgba = decoded.get(svg);
     if (!rgba || drawn === cols + svg) return;
     drawn = cols + svg;
@@ -200,7 +199,7 @@ function renderYears() {
 function renderEnd() {
     const p = play();
     const s = sign();
-    $("end").hidden = !p.at;
+    $("end").hidden = $("more").hidden = !p.at;
     if ($("atypical").hidden === !!p.at) card.show(!!p.at);
     if (!p.at || p.pick === undefined || p.from === undefined) return;
     const [name, when] = $("end-title").querySelectorAll("span");
@@ -237,22 +236,9 @@ function renderEnd() {
     $("record").textContent = String(best);
 }
 
-function renderAsk() {
-    const p = play();
-    const open = known(p);
-    const price = SIGN.points.name;
-    const used = p.sharpened ?? 0;
-    $("ask").hidden = open;
-    $("guess").hidden = !open;
-    $("sharpen").hidden = used + 1 >= price.length;
-    $("sharpen").textContent = copy.sharpen.replace(
-        "{points}",
-        String((price[used] ?? 0) - (price[used + 1] ?? 0)),
-    );
-}
-
 function render() {
-    renderAsk();
+    $("sharpen").hidden = !!play().at;
+    $("sharpen").ariaDisabled = play().sharpened ? "true" : null;
     renderNames();
     renderYears();
     renderEnd();
@@ -421,7 +407,7 @@ function answer(given: Pick<Play, "pick" | "from">) {
             token,
             pick: Number(p.pick),
             from: Number(p.from),
-            sharpened: p.sharpened,
+            sharpened: p.sharpened ?? 0,
             answer: preference(),
         };
         state.unsent.push(entry);
@@ -452,18 +438,10 @@ async function share() {
     notify(copy.copied);
 }
 
-$("know").onclick = () => {
-    play().known = true;
-    store();
-    render();
-    query($("names"), "button").focus();
-};
 $("sharpen").onclick = () => {
-    const p = play();
-    p.sharpened = (p.sharpened ?? 0) + 1;
+    play().sharpened = 1;
     store();
     render();
-    if ($("sharpen").hidden) $("know").focus();
 };
 $("share").onclick = () => void once("share", share);
 $("names").onclick = (event) => {
@@ -492,7 +470,7 @@ function adopt() {
     if (other.day !== state.day || other.play.pick !== pick || other.play.from !== from)
         return location.reload();
     Object.assign(state.play, other.play);
-    state.next = made ? [made] : other.next;
+    state.next = made ? [made] : unfinished(other.next);
     state.unsent = other.unsent;
     render();
 }

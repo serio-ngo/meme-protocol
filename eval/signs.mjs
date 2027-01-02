@@ -12,9 +12,7 @@ import { answered, model } from "./provider.mjs";
 import KEYS from "./signs.json" with { type: "json" };
 
 const [width, height] = SIGN.svg;
-const SHEET = 6;
-const LIMITS = { 40: 28, 64: 36, 128: 57 };
-const FIRST = 30;
+const { judges, sheet: SHEET, first: FIRST, least } = SERVER.SIGN;
 const tile = SIGN.tile.map((t, i) => [i, [t, t, t]]);
 const digest = (text) => createHash("sha256").update(text).digest("hex");
 
@@ -114,8 +112,11 @@ export async function studio() {
     return { pixels, frame, sheet, close: () => browser.close() };
 }
 
-const named = (sign, answer) =>
-    !!answer?.names.slice(0, 3).some((n) => new RegExp(KEYS[sign.text[0]], "i").test(n));
+const named = (sign, answer) => {
+    const key = KEYS[sign.text[0]];
+    if (!key) throw new Error(`no pattern for ${sign.text[0]}`);
+    return !!answer?.names.slice(0, 3).some((n) => new RegExp(key, "i").test(n));
+};
 
 export async function judge(signs, { pixels, sheet }) {
     const order = [...signs].sort((a, b) => digest(a.text[0]).localeCompare(digest(b.text[0])));
@@ -131,7 +132,7 @@ export async function judge(signs, { pixels, sheet }) {
             .join("\n");
         for (const cols of [40, 64, 128, 0]) {
             const image = await sheet(rgbas.slice(at, at + SHEET), at + 1, cols || 40);
-            for (const judge of SERVER.SIGN.judges)
+            for (const judge of judges)
                 jobs.push({ part, at, cols, judge, options, image, ...(!cols && { questions }) });
         }
     }
@@ -167,8 +168,7 @@ export const passes = (m) => m[128].every(Boolean) && m[40].some(Boolean) && m[0
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const signs = stored();
-    for (const sign of signs)
-        v.parse(v.object({ ...MadeSign.pipe[0].entries, svg: v.string() }), sign);
+    for (const sign of signs) v.parse(MadeSign, sign);
     const first = signs.filter((s) => s.id <= FIRST);
     const room = await studio();
     const faults = [];
@@ -181,8 +181,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
             JSON.stringify(usage),
         );
         if (group === first)
-            for (const [cols, least] of Object.entries(LIMITS))
-                if (count(cols) < least) faults.push(`first signs at ${cols}: ${count(cols)}`);
+            for (const [cols, limit] of Object.entries(least))
+                if (count(cols) < limit) faults.push(`first signs at ${cols}: ${count(cols)}`);
         for (const [sign, m] of marks)
             if (group === first ? !m[0].some(Boolean) : !passes(m))
                 faults.push(`${sign.text[0]} ${JSON.stringify(m)}`);

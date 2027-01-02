@@ -5,16 +5,9 @@ import ActionIcon from "../../components/ActionIcon.astro";
 import AnswerCard from "../../components/AnswerCard.astro";
 import Pixel from "../../components/Pixel.astro";
 import Snackbar from "../../components/Snackbar.astro";
-import {
-    ASCII_ART,
-    BRAND_PAGE,
-    CONFIG,
-    DEFAULT_LANGUAGE,
-    ROUTES,
-    SERVER,
-    SIGN,
-} from "../../lib/config.ts";
+import { ASCII_ART, BRAND_PAGE, DEFAULT_LANGUAGE, ROUTES, SERVER, SIGN } from "../../lib/config.ts";
 import { COPY, TERMS, localPath } from "../../lib/translations.ts";
+import { names } from "../../lib/score.ts";
 import { secretOf } from "../../lib/api.ts";
 import { failed } from "../../lib/rounds.ts";
 import { today } from "../../lib/signs.ts";
@@ -41,7 +34,6 @@ const copy = {
     next: times.next,
     when: times.when,
     peak: times.peak,
-    sharpen: times.sharpen,
     shared: times.shared,
     copied,
     aiPick,
@@ -79,6 +71,84 @@ const copy = {
                     <p id="tomorrow" tabindex="-1" hidden>
                         {times.tomorrow}
                     </p>
+                </div>
+                <div id="side">
+                    <div class="row">
+                        <h2 id="what">{times.what}</h2>
+                        <button type="button" class="a-btn a-btn--2 a-btn--s" id="sharpen">
+                            {times.sharpen.replace("{points}", String(SIGN.points.sharpen))}
+                        </button>
+                    </div>
+                    <div id="names" role="group" aria-labelledby="what" aria-live="polite">
+                        {names(data.sign.text).map(([stored, name]) => (
+                            <button
+                                type="button"
+                                class="a-btn a-btn--2 a-btn--s"
+                                data-pick={stored}
+                            >
+                                <span class="name" lang={DEFAULT_LANGUAGE}>
+                                    {name}
+                                </span>
+                                <span class="marks">
+                                    <span class="mine" hidden>
+                                        {flow.humanPick}
+                                    </span>
+                                    <span class="ai" hidden>
+                                        <Pixel name="robot" />
+                                        {flow.aiPick}
+                                    </span>
+                                    <span class="right" hidden>
+                                        <ActionIcon name="check" />
+                                        {flow.yes}
+                                    </span>
+                                    <span class="wrong" hidden>
+                                        <ActionIcon name="close" />
+                                        {flow.no}
+                                    </span>
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                    <h2 id="when" tabindex="-1">
+                        {data.sign.from === data.sign.to ? times.when : times.peak}
+                    </h2>
+                    <div id="slider">
+                        <p id="window" aria-hidden="true" />
+                        <label class="a-range" style="--a-value: 50">
+                            <span class="a-bar" />
+                            <ActionIcon name="record" />
+                            <input
+                                type="range"
+                                id="from"
+                                min={SIGN.years[0]}
+                                max={SIGN.years[1]}
+                                aria-labelledby="when"
+                                autocomplete="off"
+                            />
+                        </label>
+                        <button type="button" class="a-btn a-btn--s" id="choose">
+                            {times.choose}
+                        </button>
+                    </div>
+                    <div id="scale" role="group" aria-labelledby="when" tabindex="-1" hidden>
+                        <p id="axis" aria-hidden="true" />
+                        {[
+                            ["was", times.was],
+                            ["you", times.you],
+                            ["ai", flow.aiPick],
+                        ].map(([row, label]) => (
+                            <p data-row={row}>
+                                <span class="at" aria-hidden="true" />
+                                <span>{label}</span>
+                                <span class="years" />
+                            </p>
+                        ))}
+                    </div>
+                    <button type="button" class="a-btn a-btn--3 a-btn--s" id="stop" hidden>
+                        {times.stop}
+                    </button>
+                </div>
+                <div id="more" hidden>
                     <p>
                         {times.run}: <b id="run" /> · {times.record}: <b id="record" />
                     </p>
@@ -125,79 +195,6 @@ const copy = {
                     <p id="born" hidden>
                         {times.born} <span />
                     </p>
-                </div>
-                <div id="side">
-                    <h2 id="what">{times.what}</h2>
-                    <div id="ask" class="row">
-                        <button type="button" class="a-btn a-btn--s" id="know">
-                            {times.know}
-                        </button>
-                        <button type="button" class="a-btn a-btn--2 a-btn--s" id="sharpen" />
-                    </div>
-                    <div id="guess" hidden>
-                        <div id="names" role="group" aria-labelledby="what" aria-live="polite">
-                            {Array.from({ length: CONFIG.OPTIONS }, () => (
-                                <button type="button" class="a-btn a-btn--2 a-btn--s">
-                                    <span class="name" lang={DEFAULT_LANGUAGE} />
-                                    <span class="marks">
-                                        <span class="mine" hidden>
-                                            {flow.humanPick}
-                                        </span>
-                                        <span class="ai" hidden>
-                                            <Pixel name="robot" />
-                                            {flow.aiPick}
-                                        </span>
-                                        <span class="right" hidden>
-                                            <ActionIcon name="check" />
-                                            {flow.yes}
-                                        </span>
-                                        <span class="wrong" hidden>
-                                            <ActionIcon name="close" />
-                                            {flow.no}
-                                        </span>
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-                        <h2 id="when" tabindex="-1">
-                            {data.sign.from === data.sign.to ? times.when : times.peak}
-                        </h2>
-                        <div id="slider">
-                            <p id="window" aria-hidden="true" />
-                            <label class="a-range" style="--a-value: 50">
-                                <span class="a-bar" />
-                                <ActionIcon name="record" />
-                                <input
-                                    type="range"
-                                    id="from"
-                                    min={SIGN.years[0]}
-                                    max={SIGN.years[1]}
-                                    aria-labelledby="when"
-                                    autocomplete="off"
-                                />
-                            </label>
-                            <button type="button" class="a-btn a-btn--s" id="choose">
-                                {times.choose}
-                            </button>
-                        </div>
-                        <div id="scale" role="group" aria-labelledby="when" tabindex="-1" hidden>
-                            <p id="axis" aria-hidden="true" />
-                            {[
-                                ["was", times.was],
-                                ["you", times.you],
-                                ["ai", flow.aiPick],
-                            ].map(([row, label]) => (
-                                <p data-row={row}>
-                                    <span class="at" aria-hidden="true" />
-                                    <span>{label}</span>
-                                    <span class="years" />
-                                </p>
-                            ))}
-                        </div>
-                    </div>
-                    <button type="button" class="a-btn a-btn--3 a-btn--s" id="stop" hidden>
-                        {times.stop}
-                    </button>
                 </div>
                 <script
                     is:inline
@@ -254,7 +251,8 @@ const copy = {
         align-items: start;
         gap: 1.5rem;
     }
-    #end {
+    #end,
+    #more {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -268,20 +266,24 @@ const copy = {
         align-items: center;
         gap: 0.5rem 1rem;
     }
-    #ask {
-        margin-bottom: 1.5rem;
+    #side .row {
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+    }
+    #side .row h2 {
+        margin: 0;
     }
     @media (width >= 56rem) {
         .game {
             grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-            grid-template-rows: auto 1fr;
+            grid-template-rows: auto auto 1fr;
         }
         #end {
             grid-row: 2;
         }
         #side {
             grid-column: 2;
-            grid-row: 1 / 3;
+            grid-row: 1 / 4;
         }
     }
     canvas {
@@ -393,7 +395,7 @@ const copy = {
     #scale :global([data-mark="@"]) {
         color: var(--accent-text);
     }
-    #end :is(h2, p) {
+    :is(#end, #more) :is(h2, p) {
         margin: 0;
     }
     #score {

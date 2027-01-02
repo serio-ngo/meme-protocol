@@ -109,7 +109,6 @@ const en = {
         best: "Best today",
         born: "Born",
         next: "Next sign",
-        know: "I know!",
         sharpen: "Sharpen: −{points} pts",
         share: "Share the result",
         shared: "Sign of the times, day {day}: {points}/100. Sharpened: {sharpened}. Years off: {off}.",

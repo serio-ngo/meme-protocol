@@ -114,7 +114,7 @@ export const SERVER = {
         maxTokens: 4096,
         minShare: 0.75,
         maxChars: 8_000,
-        bodyMax: 4_000_000,
+        bodyMax: 2_000_000,
     },
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
@@ -139,11 +139,14 @@ export const SERVER = {
         model: "claude-sonnet-5-6",
         effort: "low",
         judges: ["claude-sonnet-5-6", "claude-opus-5-6"],
+        sheet: 6,
+        first: 30,
+        least: { 40: 28, 64: 36, 128: 57 },
         name: { max: 60, pattern: "^[^\\s]+( [^\\s]+)?( [^\\s]+)?$" },
         noteMax: 200,
         tokenMs: 30 * 24 * 60 * 60_000,
         promptVersion: "2027-01-03-sign",
-        svgMax: 4_000,
+        svgMax: 6_000,
         elements: [
             "svg",
             "g",
@@ -173,11 +176,11 @@ export const LIFE = {
 
 export const SIGN = {
     svg: [480, 340],
-    cols: [14, 40, 64, 128],
+    cols: [14, 40, 64, 96, 128],
     tile: [17, 167],
     years: [1970, 2010],
     marks: "@#o",
-    points: { name: [50, 40, 30], years: 50, off: 10 },
+    points: { name: 50, years: 50, off: 10, sharpen: 10 },
     born: {
         years: [1940, 2010],
         share: 0.8,

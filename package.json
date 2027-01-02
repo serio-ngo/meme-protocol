@@ -159,8 +159,7 @@
       "extension/background.js",
       "extension/result.js",
       "eval/provider.mjs",
-      "eval/grade.mjs",
-      "eval/signs.mjs"
+      "eval/grade.mjs"
     ],
     "ignore": [
       ".brand/ascii/codes.d.mts"
