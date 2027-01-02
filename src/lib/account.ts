@@ -86,10 +86,11 @@ export async function account(
             .first<{ born: number; data: string }>();
         if (!signIn && row?.born !== born) return ended(410);
         born = row?.born ?? now;
+        profile = b.profile;
         if (row) {
             const stored = await unseal<Profile>(row.data, secret);
             if (!stored) throw new Error("profile_unreadable");
-            profile = merge(stored, profile);
+            profile = merge(stored, b.profile);
         }
         const values = [await seal(profile, secret), now, id, born];
         const { meta } = await db

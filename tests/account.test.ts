@@ -185,10 +185,7 @@ test("a withdrawn answer stays withdrawn against a stale device", async (t) => {
     assert.equal(profileOf(res).user, "Nowy");
 });
 
-test("a save between another device's read and write is not overwritten", async (t) => {
-    const old = person({ answer: CONFIG.ATYPICAL[0], changed: 10, answered: 10 });
-    const { db, cookie } = await fresh(t, old);
-    const withdrawn = { ...old, answer: null, answered: 20 };
+const interrupted = (db: D1Database, between: () => Promise<{ status: number }>) => {
     let read = false;
     const prepare = (sql: string) => {
         const statement = db.prepare(sql);
@@ -196,15 +193,31 @@ test("a save between another device's read and write is not overwritten", async 
         read = true;
         const first = async (id: string) => {
             const row = await statement.bind(id).first();
-            const res = await call(db, { profile: withdrawn, leave: true }, cookie);
-            assert.equal(res.status, 200);
+            assert.equal((await between()).status, 200);
             return row;
         };
         return { bind: (id: string) => ({ first: () => first(id) }) };
     };
-    const slow = { prepare } as unknown as D1Database;
+    return { prepare } as unknown as D1Database;
+};
+
+test("a save between another device's read and write is not overwritten", async (t) => {
+    const old = person({ answer: CONFIG.ATYPICAL[0], changed: 10, answered: 10 });
+    const { db, cookie } = await fresh(t, old);
+    const withdrawn = { ...old, answer: null, answered: 20 };
+    const slow = interrupted(db, () => call(db, { profile: withdrawn, leave: true }, cookie));
     assert.equal((await call(slow, { profile: old }, cookie)).status, 200);
     assert.equal(profileOf(await call(db, { profile: old }, cookie)).answer, null);
+});
+
+test("a profile deleted while another device signs in does not come back", async (t) => {
+    const { db, cookie } = await fresh(t);
+    const own = person({ log: [] });
+    const res = await signIn(
+        interrupted(db, () => call(db, { remove: true }, cookie)),
+        own,
+    );
+    assert.deepEqual(profileOf(res), own);
 });
 
 test("the API guards the route and carries a full history", async (t) => {
