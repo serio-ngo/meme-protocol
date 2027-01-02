@@ -185,6 +185,28 @@ test("a withdrawn answer stays withdrawn against a stale device", async (t) => {
     assert.equal(profileOf(res).user, "Nowy");
 });
 
+test("a save between another device's read and write is not overwritten", async (t) => {
+    const old = person({ answer: CONFIG.ATYPICAL[0], changed: 10, answered: 10 });
+    const { db, cookie } = await fresh(t, old);
+    const withdrawn = { ...old, answer: null, answered: 20 };
+    let read = false;
+    const prepare = (sql: string) => {
+        const statement = db.prepare(sql);
+        if (read || !sql.startsWith("SELECT")) return statement;
+        read = true;
+        const first = async (id: string) => {
+            const row = await statement.bind(id).first();
+            const res = await call(db, { profile: withdrawn, leave: true }, cookie);
+            assert.equal(res.status, 200);
+            return row;
+        };
+        return { bind: (id: string) => ({ first: () => first(id) }) };
+    };
+    const slow = { prepare } as unknown as D1Database;
+    assert.equal((await call(slow, { profile: old }, cookie)).status, 200);
+    assert.equal(profileOf(await call(db, { profile: old }, cookie)).answer, null);
+});
+
 test("the API guards the route and carries a full history", async (t) => {
     const db = d1(t);
     const allow = { limit: async () => ({ success: true }) };

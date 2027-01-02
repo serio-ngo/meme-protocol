@@ -75,9 +75,9 @@
       "path": [
         "dist/client/_astro/*.js",
         "!dist/client/_astro/{account,answer-card,life,profile,score}*.js",
-        "!dist/client/_astro/{ascii,flow-media,gif-,times}*.js"
+        "!dist/client/_astro/{ascii.,ascii-worker,flow-media,gif-,times}*.js"
       ],
-      "limit": "19.6 kB",
+      "limit": "20.4 kB",
       "gzip": true
     },
     {

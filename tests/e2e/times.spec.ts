@@ -729,6 +729,32 @@ test("an answer given in one tab shows in the other, which allows no second try"
     await expect(name(other, 0)).toHaveAttribute("aria-disabled", "true");
 });
 
+test("a save in another tab while the next sign opens does not detach its game", async ({
+    page,
+}) => {
+    await page.route(ROUTES.signs, (route) => route.fulfill({ status: 503, json: {} }));
+    const play = { pick: 0, from: 1992, at: 1 };
+    await open(page, { day: 6, play, next: [{ ...made, svg: `${svg}\n`, play: {} }], unsent: [] });
+    const next = page.getByRole("button", { name: times.next, exact: true });
+    await expect(next).toBeVisible();
+    await page.evaluate(() => {
+        const decode = HTMLImageElement.prototype.decode;
+        HTMLImageElement.prototype.decode = async function () {
+            await new Promise((done) => addEventListener("opened", done, { once: true }));
+            return decode.call(this);
+        };
+    });
+    await next.click();
+    await page.evaluate((key) => {
+        dispatchEvent(new StorageEvent("storage", { key, newValue: localStorage.getItem(key) }));
+        dispatchEvent(new Event("opened"));
+    }, PREF.times);
+    await expect(name(page, 3)).toContainText("Domofon");
+    await name(page, 1).click();
+    const kept = async () => JSON.parse((await memory(page, PREF.times))!).next[0].play;
+    await expect.poll(kept).toMatchObject({ pick: 1 });
+});
+
 test("a failed next sign shows the retry button and leaves the finished game as it was", async ({
     page,
 }) => {

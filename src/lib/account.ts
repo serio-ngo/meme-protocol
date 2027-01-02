@@ -33,8 +33,9 @@ const cookie = (value: string, ms: number) =>
     `${SERVER.ACCOUNT.cookie}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ms / 1000}`;
 const sent = new RegExp(`(?:^|; )${SERVER.ACCOUNT.cookie}=([^;]*)`);
 
-const SAVE =
-    "INSERT INTO profiles (id, born, data, seen) SELECT ?1, ?2, ?3, ?4 WHERE ?5 OR EXISTS (SELECT 1 FROM profiles WHERE id = ?1 AND born = ?2) ON CONFLICT (id) DO UPDATE SET data = excluded.data, seen = excluded.seen RETURNING born";
+const ADD =
+    "INSERT INTO profiles (data, seen, id, born) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING";
+const UPDATE = "UPDATE profiles SET data = ?, seen = ? WHERE id = ? AND born = ? AND data = ?";
 
 type Session = { id: string; born: number; expires: number };
 
@@ -77,24 +78,28 @@ export async function account(
         return meta.changes ? { status: 200, body: {}, cookie: cookie("", 0) } : ended(410);
     }
 
-    const row = await db
-        .prepare("SELECT born, data FROM profiles WHERE id = ?")
-        .bind(id)
-        .first<{ born: number; data: string }>();
-    if (!signIn && row?.born !== born) return ended(410);
     let profile: Profile = b.profile;
-    if (row) {
-        const stored = await unseal<Profile>(row.data, secret);
-        if (!stored) throw new Error("profile_unreadable");
-        profile = merge(stored, profile);
+    for (let saved = false; !saved;) {
+        const row = await db
+            .prepare("SELECT born, data FROM profiles WHERE id = ?")
+            .bind(id)
+            .first<{ born: number; data: string }>();
+        if (!signIn && row?.born !== born) return ended(410);
+        born = row?.born ?? now;
+        if (row) {
+            const stored = await unseal<Profile>(row.data, secret);
+            if (!stored) throw new Error("profile_unreadable");
+            profile = merge(stored, profile);
+        }
+        const values = [await seal(profile, secret), now, id, born];
+        const { meta } = await db
+            .prepare(row ? UPDATE : ADD)
+            .bind(...values, ...(row ? [row.data] : []))
+            .run();
+        saved = meta.changes > 0;
     }
-    const saved = await db
-        .prepare(SAVE)
-        .bind(id, row?.born ?? now, await seal(profile, secret), now, Number(signIn))
-        .first<{ born: number }>();
-    if (!saved) return ended(410);
     if ("leave" in b && b.leave) return { status: 200, body: { profile }, cookie: cookie("", 0) };
-    const session: Session = { id, born: saved.born, expires: now + SERVER.ACCOUNT.sessionMs };
+    const session: Session = { id, born: born!, expires: now + SERVER.ACCOUNT.sessionMs };
     return {
         status: 200,
         body: { profile },
