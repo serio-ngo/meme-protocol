@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import * as v from "valibot";
 import { printable } from "../ascii/index.ts";
-import { Answer, pickIds } from "./schema.ts";
+import { Answer, pickIds, type SignTask } from "./schema.ts";
 import {
     CONFIG,
     DEFAULT_LANGUAGE,
@@ -23,8 +23,11 @@ import {
     gradeMessage,
     GRADER,
     partHead,
-    SIGN_SYSTEM,
-    signMessage,
+    DRAW_SYSTEM,
+    drawMessage,
+    GUESS_SYSTEM,
+    guessMessage,
+    judgeMessage,
     SYSTEM,
     userMessage,
 } from "./prompt.ts";
@@ -59,10 +62,8 @@ export type Picker = (
     stop: AbortSignal,
 ) => Promise<Captioned | "BLOCKED">;
 
-export function costUsd(
-    usage: Anthropic.Usage,
-    price: Record<keyof typeof SERVER.USD_PER_MTOK, number> = SERVER.USD_PER_MTOK,
-) {
+export function costUsd(usage: Anthropic.Usage) {
+    const price = SERVER.USD_PER_MTOK;
     return (
         (usage.input_tokens * price.input +
             (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite +
@@ -160,40 +161,56 @@ export const gradeRequest = (rubric: string, answer: string) =>
         },
     }) satisfies Anthropic.MessageCreateParamsNonStreaming;
 
-const years = ([first, last]: readonly [number, number]) => ({
+const year = {
     type: "integer",
-    enum: Array.from({ length: last - first + 1 }, (_, i) => first + i),
-});
-const signName = { type: "string", pattern: SERVER.SIGN.name.pattern };
-export const signRequest = (...said: Parameters<typeof signMessage>) =>
-    ({
-        model: SERVER.SIGN.model,
-        max_tokens: SERVER.MAX_TOKENS,
-        system: SIGN_SYSTEM,
-        messages: [{ role: "user", content: signMessage(...said) }],
-        output_config: {
-            effort: SERVER.SIGN.effort,
-            format: {
-                type: "json_schema",
-                schema: object({
-                    guess: object({
-                        name: { type: "integer", enum: [0, 1, 2, 3] },
-                        from: years(SIGN.years),
-                    }),
-                    next: object({
-                        name: signName,
-                        wrong1: signName,
-                        wrong2: signName,
-                        wrong3: signName,
-                        from: years(SIGN.years),
-                        to: years(SIGN.years),
-                        note: string,
-                        svg: string,
-                    }),
-                }),
+    enum: Array.from({ length: SIGN.years[1] - SIGN.years[0] + 1 }, (_, i) => SIGN.years[0] + i),
+};
+const list = (items: object) => ({ type: "array", items });
+function signTask(task: SignTask) {
+    if (task.kind === "draw")
+        return {
+            system: DRAW_SYSTEM,
+            content: drawMessage(task.name, task.from, task.to, task.hint),
+            schema: object({ svg: string }),
+        };
+    if (task.kind === "guess")
+        return {
+            system: GUESS_SYSTEM,
+            content: guessMessage(task.picture, task.names, task.width),
+            schema: object({ name: { type: "integer", enum: [0, 1, 2, 3] }, from: year }),
+        };
+    const n = { type: "integer" };
+    return {
+        content: [
+            {
+                type: "image" as const,
+                source: {
+                    type: "base64" as const,
+                    media_type: "image/png" as const,
+                    data: task.image,
+                },
             },
-        },
-    }) satisfies Anthropic.MessageCreateParamsNonStreaming;
+            { type: "text" as const, text: judgeMessage(task.questions) },
+        ],
+        schema: object({
+            pictures: list(
+                task.questions
+                    ? object({ n, pick: { type: "string", enum: ["a", "b", "c", "d"] } })
+                    : object({ n, see: string, names: list(string) }),
+            ),
+        }),
+    };
+}
+export function signRequest(task: SignTask) {
+    const { system, content, schema } = signTask(task);
+    return {
+        model: task.kind === "judge" ? task.model : SERVER.SIGN.model,
+        max_tokens: SERVER.MAX_TOKENS,
+        ...(system && { system }),
+        messages: [{ role: "user", content }],
+        output_config: { effort: SERVER.SIGN.effort, format: { type: "json_schema", schema } },
+    } satisfies Anthropic.MessageCreateParamsNonStreaming;
+}
 
 export const validCaption = (caption: string) =>
     caption.trim() === caption &&

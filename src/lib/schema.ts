@@ -54,7 +54,30 @@ const Graded = v.pipe(v.string(), v.minLength(1), v.maxLength(SERVER.GRADE.maxCh
 export const EvalBody = v.variant("kind", [
     v.object({ kind: v.literal("grade"), rubric: Graded, output: Graded }),
     v.object({ kind: v.literal("pick"), set: v.picklist(SETS) }),
+    v.object({
+        kind: v.literal("draw"),
+        name: text,
+        from: v.number(),
+        to: v.number(),
+        hint: v.string(),
+    }),
+    v.object({
+        kind: v.literal("guess"),
+        picture: text,
+        names: v.array(text),
+        width: v.number(),
+    }),
+    v.object({
+        kind: v.literal("judge"),
+        model: v.picklist(SERVER.SIGN.judges),
+        image: v.pipe(v.string(), v.base64()),
+        questions: v.optional(v.string()),
+    }),
 ]);
+export type SignTask = Extract<
+    v.InferOutput<typeof EvalBody>,
+    { kind: "draw" | "guess" | "judge" }
+>;
 
 export const RoundBody = v.object({
     text: v.nullish(v.string()),
@@ -76,6 +99,7 @@ export const Masks = v.strictTuple([mask, mask, mask, mask]);
 export const ChoiceBody = v.object({
     asset_id: v.string(),
     from: v.optional(whole(...SIGN.years)),
+    sharpened: v.optional(whole(0, SIGN.points.name.length - 1)),
     atypical: Atypical,
 });
 export const AnswerBody = v.object({ atypical: Atypical });
@@ -97,6 +121,7 @@ export const pickIds = (known: Set<string>, count: number) =>
 const id = v.pipe(v.number(), v.safeInteger());
 const choice = whole(0, CONFIG.OPTIONS - 1);
 const start = whole(...SIGN.years);
+const label = v.pipe(v.string(), v.maxLength(SERVER.SIGN.name.max));
 const name = v.pipe(
     v.string(),
     v.maxLength(SERVER.SIGN.name.max),
@@ -108,35 +133,6 @@ const drawable = (svg: string) =>
     (svg.match(/<\/?[^\s/>]*/g) ?? []).every((tag) =>
         (SERVER.SIGN.elements as readonly string[]).includes(tag.replace(/^<\/?/, "")),
     );
-
-export const PlayBody = v.object({
-    user: v.pipe(
-        v.string(),
-        v.trim(),
-        v.minLength(1),
-        v.maxLength(SERVER.SIGN.user.max),
-        v.regex(new RegExp(`^(?:${SERVER.SIGN.user.pattern})$`, "u")),
-    ),
-});
-
-export const LikeBody = v.object({
-    sign: id,
-    token: v.optional(v.string()),
-    ai: v.optional(v.object({ pick: choice, from: start })),
-});
-
-export const SignBody = v.object({
-    picture: v.pipe(
-        v.string(),
-        v.maxLength(SERVER.SIGN.pictureMax),
-        v.regex(/^[ -~\n]*$/),
-        v.regex(/\S/),
-    ),
-    names: v.strictTuple([name, name, name, name]),
-    width: whole(1, SIGN.years[1] - SIGN.years[0] + 1),
-    year: start,
-    played: v.pipe(v.array(name), v.maxLength(SIGN.played)),
-});
 
 export const MadeSign = v.pipe(
     v.object({
@@ -154,31 +150,30 @@ export const MadeSign = v.pipe(
             v.check((t) => new Set(t.slice(0, CONFIG.OPTIONS)).size === CONFIG.OPTIONS),
         ),
         svg: v.pipe(v.string(), v.maxLength(SERVER.SIGN.svgMax), v.check(drawable)),
+        ai: v.object({ pick: choice, from: start }),
     }),
     v.check((s) => s.from <= s.to),
 );
 
-export const SignAnswer = v.pipe(
-    v.string(),
-    v.parseJson(),
-    v.object({
-        guess: v.object({ name: choice, from: start }),
-        next: v.object({
-            name: v.string(),
-            wrong1: v.string(),
-            wrong2: v.string(),
-            wrong3: v.string(),
-            from: v.number(),
-            to: v.number(),
-            note: v.string(),
-            svg: v.string(),
-        }),
-    }),
-);
+export const PlayBody = v.object({
+    user: v.pipe(
+        v.string(),
+        v.trim(),
+        v.minLength(1),
+        v.maxLength(SERVER.SIGN.user.max),
+        v.regex(new RegExp(`^(?:${SERVER.SIGN.user.pattern})$`, "u")),
+    ),
+});
+
+export const LikeBody = v.object({ sign: id });
+
+export const SignBody = v.object({
+    year: start,
+    played: v.pipe(v.array(label), v.maxLength(SIGN.played)),
+});
 
 const at = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 const media = v.picklist(MEDIA_FILTERS);
-const label = v.pipe(v.string(), v.maxLength(SERVER.SIGN.name.max));
 const Logged = v.variant("what", [
     v.object({
         at,

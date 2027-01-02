@@ -3,7 +3,6 @@ import {
     ANSWER_URL,
     ASCII,
     CHOICE_URL,
-    CONFIG,
     DEFAULT_LANGUAGE,
     LIKE_URL,
     PLAY_URL,
@@ -19,6 +18,8 @@ import { bindCard, preference } from "./answer-card.ts";
 import { $, hide, notify, post, query, str } from "./flow-browser.ts";
 
 type Play = {
+    sharpened?: number;
+    known?: boolean;
     pick?: number;
     from?: number;
     at?: number;
@@ -28,7 +29,7 @@ type Play = {
     receipt?: string;
     answered?: boolean;
 };
-type Unsent = { token: string; pick: number; from: number; answer?: string };
+type Unsent = { token: string; pick: number; from: number; sharpened?: number; answer?: string };
 type Made = Sign & { play: Play };
 type State = {
     day: number;
@@ -43,7 +44,19 @@ const data = JSON.parse($("game").textContent ?? "") as {
     sign: Sign;
     board: Best[];
     copy: Record<
-        "retry" | "expired" | "again" | "loading" | "done" | "next" | "tabOnly" | "when" | "peak",
+        | "retry"
+        | "expired"
+        | "again"
+        | "loading"
+        | "done"
+        | "next"
+        | "tabOnly"
+        | "when"
+        | "peak"
+        | "sharpen"
+        | "shared"
+        | "copied"
+        | "aiPick",
         string
     >;
 };
@@ -56,17 +69,17 @@ const state: State = {
     unsent: stored.unsent,
 };
 if (state.day !== day) Object.assign(state, { day, play: {} });
-state.next = state.next.filter((s) => !s.play.at);
+state.next = state.next.filter((s) => !s.play.at && !("token" in s)).slice(0, 1);
 
 const decoded = new Map<string, Uint8ClampedArray>();
 const slider = $<HTMLInputElement>("from");
 const form = $<HTMLFormElement>("save");
 const user = $<HTMLInputElement>("user");
-const busy = new Set<"next" | "save" | "like">();
+const busy = new Set<"next" | "save" | "like" | "share">();
 
 let made: Made | undefined;
-let asking: Promise<void> | undefined;
 let failed = false;
+let empty = false;
 let drawn = "";
 
 const sign = () => made ?? data.sign;
@@ -83,7 +96,15 @@ const preset = (cols: number) => ({
 });
 const frame = (rgba: Uint8ClampedArray, cols: number) =>
     raster(rgba, SIGN.svg[0], SIGN.svg[1], preset(cols));
-const small = async (svg: string) => frame(await decode(svg), SIGN.cols[0]).cells;
+const points = (p: { pick: number; from: number; sharpened?: number }) =>
+    score(p.pick, Math.abs(p.from - sign().from), width(), p.sharpened);
+const known = (p: Play) => !!p.known || p.pick !== undefined || p.from !== undefined;
+
+function streak() {
+    let [run, best] = [0, 0];
+    for (const { hit } of games()) best = Math.max(best, (run = hit ? run + 1 : 0));
+    return [run, best] as const;
+}
 
 async function decode(svg: string) {
     const known = decoded.get(svg);
@@ -108,8 +129,7 @@ function draw() {
     canvas.ariaLabel = p.at ? (text[0] ?? "") : $("what").textContent;
     canvas.lang = p.at ? DEFAULT_LANGUAGE : document.documentElement.lang;
     canvas.toggleAttribute("data-full", !!p.at);
-    const first = p.pick !== undefined || p.from !== undefined;
-    const cols = p.at ? SIGN.cols[3] : SIGN.cols[first ? 2 : 1];
+    const cols = p.at ? SIGN.cols[3] : (SIGN.cols[1 + (p.sharpened ?? 0)] ?? SIGN.cols[3]);
     const rgba = decoded.get(svg);
     if (!rgba || drawn === cols + svg) return;
     drawn = cols + svg;
@@ -165,9 +185,7 @@ function renderYears() {
         const row = query($("scale"), `[data-row="${who}"]`);
         const point = query(row, ".at");
         const when = query(row, ".years");
-        row.hidden = start === undefined && !(who === "ai" && asking);
-        when.hidden = start === undefined;
-        if (who === "ai") query(row, ".a-wave").hidden = start !== undefined;
+        row.hidden = start === undefined;
         point.textContent = "";
         if (start === undefined) return;
         const mark = (shown[start - first] ??= SIGN.marks[i] ?? "");
@@ -183,13 +201,15 @@ function renderEnd() {
     const p = play();
     const s = sign();
     $("end").hidden = !p.at;
-    if ($("atypical").hidden === !!p.at) card.show(!!p.at, $("picture"));
+    if ($("atypical").hidden === !!p.at) card.show(!!p.at);
     if (!p.at || p.pick === undefined || p.from === undefined) return;
     const [name, when] = $("end-title").querySelectorAll("span");
     if (name) name.textContent = s.text[0] ?? "";
     if (when) when.textContent = years(s.from, width());
     $("note").textContent = s.text[4] ?? "";
-    $("score").textContent = `${score(p.pick, Math.abs(p.from - s.from), width())} / 100`;
+    $("score").textContent = `${points({ ...p, pick: p.pick, from: p.from })} / 100`;
+    $("ai-score").textContent = s.ai ? `${copy.aiPick} ${points(s.ai)}` : "";
+    $("share").hidden = !!made;
     $("like").ariaPressed = String(!!p.liked);
     query($("like"), "span").textContent = String(s.likes);
     form.hidden = !!made || !!p.saved || !p.receipt || (busy.has("save") && !!profile().user);
@@ -210,10 +230,29 @@ function renderEnd() {
     const waiting = busy.has("next");
     next.textContent = waiting ? copy.loading : failed ? copy.retry : copy.next;
     next.ariaDisabled = waiting ? "true" : null;
-    next.classList.toggle("a-btn--2", !form.hidden);
+    next.hidden = empty;
+    $("tomorrow").hidden = !empty;
+    const [run, best] = streak();
+    $("run").textContent = String(run);
+    $("record").textContent = String(best);
+}
+
+function renderAsk() {
+    const p = play();
+    const open = known(p);
+    const price = SIGN.points.name;
+    const used = p.sharpened ?? 0;
+    $("ask").hidden = open;
+    $("guess").hidden = !open;
+    $("sharpen").hidden = used + 1 >= price.length;
+    $("sharpen").textContent = copy.sharpen.replace(
+        "{points}",
+        String((price[used] ?? 0) - (price[used + 1] ?? 0)),
+    );
 }
 
 function render() {
+    renderAsk();
     renderNames();
     renderYears();
     renderEnd();
@@ -221,7 +260,7 @@ function render() {
     setTimeout(draw);
 }
 
-async function once(key: "next" | "save" | "like", run: () => Promise<void>) {
+async function once(key: "next" | "save" | "like" | "share", run: () => Promise<void>) {
     if (busy.has(key)) return;
     busy.add(key);
     hide();
@@ -235,42 +274,13 @@ async function once(key: "next" | "save" | "like", run: () => Promise<void>) {
     }
 }
 
-async function send(path: string, body: object, timeoutMs?: number) {
-    const reply = await post(path, body, undefined, false, timeoutMs);
+async function send(path: string, body: object) {
+    const reply = await post(path, body);
     if (reply.status === 410) {
         const reload = { label: copy.again, run: () => location.reload() };
         notify(copy.expired, true, reload, "restart");
     } else if (reply.status !== 200) throw new Error(String(reply.status));
     else return reply.data;
-}
-
-async function request(on: Sign) {
-    const cells = await small(on.svg);
-    const lines = cells.match(new RegExp(`.{${SIGN.cols[0]}}`, "g")) ?? [];
-    const played = games();
-    const asked = {
-        picture: lines.map((line) => line.trimEnd()).join("\n"),
-        names: on.text.slice(0, CONFIG.OPTIONS),
-        width: on.to - on.from + 1,
-        year: nextYear(played),
-        played: played.slice(-SIGN.played).map((game) => game.name),
-    };
-    const reply = await send(SIGN_URL, asked, SIGN.clientTimeoutMs);
-    const { ai, next } = reply as { ai: Sign["ai"]; next: Sign };
-    if (!(await small(next.svg)).trim()) throw new Error("blank");
-    on.ai ??= ai;
-    state.next.push({ ...next, play: {} });
-    store();
-}
-
-function ask() {
-    asking ??= request(sign())
-        .catch(() => {})
-        .finally(() => {
-            asking = undefined;
-            render();
-        });
-    return asking;
 }
 
 function reset() {
@@ -282,17 +292,27 @@ function reset() {
 async function advance() {
     failed = false;
     render();
-    const at = made ? 1 : 0;
-    if (!state.next[at]) await ask();
-    const coming = state.next[at];
+    const waiting = made ? undefined : state.next[0];
+    const played = games();
+    const reply = waiting
+        ? { next: waiting }
+        : await send(SIGN_URL, {
+              year: nextYear(played),
+              played: [...new Set(played.map((game) => game.name))].slice(-SIGN.played),
+          }).catch(() => undefined);
+    const coming = reply?.next as Made | null | undefined;
+    empty = coming === null;
     const ready = coming && (await decode(coming.svg).catch(() => undefined));
-    failed = !ready;
+    failed = !ready && !empty;
+    if (empty) {
+        render();
+        return $("tomorrow").focus();
+    }
     if (!coming || !ready) return;
-    if (made) state.next.shift();
-    made = coming;
+    made = { ...coming, play: waiting?.play ?? {} };
+    state.next = [made];
     store();
     reset();
-    if (!state.next[1]) void ask();
     render();
     query(document.body, "h1").focus();
 }
@@ -322,10 +342,10 @@ function saveKnown() {
 }
 
 async function deliver(entry: Unsent) {
-    const { token, pick, from } = entry;
+    const { token, pick, from, sharpened } = entry;
     const agreed = () => (entry.answer === preference() ? entry.answer : undefined);
     const atypical = agreed();
-    const body = { token, asset_id: String(pick), from, atypical };
+    const body = { token, asset_id: String(pick), from, sharpened, atypical };
     const reply = await post(CHOICE_URL, body).catch(() => undefined);
     const again = { label: copy.retry, run: () => void deliver(entry) };
     const receipt = str(reply?.data.receipt);
@@ -369,7 +389,7 @@ async function like() {
     const p = play();
     const s = sign();
     if (p.liked) return;
-    const reply = await send(LIKE_URL, { sign: s.id, ...(made && { token: s.token, ai: s.ai }) });
+    const reply = await send(LIKE_URL, { sign: s.id });
     if (!reply) return;
     p.liked = true;
     s.likes = Number(reply.likes);
@@ -397,16 +417,55 @@ function answer(given: Pick<Play, "pick" | "from">) {
     }
     if (done && p.token) {
         const { token } = p;
-        const entry = { token, pick: Number(p.pick), from: Number(p.from), answer: preference() };
+        const entry = {
+            token,
+            pick: Number(p.pick),
+            from: Number(p.from),
+            sharpened: p.sharpened,
+            answer: preference(),
+        };
         state.unsent.push(entry);
         void deliver(entry);
     }
     store();
     render();
-    if (done) $("end-title").focus();
-    else if (given.from !== undefined) $("scale").focus();
+    if (done) {
+        $("end-title").focus({ preventScroll: true });
+        $("picture").scrollIntoView();
+    } else if (given.from !== undefined) $("scale").focus();
 }
 
+async function share() {
+    const { pick, from, sharpened = 0 } = state.play;
+    if (pick === undefined || from === undefined) return;
+    const text = copy.shared
+        .replace("{day}", String(day + 1))
+        .replace("{points}", String(points({ pick, from, sharpened })))
+        .replace("{sharpened}", String(sharpened))
+        .replace("{off}", String(Math.abs(from - data.sign.from)));
+    const url = location.origin + location.pathname;
+    if (matchMedia("(pointer: coarse)").matches && "share" in navigator)
+        return navigator.share({ text, url }).catch((e: Error) => {
+            if (e.name !== "AbortError") throw e;
+        });
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+    notify(copy.copied);
+}
+
+$("know").onclick = () => {
+    play().known = true;
+    store();
+    render();
+    query($("names"), "button").focus();
+};
+$("sharpen").onclick = () => {
+    const p = play();
+    p.sharpened = (p.sharpened ?? 0) + 1;
+    store();
+    render();
+    if ($("sharpen").hidden) $("know").focus();
+};
+$("share").onclick = () => void once("share", share);
 $("names").onclick = (event) => {
     const button = (event.target as Element).closest("button");
     if (button) answer({ pick: Number(button.dataset.pick) });
@@ -433,10 +492,7 @@ function adopt() {
     if (other.day !== state.day || other.play.pick !== pick || other.play.from !== from)
         return location.reload();
     Object.assign(state.play, other.play);
-    const rest = other.next
-        .filter((s) => !s.play.at && s.id !== made?.id)
-        .map((s) => state.next.find((known) => known.id === s.id) ?? s);
-    state.next = made ? [made, ...rest] : rest;
+    state.next = made ? [made] : other.next;
     state.unsent = other.unsent;
     render();
 }

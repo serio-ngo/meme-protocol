@@ -10,8 +10,8 @@ export const names = (text: readonly string[]) =>
         .map((name, i): [number, string] => [i, name])
         .sort(([, a], [, b]) => a.localeCompare(b, "pl"));
 
-export const score = (pick: number, off: number, width: number) =>
-    (pick === 0 ? SIGN.points.name : 0) +
+export const score = (pick: number, off: number, width: number, sharpened = 0) =>
+    (pick === 0 ? (SIGN.points.name[sharpened] ?? 0) : 0) +
     Math.max(
         0,
         Math.round(SIGN.points.years - Math.min(SIGN.points.off, SIGN.points.years / width) * off),

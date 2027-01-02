@@ -27,6 +27,13 @@ export const pl = {
         best: "Najlepsi dziś",
         born: "Rocznik",
         next: "Następny znak",
+        know: "Wiem!",
+        sharpen: "Wyostrz: −{points} pkt",
+        share: "Udostępnij wynik",
+        shared: "Znak czasów, dzień {day}: {points}/100. Wyostrzenia: {sharpened}. Pomyłka w latach: {off}.",
+        tomorrow: "Nowy znak pojawi się jutro.",
+        run: "Trafione z rzędu",
+        record: "Rekord",
     },
     life: {
         title: "Znak życia",
@@ -146,7 +153,7 @@ export const pl = {
 export const plTerms = {
     title: "Regulamin",
     description: `Regulamin serwisu ${BRAND_PAGE.name}.`,
-    effective: "Obowiązuje od 2 stycznia 2027 r.",
+    effective: "Obowiązuje od 3 stycznia 2027 r.",
     providerTitle: "Usługodawca i administrator danych",
     provider: "Fundacja „SERIO”, ul. Stanisława Lema 2C/57, 80-126 Gdańsk,",
     serviceTitle: "Usługa",
@@ -154,7 +161,7 @@ export const plTerms = {
         "Serwis dobiera memy do tekstu lub nastroju, zamienia obrazy i wideo w ASCII i udostępnia grę Znak czasów oraz Znak życia, czyli obrazek, który trwa dzięki odwiedzającym. Potrzebna jest przeglądarka z JavaScriptem. Umowa trwa od rozpoczęcia do zakończenia korzystania z serwisu. Nie wolno podawać treści bezprawnych. Reklamację wyślij na podany adres e-mail; odpowiemy w 14 dni.",
     dataTitle: "Dane osobowe",
     purposes: [
-        "Tekst, nastrój i dane gry: dobór memów i znaków przez AI (art. 6 ust. 1 lit. b RODO).",
+        "Tekst i nastrój: dobór memów przez AI. Dane gry: dobór kolejnego znaku, bez AI (art. 6 ust. 1 lit. b RODO).",
         "Wyniki, także znaki życia: badania, jak ludzie i AI rozumieją memy i znaki (art. 6 ust. 1 lit. f RODO).",
         "Odpowiedź o neuroatypowości: te same badania, za zgodą (art. 6 ust. 1 lit. a i art. 9 ust. 2 lit. a RODO).",
         "Nick z wynikiem: publiczna tabela dnia, za zgodą (art. 6 ust. 1 lit. a RODO).",

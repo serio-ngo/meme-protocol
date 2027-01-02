@@ -1,10 +1,8 @@
-import type Anthropic from "@anthropic-ai/sdk";
 import * as v from "valibot";
-import { CONFIG, DEFAULT_LANGUAGE, LIFE, SERVER, SIGN } from "./config.ts";
-import { receipt, seal, unseal, writeRound, type Round } from "./rounds.ts";
-import { LifeBody, LikeBody, MadeSign, PlayBody, SignAnswer, SignBody } from "./schema.ts";
+import { CONFIG, DEFAULT_LANGUAGE, LIFE, SERVER } from "./config.ts";
+import { receipt, seal, unseal, writeRound } from "./rounds.ts";
+import { LifeBody, LikeBody, PlayBody, SignBody } from "./schema.ts";
 import { names, score } from "./score.ts";
-import { costUsd, signRequest, type Client } from "./selection.ts";
 import { dateOf, groups, type Group } from "./stats.ts";
 import { COPY, type Language } from "./translations.ts";
 
@@ -16,7 +14,6 @@ export type Sign = {
     svg: string;
     ai?: { pick: number; from: number };
     likes: number;
-    token?: string;
     round?: string;
 };
 
@@ -34,34 +31,47 @@ type Best = { user: string; score: number };
 
 const DAILY =
     "SELECT * FROM signs WHERE type = 'daily' AND id = 1 + MAX(0, ?1) % (SELECT MAX(id) FROM signs WHERE type = 'daily')";
+const NEXT = `SELECT * FROM signs
+WHERE (type = 'daily' AND id <= ?1 AND id <> 1 + ?1 % (SELECT MAX(id) FROM signs WHERE type = 'daily') OR type = 'user' AND cells IS NOT NULL)
+  AND json_extract(text, '$[0]') NOT IN (SELECT value FROM json_each(?2))
+ORDER BY type, ABS(year_from + year_to - 2 * ?3), id LIMIT 1`;
 const BEST = "SELECT user, score FROM board WHERE day = ? ORDER BY score DESC, at LIMIT ?";
 
 const dayOf = (now: number) => (dateOf(now) - Date.parse(SERVER.SIGN.firstDay)) / 86_400_000;
 
-const sealGame = (
-    own: Pick<
-        Round,
-        "example_id" | "ai_pick" | "cost_usd" | "latency_ms" | "set_type" | "from" | "to"
-    >,
-    text: string[],
-    secret: string,
-    now: number,
-) =>
-    seal(
+async function open(row: Row, set_type: "daily" | "user", secret: string, now: number) {
+    const sign: Sign = {
+        id: row.id,
+        from: row.year_from,
+        to: row.year_to,
+        text: JSON.parse(row.text) as string[],
+        svg: row.svg,
+        ...(row.ai_pick !== null && { ai: { pick: row.ai_pick, from: row.ai_from } }),
+        likes: row.likes,
+    };
+    sign.round = await seal(
         {
             id: crypto.randomUUID(),
+            example_id: String(row.id),
             asset_ids: Array.from({ length: CONFIG.OPTIONS }, (_, i) => String(i)),
-            display_order: names(text).map(([i]) => String(i)),
+            display_order: names(sign.text).map(([i]) => String(i)),
+            ai_pick: row.ai_pick === null ? null : String(row.ai_pick),
             fallback: null,
             model: SERVER.SIGN.model,
             prompt_version: SERVER.SIGN.promptVersion,
             created_at: now,
             expires_at: now + SERVER.SIGN.tokenMs,
+            cost_usd: 0,
+            latency_ms: null,
             media_kind: "times",
-            ...own,
+            set_type,
+            from: row.year_from,
+            to: row.year_to,
         },
         secret,
     );
+    return sign;
+}
 
 const invalid = (language: Language) => ({
     status: 400,
@@ -76,30 +86,7 @@ export async function today(db: D1Database, secret: string, now = Date.now()) {
         db.prepare(BEST).bind(day, SERVER.SIGN.top),
         db.prepare("DELETE FROM profiles WHERE seen < ?").bind(now - SERVER.ACCOUNT.keptMs),
     ]);
-    const row = signs!.results[0] as Row;
-    const sign: Sign = {
-        id: row.id,
-        from: row.year_from,
-        to: row.year_to,
-        text: JSON.parse(row.text) as string[],
-        svg: row.svg,
-        ...(row.ai_pick !== null && { ai: { pick: row.ai_pick, from: row.ai_from } }),
-        likes: row.likes,
-    };
-    sign.round = await sealGame(
-        {
-            example_id: String(row.id),
-            ai_pick: row.ai_pick === null ? null : String(row.ai_pick),
-            cost_usd: 0,
-            latency_ms: null,
-            set_type: "daily",
-            from: row.year_from,
-            to: row.year_to,
-        },
-        sign.text,
-        secret,
-        now,
-    );
+    const sign = await open(signs!.results[0] as Row, "daily", secret, now);
     return { day, sign, board: best!.results as Best[] };
 }
 
@@ -128,6 +115,7 @@ export async function play(
                     Number(round.human_pick),
                     round.year_off!,
                     round.to === undefined ? 1 : round.to - round.from! + 1,
+                    round.sharpened ?? 0,
                 ),
                 round.created_at,
                 parsed.output.user,
@@ -140,36 +128,22 @@ export async function play(
 export async function like(
     db: D1Database,
     body: unknown,
-    secret: string,
+    _secret?: string,
     _now?: number,
     language: Language = DEFAULT_LANGUAGE,
 ): Promise<{ status: number; body: object }> {
     const parsed = v.safeParse(LikeBody, body);
     if (!parsed.success) return invalid(language);
-    const { sign, token, ai } = parsed.output;
-    if (token === undefined) {
-        const liked = await db
-            .prepare(
-                "UPDATE signs SET likes = likes + 1 WHERE type = 'daily' AND id = ? RETURNING likes",
-            )
-            .bind(sign)
-            .first<{ likes: number }>();
-        return liked ? { status: 200, body: liked } : invalid(language);
-    }
-    const made = v.safeParse(MadeSign, await unseal<unknown>(token, secret));
-    if (!made.success) return invalid(language);
-    const { id, from, to, text, svg } = made.output;
-    await db
+    const liked = await db
         .prepare(
-            "INSERT INTO signs (type, id, year_from, year_to, text, svg, ai_pick, ai_from, likes) VALUES ('user', ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT DO NOTHING",
+            "UPDATE signs SET likes = likes + 1 WHERE (type = 'daily' OR cells IS NOT NULL) AND id = ? RETURNING likes",
         )
-        .bind(id, from, to, JSON.stringify(text), svg, ai?.pick ?? null, ai?.from ?? null)
-        .run();
-    return { status: 200, body: { likes: 1 } };
+        .bind(parsed.output.sign)
+        .first<{ likes: number }>();
+    return liked ? { status: 200, body: liked } : invalid(language);
 }
 
-export async function make(
-    client: Client | null,
+export async function next(
     db: D1Database,
     body: unknown,
     secret: string,
@@ -178,63 +152,12 @@ export async function make(
 ): Promise<{ status: number; body: object }> {
     const parsed = v.safeParse(SignBody, body);
     if (!parsed.success) return invalid(language);
-    if (!client) throw new Error("no_key");
-    const { picture, width, year, played } = parsed.output;
-    const order = names(parsed.output.names);
-    const shown = order.map(([, name]) => name);
-    const daily = await db
-        .prepare(
-            "SELECT json_extract(text, '$[0]') AS name FROM signs WHERE type = 'daily' ORDER BY id",
-        )
-        .all<{ name: string }>();
-    const taken = [...new Set([...shown, ...played, ...daily.results.map((r) => r.name)])];
-    const started = performance.now();
-    const res = (await client.messages.create(signRequest(picture, shown, width, year, taken), {
-        signal: AbortSignal.timeout(SIGN.timeoutMs),
-    })) as Anthropic.Message;
-    const latency_ms = Math.round(performance.now() - started);
-    const cost_usd = costUsd(res.usage, SERVER.SIGN.usdPerMtok);
-    console.log(
-        JSON.stringify({
-            event: "sign",
-            stop: res.stop_reason,
-            latency_ms,
-            cost_usd,
-            usage: res.usage,
-        }),
-    );
-    if (res.stop_reason !== "end_turn") throw new Error(String(res.stop_reason));
-    const { guess, next } = v.parse(SignAnswer, res.content.find((c) => c.type === "text")?.text);
-    if (taken.includes(next.name)) throw new Error("taken");
-    const sign = v.parse(MadeSign, {
-        id: now,
-        from: next.from,
-        to: next.to,
-        text: [next.name, next.wrong1, next.wrong2, next.wrong3, next.note],
-        svg: next.svg,
-    });
-    const pick = order[guess.name]![0];
-    const round = await sealGame(
-        {
-            example_id: null,
-            ai_pick: null,
-            cost_usd,
-            latency_ms,
-            set_type: "user",
-            from: sign.from,
-            to: sign.to,
-        },
-        sign.text,
-        secret,
-        now,
-    );
-    return {
-        status: 200,
-        body: {
-            ai: { pick, from: Math.min(guess.from, SIGN.years[1] - width + 1) },
-            next: { ...sign, likes: 0, token: await seal(sign, secret), round },
-        },
-    };
+    const { played, year } = parsed.output;
+    const row = await db
+        .prepare(NEXT)
+        .bind(Math.max(0, dayOf(now)), JSON.stringify(played), year)
+        .first<Row>();
+    return { status: 200, body: { next: row && (await open(row, "user", secret, now)) } };
 }
 
 export async function signStats(db: D1Database, now = Date.now()) {

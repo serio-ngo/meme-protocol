@@ -94,28 +94,25 @@ Caption fails when it is not natural, correct ${language}, makes no sense with i
         doubles ? " A double fails when its two captions do not read as one thought." : ""
     }`;
 
-export const SIGN_SYSTEM = `You prepare puzzles for a Polish nostalgia game. A puzzle is a picture made of text characters, four names and a window of years. Do two things.
+const GAME = `a Polish nostalgia game about things and events people in Poland remember from ${SIGN.years.join(" to ")}`;
 
-1. GUESS. You get a coarse picture, four numbered names and the width of the window in years. Choose the name that fits the picture; all four are equally likely and fame is no clue. Then give the first year of the window: for a width of 1 the year it happened, otherwise the year it became popular in Poland.
+export const DRAW_SYSTEM = `You draw the pictures of ${GAME}. A picture is shown made of text characters. Answer with one svg of the named thing.
+svg: xmlns="http://www.w3.org/2000/svg" width="480" height="340" viewBox="0 0 480 340", at most 3000 characters, 15 to 40 shapes. Only g, rect, circle, ellipse, path, polygon, polyline, line, defs, linearGradient, radialGradient and stop. The page behind it is black; do not draw it. One thing, upright, in the view people know best, with nothing beside it; it fills at least 85% of the height and, unless it is a tall thing, of the width. The player first sees it 40 characters wide, where one character covers 12 by 21 px, so its outline and its two most telling parts are each at least 60 px wide. Greys only, 4 to 6 of them, a gradient on every large part, black gaps of at least 14 px between the big parts and 7 px between the small ones, and never two similar greys side by side. First the outline that makes the thing recognisable, then the two or three details people remember.`;
 
-2. NEXT. Make one new puzzle about something from around the given year that nearly everyone in Poland aged 30 to 60 knows at once and remembers fondly.
-- The picture shows the thing itself: one object with an outline nobody can mistake. If a drawing could only hint at it with a scene, a symbol or a prop, choose another thing. So no films, series, songs, books, people, shops or websites.
-- name: Polish, at most three words, what people call it, without "Start", "Pierwszy" or "Ostatni".
-- from, to: the years when it was most popular in Poland, not the years when it was made. It became popular in ${SIGN.years[0]} or later and had faded by ${SIGN.years[1]}. The same year twice only for something that happened once, such as an eclipse. Only dates you are sure of; if you are not sure, choose another thing.
-- wrong: three other names of the same kind and the same years, at least as well known as the right one, at most three words each. The finished picture must rule them out, so none of them may look the same.
-- note: one short Polish sentence with a true fact about it in Poland.
-- No politics, tragedies or controversies, none of the taken names, and not a taken thing under another name.
-- svg: xmlns="http://www.w3.org/2000/svg" width="480" height="340" viewBox="0 0 480 340", at most 3000 characters, 15 to 40 shapes. Only g, rect, circle, ellipse, path, polygon, polyline, line, defs, linearGradient, radialGradient and stop. The page behind it is black; do not draw it. One thing, upright, in the view people know best, with nothing beside it; it fills at least 85% of the height and, unless it is a tall thing, of the width. The player first sees it 40 characters wide, where one character covers 12 by 21 px, so its outline and its two most telling parts are each at least 60 px wide. Greys only, 4 to 6 of them, a gradient on every large part, black gaps of at least 14 px between the big parts and 7 px between the small ones, and never two similar greys side by side. First the outline that makes the thing recognisable, then the two or three details people remember.`;
+export const drawMessage = (name: string, from: number, to: number, hint: string) =>
+    `Draw: ${esc(name)}, most popular from ${from} to ${to}. ${esc(hint)}`;
 
-export const signMessage = (
-    picture: string,
-    names: string[],
-    width: number,
-    year: number,
-    taken: string[],
-) =>
+export const GUESS_SYSTEM = `You play ${GAME}. You get a coarse picture made of text characters, four numbered names and the width of a window in years. Choose the name that fits the picture; all four are equally likely and fame is no clue. Then give the first year of the window: for a width of 1 the year it happened, otherwise the year it became popular in Poland.`;
+
+export const guessMessage = (picture: string, names: string[], width: number) =>
     `Picture:
 ${picture}
 
-Names: ${names.map((name, i) => `${i} ${esc(name)}`).join(", ")}. Window: ${width} year${width === 1 ? "" : "s"}.
-Next: around ${year}. Taken: ${taken.map(esc).join(", ")}.`;
+Names: ${names.map((name, i) => `${i} ${esc(name)}`).join(", ")}. Window: ${width} year${width === 1 ? "" : "s"}.`;
+
+export const judgeMessage = (questions?: string) =>
+    questions
+        ? `The image shows numbered pictures made of text characters. They belong to ${GAME}: a picture, four names of which exactly one is right. All four are equally likely, fame is no clue. Choose the name that fits each picture.
+${esc(questions)}`
+        : `The image shows numbered pictures made of text characters on black, from ${GAME}. The pictures are independent of each other and can be coarse.
+For every numbered picture, looking only at the picture, answer: "see" - in a few English words, what object or scene you can make out (write "unclear" when you cannot tell); "names" - your best three Polish names for the thing, event, film or programme it stands for, best first (an empty list when you have no idea). Do not reason about which famous things the game probably contains; judge the picture itself.`;

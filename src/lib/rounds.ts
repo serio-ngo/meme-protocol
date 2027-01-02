@@ -30,6 +30,7 @@ import {
     hosts,
     pool,
     request,
+    signRequest,
     validPick,
     type Asset,
     type Captioned,
@@ -143,6 +144,7 @@ export type Round = {
     from?: number;
     to?: number;
     year_off?: number | null;
+    sharpened?: number | null;
 };
 
 const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64url");
@@ -319,13 +321,13 @@ export async function choose(
     const saved =
         (await writeRound(
             db,
-            { ...round, year_off },
+            { ...round, year_off, sharpened: b.output.sharpened ?? null },
             b.output.asset_id,
             now,
             b.output.atypical ?? null,
         )) ??
         (await db
-            .prepare("SELECT human_pick, year_off FROM rounds WHERE token = ?")
+            .prepare("SELECT human_pick, year_off, sharpened FROM rounds WHERE token = ?")
             .bind(round.id)
             .first<Saved>());
     if (!saved) throw new Error("round_not_saved");
@@ -384,7 +386,7 @@ export async function activity(
     return { status: 200, body: {} };
 }
 
-type Saved = { human_pick: string; year_off: number | null };
+type Saved = Required<Pick<Round, "human_pick" | "year_off" | "sharpened">>;
 
 export async function writeRound(
     db: D1Database,
@@ -397,7 +399,7 @@ export async function writeRound(
     const flags = round.media_kind === "times" || round.media_kind === "life" ? null : 0;
     const row = db
         .prepare(
-            "INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags, year_off) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick, year_off",
+            "INSERT INTO rounds (token, example_id, asset_ids, display_order, ai_pick, fallback, model, prompt_version, created_at, expires_at, cost_usd, latency_ms, human_pick, atypical, answered_at, joy, sadness, surprise, calm, ai_emotion, human_emotion, media_kind, set_type, error, card_0_flags, card_1_flags, card_2_flags, card_3_flags, year_off, sharpened) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO UPDATE SET atypical = excluded.atypical WHERE rounds.atypical IS NULL AND excluded.atypical IS NOT NULL RETURNING human_pick, year_off, sharpened",
         )
         .bind(
             round.id,
@@ -426,6 +428,7 @@ export async function writeRound(
             flags,
             flags,
             round.year_off ?? null,
+            round.sharpened ?? null,
         );
     const results = await db.batch<Saved>([...before, row]);
     return results.at(-1)!.results[0] ?? null;
@@ -440,6 +443,7 @@ export function evalRequest(
     if (!parsed.success) return null;
     const b = parsed.output;
     if (b.kind === "grade") return gradeRequest(b.rubric, b.output);
+    if (b.kind !== "pick") return signRequest(b);
     const input = parseInput(body, language);
     return "error" in input ? null : request(input, b.set, byMedia(assets, input.media));
 }
