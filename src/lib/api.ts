@@ -13,7 +13,7 @@ import {
     picker,
     save,
 } from "./rounds.ts";
-import { life, like, make, play } from "./signs.ts";
+import { life, like, next, play } from "./signs.ts";
 import { COPY, preferredLanguage } from "./translations.ts";
 
 function network(ip: string) {
@@ -75,7 +75,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
     if (route === "account" && !req.headers.get("content-type")?.startsWith("application/json"))
         return json(400, { error: errors.invalid });
     const bodyMax =
-        route === "rounds" || route === "likes" || route === "signs"
+        route === "rounds" || route === "signs"
             ? SERVER.ROUNDS_BODY_MAX
             : route === "model"
               ? SERVER.GRADE.bodyMax
@@ -84,12 +84,7 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                 : SERVER.BODY_MAX;
     if (Number(req.headers.get("content-length")) > bodyMax)
         return json(413, { error: errors.bodyTooLong });
-    const limiter =
-        route === "signs"
-            ? env.RL_SIGNS
-            : route === "rounds" || route === "model"
-              ? env.RL_ROUNDS
-              : env.RL_RECORDS;
+    const limiter = route === "rounds" || route === "model" ? env.RL_ROUNDS : env.RL_RECORDS;
     const { success } = await limiter.limit({
         key: network(req.headers.get("cf-connecting-ip") ?? "local"),
     });
@@ -147,19 +142,17 @@ export async function api(req: Request, env: Env, assets = catalogue): Promise<R
                 activity,
                 plays: play,
                 likes: like,
+                signs: next,
                 life,
             };
-            const out: { status: number; body: object; cookie?: string } =
-                route === "signs"
-                    ? await make(client, env.MEME_DB, body, secret, Date.now(), language)
-                    : await records[route](
-                          env.MEME_DB,
-                          body,
-                          secret,
-                          Date.now(),
-                          language,
-                          req.headers.get("cookie"),
-                      );
+            const out: { status: number; body: object; cookie?: string } = await records[route](
+                env.MEME_DB,
+                body,
+                secret,
+                Date.now(),
+                language,
+                req.headers.get("cookie"),
+            );
             return json(out.status, out.body, out.cookie ? { "set-cookie": out.cookie } : {});
         } catch (e) {
             failed("record_failed", e, { route });

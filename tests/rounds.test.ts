@@ -357,6 +357,21 @@ test("the model route answers only on a Preview host and only for the app's mode
         { ...pick, kind: "x" },
         { kind: "grade" },
     ];
+    const sign = { name: "Faks", from: 1992, to: 2005, hint: "h" };
+    const names = ["a", "b", "c", "d"];
+    const judge = { kind: "judge", model: SERVER.SIGN.judges[1], image: "aaaa" };
+    for (const [body, model] of [
+        [{ kind: "draw", ...sign }, SERVER.SIGN.model],
+        [{ kind: "guess", picture: "#", names, width: 3 }, SERVER.SIGN.model],
+        [judge, judge.model],
+    ] as const)
+        assert.equal(evalRequest(body, "pl")?.model, model);
+    for (const body of [
+        { kind: "draw", ...sign, hint: "x".repeat(SERVER.GRADE.maxChars + 1) },
+        { kind: "guess", picture: "#", names: names.slice(1), width: 3 },
+        { ...judge, model: "other" },
+    ])
+        assert.equal(evalRequest(body, "pl"), null);
     const grade = evalRequest({ kind: "grade", rubric: "r", output: "o" }, "pl");
     assert.deepEqual(
         [await status("meme.test", pick), ...(await Promise.all(bad.map((b) => status(at, b))))],

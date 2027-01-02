@@ -16,7 +16,7 @@ const svg =
 const sign = {
     id: 7,
     from: 1990,
-    to: 1994,
+    to: 2000,
     text: ["Walkman", "Discman", "Radio", "Adapter", "Kasety przewijano ołówkiem."],
     svg,
     ai: { pick: 2, from: 1992 },
@@ -29,8 +29,8 @@ const made = {
     to: 1985,
     text: ["Pager", "Telefon", "Faks", "Domofon", "Krótka wiadomość."],
     svg,
+    ai: { pick: 2, from: 1987 },
     likes: 0,
-    token: "made",
     round: "round-made",
 };
 
@@ -41,13 +41,15 @@ const press = (page: Page, at: string) => page.locator(at).click({ force: true }
 const span = (from: number, on: { from: number; to: number } = sign) =>
     on.to === on.from ? `${from}` : `${from}–${from + on.to - on.from}`;
 const line = (points: Record<number, string>) =>
-    `${first} ${Array.from({ length: last - first + 1 }, (_, i) => points[first + i] ?? "-").join("")} ${last}`;
+    `${Array.from({ length: last - first + 1 }, (_, i) => points[first + i] ?? "-").join("")} ${first} ${last}`;
 
 async function years(page: Page, from: number) {
     await page.locator("#from").press("Home");
     for (let year = first; year < from; year++) await page.locator("#from").press("ArrowRight");
     await page.getByRole("button", { name: times.choose, exact: true }).click();
 }
+
+const sharpen = (page: Page) => page.locator("#sharpen");
 
 async function finish(page: Page) {
     await name(page, 0).click();
@@ -71,7 +73,7 @@ const recorded = (route: Route) => {
         },
     });
 };
-const record = { token: sign.round, asset_id: "0", from: 1992 };
+const record = { token: sign.round, asset_id: "0", from: 1992, sharpened: 0 };
 const saved = { receipt: `r-${sign.round}`, user: "Ala" };
 
 const memory = (page: Page, key: string) => page.evaluate((at) => localStorage.getItem(at), key);
@@ -150,7 +152,7 @@ const boardReply = (route: Route) =>
         },
     });
 
-test("the sign of the day comes in 24 characters with four names and a window as wide as the answer, and nothing is sent", async ({
+test("the sign of the day comes in 40 characters with four names and a window as wide as the answer, and nothing is sent", async ({
     page,
 }) => {
     const sent: string[] = [];
@@ -161,7 +163,7 @@ test("the sign of the day comes in 24 characters with four names and a window as
     expect(response?.status()).toBe(200);
     const game = JSON.parse((await page.locator("#game").textContent())!);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(times.title);
-    await expect(picture(page)).toHaveAttribute("width", String(24 * 8));
+    await expect(picture(page)).toHaveAttribute("width", String(40 * 8));
     await expect(picture(page)).toHaveRole("img");
     await expect(picture(page)).toHaveAccessibleName(times.what);
     const names = (game.sign.text.slice(0, 4) as string[]).sort((a, b) => a.localeCompare(b, "pl"));
@@ -173,7 +175,7 @@ test("the sign of the day comes in 24 characters with four names and a window as
     await page.locator("#from").press("End");
     await expect(page.locator("#from")).toHaveAttribute(
         "aria-valuetext",
-        span(2005 - (to! - from!), game.sign),
+        span(last - (to! - from!), game.sign),
     );
     expect(sent).toEqual([]);
     await proof(page, test.info().title);
@@ -195,7 +197,7 @@ test("a wrong name first is marked with the AI's pick, the right one stays unmar
         await expect(name(page, 0)).not.toHaveAttribute("data-mark", /.*/);
         for (let i = 0; i < 4; i++)
             await expect(name(page, i)).toHaveAttribute("aria-disabled", "true");
-        await expect(picture(page)).toHaveAttribute("width", String(40 * 8));
+        await expect(picture(page)).toHaveAttribute("width", String(64 * 8));
         await expect(page.locator("#from")).toBeVisible();
         await expect(page.locator("#end")).toBeHidden();
     }
@@ -231,12 +233,20 @@ test("years first show the person's, the AI's and the right years on one scale a
             [sign.ai.from]: ai!,
         }),
     );
+    await page.setViewportSize({ width: 320, height: 720 });
+    const [box, edge, wide] = await page.evaluate(() => [
+        document.querySelector("#axis")!.scrollWidth,
+        document.querySelector("#scale")!.clientWidth,
+        document.documentElement.scrollWidth,
+    ]);
+    expect(box).toBeLessThanOrEqual(edge!);
+    expect(wide).toBe(320);
     for (let i = 0; i < 4; i++) {
         await expect(name(page, i)).not.toHaveAttribute("aria-disabled", "true");
         await expect(name(page, i)).not.toHaveAttribute("data-mark", /.*/);
         await expect(name(page, i).locator(".ai")).toBeHidden();
     }
-    await expect(picture(page)).toHaveAttribute("width", String(40 * 8));
+    await expect(picture(page)).toHaveAttribute("width", String(64 * 8));
     await expect(page.locator("#end")).toBeHidden();
     await proof(page, test.info().title);
 });
@@ -252,9 +262,10 @@ test("the second answer completes the picture and shows the name, the years, the
         await expect(picture(page)).toHaveAttribute("width", String(128 * 8));
         await expect(picture(page)).toHaveAccessibleName("Walkman");
         await expect(page.locator("#end-title")).toContainText("Walkman");
-        await expect(page.locator("#end-title")).toContainText("1990–1994");
+        await expect(page.locator("#end-title")).toContainText("1990–2000");
         await expect(page.locator("#note")).toHaveText(sign.text[4]!);
-        await expect(page.locator("#score")).toHaveText("80 / 100");
+        await expect(page.locator("#score")).toHaveText("91 / 100");
+        await expect(page.locator("#ai-score")).toHaveText(`${flow.aiPick} 41`);
         await expect(name(page, 0)).toHaveAttribute("data-mark", "right");
         await expect(name(page, 0).locator(".right")).toBeVisible();
         await expect(name(page, 2).locator(".ai")).toBeVisible();
@@ -313,7 +324,7 @@ test("without a username no name is sent until the form is, and Delete username 
     expect(bodies(sent, ROUTES.plays)).toEqual([saved]);
     await page.getByRole("button", { name: times.stop, exact: true }).click();
     await expect(page.locator("#stop")).toBeHidden();
-    await expect(page.getByRole("heading", { name: times.when })).toBeFocused();
+    await expect(page.getByRole("heading", { name: times.peak })).toBeFocused();
     expect(await profileOf(page)).toMatchObject({ user: "", answer: "yes" });
     game.day = 7;
     game.sign = { ...sign, id: 8, round: "round-8" };
@@ -383,16 +394,11 @@ test("a game recorded by the server goes to today's board with its receipt", asy
     ]);
 });
 
-test("a record that failed is sent again at load with the same token, also for an AI-made game after Next", async ({
+test("a record that failed is sent again at load with the same token, also for a game after Next", async ({
     page,
 }) => {
     let down = true;
-    let asked = 0;
-    await page.route(ROUTES.signs, (route) =>
-        route.fulfill({
-            json: { ai: { pick: 0, from: 1991 }, next: { ...made, id: made.id + asked++ } },
-        }),
-    );
+    await page.route(ROUTES.signs, (route) => route.fulfill({ json: { next: made } }));
     await page.route(ROUTES.choices, (route) =>
         down ? route.fulfill({ status: 503, json: { error: flow.retry } }) : recorded(route),
     );
@@ -406,7 +412,7 @@ test("a record that failed is sent again at load with the same token, also for a
     await expect(page.locator("#end")).toBeHidden();
     const games = [
         { ...record, atypical: "no" },
-        { token: made.round, asset_id: "1", from: 1985, atypical: "no" },
+        { token: made.round, asset_id: "1", from: 1985, sharpened: 0, atypical: "no" },
     ];
     await expect.poll(() => bodies(sent, ROUTES.choices)).toEqual(expect.arrayContaining(games));
     down = false;
@@ -420,7 +426,7 @@ test("a record that failed is sent again at load with the same token, also for a
     expect(again()).toHaveLength(2);
 });
 
-test("the card of the meme results asks after a finished game and floats until closed", async ({
+test("the card of the meme results asks after a finished game below the result and never floats over it", async ({
     page,
 }) => {
     await open(page);
@@ -431,13 +437,11 @@ test("the card of the meme results asks after a finished game and floats until c
         await expect(card(page).getByRole("button", { name: value, exact: true })).toBeVisible();
     await expect(card(page)).toContainText(flow.localAnswer);
     await expect(page.locator("#forget-answer")).toBeHidden();
-    await expect(card(page)).toHaveClass(/floating/);
     await axe(page);
     await proof(page, test.info().title);
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-    await card(page).getByRole("button", { name: flow.close, exact: true }).click();
-    await expect(card(page)).not.toHaveClass(/floating/);
-    await expect(card(page)).toBeVisible();
+    await expect(card(page).getByRole("button", { name: flow.close, exact: true })).toBeHidden();
+    await expect(card(page)).toHaveCSS("position", "static");
 });
 
 test("one tap sends the answer with the finished game and remembers it", async ({ page }) => {
@@ -453,32 +457,13 @@ test("one tap sends the answer with the finished game and remembers it", async (
     await proof(page, test.info().title);
 });
 
-test("a tap while the game is being recorded still reaches it", async ({ page }) => {
-    let release = () => {};
-    const held = new Promise<void>((done) => (release = done));
-    await page.route(ROUTES.choices, async (route) => {
-        await held;
-        await recorded(route);
-    });
-    const { sent } = await open(page);
-    await finish(page);
-    await reply(page, "yes").click();
-    release();
-    await expect
-        .poll(() => bodies(sent, ROUTES.answers))
-        .toEqual([{ receipt: saved.receipt, atypical: "yes" }]);
-});
-
-test("a tap while an AI-made game is being recorded reaches it after Next", async ({ page }) => {
+test("a tap while a later game is being recorded reaches it after Next", async ({ page }) => {
     let release = () => {};
     const held = new Promise<void>((done) => (release = done));
     let asked = 0;
     await page.route(ROUTES.signs, (route) =>
         route.fulfill({
-            json: {
-                ai: { pick: 0, from: 1991 },
-                next: { ...made, id: made.id + asked, round: `${made.round}-${asked++}` },
-            },
+            json: { next: { ...made, id: made.id + asked, round: `${made.round}-${asked++}` } },
         }),
     );
     await page.route(ROUTES.choices, async (route) => {
@@ -533,10 +518,7 @@ test("an answer goes with later games and memes, never with an earlier unrecorde
     let asked = 0;
     await page.route(ROUTES.signs, (route) =>
         route.fulfill({
-            json: {
-                ai: { pick: 0, from: 1991 },
-                next: { ...made, id: made.id + asked, round: `${made.round}-${asked++}` },
-            },
+            json: { next: { ...made, id: made.id + asked, round: `${made.round}-${asked++}` } },
         }),
     );
     await page.route(ROUTES.choices, (route) =>
@@ -656,65 +638,148 @@ test("a like is sent once and stays after a reload", async ({ page }) => {
     await proof(page, test.info().title);
 });
 
-test("the next sign is asked for with the small picture, its names, the window, a year and the names played, and the AI's answer comes with the one after it", async ({
+test("the next sign is asked for with a year and the names played, opens closed again, and after the last one a new sign comes tomorrow", async ({
     page,
 }) => {
-    let release = () => {};
-    const held = new Promise<void>((done) => (release = done));
     let asked = 0;
-    await page.route(ROUTES.signs, async (route) => {
-        if (!asked++) return route.fulfill({ json: { ai: { pick: 0, from: 1991 }, next: made } });
-        if (asked > 2) return;
-        await held;
-        await route.fulfill({
-            json: { ai: { pick: 2, from: 1987 }, next: { ...made, id: 9001 } },
-        });
-    });
+    await page.route(ROUTES.signs, (route) =>
+        route.fulfill({ json: { next: asked++ ? null : made } }),
+    );
     const { sent } = await open(page, undefined, "", [{ user: "Ola", score: 100 }]);
-    const asks = () => sent.filter(({ path }) => path !== ROUTES.choices);
+    const next = page.getByRole("button", { name: times.next, exact: true });
     await finish(page);
     await expect(page.locator("#top")).toBeVisible();
-    await page.getByRole("button", { name: times.next, exact: true }).click();
-    await expect(name(page, 3)).toContainText("Domofon");
-    await expect(picture(page)).toHaveAttribute("width", String(24 * 8));
+    await next.click();
+    await expect(page.locator("#when")).toHaveText(times.when);
+    await expect(page.locator("#end")).toBeHidden();
+    await expect(picture(page)).toHaveAttribute("width", String(40 * 8));
     await expect(picture(page)).toHaveAccessibleName(times.what);
-    await expect.poll(() => asks().length).toBe(2);
-    for (const [i, on] of [sign, made].entries()) {
-        const { body } = asks()[i]!;
-        expect(Object.keys(body).sort()).toEqual(["names", "picture", "played", "width", "year"]);
-        expect(v.is(SignBody, body)).toBe(true);
-        expect(body.names).toEqual(on.text.slice(0, 4));
-        expect(body.width).toBe(on.to - on.from + 1);
-        expect(body.played).toEqual(["Walkman"]);
-    }
+    const [body] = bodies(sent, ROUTES.signs);
+    expect(v.is(SignBody, body)).toBe(true);
+    expect(Object.keys(body!).sort()).toEqual(["played", "year"]);
+    expect(body).toMatchObject({ played: ["Walkman"] });
+    await page.reload();
+    await next.click();
+    expect(bodies(sent, ROUTES.signs)).toHaveLength(1);
+    await expect(name(page, 3)).toContainText("Domofon");
     await name(page, 1).click();
     await years(page, 1985);
     await expect(row(page, "you").locator(".years")).toHaveText(span(made.from, made));
-    await expect(row(page, "ai").locator(".a-wave--wait")).toBeVisible();
-    await expect(row(page, "ai").locator(".years")).toBeHidden();
-    for (const who of ["was", "you"]) await expect(row(page, who).locator(".at")).toHaveText(was!);
-    await expect(page.locator("#scale #axis")).toHaveText(line({ [made.from]: was! }));
-    await expect(name(page, 2).locator(".ai")).toBeHidden();
-    release();
     await expect(row(page, "ai").locator(".years")).toHaveText(span(1987, made));
-    await expect(row(page, "ai").locator(".at")).toHaveText(ai!);
     await expect(page.locator("#scale #axis")).toHaveText(line({ [made.from]: was!, 1987: ai! }));
     await expect(name(page, 2).locator(".ai")).toBeVisible();
-    await expect(page.locator("#score")).toBeVisible();
-    await expect(page.locator("#top")).toBeHidden();
-    expect(asks()).toHaveLength(2);
+    for (const at of ["#top", "#share", "#save"]) await expect(page.locator(at)).toBeHidden();
     await page.route(ROUTES.likes, (route) => route.fulfill({ json: { likes: 1 } }));
     await page.locator("#like").click();
     await expect(page.locator("#like")).toHaveAttribute("aria-pressed", "true");
-    const { id, token } = made;
-    expect(asks()[2]).toEqual({
-        path: ROUTES.likes,
-        body: { sign: id, token, ai: { pick: 2, from: 1987 } },
-    });
+    expect(bodies(sent, ROUTES.likes)).toEqual([{ sign: made.id }]);
+    await next.click();
+    await expect(page.locator("#tomorrow")).toHaveText(times.tomorrow);
+    await expect(page.locator("#tomorrow")).toBeFocused();
+    await expect(next).toBeHidden();
+    await expect(page.locator("#score")).toBeVisible();
     await proof(page, test.info().title);
-    await page.reload();
+});
+
+test("each of the three moves works once, in any order, and sharpens the picture; the name and the years end the game", async ({
+    page,
+}) => {
+    const { sent } = await open(page);
+    await expect(sharpen(page)).toContainText("10");
+    await sharpen(page).click();
+    for (const reload of [false, true]) {
+        if (reload) await page.reload();
+        await expect(picture(page)).toHaveAttribute("width", String(64 * 8));
+        await expect(sharpen(page)).toHaveAttribute("aria-disabled", "true");
+    }
+    await sharpen(page).click({ force: true });
+    await expect(picture(page)).toHaveAttribute("width", String(64 * 8));
+    await axe(page);
+    await years(page, sign.from);
+    await expect(picture(page)).toHaveAttribute("width", String(96 * 8));
+    await expect(page.locator("#end")).toBeHidden();
+    await name(page, 0).click();
+    await expect(picture(page)).toHaveAttribute("width", String(128 * 8));
+    await expect(sharpen(page)).toBeHidden();
+    await expect(page.locator("#score")).toHaveText("90 / 100");
+    await expect
+        .poll(() => bodies(sent, ROUTES.choices))
+        .toEqual([{ ...record, from: sign.from, sharpened: 1 }]);
+});
+
+test("the last answer brings the finished picture and the score on a phone screen together, with nothing over them", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await finish(page);
+    for (const at of ["#picture", "#score", "#ai-score", "#next", "#share"]) {
+        await expect(page.locator(at)).toBeInViewport({ ratio: 1 });
+        const free = await page.locator(at).evaluate((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            const top = document.elementFromPoint(x + width / 2, y + height / 2);
+            return el === top || el.contains(top);
+        });
+        expect(free, at).toBe(true);
+    }
+    await proof(page, test.info().title);
+});
+
+test("the shared text holds the points and the years off, never the name or a year", async ({
+    browser,
+}) => {
+    const shared = times.shared
+        .replace("{day}", "7")
+        .replace("{points}", "91")
+        .replace("{sharpened}", "0")
+        .replace("{off}", "2");
+    for (const phone of [false, true]) {
+        const context = await browser.newContext({
+            hasTouch: phone,
+            isMobile: phone,
+            permissions: ["clipboard-read", "clipboard-write"],
+        });
+        const page = await context.newPage();
+        await page.addInitScript(() => {
+            const share = async (data: ShareData) => void sessionStorage.setItem("s", data.text!);
+            Object.defineProperty(navigator, "share", { value: share });
+        });
+        await open(page);
+        await finish(page);
+        await page.getByRole("button", { name: times.share, exact: true }).click();
+        const text = () =>
+            page.evaluate(
+                (on) => (on ? sessionStorage.getItem("s") : navigator.clipboard.readText()),
+                phone,
+            );
+        await expect.poll(text).toContain(shared);
+        expect(await text()).not.toMatch(/Walkman|19\d\d|20\d\d/);
+        if (!phone) await expect(page.getByRole("status")).toHaveText(flow.copied);
+        await context.close();
+    }
+});
+
+test("the run of right names ends with a wrong one and the record stays, also after a reload", async ({
+    page,
+}) => {
+    const game = { name: "Pegasus", from: 1992, to: 1996, hit: true, off: 0 };
+    await open(page, { games: [game, { ...game, hit: false }, game, game, game] });
+    await name(page, 1).click();
+    await years(page, 1992);
+    for (const reload of [false, true]) {
+        if (reload) await page.reload();
+        await expect(page.locator("#run")).toHaveText("0");
+        await expect(page.locator("#record")).toHaveText("3");
+    }
+});
+
+test("a sign the AI made before is never opened again", async ({ page }) => {
+    await page.route(ROUTES.signs, (route) => route.fulfill({ json: { next: made } }));
+    const old = { ...made, text: ["Seksmisja", "a", "b", "c", "d"], token: "old", play: {} };
+    const play = { pick: 0, from: 1992, at: 1 };
+    await open(page, { day: 6, play, next: [old], unsent: [] });
     await page.getByRole("button", { name: times.next, exact: true }).click();
-    await expect(name(page, 3)).toContainText("Domofon");
+    await expect(name(page, 0)).toContainText("Pager");
 });
 
 test("an answer given in one tab shows in the other, which allows no second try", async ({
@@ -727,6 +792,25 @@ test("an answer given in one tab shows in the other, which allows no second try"
     await name(page, 1).click();
     await expect(name(other, 1)).toHaveAttribute("data-mark", "wrong");
     await expect(name(other, 0)).toHaveAttribute("aria-disabled", "true");
+});
+
+test("a sign finished in another tab is not opened again", async ({ page }) => {
+    const later = { ...made, id: made.id + 1, text: ["Faks", "a", "b", "c", "d"] };
+    await page.route(ROUTES.signs, (route) => route.fulfill({ json: { next: later } }));
+    await open(page);
+    await finish(page);
+    await expect.poll(() => unsent(page)).toEqual([]);
+    await page.evaluate(
+        ([key, done]) => {
+            const next = [JSON.parse(done!)];
+            const newValue = JSON.stringify({ ...JSON.parse(localStorage.getItem(key!)!), next });
+            localStorage.setItem(key!, newValue);
+            dispatchEvent(new StorageEvent("storage", { key, newValue }));
+        },
+        [PREF.times, JSON.stringify({ ...made, play: { pick: 0, from: 1985, at: 1 } })],
+    );
+    await page.getByRole("button", { name: times.next, exact: true }).click();
+    await expect(name(page, 0)).toContainText("Faks");
 });
 
 test("a save in another tab while the next sign opens does not detach its game", async ({
@@ -763,7 +847,6 @@ test("a failed next sign shows the retry button and leaves the finished game as 
         tries++
             ? route.fulfill({
                   json: {
-                      ai: { pick: 0, from: 1991 },
                       next: { ...made, svg: '<svg xmlns="http://www.w3.org/2000/svg"><rect' },
                   },
               })
@@ -778,7 +861,7 @@ test("a failed next sign shows the retry button and leaves the finished game as 
         await expect.poll(() => bodies(sent, ROUTES.signs).length).toBe(count);
         await expect(next).toHaveText(flow.retry);
         await expect(page.locator("#end-title")).toContainText("Walkman");
-        await expect(page.locator("#score")).toHaveText("80 / 100");
+        await expect(page.locator("#score")).toHaveText("91 / 100");
         await expect(picture(page)).toHaveAttribute("width", String(128 * 8));
     }
     await proof(page, test.info().title);
@@ -813,7 +896,7 @@ test("the game can be finished in a browser that stores nothing", async ({ page 
     });
     await open(page);
     await finish(page);
-    await expect(page.locator("#score")).toHaveText("80 / 100");
+    await expect(page.locator("#score")).toHaveText("91 / 100");
     expect(errors).toEqual([]);
     await proof(page, test.info().title);
 });
@@ -842,7 +925,7 @@ test("statistics show the game's chart with one line of right names and years of
         page.getByRole("heading", { name: COPY.pl.life.title, exact: true }),
     ).toBeVisible();
     await expect(
-        page.getByRole("listitem").filter({ hasText: /^Start Gadu-Gadu, 5 dni$/ }),
+        page.getByRole("listitem").filter({ hasText: /^Gadu-Gadu, 5 dni$/ }),
     ).toBeVisible();
     await proof(page, test.info().title);
 });
@@ -905,7 +988,7 @@ test("a finished game and a like each add one entry to the history, which is nev
     await page.route(ROUTES.likes, (route) => route.fulfill({ json: { likes: 4 } }));
     const { sent } = await open(page);
     await finish(page);
-    const game = { what: "game", name: "Walkman", from: 1990, to: 1994, hit: true, off: 2 };
+    const game = { what: "game", name: "Walkman", from: 1990, to: 2000, hit: true, off: 2 };
     expect(await history(page)).toEqual([game]);
     await page.locator("#like").click();
     await expect.poll(() => history(page)).toEqual([game, { what: "like", name: "Walkman" }]);

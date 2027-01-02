@@ -114,7 +114,7 @@ export const SERVER = {
         maxTokens: 4096,
         minShare: 0.75,
         maxChars: 8_000,
-        bodyMax: 2 * 6 * 8_000 + 1_024,
+        bodyMax: 2_000_000,
     },
     USD_PER_MTOK: { input: 0.1, cacheWrite: 0.2, cacheRead: 0.01, output: 0.5 },
     RATE_LIMIT_IPV6_GROUPS: 4,
@@ -138,13 +138,15 @@ export const SERVER = {
         user: { max: 20, pattern: "(?=.*\\S)[\\p{L}\\p{N} ._\\-]+" },
         model: "claude-sonnet-5-6",
         effort: "low",
-        usdPerMtok: { input: 2, cacheWrite: 4, cacheRead: 0.1, output: 10 },
+        judges: ["claude-sonnet-5-6", "claude-opus-5-6"],
+        sheet: 6,
+        first: 30,
+        least: { 40: 28, 64: 36, 128: 57 },
         name: { max: 60, pattern: "^[^\\s]+( [^\\s]+)?( [^\\s]+)?$" },
         noteMax: 200,
         tokenMs: 30 * 24 * 60 * 60_000,
-        promptVersion: "2026-12-31-sign",
-        pictureMax: 100,
-        svgMax: 4_000,
+        promptVersion: "2027-01-03-sign",
+        svgMax: 6_000,
         elements: [
             "svg",
             "g",
@@ -174,10 +176,11 @@ export const LIFE = {
 
 export const SIGN = {
     svg: [480, 340],
-    cols: [14, 24, 40, 128],
-    years: [1980, 2005],
+    cols: [14, 40, 64, 96, 128],
+    tile: [17, 167],
+    years: [1970, 2010],
     marks: "@#o",
-    points: { name: 50, years: 50, off: 10 },
+    points: { name: 50, years: 50, off: 10, sharpen: 10 },
     born: {
         years: [1940, 2010],
         share: 0.8,
@@ -185,12 +188,9 @@ export const SIGN = {
         known: { least: 0.5, from: 3, grow: 5, full: 30, fade: 45 },
         name: [0.25, 0.65],
         exact: [0.2, 0.5],
-        ahead: 6,
+        ahead: 19,
     },
-    made: [1983, 2000],
-    played: 60,
-    timeoutMs: 60_000,
-    clientTimeoutMs: 62_000,
+    played: 120,
 } as const;
 
 export const CAPTION_WORDS = { message: 5, alone: 3 } as const;

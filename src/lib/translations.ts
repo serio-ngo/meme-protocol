@@ -95,7 +95,8 @@ const en = {
         description:
             "Name the thing or event in the picture and say when it was. A different Polish memory every day.",
         what: "What is it?",
-        when: "When?",
+        when: "In which year?",
+        peak: "When was it most popular?",
         choose: "This one",
         was: "It was",
         you: "You",
@@ -108,6 +109,12 @@ const en = {
         best: "Best today",
         born: "Born",
         next: "Next sign",
+        sharpen: "Sharpen: −{points} pts",
+        share: "Share the result",
+        shared: "Sign of the times, day {day}: {points}/100. Sharpened: {sharpened}. Years off: {off}.",
+        tomorrow: "A new sign comes tomorrow.",
+        run: "Right in a row",
+        record: "Record",
     },
     life: {
         title: "Sign of life",
@@ -227,7 +234,7 @@ const en = {
 const enTerms = {
     title: "Terms of use",
     description: `${BRAND_PAGE.name} terms of use.`,
-    effective: "Effective 2 January 2027.",
+    effective: "Effective 3 January 2027.",
     providerTitle: "Service provider and data controller",
     provider: "Fundacja „SERIO”, ul. Stanisława Lema 2C/57, 80-126 Gdańsk, Poland,",
     serviceTitle: "Service",
@@ -235,7 +242,7 @@ const enTerms = {
         "The service picks memes for a text or a mood, turns images and video into ASCII and offers the game Sign of the times and Sign of life, a picture that visitors keep from fading. You need a browser with JavaScript. The contract lasts from when you start using the service until you stop. You must not submit unlawful content. Send a complaint to the email address above; we reply within 14 days.",
     dataTitle: "Personal data",
     purposes: [
-        "Text, mood and game data: AI picks memes and signs (Art. 6(1)(b) GDPR).",
+        "Text and mood: AI picks memes. Game data: picking the next sign, without AI (Art. 6(1)(b) GDPR).",
         "Results, including signs of life: research on how people and AI understand memes and signs (Art. 6(1)(f) GDPR).",
         "Answer about neurodivergence: the same research, with consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR).",
         "Username with score: the public board of the day, with consent (Art. 6(1)(a) GDPR).",

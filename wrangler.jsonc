@@ -31,7 +31,6 @@
   "ratelimits": [
     { "name": "RL_ROUNDS", "namespace_id": "2096", "simple": { "limit": 120, "period": 60 } },
     { "name": "RL_RECORDS", "namespace_id": "2098", "simple": { "limit": 120, "period": 60 } },
-    { "name": "RL_SIGNS", "namespace_id": "2099", "simple": { "limit": 5, "period": 60 } },
   ],
   "previews": {
     "d1_databases": [
@@ -45,7 +44,6 @@
     "ratelimits": [
       { "name": "RL_ROUNDS", "namespace_id": "3096", "simple": { "limit": 120, "period": 60 } },
       { "name": "RL_RECORDS", "namespace_id": "3098", "simple": { "limit": 120, "period": 60 } },
-      { "name": "RL_SIGNS", "namespace_id": "3099", "simple": { "limit": 5, "period": 60 } },
     ],
   },
 }

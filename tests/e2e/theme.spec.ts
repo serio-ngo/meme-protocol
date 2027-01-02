@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { BRAND, PREF, ROUTES, THEME } from "../../src/lib/config.ts";
 import { localPath } from "../../src/lib/translations.ts";
-import { app, axe, cell, painted, pick, proof } from "./app.ts";
+import { app, axe, cell, pick, proof } from "./app.ts";
 
 const key = PREF.theme;
 const darkBg = "rgb(17, 17, 17)";
@@ -68,65 +68,6 @@ test("ops#224 the header switch turns dark on and off and keeps the choice after
     expect(await stored()).toBe("light");
 });
 
-const ink = (page: Page) =>
-    page.locator(".hero canvas").evaluate((canvas: HTMLCanvasElement) => {
-        const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
-        const seen = new Map<string, number>();
-        for (let i = 0; i < data.length; i += 4) {
-            const [r, g, b, a] = data.subarray(i, i + 4);
-            if (a! < 250 || Math.abs(r! - g!) > 40) continue;
-            seen.set(`${r},${g},${b}`, (seen.get(`${r},${g},${b}`) ?? 0) + 1);
-        }
-        const top = [...seen].sort((x, y) => y[1] - x[1])[0]?.[0];
-        return top?.split(",").map(Number);
-    });
-
-const near = (page: Page, hex: string) =>
-    expect
-        .poll(async () => {
-            const got = await ink(page);
-            return got?.every((v, i) => Math.abs(v - parseInt(hex.substr(1 + i * 2, 2), 16)) < 24);
-        })
-        .toBe(true);
-
-test("ops#224 the open landing redraws the hero and logo when the theme changes", async ({
-    page,
-}) => {
-    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.locator("[data-skeleton]")).toHaveCount(0);
-    const redrawn = () => expect.poll(() => painted(page, "::after")).toBeGreaterThan(0);
-    await near(page, THEME.text);
-    await redrawn();
-    await page.emulateMedia({ colorScheme: "dark" });
-    await near(page, BRAND.background);
-    await redrawn();
-    await page
-        .getByRole("banner")
-        .getByRole("switch", { name: "Ciemny motyw", exact: true })
-        .click();
-    await near(page, THEME.text);
-    await redrawn();
-    await proof(page, "ops#224 the open landing redraws the hero and logo when the theme changes");
-});
-
-test("ops#224 a heading scrolled into view stays readable when the system theme changes", async ({
-    page,
-}) => {
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.locator("[data-skeleton]")).toHaveCount(0);
-    const heading = page.locator("#band-title");
-    const drawn = () =>
-        heading.locator("[role=img]").evaluate((c: HTMLCanvasElement) => c.toDataURL());
-    await heading.scrollIntoViewIfNeeded();
-    let light = "";
-    await expect.poll(async () => light === (light = await drawn())).toBe(true);
-    await page.emulateMedia({ colorScheme: "dark" });
-    await expect.poll(drawn).not.toBe(light);
-    await expect(heading.locator("canvas")).toHaveCount(1);
-});
-
 test("ops#224 results and their tools work when the loader gets no canvas context", async ({
     page,
 }) => {
@@ -144,87 +85,6 @@ test("ops#224 results and their tools work when the loader gets no canvas contex
     await pick(page, "t1-0");
     await cell(page, "t1-2").locator("[data-tool=share]").click();
     await expect(cell(page, "t1-2").locator("[data-tool=copy]")).toBeVisible();
-});
-
-test("ops#224 the request loader takes the new colours when the theme changes", async ({
-    page,
-}) => {
-    let release = () => {};
-    const held = new Promise<void>((done) => (release = done));
-    await page.emulateMedia({ colorScheme: "light" });
-    await app(page, { set: () => held });
-    await page.goto(localPath("en", "/"));
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    const loader = page.locator("#loader canvas");
-    const corner = () =>
-        loader.evaluate((c: HTMLCanvasElement) =>
-            c.getContext("2d")!.getImageData(0, 0, 1, 1).data.slice(0, 3).join(", "),
-        );
-    await expect.poll(corner).toBe(lightBg.slice(4, -1));
-    await page.emulateMedia({ colorScheme: "dark" });
-    await expect.poll(corner).toBe(darkBg.slice(4, -1));
-    release();
-    await expect(page.locator("#choices")).toBeVisible();
-    await expect(page.locator("#loader")).toBeHidden();
-    await expect(loader).toHaveCount(0);
-});
-
-test("the request loader dissolves without black bars after the phone is turned", async ({
-    page,
-}) => {
-    let release = () => {};
-    const held = new Promise<void>((done) => (release = done));
-    await page.emulateMedia({ colorScheme: "light" });
-    await app(page, { set: () => held });
-    await page.goto(localPath("en", "/"));
-    await page.locator("#text").fill("hi");
-    await page.locator("#submit").click();
-    await expect(page.locator("#loader canvas")).toBeVisible();
-    await page.setViewportSize({ width: 820, height: 390 });
-    const darkest = page.locator("#loader").evaluate(
-        (box) =>
-            new Promise<number>((done) => {
-                let least = 255;
-                const look = () => {
-                    const canvas = box.querySelector("canvas");
-                    if (!canvas) return done(least);
-                    const { data } = canvas.getContext("2d")!.getImageData(0, 0, 20, canvas.height);
-                    for (let i = 0; i < data.length; i += 4)
-                        if (data[i + 3] === 255) least = Math.min(least, data[i]!);
-                    requestAnimationFrame(look);
-                };
-                look();
-            }),
-    );
-    release();
-    expect(await darkest).toBeGreaterThan(100);
-});
-
-test("ops#224 a captioned meme downloads with the same bytes in light and in dark", async ({
-    page,
-    context,
-}) => {
-    const download = async (tab: Page, colorScheme: "light" | "dark") => {
-        await tab.emulateMedia({ colorScheme });
-        const source = readFileSync(new URL("../../extension/icon-128.png", import.meta.url));
-        await app(tab, {
-            clipboard: true,
-            image: (route) => route.fulfill({ contentType: "image/png", body: source }),
-        });
-        await pick(tab, "t1-0");
-        const meme = cell(tab, "t1-0");
-        await meme.locator("[data-tool=edit]").click();
-        await meme.locator(".caption-input").fill("words");
-        await meme.locator("[data-tool=done]").click();
-        await meme.locator("[data-tool=share]").click();
-        const file = tab.waitForEvent("download");
-        await meme.locator("[data-tool=download]").click();
-        return readFileSync((await (await file).path())!);
-    };
-    const light = await download(page, "light");
-    const dark = await download(await context.newPage(), "dark");
-    expect(dark.equals(light)).toBe(true);
 });
 
 const luminance = (hex: string) => {

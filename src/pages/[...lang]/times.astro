@@ -23,8 +23,21 @@ const data = await today(env.MEME_DB, secretOf(env)).catch((e: unknown) =>
     failed("game_failed", e),
 );
 if (!data) Astro.response.status = 503;
-const { retry, expired, again, loading, done, tabOnly } = flow;
-const copy = { retry, expired, again, loading, done, tabOnly, next: times.next };
+const { retry, expired, again, loading, done, tabOnly, copied, aiPick } = flow;
+const copy = {
+    retry,
+    expired,
+    again,
+    loading,
+    done,
+    tabOnly,
+    next: times.next,
+    when: times.when,
+    peak: times.peak,
+    shared: times.shared,
+    copied,
+    aiPick,
+};
 ---
 
 <Base
@@ -39,8 +52,33 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
         {data ? (
             <div class="game">
                 <canvas id="picture" role="img" aria-label={times.what} />
-                <div>
-                    <h2 id="what">{times.what}</h2>
+                <div id="end" hidden>
+                    <h2 id="end-title" tabindex="-1">
+                        <span lang={DEFAULT_LANGUAGE} /> <span />
+                    </h2>
+                    <p id="note" lang={DEFAULT_LANGUAGE} />
+                    <p class="row">
+                        <span id="score" /> <span id="ai-score" />
+                    </p>
+                    <div class="row">
+                        <button type="button" class="a-btn a-btn--s" id="next">
+                            {times.next}
+                        </button>
+                        <button type="button" class="a-btn a-btn--2 a-btn--s" id="share">
+                            {times.share}
+                        </button>
+                    </div>
+                    <p id="tomorrow" tabindex="-1" hidden>
+                        {times.tomorrow}
+                    </p>
+                </div>
+                <div id="side">
+                    <div class="row">
+                        <h2 id="what">{times.what}</h2>
+                        <button type="button" class="a-btn a-btn--2 a-btn--s" id="sharpen">
+                            {times.sharpen.replace("{points}", String(SIGN.points.sharpen))}
+                        </button>
+                    </div>
                     <div id="names" role="group" aria-labelledby="what" aria-live="polite">
                         {names(data.sign.text).map(([stored, name]) => (
                             <button
@@ -72,7 +110,7 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
                         ))}
                     </div>
                     <h2 id="when" tabindex="-1">
-                        {times.when}
+                        {data.sign.from === data.sign.to ? times.when : times.peak}
                     </h2>
                     <div id="slider">
                         <p id="window" aria-hidden="true" />
@@ -103,13 +141,6 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
                                 <span class="at" aria-hidden="true" />
                                 <span>{label}</span>
                                 <span class="years" />
-                                {row === "ai" && (
-                                    <span class="a-wave a-wave--wait" aria-hidden="true" hidden>
-                                        <i />
-                                        <i />
-                                        <i />
-                                    </span>
-                                )}
                             </p>
                         ))}
                     </div>
@@ -117,12 +148,10 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
                         {times.stop}
                     </button>
                 </div>
-                <div id="end" hidden>
-                    <h2 id="end-title" tabindex="-1">
-                        <span lang={DEFAULT_LANGUAGE} /> <span />
-                    </h2>
-                    <p id="note" lang={DEFAULT_LANGUAGE} />
-                    <p id="score" />
+                <div id="more" hidden>
+                    <p>
+                        {times.run}: <b id="run" /> · {times.record}: <b id="record" />
+                    </p>
                     <button
                         type="button"
                         class="a-btn a-btn--3 a-btn--s"
@@ -152,7 +181,7 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
                                 {times.consent}{" "}
                                 <a href={localPath(language, ROUTES.research)}>{flow.details}</a>
                             </p>
-                            <button type="submit" class="a-btn a-btn--s">
+                            <button type="submit" class="a-btn a-btn--2 a-btn--s">
                                 {times.save}
                             </button>
                         </form>
@@ -166,9 +195,6 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
                     <p id="born" hidden>
                         {times.born} <span />
                     </p>
-                    <button type="button" class="a-btn a-btn--s" id="next">
-                        {times.next}
-                    </button>
                 </div>
                 <script
                     is:inline
@@ -225,7 +251,8 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
         align-items: start;
         gap: 1.5rem;
     }
-    #end {
+    #end,
+    #more {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -233,27 +260,34 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
         min-width: 0;
         overflow-wrap: anywhere;
     }
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+    }
+    #side .row {
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+    }
+    #side .row h2 {
+        margin: 0;
+    }
     @media (width >= 56rem) {
         .game {
             grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            grid-template-rows: auto auto 1fr;
         }
         #end {
-            display: grid;
-            grid-column: 1 / -1;
-            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-            grid-template-rows: repeat(6, auto) 1fr;
-            justify-items: start;
-            column-gap: 1.5rem;
+            grid-row: 2;
         }
-        #end > * {
-            grid-column: 1;
-        }
-        #end > .keep {
+        #side {
             grid-column: 2;
-            grid-row: 1 / -1;
+            grid-row: 1 / 4;
         }
     }
     canvas {
+        scroll-margin-top: 0.5rem;
         width: 100%;
         aspect-ratio: 24 / 17;
         object-fit: contain;
@@ -350,7 +384,9 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
         align-items: center;
         column-gap: 1ch;
     }
-    #axis {
+    #scale #axis {
+        font-size: min(1.5rem, 4cqi);
+        white-space: pre;
         color: var(--muted);
     }
     #scale :global([data-mark]) {
@@ -359,7 +395,7 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
     #scale :global([data-mark="@"]) {
         color: var(--accent-text);
     }
-    #end :is(h2, p) {
+    :is(#end, #more) :is(h2, p) {
         margin: 0;
     }
     #score {
