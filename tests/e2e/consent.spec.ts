@@ -192,3 +192,14 @@ test("the profile page loads no tag even after yes", async ({ page }) => {
     expect(await measuring(page)).toEqual(["undefined", undefined]);
     expect(google.length).toBe(1);
 });
+
+test("a script injected into the page does not run", async ({ page }) => {
+    await page.goto(ROUTES.terms);
+    const ran = await page.evaluate(() => {
+        const script = document.createElement("script");
+        script.textContent = "document.title = 'injected'";
+        document.body.append(script);
+        return document.title === "injected";
+    });
+    expect(ran).toBe(false);
+});

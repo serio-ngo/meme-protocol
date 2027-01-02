@@ -643,7 +643,7 @@ export const LANGUAGE_NAMES = { pl: "Polski", en: "English" } as const;
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
 export const SECURITY_HEADERS = {
     "content-security-policy":
-        "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+        "script-src 'self' 'sha256-GIzSja43G5u6v5fFGG8jmzela6iTALyrFa6+e5hhA0U=' https://www.googletagmanager.com/gtag/; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
     "cross-origin-opener-policy": "same-origin",
     "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
     "referrer-policy": "strict-origin-when-cross-origin",
