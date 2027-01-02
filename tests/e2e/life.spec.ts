@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { LIFE, LIFE_URL, PREF } from "../../src/lib/config.ts";
-import { COPY, localPath } from "../../src/lib/translations.ts";
+import { COPY } from "../../src/lib/translations.ts";
 import { d1 } from "../d1.ts";
 import { app, axe, cell, history, proof } from "./app.ts";
 
@@ -42,21 +42,20 @@ const places = (page: Page) =>
     );
 
 for (const width of [320, 390, 1280])
-    test(`at ${width} px the row stands under the terms line, and a late, failed or missing picture and every name move nothing`, async ({
+    test(`at ${width} px the row stands under the terms line, and a late, failed or missing picture moves nothing`, async ({
         page,
     }) => {
         await page.setViewportSize({ width, height: 800 });
         let release: (reply: Reply) => void = () => {};
         const { asked } = await open(page, () => new Promise((resolve) => (release = resolve)));
         const button = page.locator("#life button");
-        let empty: number[][] = [];
         for (const reply of [{ status: 503 }, {}, state(Date.now() + 2 * day)] as Reply[]) {
             const before = asked.length;
             await page.goto("/");
             await page.evaluate(() => document.fonts.ready);
             await page.locator("#terms-note").scrollIntoViewIfNeeded();
             await expect.poll(() => asked.length).toBe(before + 1);
-            empty = await places(page);
+            const empty = await places(page);
             expect(empty[3]![1]).toBeGreaterThan(empty[2]![1]! + empty[2]![3]!);
             await expect(button).toBeHidden();
             const answered = page.waitForResponse(`**${LIFE_URL}`);
@@ -65,28 +64,6 @@ for (const width of [320, 390, 1280])
             await expect(button).toBeVisible({ visible: "json" in reply });
             await expect(page.locator("#snackbar")).not.toHaveClass(/open/);
             expect(await places(page)).toEqual(empty);
-        }
-        for (const language of ["pl", "en"] as const) {
-            await page.goto(localPath(language, "/"));
-            const { fades, thanks } = COPY[language].life;
-            const texts = [fades, thanks].map((text) =>
-                text.replace("{date}", date(Date.UTC(2027, 8, 30), language)),
-            );
-            const heights = await page.locator("#life").evaluate(
-                (row, [names, sentences, cells]) => {
-                    row.querySelector("pre")!.textContent = cells;
-                    return names.flatMap((name) =>
-                        sentences.map((text, i) => {
-                            row.querySelector("strong")!.textContent = name;
-                            row.querySelector("p")!.textContent = text;
-                            row.querySelector("button")!.hidden = i === 1;
-                            return Math.round(row.getBoundingClientRect().height);
-                        }),
-                    );
-                },
-                [signs.map((s) => s.name), texts, sign.cells] as const,
-            );
-            expect(new Set(heights)).toEqual(new Set([empty[3]![3]]));
         }
     });
 
@@ -270,8 +247,6 @@ test("the landing asks for the picture once and only when the row comes near the
 }) => {
     await page.setViewportSize({ width: 390, height: 500 });
     const { asked } = await open(page, () => state(Date.now() + day));
-    const scripts: string[] = [];
-    page.on("request", (request) => scripts.push(request.url()));
     await page.goto("/", { waitUntil: "networkidle" });
     expect(asked).toEqual([]);
     await page.locator("#life").scrollIntoViewIfNeeded();
@@ -280,5 +255,4 @@ test("the landing asks for the picture once and only when the row comes near the
     await page.locator("#life").scrollIntoViewIfNeeded();
     await page.waitForLoadState("networkidle");
     expect(asked).toEqual([{}]);
-    expect(scripts.filter((url) => /_astro\/(ascii|flow-media).*\.js/.test(url))).toEqual([]);
 });

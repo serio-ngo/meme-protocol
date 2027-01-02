@@ -9,7 +9,7 @@ npm ci
 npm run dev -- --local
 ```
 
-There is no local key file: the Anthropic key lives only in Cloudflare (the Worker's secret and the Previews secret). Locally every set shows its fixed preset. Every pushed branch gets a Worker Preview at `https://<branch>-meme-protocol.adrian-801.workers.dev` with AI selection; paid calls run only there and in production.
+There is no local key file: the Anthropic key lives only in Cloudflare (the Worker's secret and the Previews secret). Locally every set shows its fixed preset. `PROFILE_KEY`, a second secret of the Worker, seals the profiles of signed-in people: changing it makes them unreadable. Locally it is random. Every pushed branch gets a Worker Preview at `https://<branch>-meme-protocol.adrian-801.workers.dev` with AI selection; paid calls run only there and in production.
 
 - **Chrome extension:** paused (11 December 2026); [`extension/`](extension/) stays as it is, without tests.
 - **Checks:** `npm run check`; browser tests: `npx playwright install chromium` once, then `npm run e2e`.

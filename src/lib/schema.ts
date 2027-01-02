@@ -1,5 +1,15 @@
 import * as v from "valibot";
-import { ACTIVITY, CONFIG, EMOTIONS, MEDIA_FILTERS, SERVER, SETS, SIGN } from "./config.ts";
+import {
+    ACTIVITY,
+    CLICKS,
+    CONFIG,
+    EMOTIONS,
+    HISTORY_MAX,
+    MEDIA_FILTERS,
+    SERVER,
+    SETS,
+    SIGN,
+} from "./config.ts";
 
 const text = v.pipe(v.string(), v.nonEmpty());
 
@@ -165,3 +175,53 @@ export const SignAnswer = v.pipe(
         }),
     }),
 );
+
+const at = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
+const media = v.picklist(MEDIA_FILTERS);
+const label = v.pipe(v.string(), v.maxLength(SERVER.SIGN.name.max));
+const Logged = v.variant("what", [
+    v.object({
+        at,
+        what: v.literal("search"),
+        media,
+        from: v.picklist(["text", "mood", "example"]),
+    }),
+    v.object({
+        at,
+        what: v.literal("pick"),
+        media,
+        set: v.picklist(SETS),
+        same: v.nullable(v.boolean()),
+    }),
+    v.object({ at, what: v.picklist(CLICKS), media }),
+    v.object({
+        at,
+        what: v.literal("game"),
+        name: label,
+        from: id,
+        to: id,
+        hit: v.boolean(),
+        off: id,
+    }),
+    v.object({ at, what: v.literal("like"), name: label }),
+    v.object({ at, what: v.literal("convert"), kind: v.picklist(["image", "gif", "video"]) }),
+    v.object({ at, what: v.literal("life"), name: label, day: id }),
+]);
+
+export const Profile = v.object({
+    user: v.union([v.literal(""), PlayBody.entries.user]),
+    answer: v.nullable(v.picklist(CONFIG.ATYPICAL)),
+    changed: at,
+    answered: at,
+    log: v.pipe(v.array(Logged), v.maxLength(HISTORY_MAX)),
+});
+
+export const AccountBody = v.union([
+    v.strictObject({
+        token: v.pipe(v.string(), v.maxLength(SERVER.BODY_MAX)),
+        nonce: v.pipe(v.string(), v.uuid()),
+        profile: Profile,
+    }),
+    v.strictObject({ profile: Profile, leave: v.optional(v.literal(true)) }),
+    v.strictObject({ remove: v.literal(true) }),
+]);

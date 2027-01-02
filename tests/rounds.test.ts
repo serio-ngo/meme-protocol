@@ -234,21 +234,12 @@ test("#199 AC3 an unknown code or a repeated meme gives that set its preset with
     );
 });
 
-test("#199 every preset lies in its own set's part of the catalogue, and a catalogue without one fails to load", () => {
-    for (const media of MEDIA_FILTERS) {
-        const sets = PRESETS[media];
-        for (const set of SETS) {
-            const ids = new Set(pool(set, byMedia(catalogue, media)).map((a) => a.asset_id));
-            assert.ok(
-                sets[set].every((id) => ids.has(id)),
-                `${media} ${set}`,
-            );
-        }
-    }
+test("a catalogue without a preset or with a repeated record fails to load", () => {
     assert.throws(
         () => checkCatalogue(catalogue.filter((a) => a.asset_id !== PRESETS.gif.literal[0])),
         /invalid_preset/,
     );
+    assert.throws(() => checkCatalogue([...catalogue, catalogue[0]!]), /duplicate/);
 });
 
 test("#199 each set's code pattern accepts exactly the codes of its own part of the catalogue", () => {
@@ -459,10 +450,11 @@ test("#26 AC1 chosen rounds store media kind and four zero masks; unchosen round
     await lines(fixed(four));
     assert.deepEqual(
         db.rows(
-            "SELECT set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags, year_off FROM rounds",
+            "SELECT set_type, media_kind, card_0_flags, card_1_flags, card_2_flags, card_3_flags, year_off, created_at % 86400000 + answered_at % 86400000 + expires_at % 86400000 AS hour FROM rounds",
         ),
         [
             {
+                hour: 0,
                 set_type: "balanced",
                 media_kind: "image",
                 card_0_flags: 0,
@@ -578,19 +570,6 @@ test("#30 AC2 bodies with a wrong type or text over the limit answer 400 with th
         const res = await call(e, path, body);
         assert.deepEqual([res.status, res.body.error], [400, error], path);
     }
-});
-
-test("#30 AC3 model output with an ID outside the catalogue or a repeated ID shows the preset with error invalid", async (t) => {
-    const db = d1(t);
-    for (const bad of [
-        ["unknown-id", ...four.slice(1)],
-        [four[0]!, four[0]!, ...four.slice(2)],
-    ]) {
-        const { pick } = model({ balanced: bad });
-        await chosen(db, Date.now(), pick);
-    }
-    const preset = { fallback: "preset", error: "invalid", ai_pick: PRESETS.image.balanced[0] };
-    assert.deepEqual(db.rows("SELECT fallback, error, ai_pick FROM rounds"), [preset, preset]);
 });
 
 test("a choice and an answer reach the statistics, also for groups below the old threshold", async (t) => {

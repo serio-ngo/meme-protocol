@@ -3,6 +3,7 @@ import serioSvg from "../../public/serio-logo.svg?raw";
 import kitFont from "../../.brand/ascii/znak/ascii.woff2?url";
 import baseStyles from "./base.css?url";
 import ActionIcon from "../components/ActionIcon.astro";
+import Consent from "../components/Consent.astro";
 import {
     ASCII,
     ASCII_ART,
@@ -25,8 +26,9 @@ interface Props {
     language: Language;
     path: string;
     description?: string;
+    noindex?: boolean;
 }
-const { title, language, path } = Astro.props;
+const { title, language, path, noindex } = Astro.props;
 const copy = COPY[language];
 const { description = HOME_DESCRIPTIONS[language] } = Astro.props;
 const canonical = new URL(localPath(language, path), Astro.site);
@@ -51,6 +53,7 @@ const structuredData = JSON.stringify({
     description: HOME_DESCRIPTIONS[language],
     inLanguage: language,
     image: socialImage,
+    sameAs: [BRAND_PAGE.about, BRAND_PAGE.source],
     publisher: { ...STRUCTURED_DATA.publisher, name: copy.foundation, url: BRAND_PAGE.foundation },
 });
 ---
@@ -58,7 +61,6 @@ const structuredData = JSON.stringify({
 <!doctype html>
 <html
     lang={language}
-    data-language-key={PREF.language}
     data-en-home={localPath("en", "/")}
     data-theme-key={PREF.theme}
     style={{
@@ -93,6 +95,7 @@ const structuredData = JSON.stringify({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
         <meta id="description" name="description" content={description} />
+        {noindex && <meta name="robots" content="noindex" />}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={BRAND_PAGE.name} />
         <meta property="og:title" content={title} />
@@ -168,6 +171,7 @@ const structuredData = JSON.stringify({
         <a class="skip" href="#main">
             {copy.skip}
         </a>
+        <Consent {language} />
         <header class="shell header">
             <a href={localPath(language, "/")} class="brand" aria-label={BRAND_PAGE.name}>
                 <span class="a-logo" aria-hidden="true"></span>
@@ -186,11 +190,11 @@ const structuredData = JSON.stringify({
                 </a>
                 <a
                     class="stats-link"
-                    href={localPath(language, ROUTES.stats)}
-                    aria-label={copy.flow.stats}
-                    title={copy.flow.stats}
+                    href={localPath(language, ROUTES.profile)}
+                    aria-label={copy.profile}
+                    title={copy.profile}
                 >
-                    <ActionIcon name="chart" />
+                    <ActionIcon name="person" />
                 </a>
                 <nav class="languages" aria-label={copy.flow.language}>
                     {LANGUAGES.filter((l) => l !== language).map((l) => (
@@ -242,6 +246,9 @@ const structuredData = JSON.stringify({
                             {l.toUpperCase()}
                         </a>
                     ))}
+                    <button type="button" id="consent-open">
+                        Cookies
+                    </button>
                 </nav>
             </div>
         </footer>
@@ -250,21 +257,20 @@ const structuredData = JSON.stringify({
 
 <script>
     import "../components/ascii-type.ts";
+    import "../components/consent.ts";
 
-    const { languageKey, enHome } = document.documentElement.dataset;
-    const keep = (value: string) => {
-        try {
-            if (value) localStorage.setItem(languageKey!, value);
-            return localStorage.getItem(languageKey!);
-        } catch {
-            return null;
-        }
-    };
-    if (location.pathname === "/" && keep("") === "en")
-        location.replace(enHome! + location.search + location.hash);
+    import { PREF } from "../lib/config.ts";
+    import { recall, remember, stored } from "../lib/preferences.ts";
+
+    if (location.pathname === "/" && recall(PREF.language, ["en"]))
+        location.replace(
+            document.documentElement.dataset.enHome! + location.search + location.hash,
+        );
+    if (stored(PREF.account) !== null)
+        void import("../components/account.ts").then((account) => account.start());
     for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-language]"))
         link.onclick = () => {
-            keep(link.hreflang);
+            remember(PREF.language, link.hreflang);
             link.hash = location.hash;
         };
 </script>

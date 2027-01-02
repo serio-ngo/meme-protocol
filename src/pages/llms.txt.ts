@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { BRAND_PAGE, HOME_DESCRIPTIONS } from "../lib/config.ts";
-import { siteUrls } from "../lib/translations.ts";
+import { sitePages } from "../lib/translations.ts";
 
 export const prerender = true;
 
@@ -15,11 +15,13 @@ export const GET: APIRoute = ({ site }) =>
             "",
             "## Pages",
             "",
-            ...siteUrls(site!).map((url) => `- ${url}`),
+            ...sitePages(site!).map(
+                ({ url, title, about }) => `- [${title}](${url})${about ? `: ${about}` : ""}`,
+            ),
             "",
             "## Source",
             "",
-            `- ${BRAND_PAGE.source}`,
+            `- [GitHub](${BRAND_PAGE.source})`,
             "",
         ].join("\n"),
         { headers: { "Content-Type": "text/plain; charset=utf-8" } },

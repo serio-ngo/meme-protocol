@@ -1,4 +1,11 @@
-import { ASCII_MEMES, BRAND_PAGE, DEFAULT_LANGUAGE, LANGUAGES, ROUTES } from "./config.ts";
+import {
+    ASCII_MEMES,
+    BRAND_PAGE,
+    DEFAULT_LANGUAGE,
+    HOME_DESCRIPTIONS,
+    LANGUAGES,
+    ROUTES,
+} from "./config.ts";
 import { pl, plTerms } from "./translations.pl.ts";
 
 export type Language = (typeof LANGUAGES)[number];
@@ -6,12 +13,24 @@ export type Language = (typeof LANGUAGES)[number];
 export const localPath = (language: Language, path: string) =>
     language === DEFAULT_LANGUAGE ? path : `/${language}${path === "/" ? "" : path}`;
 
-export const siteUrls = (site: URL | string) =>
-    LANGUAGES.flatMap((language) =>
-        ["/", ROUTES.ascii, ROUTES.times, ROUTES.terms, ROUTES.stats].map(
-            (path) => new URL(localPath(language, path), site).href,
-        ),
-    );
+export const sitePages = (site: URL | string) =>
+    LANGUAGES.flatMap((language) => {
+        const { home, asciiPage, times, flow } = COPY[language];
+        const pages: [path: string, title: string, about?: string][] = [
+            ["/", home, HOME_DESCRIPTIONS[language]],
+            [ROUTES.ascii, asciiPage.title, asciiPage.description],
+            [ROUTES.times, times.title, times.description],
+            [ROUTES.terms, TERMS[language].title],
+            [ROUTES.stats, flow.stats],
+        ];
+        return pages.map(([path, title, about]) => ({
+            url: new URL(localPath(language, path), site).href,
+            title,
+            about,
+        }));
+    });
+
+export const siteUrls = (site: URL | string) => sitePages(site).map(({ url }) => url);
 
 export const languagePaths = () =>
     LANGUAGES.map((language) => ({
@@ -99,6 +118,7 @@ const en = {
     hero: ["Say", "it with", "a meme"],
     skip: "Skip to content",
     theme: "Dark theme",
+    profile: "Profile",
     foundation: "SERIO Foundation",
     foundationWord: "foundation",
     source: "Code",
@@ -220,18 +240,20 @@ const enTerms = {
         "Answer about neurodivergence: the same research, with consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR).",
         "Username with score: the public board of the day, with consent (Art. 6(1)(a) GDPR).",
         "IP address: protection against too many requests (Art. 6(1)(f) GDPR).",
+        "Traffic and ad performance measurement in Google Analytics and Google Ads: with consent (Art. 6(1)(a) GDPR).",
+        "Cloud profile after signing in with Google, including the answer about neurodivergence: with consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR).",
     ],
     recipients:
-        "Recipients: Cloudflare (hosting), Anthropic (AI) and, with memes, Imgflip and GIPHY (IP address).",
+        "Recipients: Cloudflare (hosting), Anthropic (AI), Google (sign-in and, with consent, measurement) and, with memes, Imgflip and GIPHY (IP address).",
     transfers:
-        "Data may go to the USA: to Cloudflare and GIPHY under a European Commission decision (Data Privacy Framework), to Anthropic under standard contractual clauses, to Imgflip without such a decision, because otherwise we cannot show memes (Art. 49(1)(b) GDPR). Agreements:",
+        "Data may go to the USA: to Cloudflare, GIPHY and Google under a European Commission decision (Data Privacy Framework), to Anthropic under standard contractual clauses, to Imgflip without such a decision, because otherwise we cannot show memes (Art. 49(1)(b) GDPR). Agreements:",
     storage:
-        "We delete the username the first time anyone opens the game on a later day. We keep results and answers without a time limit. We do not store your text or IP address; Anthropic deletes the text within 30 days,",
+        "We delete the username from the board the first time anyone opens the game on a later day. We keep results and answers without a time limit. We delete the cloud profile when you choose “Delete profile” while signed in or after 24 months without a visit. From your Google account we store only an encrypted hash of the identifier, without your name or email address. We do not store your text or IP address; Anthropic deletes the text within 30 days,",
     exceptions: "with exceptions",
     objection: "You can object to processing based on Art. 6(1)(f) GDPR.",
     rights: "You can request access to your data, its rectification, erasure, restriction and portability, withdraw consent (without effect on earlier processing) and complain to the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych).",
     voluntary: "Providing data is voluntary, but without a text or a mood we cannot pick memes.",
-    device: "Your browser stores your settings, answer, username and the history of your actions in the service to use them on later visits. To delete them, clear this site’s data in your browser.",
+    device: "Your browser stores your settings, answer, username, cookie choice and the history of your actions in the service to use them on later visits. After you sign in it also stores a session cookie (up to 180 days) and, if you consent to measurement, Google cookies: _ga (up to 2 years) and _gcl (up to 90 days). You can withdraw consent to measurement with the “Cookies” button in the footer. To delete the rest, clear this site’s data in your browser.",
 };
 
 export const COPY: Record<Language, typeof en> = { en, pl };

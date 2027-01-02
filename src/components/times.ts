@@ -417,8 +417,23 @@ $("stop").onclick = () => {
     render();
     $("when").focus();
 };
+function adopt() {
+    const other = restore<State>(PREF.times, state);
+    const { pick, from } = state.play;
+    if (other.day !== state.day || other.play.pick !== pick || other.play.from !== from)
+        return location.reload();
+    Object.assign(state.play, other.play);
+    const rest = other.next
+        .filter((s) => !s.play.at && s.id !== made?.id)
+        .map((s) => state.next.find((known) => known.id === s.id) ?? s);
+    state.next = made ? [made, ...rest] : rest;
+    state.unsent = other.unsent;
+    render();
+}
+
 addEventListener("storage", (event) => {
-    if (event.key === PREF.times) location.reload();
+    if (event.key === PREF.times && event.newValue !== null) adopt();
+    else if (event.key === PREF.times) location.reload();
     if (event.key === PREF.profile) render();
 });
 

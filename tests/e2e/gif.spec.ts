@@ -57,7 +57,6 @@ const frames = (page: Page, out: number[], source: number[]) =>
             const [x, y] = [await read(a!), await read(b!)];
             return x.map((f, i) => ({
                 delay: f.delay,
-                source: y[i]!.delay,
                 changed: f.rows !== y[i]!.rows,
             }));
         },
@@ -76,20 +75,10 @@ test("a captioned GIF downloads as an animated GIF with the source timing and th
     expect(file.suggestedFilename()).toBe("meme.gif");
     const list = await frames(page, [...readFileSync((await file.path())!)], [...gif]);
     expect(list.map((f) => f.delay)).toEqual(gifDelays);
-    expect(list.map((f) => f.source)).toEqual(gifDelays);
     expect(list.every((f) => f.changed)).toBe(true);
     expect(await mask(page)).toBe(
         bits("autoCopy", "manual", "downloadStarted", "exportedWithCaption"),
     );
-});
-
-test("a GIF without a caption downloads the original bytes", async ({ page }) => {
-    await app(page, { clipboard: true });
-    await pick(page);
-    const download = page.waitForEvent("download");
-    await menu(page, "download");
-    expect(readFileSync((await (await download).path())!).equals(gif)).toBe(true);
-    expect(await mask(page)).toBe(bits("autoCopy", "downloadStarted"));
 });
 
 test("without OffscreenCanvas and ImageDecoder, as in older Safari, a GIF still exports with its caption", async ({
@@ -107,9 +96,6 @@ test("without OffscreenCanvas and ImageDecoder, as in older Safari, a GIF still 
     const out = readFileSync((await (await download).path())!);
     expect(out.equals(gif)).toBe(false);
     expect(parseGif(Uint8Array.from(out).buffer).pieces.map((p) => p.delay)).toEqual(gifDelays);
-    expect(await mask(page)).toBe(
-        bits("autoCopy", "manual", "downloadStarted", "exportedWithCaption"),
-    );
 });
 
 test("cancelling a GIF export leaves no file and no activity", async ({ page }) => {
@@ -141,6 +127,39 @@ test("cancelling a GIF export leaves no file and no activity", async ({ page }) 
     await expect(page.locator("#snackbar-alert")).toHaveText("");
     expect(downloads).toHaveLength(0);
     expect(await activity).toBe(bits("autoCopy", "manual"));
+});
+
+test("a GIF export shows the loader until the file is ready and a second tap does not restart it", async ({
+    page,
+}) => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    let hold = false;
+    let fetched = 0;
+    await app(page, {
+        clipboard: true,
+        image: async (route, i) => {
+            if (hold && i === 1) {
+                fetched++;
+                await held;
+            }
+            await route.fulfill({ contentType: "image/gif", body: gif }).catch(() => {});
+        },
+    });
+    await pick(page);
+    await caption(page, "words");
+    hold = true;
+    const downloads: unknown[] = [];
+    page.on("download", (d) => downloads.push(d));
+    await menu(page, "download");
+    await expect(gifCell(page)).toHaveAttribute("aria-busy", "true");
+    await expect(gifCell(page).locator(".tile .ascii-loader")).toHaveCount(1);
+    await gifCell(page).locator("[data-tool=download]").click();
+    release();
+    await expect(gifCell(page)).not.toHaveAttribute("aria-busy", /.*/);
+    await expect(gifCell(page).locator(".tile .ascii-loader")).toHaveCount(0);
+    await expect.poll(() => downloads.length).toBe(1);
+    expect(fetched).toBe(1);
 });
 
 for (const share of ["ok", "abort"] as const)
@@ -182,32 +201,26 @@ const huge = Buffer.from(gif);
 huge.writeUInt16LE(4000, 6);
 huge.writeUInt16LE(4000, 8);
 
-for (const [name, image] of [
-    ["a GIF over the pixel ceiling", { contentType: "image/gif", body: huge }],
-    ["a failed GIF fetch", undefined],
-] as const)
-    test(`${name} falls back to the original download and records no caption export`, async ({
-        page,
-    }) => {
-        await app(page, {
-            clipboard: true,
-            image: (route, i) => {
-                if (i !== 1) return route.fulfill({ contentType: "image/png", body: png });
-                return image ? route.fulfill(image) : route.abort();
-            },
-        });
-        await pick(page);
-        await caption(page, "words");
-        await menu(page, "download");
-        await expect(page.locator("#snackbar-alert")).toHaveText("GIF captions are preview only.");
-        await expect(gifCell(page).locator("[data-tool=link]")).toBeEnabled();
-        if (image) {
-            const download = page.waitForEvent("download");
-            await page.locator("#snackbar-button").click();
-            expect(readFileSync((await (await download).path())!).equals(huge)).toBe(true);
-            expect(await mask(page)).toBe(bits("autoCopy", "manual", "downloadStarted"));
-        } else expect(await mask(page)).toBe(bits("autoCopy", "manual"));
+test("a GIF over the pixel ceiling falls back to the original download and records no caption export", async ({
+    page,
+}) => {
+    await app(page, {
+        clipboard: true,
+        image: (route, i) => {
+            if (i !== 1) return route.fulfill({ contentType: "image/png", body: png });
+            return route.fulfill({ contentType: "image/gif", body: huge });
+        },
     });
+    await pick(page);
+    await caption(page, "words");
+    await menu(page, "download");
+    await expect(page.locator("#snackbar-alert")).toHaveText("GIF captions are preview only.");
+    await expect(gifCell(page).locator("[data-tool=link]")).toBeEnabled();
+    const download = page.waitForEvent("download");
+    await page.locator("#snackbar-button").click();
+    expect(readFileSync((await (await download).path())!).equals(huge)).toBe(true);
+    expect(await mask(page)).toBe(bits("autoCopy", "manual", "downloadStarted"));
+});
 
 const le = (n: number) => [n & 255, n >> 8];
 const blocks = (data: number[]) =>

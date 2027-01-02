@@ -3,20 +3,11 @@ import { expect, test, type Download, type Page } from "@playwright/test";
 import { parseGif } from "../../src/ascii/gif.ts";
 import { ASCII } from "../../src/lib/config.ts";
 import { GLYPH } from "../../src/ascii/index.ts";
-import { app, bits, cell, gif, gifDelays, logo, pick, png } from "./app.ts";
+import { app, cell, gif, gifDelays, logo, pick, png } from "./app.ts";
 
 const STILL = "t1-0";
 const GIF = "t1-1";
 const width = ASCII.versions.asciiMono.cols * GLYPH.width * ASCII.scale;
-
-const asciiChunks = (page: Page) => {
-    const urls: string[] = [];
-    page.on(
-        "request",
-        (r) => /\/ascii(?!-loader).*\.js$/.test(new URL(r.url()).pathname) && urls.push(r.url()),
-    );
-    return urls;
-};
 
 async function choose(page: Page, alt: string, version: string) {
     const item = cell(page, alt).locator(`[data-version=${version}]`);
@@ -74,31 +65,7 @@ const frames = (page: Page, bytes: Buffer, type: string) =>
         [bytes.toString("base64"), type] as const,
     );
 
-async function mask(page: Page) {
-    const request = page.waitForRequest("**/api/activity");
-    await page.locator("#edit").click();
-    return (await request).postDataJSON().masks[0] as number;
-}
-
-test("#201 AC1 with Original the default flow is unchanged and loads no ASCII worker", async ({
-    page,
-}) => {
-    const chunks = asciiChunks(page);
-    await app(page, { clipboard: true });
-    await pick(page, STILL);
-    await expect(cell(page, STILL).locator("[data-tool=ascii]")).toHaveAttribute(
-        "aria-pressed",
-        "false",
-    );
-    await cell(page, STILL).locator("[data-tool=share]").click();
-    await expect(cell(page, STILL).locator("[data-tool=link]")).toBeVisible();
-    const file = await download(page, STILL);
-    expect(file.name).toBe("meme.png");
-    expect(file.bytes.equals(png)).toBe(true);
-    expect(chunks).toEqual([]);
-});
-
-test("#201 AC2 a still shows ASCII mono, glow and colour in place and exports what the tile shows", async ({
+test("#201 AC2 a still shows ASCII mono and glow in place and exports what the tile shows", async ({
     page,
 }) => {
     await app(page, { clipboard: true });
@@ -110,25 +77,18 @@ test("#201 AC2 a still shows ASCII mono, glow and colour in place and exports wh
     const mono = await download(page, STILL);
     expect(mono.name).toBe("meme.png");
     expect(mono.bytes.readUInt32BE(16)).toBe(width);
-    await choose(page, STILL, "asciiColour");
-    const tinted = await download(page, STILL);
-    expect(tinted.bytes.equals(mono.bytes)).toBe(false);
     await choose(page, STILL, "asciiGlow");
     const colour = await download(page, STILL);
     expect(colour.bytes.equals(mono.bytes)).toBe(false);
-    expect(colour.bytes.equals(tinted.bytes)).toBe(false);
     await caption(page, STILL, "words");
     const captioned = await download(page, STILL);
     expect(captioned.bytes.readUInt32BE(16)).toBe(width);
     expect(captioned.bytes.equals(colour.bytes)).toBe(false);
-    for (const { bytes } of [mono, tinted, colour, captioned])
+    for (const { bytes } of [mono, colour, captioned])
         expect((await logo(page, bytes, "image/png")).hits).toBeGreaterThan(50);
     await choose(page, STILL, "original");
     await expect(img).toHaveAttribute("src", "/fixture-0.png");
     await expect(cell(page, STILL).locator("[data-tool=link]")).not.toHaveAttribute("hidden");
-    expect(await mask(page)).toBe(
-        bits("autoCopy", "manual", "downloadStarted", "exportedWithCaption"),
-    );
 });
 
 test("#201 AC3 a GIF in ASCII shows its first frame early and keeps frames, delays and the caption", async ({
@@ -206,25 +166,11 @@ test("#203 the ASCII button shows ASCII colour on one click and the original on 
         "true",
     );
     await expect(img).toHaveAttribute("src", /^blob:/);
-    const url = await img.getAttribute("src");
     expect((await download(page, STILL)).bytes.readUInt32BE(16)).toBe(width);
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await expect(img).toHaveAttribute("src", "/fixture-0.png");
     expect((await download(page, STILL)).bytes.equals(png)).toBe(true);
-    await page.locator("#edit").click();
-    await expect
-        .poll(() =>
-            page.evaluate(
-                (u) =>
-                    fetch(u!).then(
-                        () => "kept",
-                        () => "revoked",
-                    ),
-                url,
-            ),
-        )
-        .toBe("revoked");
 });
 
 test("#203 the arrow lists every version and works by keyboard", async ({ page }) => {

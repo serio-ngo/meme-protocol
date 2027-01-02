@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
 import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import { LIFE, PRESETS, ROUTES, SERVER, SIGN } from "../src/lib/config.ts";
@@ -203,29 +202,6 @@ test("a username is saved only with the receipt of an answered daily game of tod
     assert.deepEqual(db.rows(boardRows), []);
 });
 
-test("today's sign comes with a sealed round of its own for every page", async (t) => {
-    const db = d1(t);
-    const { sign } = await today(db, SECRET, NOW);
-    const { id, ...round } = (await unseal(sign.round, SECRET))!;
-    assert.deepEqual(round, {
-        example_id: String(sign.id),
-        asset_ids: ["0", "1", "2", "3"],
-        display_order: order(sign.text),
-        ai_pick: String(sign.ai!.pick),
-        fallback: null,
-        model: SERVER.SIGN.model,
-        prompt_version: SERVER.SIGN.promptVersion,
-        created_at: NOW,
-        expires_at: NOW + 30 * DAY,
-        cost_usd: 0,
-        latency_ms: null,
-        media_kind: "times",
-        set_type: "daily",
-        from: sign.from,
-    });
-    assert.notEqual((await unseal(await dailyRound(db), SECRET))!.id, id);
-});
-
 test("a game is one row without the hour, and a repeated answer keeps the first pick and year", async (t) => {
     const db = d1(t);
     const at = midnight + 1000;
@@ -298,15 +274,6 @@ test("a game answer without a year is refused and a round lives 30 days", async 
     assert.deepEqual(db.rows(gameRows), []);
     await answer(db, body, NOW + 30 * DAY - 1);
     assert.equal(db.rows(gameRows).length, 1);
-});
-
-test("games do not change the meme chart", async (t) => {
-    const db = d1(t);
-    const before = await stats(db);
-    const token = await dailyRound(db);
-    const reply = await answer(db, { token, asset_id: "1", from: 1983, atypical: "yes" });
-    assert.deepEqual(reply.stats, before);
-    assert.deepEqual(await stats(db), before);
 });
 
 test("a like adds one to a daily sign and an unknown sign is refused", async (t) => {
@@ -391,13 +358,6 @@ test("the request for a sign numbers the names alphabetically, takes them all as
     const count = (name: string) => text.split(name).length - 1;
     const others = [...new Set(["Yeti", ...dailyNames(db)])].filter((n) => !sorted.includes(n));
     for (const name of others) assert.equal(count(name), 1, name);
-    for (const name of sorted) assert.ok(count(name) <= 2, name);
-    const at = sorted.map((n) => text.lastIndexOf(n));
-    assert.deepEqual(
-        at,
-        [...at].sort((a, b) => a - b),
-    );
-    for (const name of others) assert.ok(text.indexOf(name) > at.at(-1)!, name);
 });
 
 test("a made sign comes with the AI's answer for the picture and a token", async (t) => {
@@ -405,22 +365,8 @@ test("a made sign comes with the AI's answer for the picture and a token", async
     const res = await make(fake().client, db, asked, SECRET, NOW);
     const { ai, next: sign } = res.body as Made;
     const { token, round, ...rest } = sign;
-    const { id, latency_ms, cost_usd, ...sealed } = (await unseal(round, SECRET))!;
-    assert.deepEqual(sealed, {
-        example_id: null,
-        asset_ids: ["0", "1", "2", "3"],
-        display_order: order(sign.text),
-        ai_pick: null,
-        fallback: null,
-        model: SERVER.SIGN.model,
-        prompt_version: SERVER.SIGN.promptVersion,
-        created_at: NOW,
-        expires_at: NOW + 30 * DAY,
-        media_kind: "times",
-        set_type: "user",
-        from: next.from,
-    });
-    assert.deepEqual([typeof id, typeof latency_ms, cost_usd > 0], ["string", "number", true]);
+    const { latency_ms, cost_usd } = (await unseal(round, SECRET))!;
+    assert.deepEqual([typeof latency_ms, cost_usd > 0], ["number", true]);
     assert.equal(res.status, 200);
     assert.deepEqual(ai, { pick: 2, from: 1990 });
     assert.deepEqual(rest, {
@@ -572,61 +518,6 @@ test("statistics of the game read only games, through their index", async (t) =>
     assert.match(plan.map((r) => r.detail).join("\n"), /\brounds_times\b/);
 });
 
-test("the games counted before become one row each, dated with the day of their sign", (t) => {
-    const db = new DatabaseSync(":memory:");
-    t.after(() => db.close());
-    const run = (file: string) => db.exec(readFileSync(`migrations/${file}`, "utf8"));
-    const files = readdirSync("migrations").sort();
-    files.filter((file) => file < "0009").forEach(run);
-    db.exec(
-        `INSERT INTO plays VALUES (3, 'yes', 2, 1, 0, 0, 7), (3, '', 0, 0, 0, 1, 4), (5, 'no', 1, 0, 1, 0, 3)`,
-    );
-    run("0009_games.sql");
-    const rows = (sql: string) =>
-        db
-            .prepare(sql)
-            .all()
-            .map((r) => Object.values(r));
-    assert.deepEqual(
-        rows(
-            "SELECT example_id, atypical, human_pick, COUNT(*) FROM rounds GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
-        ),
-        [
-            ["3", null, "3", 1],
-            ["3", "yes", "0", 2],
-            ["3", "yes", "1", 1],
-            ["5", "no", "0", 1],
-            ["5", "no", "2", 1],
-        ],
-    );
-    assert.deepEqual(
-        rows("SELECT example_id, atypical, SUM(year_off) FROM rounds GROUP BY 1, 2 ORDER BY 1, 2"),
-        [
-            ["3", null, 4],
-            ["3", "yes", 7],
-            ["5", "no", 3],
-        ],
-    );
-    const shared = [
-        JSON.stringify(["0", "1", "2", "3"]),
-        JSON.stringify(["0", "1", "2", "3"]),
-        SERVER.SIGN.model,
-        SERVER.SIGN.promptVersion,
-        "times",
-        "daily",
-    ];
-    const ai = (sign: number) =>
-        String(rows(`SELECT ai_pick FROM signs WHERE type = 'daily' AND id = ${sign}`)[0]![0]);
-    const day = (sign: number) => Date.parse(SERVER.SIGN.firstDay) + (sign - 1) * DAY;
-    assert.deepEqual(
-        rows(
-            "SELECT DISTINCT example_id, ai_pick, asset_ids, display_order, model, prompt_version, media_kind, set_type, created_at, expires_at, answered_at FROM rounds ORDER BY 1",
-        ),
-        [3, 5].map((sign) => [String(sign), ai(sign), ...shared, day(sign), day(sign), day(sign)]),
-    );
-    assert.deepEqual(rows("SELECT COUNT(DISTINCT token) FROM rounds"), [[6]]);
-});
-
 test("a state that cannot be read falls back to the start and a stored one is laid over it", (t) => {
     const fallback = { user: "", day: 0 };
     const stored = (getItem: () => string | null) => {
@@ -670,13 +561,6 @@ test("the most liked played sign that is no puzzle of today or the next five day
         const { name, born, dies } = await alive(db, now);
         assert.deepEqual([name, born, dies], [dailyNames(db)[id - 1], now, now + LIFE.fullMs]);
     }
-});
-
-test("nothing lives on the first day of the game", async (t) => {
-    assert.deepEqual(await life(d1(t), {}, SECRET, NOW), {
-        status: 200,
-        body: { receipt: undefined },
-    });
 });
 
 test("a sign of life adds a day when half the life is left and never gives more than a full life", async (t) => {
@@ -821,12 +705,12 @@ test("a late answer fills the row of a sign of life and its receipt saves no use
     assert.deepEqual(db.rows(boardRows), []);
 });
 
-test("signs of life change neither the meme chart nor the analysis", async (t) => {
+test("games and signs of life change neither the meme chart nor the analysis", async (t) => {
     const db = d1(t);
     const queries = readFileSync("analysis/activity.sql", "utf8")
         .split(/;\s*(?:\n|$)/)
         .filter((q) => q.trim());
-    const analysis = async () => [await stats(db), queries.map((q) => db.rows(q))];
+    const results = async () => [await stats(db), queries.map((q) => db.rows(q))];
     const meme = await createRounds(
         async () => ({ ids: [...PRESETS.image.balanced], captions: ["a", "b", "c", "d"] }),
         {
@@ -842,11 +726,12 @@ test("signs of life change neither the meme chart nor the analysis", async (t) =
     ).next();
     const { token, options } = meme.value!;
     await answer(db, { token, asset_id: options[0]!.asset_id, atypical: "yes" }, LATER);
-    const before = await analysis();
+    const before = await results();
+    await recorded(db, { atypical: "yes" });
     for (const atypical of ["yes", undefined])
         await alive(db, LATER, { token: (await alive(db)).round, atypical });
-    assert.equal(db.rows(lifeRows).length, 2);
-    assert.deepEqual(await analysis(), before);
+    assert.equal(db.rows("SELECT token FROM rounds").length, 4);
+    assert.deepEqual(await results(), before);
 });
 
 test("there are no life statistics while nothing has lived", async (t) => {

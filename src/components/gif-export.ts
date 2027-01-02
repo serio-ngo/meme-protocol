@@ -380,7 +380,8 @@ export async function exportGif(
     send: boolean,
     original: () => void,
     store: Store,
-    preset?: Preset,
+    preset: Preset | undefined,
+    encoded: () => void,
 ) {
     try {
         hide();
@@ -392,6 +393,7 @@ export async function exportGif(
             stop.abort();
             return true;
         }
+        encoded();
         return await new Promise<boolean>((ok) => {
             const run = () => {
                 stop.abort();

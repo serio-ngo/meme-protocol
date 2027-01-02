@@ -4,6 +4,7 @@ import Base from "../../layouts/Base.astro";
 import StatsChart from "../../components/StatsChart.astro";
 import { BRAND_PAGE, ROUTES } from "../../lib/config.ts";
 import { COPY } from "../../lib/translations.ts";
+import { failed } from "../../lib/rounds.ts";
 import { lifeStats, signStats } from "../../lib/signs.ts";
 import { stats } from "../../lib/stats.ts";
 
@@ -23,8 +24,8 @@ const [foundation, research] =
           ];
 const [data, game, life] = await Promise.all([
     stats(env.MEME_DB),
-    signStats(env.MEME_DB),
-    lifeStats(env.MEME_DB),
+    signStats(env.MEME_DB).catch((e: unknown) => failed("game_stats_failed", e)),
+    lifeStats(env.MEME_DB).catch((e: unknown) => failed("life_stats_failed", e)),
 ]);
 const years = (value: number) => value.toLocaleString(language, { maximumFractionDigits: 1 });
 const [names, off, people] =

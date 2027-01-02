@@ -71,6 +71,7 @@ export async function today(db: D1Database, secret: string, now = Date.now()) {
         db.prepare("DELETE FROM board WHERE day < ?").bind(day),
         db.prepare(DAILY).bind(day),
         db.prepare(BEST).bind(day, SERVER.SIGN.top),
+        db.prepare("DELETE FROM profiles WHERE seen < ?").bind(now - SERVER.ACCOUNT.keptMs),
     ]);
     const row = signs!.results[0] as Row;
     const sign: Sign = {
