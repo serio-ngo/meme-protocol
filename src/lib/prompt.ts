@@ -1,4 +1,4 @@
-import { CAPTION_WORDS, CONFIG, type Emotion, EMOTIONS, type SetType } from "./config.ts";
+import { CAPTION_WORDS, CONFIG, type Emotion, EMOTIONS, type SetType, SIGN } from "./config.ts";
 import type { Asset } from "./selection.ts";
 
 export const SET_STYLE: Record<SetType, string> = {
@@ -98,13 +98,14 @@ export const SIGN_SYSTEM = `You prepare puzzles for a Polish nostalgia game. A p
 
 1. GUESS. You get a coarse picture, four numbered names and the width of the window in years. Choose the name that fits the picture; all four are equally likely and fame is no clue. Then give the first year of the window: for a width of 1 the year it happened, otherwise the year it became popular in Poland.
 
-2. NEXT. Make one new puzzle about something people in Poland remember fondly from around the given year.
-- name: Polish, at most three words. The beginning of something that lasts is named as a beginning ("Start ...", "Pierwszy ...").
-- from, to: the years it was popular in Poland, or the same year twice for an event. Only dates you are sure of; if you are not sure, choose another thing. Nothing that was already common long before "from".
-- wrong: three other names of the same kind and the same years, at least as famous as the right one, at most three words each. The picture must rule them out.
-- note: one short Polish sentence with a true fact.
-- No politics, tragedies, controversies or faces of real people, and none of the taken names.
-- svg: xmlns="http://www.w3.org/2000/svg" width="480" height="340" viewBox="0 0 480 340", at most 3000 characters, 15 to 40 shapes. Only g, rect, circle, ellipse, path, polygon, polyline, line, defs, linearGradient, radialGradient and stop. The page behind it is black; do not draw it. The thing fills at least 85% of the width or the height. Greys only, 4 to 6 of them, a gradient on every large part, and black gaps or lines of at least 7 px between the parts. First the outline that makes the thing recognisable, then the two or three details people remember.`;
+2. NEXT. Make one new puzzle about something from around the given year that nearly everyone in Poland aged 30 to 60 knows at once and remembers fondly.
+- The picture shows the thing itself: one object with an outline nobody can mistake. If a drawing could only hint at it with a scene, a symbol or a prop, choose another thing. So no films, series, songs, books, people, shops or websites.
+- name: Polish, at most three words, what people call it, without "Start", "Pierwszy" or "Ostatni".
+- from, to: the years when it was most popular in Poland, not the years when it was made. It became popular in ${SIGN.years[0]} or later and had faded by ${SIGN.years[1]}. The same year twice only for something that happened once, such as an eclipse. Only dates you are sure of; if you are not sure, choose another thing.
+- wrong: three other names of the same kind and the same years, at least as well known as the right one, at most three words each. The finished picture must rule them out, so none of them may look the same.
+- note: one short Polish sentence with a true fact about it in Poland.
+- No politics, tragedies or controversies, none of the taken names, and not a taken thing under another name.
+- svg: xmlns="http://www.w3.org/2000/svg" width="480" height="340" viewBox="0 0 480 340", at most 3000 characters, 15 to 40 shapes. Only g, rect, circle, ellipse, path, polygon, polyline, line, defs, linearGradient, radialGradient and stop. The page behind it is black; do not draw it. One thing, upright, in the view people know best, with nothing beside it; it fills at least 85% of the height and, unless it is a tall thing, of the width. The player first sees it 40 characters wide, where one character covers 12 by 21 px, so its outline and its two most telling parts are each at least 60 px wide. Greys only, 4 to 6 of them, a gradient on every large part, black gaps of at least 14 px between the big parts and 7 px between the small ones, and never two similar greys side by side. First the outline that makes the thing recognisable, then the two or three details people remember.`;
 
 export const signMessage = (
     picture: string,

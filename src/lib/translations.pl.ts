@@ -13,7 +13,8 @@ export const pl = {
         description:
             "Nazwij rzecz lub wydarzenie z obrazka i wskaż, kiedy to było. Codziennie inny znak.",
         what: "Co to jest?",
-        when: "Kiedy?",
+        when: "W którym roku?",
+        peak: "Kiedy to było najpopularniejsze?",
         choose: "Wybieram",
         was: "Było",
         you: "Ty",

@@ -42,7 +42,10 @@ const data = JSON.parse($("game").textContent ?? "") as {
     day: number;
     sign: Sign;
     board: Best[];
-    copy: Record<"retry" | "expired" | "again" | "loading" | "done" | "next" | "tabOnly", string>;
+    copy: Record<
+        "retry" | "expired" | "again" | "loading" | "done" | "next" | "tabOnly" | "when" | "peak",
+        string
+    >;
 };
 const { copy, day } = data;
 const stored = restore<State>(PREF.times, { day, play: {}, next: [], unsent: [] });
@@ -72,7 +75,12 @@ const store = () => remember(PREF.times, JSON.stringify(state));
 const width = () => sign().to - sign().from + 1;
 const years = (from: number, wide: number) =>
     wide === 1 ? `${from}` : `${from}–${from + wide - 1}`;
-const preset = (cols: number) => ({ ...ASCII.versions.asciiMono, cols });
+const tile = SIGN.tile.map((v, i) => [i, [v, v, v]] as const);
+const preset = (cols: number) => ({
+    ...ASCII.versions.asciiMono,
+    cols,
+    tile: cols < SIGN.cols[2] ? undefined : tile,
+});
 const frame = (rgba: Uint8ClampedArray, cols: number) =>
     raster(rgba, SIGN.svg[0], SIGN.svg[1], preset(cols));
 const small = async (svg: string) => frame(await decode(svg), SIGN.cols[0]).cells;
@@ -141,6 +149,7 @@ function renderYears() {
     const from = play().from;
     const chosen = Number(slider.value);
     const wide = width();
+    $("when").textContent = wide === 1 ? copy.when : copy.peak;
     const [first, last] = SIGN.years;
     const done = ((chosen - first) / (Number(slider.max) - first)) * 100;
     slider.parentElement?.style.setProperty("--a-value", String(done));
@@ -166,7 +175,8 @@ function renderYears() {
         axis[start - first] = `<b data-mark="${mark}">${mark}</b>`;
         when.textContent = years(start, wide);
     });
-    $("axis").innerHTML = `${first} ${axis.join("")} ${last}`;
+    $("axis").innerHTML =
+        `${axis.join("")}\n${first}${String(last).padStart(axis.length - String(first).length)}`;
 }
 
 function renderEnd() {
@@ -179,7 +189,7 @@ function renderEnd() {
     if (name) name.textContent = s.text[0] ?? "";
     if (when) when.textContent = years(s.from, width());
     $("note").textContent = s.text[4] ?? "";
-    $("score").textContent = `${score(p.pick, Math.abs(p.from - s.from))} / 100`;
+    $("score").textContent = `${score(p.pick, Math.abs(p.from - s.from), width())} / 100`;
     $("like").ariaPressed = String(!!p.liked);
     query($("like"), "span").textContent = String(s.likes);
     form.hidden = !!made || !!p.saved || !p.receipt || (busy.has("save") && !!profile().user);

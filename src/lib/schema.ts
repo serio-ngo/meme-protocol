@@ -134,15 +134,15 @@ export const SignBody = v.object({
     ),
     names: v.strictTuple([name, name, name, name]),
     width: whole(1, SIGN.years[1] - SIGN.years[0] + 1),
-    year: whole(...SIGN.made),
+    year: start,
     played: v.pipe(v.array(name), v.maxLength(SIGN.played)),
 });
 
 export const MadeSign = v.pipe(
     v.object({
         id,
-        from: whole(...SIGN.made),
-        to: whole(...SIGN.made),
+        from: start,
+        to: start,
         text: v.pipe(
             v.strictTuple([
                 name,

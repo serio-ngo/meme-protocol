@@ -39,7 +39,10 @@ const BEST = "SELECT user, score FROM board WHERE day = ? ORDER BY score DESC, a
 const dayOf = (now: number) => (dateOf(now) - Date.parse(SERVER.SIGN.firstDay)) / 86_400_000;
 
 const sealGame = (
-    own: Pick<Round, "example_id" | "ai_pick" | "cost_usd" | "latency_ms" | "set_type" | "from">,
+    own: Pick<
+        Round,
+        "example_id" | "ai_pick" | "cost_usd" | "latency_ms" | "set_type" | "from" | "to"
+    >,
     text: string[],
     secret: string,
     now: number,
@@ -91,6 +94,7 @@ export async function today(db: D1Database, secret: string, now = Date.now()) {
             latency_ms: null,
             set_type: "daily",
             from: row.year_from,
+            to: row.year_to,
         },
         sign.text,
         secret,
@@ -120,7 +124,11 @@ export async function play(
             )
             .bind(
                 day,
-                score(Number(round.human_pick), round.year_off!),
+                score(
+                    Number(round.human_pick),
+                    round.year_off!,
+                    round.to === undefined ? 1 : round.to - round.from! + 1,
+                ),
                 round.created_at,
                 parsed.output.user,
             ),
@@ -214,6 +222,7 @@ export async function make(
             latency_ms,
             set_type: "user",
             from: sign.from,
+            to: sign.to,
         },
         sign.text,
         secret,

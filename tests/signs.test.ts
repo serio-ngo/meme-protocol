@@ -4,7 +4,7 @@ import { test, type TestContext } from "node:test";
 import { api } from "../src/lib/api.ts";
 import { LIFE, PRESETS, ROUTES, SERVER, SIGN } from "../src/lib/config.ts";
 import { restore } from "../src/lib/preferences.ts";
-import { choose, createRounds, save, unseal } from "../src/lib/rounds.ts";
+import { choose, createRounds, save, seal, unseal } from "../src/lib/rounds.ts";
 import { born, names, nextYear, score } from "../src/lib/score.ts";
 import { life, lifeStats, like, make, play, signStats, today } from "../src/lib/signs.ts";
 import { dateOf, stats } from "../src/lib/stats.ts";
@@ -20,7 +20,7 @@ const invalid = { status: 400, body: { error: errors.invalid } };
 
 const game: { pick: number; from: number; at: number; atypical?: string } = {
     pick: 0,
-    from: 1983,
+    from: 1985,
     at: NOW,
 };
 const boardRows = "SELECT day, score, at, user FROM board ORDER BY at";
@@ -127,7 +127,7 @@ test("opening the game deletes the board of earlier days and returns the places 
     const fresh = await recorded(db);
     await play(db, { receipt: old, user: "Ala" }, SECRET, eve);
     await play(db, { receipt: fresh, user: "Ola" }, SECRET, NOW);
-    const best = { user: "Ola", score: score(0, 0) };
+    const best = { user: "Ola", score: score(0, 0, 16) };
     assert.deepEqual((await today(db, SECRET, NOW)).board, [best]);
     assert.deepEqual(db.rows(boardRows), [{ day: 0, at: NOW, ...best }]);
 });
@@ -136,9 +136,9 @@ test("a saved username gets the score and the time of the recorded game, and a r
     const db = d1(t);
     const receipt = await recorded(db, { atypical: "yes" });
     const save = (own: object) => play(db, { receipt, ...own }, SECRET, NOW + 60_000);
-    const saved = { status: 200, body: { board: [{ user: "Ala", score: score(0, 0) }] } };
+    const saved = { status: 200, body: { board: [{ user: "Ala", score: score(0, 0, 16) }] } };
     assert.deepEqual(await save({ user: "  Ala ", score: 999, pick: 1 }), saved);
-    const row = { day: 0, score: score(0, 0), at: NOW, user: "Ala" };
+    const row = { day: 0, score: score(0, 0, 16), at: NOW, user: "Ala" };
     assert.deepEqual(db.rows(boardRows), [row]);
     for (const user of ["Ala", "Ala 2"]) assert.deepEqual(await save({ user }), saved);
     assert.deepEqual(db.rows(boardRows), [row]);
@@ -160,9 +160,9 @@ test("the best score comes first and the earlier of two equal ones before the la
     ] as const)
         last = await play(db, { receipt: await recorded(db, own), user }, SECRET, NOW + 3);
     const board = [
-        { user: "early", score: score(0, 0) },
-        { user: "late", score: score(0, 0) },
-        { user: "low", score: score(1, 0) },
+        { user: "early", score: score(0, 0, 16) },
+        { user: "late", score: score(0, 0, 16) },
+        { user: "low", score: score(1, 0, 16) },
     ];
     assert.deepEqual(last!.body, { board });
     assert.deepEqual((await today(db, SECRET, NOW)).board, board);
@@ -398,8 +398,8 @@ test("a reply that breaks the rules is refused", async (t) => {
         { name: "a\u00a0b c d" },
         { wrong1: next.name },
         { name: asked.names[0]! },
-        { from: SIGN.made[0] - 1 },
-        { to: SIGN.made[1] + 1 },
+        { from: SIGN.years[0] - 1 },
+        { to: SIGN.years[1] + 1 },
         { from: next.to, to: next.from },
         { note: "" },
         { svg: tag("<g></g>".repeat(SERVER.SIGN.svgMax / 7)) },
@@ -442,29 +442,71 @@ test("signs have a limiter of their own and answer 503 without a key", async (t)
     });
 });
 
-test("the score is 50 for the name and 50 minus 10 for every year off", () => {
-    for (const [pick, off, points] of [
-        [0, 0, 100],
-        [0, 3, 70],
-        [0, 5, 50],
-        [0, 7, 50],
-        [1, 0, 50],
-        [2, 3, 20],
-        [3, 7, 0],
+test("the score is 50 for the name and 50 for the years, spread over the window, at most 10 for every year off", () => {
+    for (const [pick, off, width, points] of [
+        [0, 0, 1, 100],
+        [0, 5, 1, 50],
+        [3, 7, 1, 0],
+        [1, 2, 1, 30],
+        [1, 2, 5, 30],
+        [1, 2, 11, 41],
+        [1, 11, 11, 0],
     ] as const)
-        assert.equal(score(pick, off), points, `${pick} ${off}`);
+        assert.equal(score(pick, off, width), points, `${pick} ${off} ${width}`);
+});
+
+test("the board counts the years by the window of the sign, and a round sealed without its last year by the old rule", async (t) => {
+    for (const [name, off, points, old] of [
+        ["Maluch", 2, 91, 80],
+        ["Zaćmienie Słońca", 2, 80, 80],
+    ] as const) {
+        const db = d1(t);
+        const at = NOW + dailyNames(db).indexOf(name) * DAY;
+        const from = (await today(db, SECRET, at)).sign.from + off;
+        const receipt = await recorded(db, { at, from });
+        const before = { ...(await unseal(receipt, SECRET))!, to: undefined };
+        for (const [sealed, score] of [
+            [await seal(before, SECRET), old],
+            [receipt, points],
+        ] as const) {
+            await db.prepare("DELETE FROM board").run();
+            const { body } = await play(db, { receipt: sealed, user: "Ala" }, SECRET, at);
+            assert.deepEqual(body, { board: [{ user: "Ala", score }] }, name);
+        }
+    }
+});
+
+test("every daily sign lies within the years of the game and only an event has one year", (t) => {
+    const rows = d1(t).rows(
+        "SELECT json_extract(text, '$[0]') AS name, year_from, year_to FROM signs WHERE type = 'daily' ORDER BY id",
+    ) as { name: string; year_from: number; year_to: number }[];
+    for (const { name, year_from, year_to } of rows)
+        assert.ok(
+            SIGN.years[0] <= year_from && year_from <= year_to && year_to <= SIGN.years[1],
+            name,
+        );
+    assert.deepEqual(
+        rows.filter((r) => r.year_from === r.year_to).map((r) => r.name),
+        [
+            "Zaćmienie Słońca",
+            "Premiera Pana Kleksa",
+            "Pierwszy McDonald's",
+            "Denominacja złotego",
+            "Titanic w kinach",
+        ],
+    );
 });
 
 test("the birth years follow the answers and the next sign aims at them", () => {
     const times = (n: number, year: number, hit: boolean, off: number) =>
         Array.from({ length: n }, () => ({ from: year, to: year, hit, off }));
     for (const [games, range, year] of [
-        [[], [1940, 1996], 1983],
-        [times(10, 1984, true, 0), [1953, 1973], 1983],
-        [times(10, 1984, false, 5), [1979, 2004], 1998],
-        [times(10, 2000, true, 0), [1969, 1989], 1985],
-        [[...times(6, 1999, true, 0), ...times(6, 1985, false, 4)], [1980, 1989], 1991],
-        [[...times(500, 1984, true, 0), ...times(500, 1984, false, 5)], [1979, 2004], 1998],
+        [[], [1940, 1996], 1987],
+        [times(10, 1984, true, 0), [1953, 1973], 1982],
+        [times(10, 1984, false, 5), [1979, 2004], 2010],
+        [times(10, 2000, true, 0), [1969, 1989], 1998],
+        [[...times(6, 1999, true, 0), ...times(6, 1985, false, 4)], [1980, 1989], 2004],
+        [[...times(500, 1984, true, 0), ...times(500, 1984, false, 5)], [1979, 2004], 2010],
     ] as const) {
         assert.deepEqual(born([...games]), range);
         assert.equal(nextYear([...games]), year);

@@ -9,7 +9,7 @@ import {
     stamp,
     type Preset,
 } from "../src/ascii/index.ts";
-import { ASCII, ASCII_MEMES } from "../src/lib/config.ts";
+import { ASCII, ASCII_MEMES, SIGN } from "../src/lib/config.ts";
 
 const mono: Preset = ASCII.versions.asciiMono;
 const glow: Preset = ASCII.versions.asciiGlow;
@@ -176,4 +176,26 @@ test("a dark scene after a bright one gets its own brightness, and a steady scen
     assert.ok(scene(240).range[1] - bright.range[1] <= mono.cut, "a fade-in is not washed out");
     const steps = tops.slice(1).map((v, i) => Math.abs(v - tops[i]!));
     assert.ok(Math.max(...steps) <= 10, `a fade has no jump: ${steps}`);
+});
+
+test("a tile lays the tone of a cell behind its character and leaves the character as it was", () => {
+    const frame = raster(
+        image(480, 340, (x) => Array(3).fill((x * 255) / 479)),
+        480,
+        340,
+        mono,
+    );
+    const [low, high] = SIGN.tile;
+    const tile = [low, high].map((v, i) => [i, [v, v, v]] as const);
+    const plain = paint(frame, mono, 1);
+    const { data } = paint(frame, { ...mono, tile }, 1);
+    for (let i = 0; i < data.length; i += 4) {
+        const x = (i / 4) % plain.width;
+        const y = Math.floor(i / 4 / plain.width);
+        const c = Math.floor(y / GLYPH.height) * frame.cols + Math.floor(x / GLYPH.width);
+        const sum = [...frame.keys[c]!.toString(16)].reduce((s, h) => s + parseInt(h, 16), 0);
+        const back = Math.round(low + (sum / 120) * (high - low));
+        const lit = plain.data[i] === mono.ink[0];
+        if (data[i] !== (lit ? mono.ink[0] : back)) assert.fail(`pixel ${x} ${y}`);
+    }
 });

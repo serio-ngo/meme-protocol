@@ -24,7 +24,17 @@ const data = await today(env.MEME_DB, secretOf(env)).catch((e: unknown) =>
 );
 if (!data) Astro.response.status = 503;
 const { retry, expired, again, loading, done, tabOnly } = flow;
-const copy = { retry, expired, again, loading, done, tabOnly, next: times.next };
+const copy = {
+    retry,
+    expired,
+    again,
+    loading,
+    done,
+    tabOnly,
+    next: times.next,
+    when: times.when,
+    peak: times.peak,
+};
 ---
 
 <Base
@@ -72,7 +82,7 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
                         ))}
                     </div>
                     <h2 id="when" tabindex="-1">
-                        {times.when}
+                        {data.sign.from === data.sign.to ? times.when : times.peak}
                     </h2>
                     <div id="slider">
                         <p id="window" aria-hidden="true" />
@@ -350,7 +360,9 @@ const copy = { retry, expired, again, loading, done, tabOnly, next: times.next }
         align-items: center;
         column-gap: 1ch;
     }
-    #axis {
+    #scale #axis {
+        font-size: min(1.5rem, 4cqi);
+        white-space: pre;
         color: var(--muted);
     }
     #scale :global([data-mark]) {

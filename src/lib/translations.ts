@@ -95,7 +95,8 @@ const en = {
         description:
             "Name the thing or event in the picture and say when it was. A different Polish memory every day.",
         what: "What is it?",
-        when: "When?",
+        when: "In which year?",
+        peak: "When was it most popular?",
         choose: "This one",
         was: "It was",
         you: "You",

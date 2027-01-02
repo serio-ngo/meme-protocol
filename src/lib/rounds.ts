@@ -141,6 +141,7 @@ export type Round = {
     set_type?: SetType | "daily" | "user";
     human_pick?: string;
     from?: number;
+    to?: number;
     year_off?: number | null;
 };
 

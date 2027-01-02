@@ -142,7 +142,7 @@ export const SERVER = {
         name: { max: 60, pattern: "^[^\\s]+( [^\\s]+)?( [^\\s]+)?$" },
         noteMax: 200,
         tokenMs: 30 * 24 * 60 * 60_000,
-        promptVersion: "2026-12-31-sign",
+        promptVersion: "2027-01-02-sign",
         pictureMax: 100,
         svgMax: 4_000,
         elements: [
@@ -174,8 +174,9 @@ export const LIFE = {
 
 export const SIGN = {
     svg: [480, 340],
-    cols: [14, 24, 40, 128],
-    years: [1980, 2005],
+    cols: [14, 40, 64, 128],
+    tile: [17, 167],
+    years: [1970, 2010],
     marks: "@#o",
     points: { name: 50, years: 50, off: 10 },
     born: {
@@ -185,9 +186,8 @@ export const SIGN = {
         known: { least: 0.5, from: 3, grow: 5, full: 30, fade: 45 },
         name: [0.25, 0.65],
         exact: [0.2, 0.5],
-        ahead: 6,
+        ahead: 19,
     },
-    made: [1983, 2000],
     played: 60,
     timeoutMs: 60_000,
     clientTimeoutMs: 62_000,

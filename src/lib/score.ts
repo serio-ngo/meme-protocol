@@ -10,8 +10,12 @@ export const names = (text: readonly string[]) =>
         .map((name, i): [number, string] => [i, name])
         .sort(([, a], [, b]) => a.localeCompare(b, "pl"));
 
-export const score = (pick: number, off: number) =>
-    (pick === 0 ? SIGN.points.name : 0) + Math.max(0, SIGN.points.years - SIGN.points.off * off);
+export const score = (pick: number, off: number, width: number) =>
+    (pick === 0 ? SIGN.points.name : 0) +
+    Math.max(
+        0,
+        Math.round(SIGN.points.years - Math.min(SIGN.points.off, SIGN.points.years / width) * off),
+    );
 
 export function born(games: Answered): [number, number] {
     const { years, share, known: k, name, exact } = SIGN.born;
@@ -46,5 +50,5 @@ export function born(games: Answered): [number, number] {
 export function nextYear(games: Answered) {
     const [first, last] = born(games);
     const year = Math.round((first + last) / 2) + SIGN.born.ahead;
-    return Math.min(SIGN.made[1], Math.max(SIGN.made[0], year));
+    return Math.min(SIGN.years[1], Math.max(SIGN.years[0], year));
 }

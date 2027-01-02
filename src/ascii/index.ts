@@ -18,6 +18,7 @@ export type Preset = {
     ink: Rgb;
     background: Rgb;
     ramp?: readonly (readonly [number, Rgb])[];
+    tile?: readonly (readonly [number, Rgb])[];
     glow?: readonly (readonly [number, number])[];
     invert?: boolean;
     fireworks?: {
@@ -301,30 +302,28 @@ function spark({ fireworks }: Preset, rows: number, col: number, row: number, ms
     return { glyph: glyph - FIRST, ink: inks[seed % inks.length]! };
 }
 
+const pack = ([r, g, b]: Iterable<number>) => (255 << 24) | (b! << 16) | (g! << 8) | r!;
+
 export function paint(frame: Frame, preset: Preset, scale: number, ms = 0): Picture {
     const gw = GLYPH.width * scale;
     const gh = GLYPH.height * scale;
     const width = frame.cols * gw;
     const height = frame.rows * gh;
     const data = new Uint8ClampedArray(width * height * 4);
-    data.set([...preset.background, 255]);
-    for (let n = 4; n < data.length; n *= 2) data.copyWithin(n, 0, Math.min(n, data.length - n));
+    const pixels = new Int32Array(data.buffer);
     for (let c = 0; c < frame.cols * frame.rows; c++) {
         const [col, row] = [c % frame.cols, Math.floor(c / frame.cols)];
         const { glyph, ink } = spark(preset, frame.rows, col, row, ms) ?? {
             glyph: frame.cells.charCodeAt(c) - FIRST,
             ink: frame.colors?.subarray(c * 3, c * 3 + 3) ?? preset.ink,
         };
-        const left = col * gw;
-        const top = row * gh;
-        for (let y = 0; y < GLYPH.height; y++) {
-            const bits = BITS[glyph * GLYPH.height + y]!;
-            for (let x = 0; bits && x < GLYPH.width; x++)
-                if ((bits >> (GLYPH.width - 1 - x)) & 1)
-                    for (let dy = 0; dy < scale; dy++) {
-                        const at = ((top + y * scale + dy) * width + left + x * scale) * 4;
-                        for (let dx = 0; dx < scale; dx++) data.set(ink, at + dx * 4);
-                    }
+        const on = pack(ink);
+        const off = pack(preset.tile ? shade(preset.tile, frame.keys[c]!) : preset.background);
+        for (let y = 0; y < gh; y++) {
+            const bits = BITS[glyph * GLYPH.height + Math.floor(y / scale)]!;
+            const at = (row * gh + y) * width + col * gw;
+            for (let x = 0; x < gw; x++)
+                pixels[at + x] = (bits >> (GLYPH.width - 1 - Math.floor(x / scale))) & 1 ? on : off;
         }
     }
     return { width, height, data };

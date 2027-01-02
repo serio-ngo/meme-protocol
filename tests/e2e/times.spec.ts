@@ -41,7 +41,7 @@ const press = (page: Page, at: string) => page.locator(at).click({ force: true }
 const span = (from: number, on: { from: number; to: number } = sign) =>
     on.to === on.from ? `${from}` : `${from}–${from + on.to - on.from}`;
 const line = (points: Record<number, string>) =>
-    `${first} ${Array.from({ length: last - first + 1 }, (_, i) => points[first + i] ?? "-").join("")} ${last}`;
+    `${Array.from({ length: last - first + 1 }, (_, i) => points[first + i] ?? "-").join("")} ${first} ${last}`;
 
 async function years(page: Page, from: number) {
     await page.locator("#from").press("Home");
@@ -150,7 +150,7 @@ const boardReply = (route: Route) =>
         },
     });
 
-test("the sign of the day comes in 24 characters with four names and a window as wide as the answer, and nothing is sent", async ({
+test("the sign of the day comes in 40 characters with four names and a window as wide as the answer, and nothing is sent", async ({
     page,
 }) => {
     const sent: string[] = [];
@@ -161,7 +161,7 @@ test("the sign of the day comes in 24 characters with four names and a window as
     expect(response?.status()).toBe(200);
     const game = JSON.parse((await page.locator("#game").textContent())!);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(times.title);
-    await expect(picture(page)).toHaveAttribute("width", String(24 * 8));
+    await expect(picture(page)).toHaveAttribute("width", String(40 * 8));
     await expect(picture(page)).toHaveRole("img");
     await expect(picture(page)).toHaveAccessibleName(times.what);
     const names = (game.sign.text.slice(0, 4) as string[]).sort((a, b) => a.localeCompare(b, "pl"));
@@ -173,7 +173,7 @@ test("the sign of the day comes in 24 characters with four names and a window as
     await page.locator("#from").press("End");
     await expect(page.locator("#from")).toHaveAttribute(
         "aria-valuetext",
-        span(2005 - (to! - from!), game.sign),
+        span(last - (to! - from!), game.sign),
     );
     expect(sent).toEqual([]);
     await proof(page, test.info().title);
@@ -195,7 +195,7 @@ test("a wrong name first is marked with the AI's pick, the right one stays unmar
         await expect(name(page, 0)).not.toHaveAttribute("data-mark", /.*/);
         for (let i = 0; i < 4; i++)
             await expect(name(page, i)).toHaveAttribute("aria-disabled", "true");
-        await expect(picture(page)).toHaveAttribute("width", String(40 * 8));
+        await expect(picture(page)).toHaveAttribute("width", String(64 * 8));
         await expect(page.locator("#from")).toBeVisible();
         await expect(page.locator("#end")).toBeHidden();
     }
@@ -231,12 +231,20 @@ test("years first show the person's, the AI's and the right years on one scale a
             [sign.ai.from]: ai!,
         }),
     );
+    await page.setViewportSize({ width: 320, height: 720 });
+    const [box, edge, wide] = await page.evaluate(() => [
+        document.querySelector("#axis")!.scrollWidth,
+        document.querySelector("#scale")!.clientWidth,
+        document.documentElement.scrollWidth,
+    ]);
+    expect(box).toBeLessThanOrEqual(edge!);
+    expect(wide).toBe(320);
     for (let i = 0; i < 4; i++) {
         await expect(name(page, i)).not.toHaveAttribute("aria-disabled", "true");
         await expect(name(page, i)).not.toHaveAttribute("data-mark", /.*/);
         await expect(name(page, i).locator(".ai")).toBeHidden();
     }
-    await expect(picture(page)).toHaveAttribute("width", String(40 * 8));
+    await expect(picture(page)).toHaveAttribute("width", String(64 * 8));
     await expect(page.locator("#end")).toBeHidden();
     await proof(page, test.info().title);
 });
@@ -313,7 +321,7 @@ test("without a username no name is sent until the form is, and Delete username 
     expect(bodies(sent, ROUTES.plays)).toEqual([saved]);
     await page.getByRole("button", { name: times.stop, exact: true }).click();
     await expect(page.locator("#stop")).toBeHidden();
-    await expect(page.getByRole("heading", { name: times.when })).toBeFocused();
+    await expect(page.getByRole("heading", { name: times.peak })).toBeFocused();
     expect(await profileOf(page)).toMatchObject({ user: "", answer: "yes" });
     game.day = 7;
     game.sign = { ...sign, id: 8, round: "round-8" };
@@ -675,8 +683,9 @@ test("the next sign is asked for with the small picture, its names, the window, 
     await finish(page);
     await expect(page.locator("#top")).toBeVisible();
     await page.getByRole("button", { name: times.next, exact: true }).click();
+    await expect(page.locator("#when")).toHaveText(times.when);
     await expect(name(page, 3)).toContainText("Domofon");
-    await expect(picture(page)).toHaveAttribute("width", String(24 * 8));
+    await expect(picture(page)).toHaveAttribute("width", String(40 * 8));
     await expect(picture(page)).toHaveAccessibleName(times.what);
     await expect.poll(() => asks().length).toBe(2);
     for (const [i, on] of [sign, made].entries()) {
@@ -842,7 +851,7 @@ test("statistics show the game's chart with one line of right names and years of
         page.getByRole("heading", { name: COPY.pl.life.title, exact: true }),
     ).toBeVisible();
     await expect(
-        page.getByRole("listitem").filter({ hasText: /^Start Gadu-Gadu, 5 dni$/ }),
+        page.getByRole("listitem").filter({ hasText: /^Gadu-Gadu, 5 dni$/ }),
     ).toBeVisible();
     await proof(page, test.info().title);
 });
